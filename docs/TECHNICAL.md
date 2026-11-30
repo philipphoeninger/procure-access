@@ -102,7 +102,7 @@ The API reads `appsettings.json`, then `appsettings.<Environment>.json`, then en
 | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT_INNER` | `ConnectionStrings:ProcureAccess` | yes | `DB_PASSWORD` letters and digits only (it is substituted into the connection string); rotating it: `.env.example`. `DB_NAME` also selects a restored database (§7.4) |
 | `DB_PORT_OUTER` | – | – | Host port of the database, bound to `127.0.0.1` only |
 | `DATA_PROTECTION_CERTIFICATE`, `DATA_PROTECTION_PREVIOUS_CERTIFICATE` | `DataProtection:Certificate`, `:PreviousCertificate` | yes, outside `Development` and `E2E` | Encrypts the key ring; the API does not start without it. Creating, keeping and rotating it: §7.6 |
-| `SMTP_USERNAME`, `SMTP_PASSWORD` | `Email:Smtp:Username`, `:Password` | yes, outside `Development` and `E2E` | The relay's API token (Lettermint takes it as both). The API does not start without them |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | `Email:Smtp:Username`, `:Password` | yes, outside `Development` and `E2E` | The relay's sign-in. Lettermint: the username is the literal word `lettermint`, the password the project's API token, and SMTP must be switched on for the project. The API does not start without them |
 | `SAMPLE_USER_PASSWORD` | `SampleData:UserPassword` | – | `Development` only, at least 12 characters (§2.2) |
 | `CONCURRENCY_ETAG_EPOCH` | `Concurrency:ETagEpoch` | – | 🔧 1. Raised by one after every restore, never lowered (§7.4) |
 | `COMPOSE_PROFILES`, `BACKUP_DIR`, `BACKUP_RETENTION_DAYS`, `BACKUP_TIME_UTC` | – (the `backup` service) | on staging and production | §7.2 |
@@ -132,7 +132,7 @@ The client has **no runtime configuration**: its few settings are build-time val
 
 ### 4.1 Shape
 
-One host, `docker compose`, the three services of §1 plus the nightly `backup` service (§7.2), a reverse proxy with TLS in front — `ARCHITECTURE §10.1` and `§10.2` (environments). Staging is deployed with Dokploy, which runs `docker-compose.yml` and attaches the services to its network `dokploy-network`; that is why the compose file declares the network as external. Another host with Docker Compose works the same way. The current state of the staging deployment and what it still needs is tracked in TECH_DEBT TD-28 (issue #236).
+One host, `docker compose`, the three services of §1 plus the nightly `backup` service (§7.2), a reverse proxy with TLS in front — `ARCHITECTURE §10.1` and `§10.2` (environments). Staging is deployed with Dokploy, which runs `docker-compose.yml` and attaches the services to its network `dokploy-network`; that is why the compose file declares the network as external. Another host with Docker Compose works the same way. Staging is deployed from GitHub by a workflow started by hand (§4.4). The current state of the staging deployment and what it still needs is tracked in TECH_DEBT TD-28 (issue #236).
 
 ### 4.2 A release step by step
 
@@ -141,7 +141,7 @@ One host, `docker compose`, the three services of §1 plus the nightly `backup` 
 3. `docker compose up -d --build` builds the API and client images from the checkout and starts them. The API image ships the catalog release folders (`catalog/releases/`) and the licence notices (`/app/THIRD-PARTY-NOTICES.txt`); the client image ships `/3rdpartylicenses.txt`. The licences of the base images' OS packages are stated in `docs/BASE_IMAGES.md`; a changed image tag fails CI stage 1 until that file is updated.
 4. **The API applies every pending migration at its start**: first the legacy context, then each module (`ARCHITECTURE §10.5`, ADR-014 rule 3). A failing migration stops the API. Before a release that brings a migration, take a backup (`docker compose run --rm backup sh /opt/backup/backup.sh`, §7.3). Migrating at start is safe **only with a single API instance**; the log-retention job (§6.2) and the backup assume one instance as well.
 5. If the release brings a new catalog release: import and activate it (§5.1).
-6. Check: `/health/ready` answers 200 at the public address (§6.1); `node scripts/check-client-proxy.mjs https://<public address>` passes (health route, and no proxy in front weakens the ETags, §4.3); sign in; the catalog shows the active release.
+6. Check: `node scripts/smoke-deployment.mjs https://<public address> --expected-release <version>` passes — `/health/ready` answers `200 Healthy` (§6.1), the catalog names the active release, and the sign-in page renders in a headless Chrome (it needs `npm ci` in `e2e/` and a Chrome on the machine). Without `--expected-release` it expects that **no** release is active, as on a deployment before its first catalog release. With an active release also `node scripts/check-client-proxy.mjs https://<public address>` (health route, and no proxy in front weakens the ETags, §4.3; it needs a catalog answer as its sample). Then sign in. The staging workflow runs both checks itself (§4.4).
 
 **Rolling back** a release means starting the previous images. A migration of the new release stays applied: EF migrations are not reverted automatically, and an older API image may not run against a newer schema. When a release with a migration has to be undone, restore the backup taken in step 4 (§7.4).
 
@@ -149,8 +149,40 @@ One host, `docker compose`, the three services of §1 plus the nightly `backup` 
 
 - **The application's database user creates schemas and objects.** The migrations create one schema per module and the ICU collation `public.identity_case_insensitive` (case-insensitive unique contributor names). With the compose stack the user is the server's superuser. On a managed PostgreSQL, the user must own the database or have `CREATE` on it **and** `CREATE` on the schema `public` (`GRANT CREATE ON SCHEMA public TO <user>;` — PostgreSQL 15 and later no longer grant it to everyone). Without it the first migration of IdentityAccess fails.
 - **Only the reverse proxy is public.** The compose file binds the database port (5432), the API (5000) and the client (4200) to `127.0.0.1` (S7-09): they answer on the host itself — for a check with `curl`, or through an SSH tunnel — and nowhere else. A host firewall would not have closed them: Docker's port publishing bypasses tools such as ufw. **The reverse proxy must reach the client over the compose network** (`dokploy-network`, service `client`, port 80), not over the host port; a proxy that runs outside Docker on the same host can use `127.0.0.1:4200`. Never publish the API port wider: the API trusts `X-Forwarded-For` only from private networks and for at most `ForwardedHeaders:ForwardLimit` hops (🔧 2: Traefik → nginx → API), and a caller that reached the API port directly could choose its own rate-limit counter.
+- **The proxy routes to the client only** (S7-10): one domain, to the service `client` on port 80. No domain or path of the proxy points at the API (`api:8080`): the client's nginx forwards `/api/` and the two health paths itself. A route past nginx has one proxy less than `ForwardedHeaders:ForwardLimit` counts, so a caller could again choose its rate-limit counter through `X-Forwarded-For`, and it bypasses the masked access log and the uncompressed `/api/` of nginx.
+- **The proxy writes no access log**, or one without the request path and the referrer: the token of a share link is part of its path (`/geteilt/<token>`, `/api/v1/shared/<token>`), and Traefik cannot mask a part of a path as the client's nginx does (§6.2). With Dokploy: no `accessLog` section in `/etc/dokploy/traefik/traefik.yml` and the *Requests* feature off.
 - **The proxy must not rewrite `/api/` answers** in a way that weakens their ETags: compression turns a strong tag into a weak one, the API accepts only the strong tag in `If-Match`, and every change would answer 409 (`ARCHITECTURE §7.1`). The client image's nginx leaves `/api/` uncompressed; switch compression off for `/api/` in a proxy in front as well (Traefik: no `compress` middleware on the route). `node scripts/check-client-proxy.mjs https://<public address>` tells: it asks for a compressed answer and fails when it gets one or when the ETag is weak.
 - **Outbound SMTP** to the relay on port 587 with STARTTLS (`Email:Smtp`).
+
+### 4.4 Staging from GitHub
+
+Staging (`https://procureaccess.tech`) is deployed by the workflow `.github/workflows/deploy-staging.yml` (S7-10; owner decision O-S7-6). It runs **only when somebody starts it**: Actions → *Deploy staging* → *Run workflow* on `main`, or `gh workflow run deploy-staging.yml --ref main`. A merge deploys nothing.
+
+What a run does, in order:
+
+1. It refuses a branch other than `main` and a commit whose CI run on `main` is not green.
+2. It calls the **deploy hook** of the staging service in Dokploy. Dokploy pulls `main`, runs `docker compose up -d --build` on the server and replaces the containers; the hook answers as soon as the deployment is queued.
+3. It runs `scripts/smoke-deployment.mjs` against the public address: it waits until the old containers stop answering and the new ones answer (at most 25 minutes), then checks `/health/ready`, the catalog and the sign-in page (§4.2 step 6). With an expected release it also runs `scripts/check-client-proxy.mjs`.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `expected_release` | empty | The catalog release that must be active afterwards (e.g. `2026.1`). Empty: no release may be active — the state of staging until its first release is imported and activated (§5.1) |
+| `wait_for_restart` | on | Wait for the containers to be replaced. Switch it off for a deployment that changes no image (only a setting in Dokploy, or the same commit again): no container restarts then, and the wait would fail after 25 minutes |
+
+| Setting of the GitHub environment `staging` | Kind | Meaning |
+|---|---|---|
+| `STAGING_DEPLOY_HOOK_URL` | secret | The hook's address from Dokploy (the service's *Deployments* tab). Whoever has it can start a deployment, nothing else. The workflow never prints it. If it leaked: create a new one in Dokploy (refresh the token) and set the secret again |
+| `STAGING_URL` | variable | The public address, `https://…` without a slash at the end |
+
+The environment allows only the branch `main`, so a workflow file changed on another branch cannot read the secret.
+
+**What the workflow needs from Dokploy:** the service's provider is *Git* with the branch `main` (with Dokploy's GitHub app every push would deploy by itself), *Auto Deploy* is on (the hook is refused without it), and no watch paths are set. The hook's address is not registered as a webhook in the repository.
+
+**What a green run does not prove:** which commit runs. Dokploy pulls the head of `main` when the hook arrives, and the smoke check sees only that the containers restarted and answer. Dokploy's deployment log names the commit; compare it after a release that matters.
+
+**When a run fails:** the hook answered 301 „Branch Not Match“ (the service's branch is not `main`), 400 (Auto Deploy is off) or 404 (the secret is not the service's hook); „no restart within 25 minutes“ — the build failed (Dokploy's deployment log) or no image changed; `/health/ready` not healthy — the API's log names the missing or refused setting (§3.1) and the API stopped. A failed run changes nothing by itself: the old containers keep running when the build fails, and a release that started but does not work is rolled back as in §4.2.
+
+The settings of the server itself (environment variables, domains, the proxy's log) are §3.1 and §4.3; the list worked through at the first deployment is `docs/sprints/sprint_07/S7-10_staging_checklist.md`.
 
 ---
 
