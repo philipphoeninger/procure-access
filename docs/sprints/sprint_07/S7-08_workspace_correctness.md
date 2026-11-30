@@ -1,7 +1,7 @@
 # S7-08 — Workspace correctness: archived copy on the server, lock and copy atomic
 
 > **Sprint:** 07 · **Task:** S7-08 (2 points) · **Issues:** none (TECH_DEBT_v6 TD-86, TD-87; ARCHITECTURE O-30, O-31)
-> **Requirements / invariants:** R-PRJ-04, R-PRJ-05, R-PRJ-07, R-CAN-06, R-SAV-03; WSP-02, API-03 and TEN-02 gain cases; WSP-03, TEN-05, ARC-01 – ARC-03 stay green; no invariant flipped. New versions `ARCHITECTURE_v109.md` (C197; v107 deleted), `TESTING_v116.md` (V419, V420; v114 deleted), SPEC v2.70
+> **Requirements / invariants:** R-PRJ-04, R-PRJ-05, R-PRJ-07, R-CAN-06, R-SAV-03; WSP-02, API-03 and TEN-02 gain cases; WSP-03, TEN-05, ARC-01 – ARC-03 stay green; no invariant flipped. New versions `ARCHITECTURE_v109.md` (C197; v107 deleted), `TESTING_v117.md` (V420, V421; v115 deleted), SPEC v2.71
 > **Status:** done — pull request open (2026-11-26)
 > **Scope:** exactly the row of S7-08. Backend only: no EF migration, no new dependency, no client change, no new UX key.
 > **Owner decisions (2026-11-26, with the plan):** **O-S7-4** — O-30: the server refuses a change to the copy of an archived project, Configurator asks Workspace through a contract; O-31: a row lock on the project in both paths (assignment and assessment) · **answer of the refusal:** 409 `project-archived` (the existing type and client text), not `project-copy` · **strictness of the archived check:** a plain read before the save, not under the project's row lock.
@@ -40,8 +40,8 @@
 | `tests/…/Architecture/Tenancy/IgnoreQueryFiltersAllowListTests.cs` | `WorkspaceRowLock.cs` = 2 calls, with the reason (TEN-02) |
 | `tests/…/Configurator/SavedListConcurrencyTests.cs` | The hand-built `ConfigurationService` gets the host's `IProjectStatusReader` |
 | `docs/ARCHITECTURE_v109.md` (v107 deleted) | C197; §4.3 rows of Configurator and Workspace and the contracts paragraph; §5.4 `ProcurementProject`; §7.2 the `PATCH`; §16.5 O-30 and O-31 closed |
-| `docs/TESTING_v116.md` (v114 deleted) | V419, V420; the notes of WSP-02 and API-03 |
-| `docs/SPEC_v2.md` | v2.70-1 (replaces v2.54-5), v2.70-2; header |
+| `docs/TESTING_v117.md` (v115 deleted) | V420, V421; the notes of WSP-02 and API-03 |
+| `docs/SPEC_v2.md` | v2.71-1 (replaces v2.54-5), v2.71-2; header |
 | `docs/CODEBASE_v1.md` | §2.121, the sentence in §1, the layout lines of Configurator.Contracts and Workspace |
 | `CLAUDE.md` | Concurrency rule: the row lock and its order (candidate, then project) |
 
@@ -69,7 +69,7 @@
 | 2 | `dotnet build ProcureAccess.sln -warnaserror …` | ✅ 0 warnings |
 | 3 | `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration) | ✅ 2265 passed; run before the document changes, which touch no code |
 | 4 | The three race tests against the services before this task (stash) | ✅ all three fail at the wait for the row lock, as they must |
-| 5 | `node scripts/check-invariants.mjs` (reads `TESTING_v116.md`), `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images`, `check-api-notices` | ✅ |
+| 5 | `node scripts/check-invariants.mjs` (reads `TESTING_v117.md`), `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images`, `check-api-notices` | ✅ |
 | 6 | `reuse lint` | ✅ compliant |
 | 7 | Client (lint, Vitest) and E2E | not run: no client or E2E file changes; left to CI |
 
@@ -78,6 +78,7 @@
 1. **Crash between the two commits (R2).** The copy is replaced, the notes without a value and the project's version are as before; a new assignment repairs it. Closing it needs both contexts on one connection and transaction — an architecture decision (ADR-014 keeps the contexts apart). Proposed as a new TECH_DEBT item with the next version; no owner decision needed now.
 2. **TECH_DEBT.** TD-86 and TD-87 are resolved; `TECH_DEBT_v6.md` is unchanged, because its new version comes at the end of the sprint (process step 14).
 3. **`WaitForLockWaitersAsync` twice (R6):** a shared helper in the integration test infrastructure when either test is touched next.
-4. **Stale headers, as S7-09 open point 5:** the Handoff and the Figma mapping still name `ARCHITECTURE_v107.md`, `TESTING_v114.md` and SPEC v2.69. Left for the next document upkeep.
+4. **Stale headers, as S7-09 open point 5:** the Handoff and the Figma mapping still name `ARCHITECTURE_v107.md`, `TESTING_v114.md` and SPEC v2.69 (now three versions behind). Left for the next document upkeep.
 5. **`SPRINT_07.md` has no column for a decision:** O-S7-4 is recorded here and in ARCHITECTURE C197 and §16.5, not in the sprint's table.
-6. **Parallel sessions (worktrees s7-05, s7-10):** if one of them merges `ARCHITECTURE_v109`, `TESTING_v116` or SPEC v2.70 first, this branch is rebased and renumbered.
+6. **Merge of `main` (2026-11-30).** S7-05 (pull request #471) was merged first and took `TESTING_v116.md` (V419) and SPEC v2.70. `main` is merged into this branch (no rebase, the history stays): this task's versions are now `TESTING_v117.md` (V420, V421; `TESTING_v115.md` deleted) and SPEC v2.71; `ARCHITECTURE_v109.md` keeps its number. No code conflicted. The S7-10 worktree may still meet these numbers.
+7. **`CODEBASE` has two sections §2.120** on `main` (S7-01 and S7-05); this task's section stays §2.121 behind them. Renumbering S7-05's section is outside this row.

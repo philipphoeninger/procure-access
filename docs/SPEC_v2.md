@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.70):** `ARCHITECTURE_v109.md`, `TESTING_v116.md`, `ux_copy_procureaccess_v48.md`, `design_handoff_procureaccess_v1.md` (1.46), `figma_code_mapping_procureaccess_v1.md` (1.36), `CLAUDE.md`, `CODEBASE_v1.md`.
+> **Current versions of the related documents (v2.71):** `ARCHITECTURE_v109.md`, `TESTING_v117.md`, `ux_copy_procureaccess_v48.md`, `design_handoff_procureaccess_v1.md` (1.46), `figma_code_mapping_procureaccess_v1.md` (1.36), `CLAUDE.md`, `CODEBASE_v1.md`.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -189,14 +189,22 @@ Recorded in this file like v2.1 – v2.15; SPEC_v3 stays the P1 version. Source:
 | v2.16-1 | New §8.8 „Session probe, sign-in and sign-out“: `GET /auth/session` (always 200, never renews), `POST /auth/login` (204; every refused sign-in 400 `validation` keyed `$`, never 401), `POST /auth/logout` (204), and the antiforgery rule with its exemptions | S5-07, Q2 (a) |
 | v2.16-2 | §7.3 client IP: the API also takes the scheme from `X-Forwarded-Proto` of a trusted proxy, because the Secure cookies of §8.8 need an HTTPS request behind the TLS-terminating proxy | S5-07 |
 
-#### Changes in v2.70 (2026-11-26)
+#### Changes in v2.71 (2026-11-26)
 
-Recorded in this file like v2.1 – v2.69; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-08 (`docs/sprints/sprint_07/S7-08_workspace_correctness.md`; `TECH_DEBT_v6.md` TD-86, TD-87; owner decision O-S7-4 of 2026-11-26; `ARCHITECTURE` C197; `TESTING` V419, V420).
+Recorded in this file like v2.1 – v2.70; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-08 (`docs/sprints/sprint_07/S7-08_workspace_correctness.md`; `TECH_DEBT_v6.md` TD-86, TD-87; owner decision O-S7-4 of 2026-11-26; `ARCHITECTURE` C197; `TESTING` V420, V421).
 
 | # | Change | Source |
 |---|---|---|
-| v2.70-1 | R-PRJ-05 and the copy (replaces v2.54-5): **`PATCH /configurations/{id}/criteria/{criterionRevisionId}`** on the copy of an archived project answers 409 `project-archived` (§8.6; the client text is `projects.archived.note`) and changes nothing — after the role check, 428 and a stale `If-Match` (409 `conflict`), before the criterion is looked for. A list of the organisation and the copy of a reopened project are not affected. A change sent in the moment the project is archived may still be stored | S7-08, O-S7-4 (O-30) |
-| v2.70-2 | R-PRJ-04, R-CAN-06, R-PRJ-07: an assessment saved while the project's list is being assigned or replaced waits for the assignment (and the other way round). It is either stored first — then the replacement answers 409 `locked-criteria-list` — or checked against the new list (400 at `criterionRevisionId` when that list does not include the criterion). A rename or status change that meets an assignment answers 409 `conflict` itself; the assignment no longer answers 409 after its copy was stored (v2.59-2). No status code, body or header changes | S7-08, O-S7-4 (O-31) |
+| v2.71-1 | R-PRJ-05 and the copy (replaces v2.54-5): **`PATCH /configurations/{id}/criteria/{criterionRevisionId}`** on the copy of an archived project answers 409 `project-archived` (§8.6; the client text is `projects.archived.note`) and changes nothing — after the role check, 428 and a stale `If-Match` (409 `conflict`), before the criterion is looked for. A list of the organisation and the copy of a reopened project are not affected. A change sent in the moment the project is archived may still be stored | S7-08, O-S7-4 (O-30) |
+| v2.71-2 | R-PRJ-04, R-CAN-06, R-PRJ-07: an assessment saved while the project's list is being assigned or replaced waits for the assignment (and the other way round). It is either stored first — then the replacement answers 409 `locked-criteria-list` — or checked against the new list (400 at `criterionRevisionId` when that list does not include the criterion). A rename or status change that meets an assignment answers 409 `conflict` itself; the assignment no longer answers 409 after its copy was stored (v2.59-2). No status code, body or header changes | S7-08, O-S7-4 (O-31) |
+
+#### Changes in v2.70 (2026-11-26)
+
+Recorded in this file like v2.1 – v2.69; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-05 (`docs/sprints/sprint_07/S7-05_export_assessments.md`; issue #414; owner decision O-S7-1 of 2026-11-26 and its addition on excluded criteria; TESTING V419). No acceptance criterion changes; the row fills in what v2.57 left open in §8.4.
+
+| # | Change | Source |
+|---|---|---|
+| v2.70-1 | §8.4: a candidate of `createdByMe.projects` ends with **`assessments [ { number, title, value, note } ]`** — the stored assessments only, in the order of the project's criteria list; the criterion by number and title of the list's release, as in `criteriaLists`; `value` in the spelling of the assessment API (`unknown` for a note without a value). No entry for a criterion nobody assessed or for a „Geprüft nach …“ criterion (CAT-17); the stored assessment of a criterion the list excludes by now is listed. No counts (SIG-01). The example shows it; `formatVersion` stays 1 (as v2.33-1) | S7-05, O-S7-1; #414 |
 
 #### Changes in v2.69 (2026-11-24)
 
@@ -1359,7 +1367,9 @@ Endpoints not listed here are as in `ARCH §7.2`. JSON uses camelCase; enums are
   "contributorProfiles": [ { "displayName": "…", "kind": "individual", "createdAt": "…" } ],
   "contributions": [ { "product": "…", "kind": "experienceReport", "state": "published",
                        "versions": [ { "versionNumber": 1, "publishedAt": "…", "content": { … } } ] } ],
-  "createdByMe": { "criteriaLists": [ … ], "projects": [ { "name": "…", "candidates": [ … ] } ] }
+  "createdByMe": { "criteriaLists": [ … ],
+                   "projects": [ { "name": "…", "candidates": [ { "name": "…", "testEvidences": [ … ],
+                       "assessments": [ { "number": "…", "title": "…", "value": "restriction", "note": "…" } ] } ] } ] }
 }
 ```
 
@@ -1367,7 +1377,8 @@ Endpoints not listed here are as in `ARCH §7.2`. JSON uses camelCase; enums are
 - Purged content appears as null. Consent records of Flow E versions published by the user are included (they are the user's own statements).
 - (v2.34) An entry of `createdByMe.criteriaLists` is `{ name, organization, release, createdAt, selection { useCase, appTypes[], productParts[], testTypes[] }, criteria [ { number, title, isIncluded, recommendedLevel, effectiveLevel, weight, note } ] }`: the selection by the names of its values; every criterion of the selection in list order with its number (`null` for „Geprüft nach …“), its title, the level the tool recommended when the list was saved, the level that applies (`A`, `B`, `Info`), the weight while B applies and the note. It holds the lists the user created in organisations the user still belongs to.
 - (v2.42) `account.preferences` is `{ "language": "de", "appearance": "system", "motion": "system", "contrast": "system" }` in the spelling of §8.12: the user's effective settings, the defaults when the user never saved any.
-- (v2.57) An entry of `createdByMe.projects` is `{ name, organization, status, createdAt, criteriaList, candidates [ … ] }`: `status` is `open`, `done` or `archived`; `criteriaList` is `{ name, release }` of the project's own copy or `null` — the copy with its decisions is among the `criteriaLists` of the user who assigned it. A candidate is `{ name, vendor, website, functionalSummary, testStatus, contactNotes, internalNotes, createdAt, testEvidences [ … ] }` with `testStatus` `tested`, `notTested` or `unknown`, in the order the candidates were added; an evidence is `{ testKind, testType, otherTestTypeName, testedBy, testDate, testedVersion, evidenceUrl, qualificationNote }` with `testKind` `procedure`, `other` or `own` and `testType` the catalog key of the procedure. The entry holds the whole current content of the project, also what other members entered. It holds the projects the user created in organisations the user still belongs to. The assessments of a candidate are not in the file yet.
+- (v2.57) An entry of `createdByMe.projects` is `{ name, organization, status, createdAt, criteriaList, candidates [ … ] }`: `status` is `open`, `done` or `archived`; `criteriaList` is `{ name, release }` of the project's own copy or `null` — the copy with its decisions is among the `criteriaLists` of the user who assigned it. A candidate is `{ name, vendor, website, functionalSummary, testStatus, contactNotes, internalNotes, createdAt, testEvidences [ … ] }` with `testStatus` `tested`, `notTested` or `unknown`, in the order the candidates were added; an evidence is `{ testKind, testType, otherTestTypeName, testedBy, testDate, testedVersion, evidenceUrl, qualificationNote }` with `testKind` `procedure`, `other` or `own` and `testType` the catalog key of the procedure. The entry holds the whole current content of the project, also what other members entered. It holds the projects the user created in organisations the user still belongs to.
+- (v2.70) A candidate ends with `assessments [ { number, title, value, note } ]`: the stored assessments of the candidate, in the order of the project's criteria list. `number` and `title` name the criterion under the release the list is pinned to, as in `criteriaLists`; `value` is `fulfilled`, `slightRestriction`, `restriction`, `barrier`, `blockade`, `notApplicable` or — for a note without a value — `unknown`; `note` is the note „Worauf stützt sich Ihre Einschätzung?“ or `null`. Only what is stored: a criterion nobody assessed has no entry, and a „Geprüft nach …“ criterion never has one, because it is derived from the test evidences (CAT-17). The assessment of a criterion the list excludes by now stays stored (R-PRJ-06, WSP-03) and is listed; whether a criterion is included says the list among the `criteriaLists` of the user who assigned it. The file holds no counts or sums of the values (SIG-01).
 - (v2.33, v2.34, v2.57) Until its task builds it, the section of step 6 stays in the file: `contributions` is an empty array; `account.createdAt` is `null` for accounts from before S5-27. `role` is `owner`, `editor` or `reader`, `since` the acceptance of the membership; `kind` is `individual`, `institution`, `vendor` or `auditor`; the file carries no ids. Not exported: legacy proposals and open invitations.
 
 ### 8.5 Shared list
