@@ -24,7 +24,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -514,6 +514,82 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.keyboard.press('Escape');
     await expect(conflict).toBeHidden();
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+  });
+
+  test('S32\'s dialog „Kriterienliste ersetzen“ with its error summary and warning needs no horizontal scrolling', async ({ page }) => {
+    // Project, its copy and the organisation's lists are answered here, and the dialog is submitted
+    // empty and cancelled: the seeded organisation stays unchanged (owner decision S5-16 7a)
+    const projectId = '0e2e0000-0000-4000-8000-0000000000e1';
+    const listId = '0e2e0000-0000-4000-8000-0000000000e2';
+    const listName = 'Kriterienliste für die Fachanwendung der Personalverwaltung mit einem langen Namen';
+    await page.route(`**/api/v1/projects/${projectId}`, (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { ETag: '"1-1"' },
+        json: {
+          id: projectId,
+          organizationId: E2E_ORGANIZATION.id,
+          name: 'Barrierefreie Beschaffung einer Fachanwendung für die Personalverwaltung der Stadtwerke',
+          status: 'open',
+          productCount: 0,
+          createdAt: '2026-11-18T09:00:00Z',
+          modifiedAt: '2026-11-18T09:00:00Z',
+          criteriaList: { id: listId, name: listName, releaseVersion: 'T.1' },
+          criteriaListLocked: false,
+          candidates: [],
+        },
+      }),
+    );
+    await page.route(`**/api/v1/configurations/${listId}`, (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { ETag: '"1-1"' },
+        json: {
+          id: listId,
+          organizationId: E2E_ORGANIZATION.id,
+          name: listName,
+          releaseVersion: 'T.1',
+          createdAt: '2026-11-18T09:00:00Z',
+          modifiedAt: '2026-11-18T09:00:00Z',
+          procurementProjectId: projectId,
+          selection: { useCaseTemplateId: 'hr', appTypeIds: ['web'], productPartIds: ['base'], testTypeIds: [] },
+          criteria: [],
+        },
+      }),
+    );
+    await page.route(
+      (url) => url.pathname === '/api/v1/configurations',
+      (route) =>
+        route.fulfill({
+          status: 200,
+          json: [
+            {
+              id: '0e2e0000-0000-4000-8000-0000000000e3',
+              name: 'Gespeicherte Kriterienliste für Fachverfahren der Personalverwaltung mit Bewerbermanagement',
+              releaseVersion: 'T.1',
+              createdAt: '2026-11-18T09:00:00Z',
+              modifiedAt: '2026-11-18T09:00:00Z',
+              etag: '"1-1"',
+            },
+          ],
+        }),
+    );
+    await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+
+    await page.goto(`/projekte/${projectId}`);
+    await expect(main.getByRole('heading', { level: 1, name: /^Barrierefreie Beschaffung/ })).toBeVisible();
+    await main.getByRole('button', { name: 'Kriterienliste ersetzen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Kriterienliste ersetzen' });
+    await expect(dialog.getByRole('combobox', { name: /^Kriterienliste/ })).toBeFocused();
+    await expect(dialog).toContainText(`Die bisherige Kopie „${listName}“`);
+    await expectReflow(page);
+
+    await dialog.getByRole('button', { name: 'Ersetzen' }).click();
+    await expect(dialog.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expectReflow(page);
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog).toBeHidden();
   });
 
   test('S33 with its error summary, and S34 Überblick with K1, the open legend and its tabs, need no horizontal scrolling', async ({ page }) => {

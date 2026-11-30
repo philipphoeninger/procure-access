@@ -165,3 +165,20 @@ export async function createCandidateThroughApi(request: APIRequestContext, proj
   expect(response.status(), `adding ${name}`).toBe(201);
   return ((await response.json()) as { id: string }).id;
 }
+
+/**
+ * Assesses the first criterion of the candidate's list as „Erfüllt“ as the user `request` is
+ * signed in as (Editor or Owner): for tests whose subject is not S34b, such as the lock of the
+ * project's list (WSP-02, S7-07). The rows of an assessment need no `If-Match` (S6-18).
+ */
+export async function assessFirstCriterionThroughApi(request: APIRequestContext, candidateId: string): Promise<void> {
+  const answer = await request.get(`/api/v1/candidates/${candidateId}/assessments`);
+  expect(answer.ok(), 'the assessments of the candidate').toBe(true);
+  const [first] = ((await answer.json()) as { criteria: { criterionRevisionId: number }[] }).criteria;
+  expect(first, 'a criterion of the list').toBeDefined();
+  const response = await request.put(`/api/v1/candidates/${candidateId}/assessments/${first.criterionRevisionId}`, {
+    headers: { 'X-XSRF-TOKEN': await xsrfToken(request) },
+    data: { value: 'fulfilled', note: null },
+  });
+  expect(response.status(), 'assessing the first criterion').toBe(200);
+}

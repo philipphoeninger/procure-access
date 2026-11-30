@@ -78,15 +78,25 @@ SPDX-License-Identifier: MIT
           <p>{{ 'projects.detail.criteriaAdded' | translatePlural: criteriaAdded() }}</p>
         </pa-notice>
       }
+      <!-- The lock notice stands where „Kriterienliste ersetzen“ is while the list can be replaced (R-PRJ-04, U192) -->
       @if (project.criteriaListLocked) {
         <pa-notice kind="info">
           <p>{{ 'projects.detail.criteriaLocked' | translate }}</p>
         </pa-notice>
+      } @else if (canChange()) {
+        <div class="pa-project__list-action">
+          <button matButton type="button" (click)="chooseList(project)">{{ 'projects.detail.criteria.replace' | translate }}</button>
+        </div>
       }
     } @else {
       <pa-notice kind="info">
         <p>{{ 'projects.detail.noCriteria' | translate }}</p>
       </pa-notice>
+      @if (canChange()) {
+        <div class="pa-project__list-action">
+          <button matButton="outlined" type="button" (click)="chooseList(project)">{{ 'projects.detail.noCriteria.cta' | translate }}</button>
+        </div>
+      }
     }
   </div>
 

@@ -89,6 +89,12 @@ pa-notice p {
   overflow-wrap: anywhere;
 }
 
+// „Kriterienliste zuordnen“ / „ersetzen“ (U192): at the start of the card, not stretched by the column.
+.pa-project__list-action {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .pa-project__text {
   margin: 0;
   font: var(--mat-sys-body-medium);

@@ -137,8 +137,9 @@ internal sealed class ProcurementProject
     }
 
     /// <summary>
-    /// Records a change below the project — a candidate, its test status, an evidence — as the
-    /// project's last change (owner decision S6-15 5 (a)). Throws for an archived project, which
+    /// Records a change below the project — a candidate, its test status, an evidence, an
+    /// assessment, the assigned criteria list — as the project's last change (owner decisions
+    /// S6-15 5 (a), O-S7-3 for the list). Throws for an archived project, which
     /// changes nothing but its status. The <see cref="Version"/> stays.
     /// </summary>
     public void MarkChanged(DateTimeOffset now)

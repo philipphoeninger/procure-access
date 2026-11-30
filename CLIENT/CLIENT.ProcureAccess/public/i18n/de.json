@@ -841,7 +841,8 @@
         "testTypes": "Prüfverfahren",
         "scope.value": "{{total}} Kriterien: {{a}} Mindestanforderungen (A), {{b}} Bewertungskriterien (B), {{info}} Hinweise – dazu {{procedures}} × „Geprüft nach …“ (zählen im Abgleich nicht mit)",
         "scope.value.noProcedures": "{{total}} Kriterien: {{a}} Mindestanforderungen (A), {{b}} Bewertungskriterien (B), {{info}} Hinweise",
-        "copyNote": "Dieses Projekt nutzt eine eigene Kopie der Liste „{{source}}“. Änderungen daran gelten nur für dieses Projekt. Verwendungszweck, Anwendungstyp, Funktionsbereiche und Prüfverfahren sind fest."
+        "copyNote": "Dieses Projekt nutzt eine eigene Kopie der Liste „{{source}}“. Änderungen daran gelten nur für dieses Projekt. Verwendungszweck, Anwendungstyp, Funktionsbereiche und Prüfverfahren sind fest.",
+        "replace": "Kriterienliste ersetzen"
       },
       "addProduct.fromDirectory": "Aus dem Produktverzeichnis übernehmen",
       "addProduct.new": "Neu erfassen",
@@ -880,6 +881,23 @@
       "error.title": "Änderungen nicht gespeichert",
       "error": "Das Projekt konnte nicht geändert werden. Bitte versuchen Sie es erneut. Wenn der Fehler bleibt, schreiben Sie uns.",
       "saved": "Das Projekt wurde gespeichert."
+    },
+    "criteria": {
+      "assign": {
+        "title": "Kriterienliste zuordnen",
+        "submit": "Zuordnen"
+      },
+      "replace": {
+        "title": "Kriterienliste ersetzen",
+        "warning": "Die bisherige Kopie „{{current}}“ wird mit allen Änderungen daran gelöscht, ebenso Notizen zu Kriterien ohne Einschätzung. Die gespeicherte Liste Ihrer Organisation bleibt unverändert.",
+        "submit": "Ersetzen"
+      },
+      "list": "Kriterienliste",
+      "list.hint": "Anhand dieser Liste schätzen Sie die Produkte ein. Das Projekt erhält eine eigene Kopie der Liste; Änderungen daran gelten nur für dieses Projekt.",
+      "noLists": "Ihre Organisation hat noch keine gespeicherte Kriterienliste. Stellen Sie im Kriterien-Konfigurator eine Liste zusammen und speichern Sie sie.",
+      "assigned": "Das Projekt nutzt jetzt eine Kopie der Liste „{{name}}“.",
+      "error.title": "Kriterienliste nicht zugeordnet",
+      "error": "Die Kriterienliste konnte nicht zugeordnet werden. Bitte versuchen Sie es erneut. Wenn der Fehler bleibt, schreiben Sie uns."
     }
   },
   "candidate": {
