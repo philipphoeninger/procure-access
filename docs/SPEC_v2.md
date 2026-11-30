@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.70):** `ARCHITECTURE_v108.md`, `TESTING_v116.md`, `ux_copy_procureaccess_v48.md`, `design_handoff_procureaccess_v1.md` (1.46), `figma_code_mapping_procureaccess_v1.md` (1.36), `CLAUDE.md`, `CODEBASE_v1.md`.
+> **Current versions of the related documents (v2.71):** `ARCHITECTURE_v109.md`, `TESTING_v117.md`, `ux_copy_procureaccess_v48.md`, `design_handoff_procureaccess_v1.md` (1.46), `figma_code_mapping_procureaccess_v1.md` (1.36), `CLAUDE.md`, `CODEBASE_v1.md`.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -188,6 +188,15 @@ Recorded in this file like v2.1 – v2.15; SPEC_v3 stays the P1 version. Source:
 |---|---|---|
 | v2.16-1 | New §8.8 „Session probe, sign-in and sign-out“: `GET /auth/session` (always 200, never renews), `POST /auth/login` (204; every refused sign-in 400 `validation` keyed `$`, never 401), `POST /auth/logout` (204), and the antiforgery rule with its exemptions | S5-07, Q2 (a) |
 | v2.16-2 | §7.3 client IP: the API also takes the scheme from `X-Forwarded-Proto` of a trusted proxy, because the Secure cookies of §8.8 need an HTTPS request behind the TLS-terminating proxy | S5-07 |
+
+#### Changes in v2.71 (2026-11-26)
+
+Recorded in this file like v2.1 – v2.70; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-08 (`docs/sprints/sprint_07/S7-08_workspace_correctness.md`; `TECH_DEBT_v6.md` TD-86, TD-87; owner decision O-S7-4 of 2026-11-26; `ARCHITECTURE` C197; `TESTING` V420, V421).
+
+| # | Change | Source |
+|---|---|---|
+| v2.71-1 | R-PRJ-05 and the copy (replaces v2.54-5): **`PATCH /configurations/{id}/criteria/{criterionRevisionId}`** on the copy of an archived project answers 409 `project-archived` (§8.6; the client text is `projects.archived.note`) and changes nothing — after the role check, 428 and a stale `If-Match` (409 `conflict`), before the criterion is looked for. A list of the organisation and the copy of a reopened project are not affected. A change sent in the moment the project is archived may still be stored | S7-08, O-S7-4 (O-30) |
+| v2.71-2 | R-PRJ-04, R-CAN-06, R-PRJ-07: an assessment saved while the project's list is being assigned or replaced waits for the assignment (and the other way round). It is either stored first — then the replacement answers 409 `locked-criteria-list` — or checked against the new list (400 at `criterionRevisionId` when that list does not include the criterion). A rename or status change that meets an assignment answers 409 `conflict` itself; the assignment no longer answers 409 after its copy was stored (v2.59-2). No status code, body or header changes | S7-08, O-S7-4 (O-31) |
 
 #### Changes in v2.70 (2026-11-26)
 
