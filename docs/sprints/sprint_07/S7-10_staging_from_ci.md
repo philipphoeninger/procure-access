@@ -35,8 +35,8 @@ SPDX-License-Identifier: MIT
 | `docs/sprints/sprint_07/S7-10_staging_checklist.md` | New: the owner's list for the first deployment — GitHub environment, Dokploy service, variables, domains and proxy, reset or keep, deploy, verify — each step with the point of TD-28 it settles and how to verify it |
 | `docs/TECHNICAL.md` | §4.4 new (the pipeline: how to start it, inputs, the environment's settings, what Dokploy must be set to, what a green run does not prove, failures); §4.2 step 6 (the smoke check); §4.3 (the proxy routes to the client only; no proxy access log with paths); §4.1; §3.1 (Lettermint's username) |
 | `.env.example` | Lettermint's SMTP username is the word `lettermint` |
-| `docs/ARCHITECTURE_v109.md` (v107 deleted) | C197; §10.3 as built |
-| `docs/CODEBASE_v1.md`, `CLAUDE.md` | §2.0, §2.121, §3, §4; `CLAUDE.md` §4 names the workflow |
+| `docs/ARCHITECTURE_v110.md` (v108 deleted) | C198; §10.3 as built |
+| `docs/CODEBASE_v1.md`, `CLAUDE.md` | §2.0, §2.122, §3, §4; `CLAUDE.md` §4 names the workflow |
 
 **How the secret is kept.** The hook's address exists only as a secret of the environment `staging`, which the owner restricts to `main` (checklist A1): a workflow file changed on another branch cannot read it. The job passes it to `curl` through the environment, `curl` runs with `--silent` (its error texts name no address), and only the HTTP status and the first 300 bytes of Dokploy's answer are printed. The job's token reads the repository and the Actions runs, nothing else.
 
@@ -46,6 +46,7 @@ SPDX-License-Identifier: MIT
 1. The sign-in step is its own short browser step in `smoke-deployment.mjs`, not a call of `smoke-dev-server.mjs`: that script accepts any visible `<h1>` (the start page behind the `login` outlet has one, so a broken sign-in page would pass) and ignores a 5xx from `/api/`, which is right for `ng serve` without an API and wrong for a deployment. It uses the same Playwright and Chrome.
 2. `.env.example` and `TECHNICAL.md` §3.1 corrected for the SMTP username (found while answering the owner's question).
 3. `TECHNICAL.md` §4.3 gained the two proxy rules that the owner's Dokploy domains showed were missing.
+4. Renumbered after `main` moved (S7-05 and S7-08 merged first): `ARCHITECTURE_v110.md` with C198 and `CODEBASE` §2.122, instead of v109, C197 and §2.121.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8; `/engineering:code-review`)
 
@@ -87,4 +88,4 @@ Checked without a finding: no secret, token or address of a hook in the reposito
 4. **Not verified from the repository:** that the hook accepts the request as sent (header and body follow Dokploy's handler as read on 2026-11-30; the installed version may differ), where Dokploy shows the hook's address, the paths under `/etc/dokploy/`, and that Lettermint accepts any sender on a verified domain. The first run and the first mail show each; the checklist says to stop where a step differs.
 5. **Production's sender** (open point 2 of S7-09, the rest): if production is to send from `noreply@procureaccess.tech`, the built-in default must become a placeholder first, or the API refuses to start there. Proposed issue, before the first production deployment.
 6. **A deployment on every merge and a production workflow** are not built (O-S7-6: manual dispatch first). S7-14 (release pipeline) touches the workflows next.
-7. **Documents for the next upkeep:** the headers of SPEC, TESTING, the Handoff and the Figma mapping name `ARCHITECTURE_v107.md`; `SPRINT_07.md` has no column for the decision O-S7-6 (recorded here and in C197); TECH_DEBT v7 can close TD-28 after part b.
+7. **Documents for the next upkeep:** the headers of SPEC and TESTING name `ARCHITECTURE_v109.md`, those of the Handoff and the Figma mapping an older one; `SPRINT_07.md` has no column for the decision O-S7-6 (recorded here and in C198); TECH_DEBT v7 can close TD-28 after part b.
