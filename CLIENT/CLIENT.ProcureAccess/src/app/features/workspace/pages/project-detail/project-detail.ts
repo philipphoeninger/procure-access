@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -130,6 +130,7 @@ export class ProjectDetailPage {
   protected readonly countValues = ASSESSMENT_VALUES;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     this.showAddedCriteria();
     // Angular keeps the page when only the id changes: take the view the resolver loaded again.
     inject(ActivatedRoute)
@@ -188,6 +189,8 @@ export class ProjectDetailPage {
 
   /** True while „Kriterienliste zuordnen“ or „ersetzen“ reads the lists: a second click opens no second dialog. */
   private choosingList = false;
+  /** The page was left while the lists were read: no dialog over the next page. */
+  private destroyed = false;
 
   /**
    * „Kriterienliste zuordnen“ / „Kriterienliste ersetzen“ (R-PRJ-04, U192): the saved lists of the
@@ -208,6 +211,7 @@ export class ProjectDetailPage {
       this.store.decrementLoadingCount();
       this.choosingList = false;
     }
+    if (this.destroyed) return;
     const sorted = [...lists].sort((a, b) => a.name.localeCompare(b.name, 'de'));
     AssignCriteriaListDialog.open(this.dialog, { project, lists: sorted })
       .afterClosed()

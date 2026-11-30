@@ -357,6 +357,19 @@ describe('ProjectDetailPage (S32)', () => {
       expect(announce).not.toHaveBeenCalledWith('projects.criteria.assigned', expect.anything());
     });
 
+    it('opens no dialog when the page was left while the lists were read', async () => {
+      let answer: (lists: unknown[]) => void = () => undefined;
+      const { fixture } = await openPage(withoutList(), { lists: () => new Promise((resolve) => (answer = resolve)) });
+
+      screen.getByRole('button', { name: 'Kriterienliste zuordnen' }).click();
+      await vi.waitFor(() => expect(listLists).toHaveBeenCalled());
+      fixture.destroy();
+      answer([A_LIST]);
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(openDialog).not.toHaveBeenCalled();
+    });
+
     it('shows the general notice and opens no dialog when the lists cannot be read', async () => {
       await openPage(withoutList(), { lists: () => Promise.reject(new Error('offline')) });
 

@@ -406,7 +406,7 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
                 HttpMethod.Patch, ProjectPath(project.Id), new { name = "Umbenannt" }, IfMatchRequests.FirstTag, Cancellation);
             await WaitForLockWaitersAsync(1);
         });
-        var service = new ProjectCriteriaListService(workspace, lists, Api.Factory.Services.GetRequiredService<EntityTags>());
+        var service = new ProjectCriteriaListService(workspace, lists, Api.Factory.Services.GetRequiredService<EntityTags>(), Clock);
 
         var assignment = await service.AssignAsync(
             project.Id, source, new EditPrecondition(TestUsers.EditorA.Id, IfMatchRequests.FirstTag), Cancellation);
