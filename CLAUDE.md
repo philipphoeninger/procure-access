@@ -91,7 +91,7 @@ CLIENT/CLIENT.ProcureAccess/          Angular SPA: src/app/{core,layout,pages,sh
 tests/ProcureAccess.Tests.{Unit,Architecture,Integration,Shared}/   Backend tests; Shared = builders and fixtures (MiniCatalog, Tenants)
 e2e/                                  Playwright + axe (own package.json): support/, smoke/, journeys/, identity/, organization/, configurator/, shell/
 docker-compose.yml (+ .dev.yml, .e2e.yml)   Local stack (API 5000, client 4200, PostgreSQL 5432, on 127.0.0.1); dev: test release T.1 and Mailpit; E2E: in-memory DB, seeded users
-.github/workflows/                    ci.yml (stages 1–8 of TESTING §8.2), codeql.yml (stage 9)
+.github/workflows/                    ci.yml (stages 1–8 of TESTING §8.2), codeql.yml (stage 9), deploy-staging.yml (by hand: main to staging, then the smoke check; TECHNICAL §4.4)
 scripts/                              CI scripts without dependencies, each with a node:test self-test
 docs/                                 Project documents (§2)
 ```
