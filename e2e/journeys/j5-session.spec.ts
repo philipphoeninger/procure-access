@@ -195,6 +195,31 @@ test.describe('J5 session (R-AUTH-06, R-AUTH-07)', () => {
     expect(await announcements(page)).not.toContain(RESTORED);
   });
 
+  // TD-63 (S7-12): the two tabs are two pages of one browser context, which share the session cookie.
+  test('another account signing in in another tab ends the previous user\'s page when the probe shows it', async ({ page }, testInfo) => {
+    const { clock, address } = await signedInOnSettings(page, testInfo);
+    await openSettings(page);
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${address}`);
+
+    // Minute 10: the other tab signs in; its session lasts until minute 40, so no warning follows below.
+    await clock.move(10);
+    const otherTab = await page.context().newPage();
+    await otherTab.setViewportSize(WIDE);
+    await signInThroughApi(otherTab, CONFIRMED_USER, TEST_USER_PASSWORD);
+    await otherTab.goto('/');
+    await expect(accountMenuButton(otherTab)).toHaveAccessibleName(`Konto, angemeldet als ${CONFIRMED_USER}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+
+    // Minute 25: this tab's warning time; its probe shows the other account.
+    await clock.move(15);
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${CONFIRMED_USER}`);
+    await expect(warning(page)).toHaveCount(0);
+    await expect(overlay(page)).toHaveCount(0);
+  });
+
   test('INV:SEC-03 „Schließen“ in the overlay leaves the user signed out on the same page', async ({ page }, testInfo) => {
     const { clock } = await signedInOnSettings(page, testInfo);
     await openSettings(page);

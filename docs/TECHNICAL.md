@@ -226,7 +226,7 @@ docker compose run --rm api roles grant <email> <role>
 docker compose run --rm api roles revoke <email> <role>
 ```
 
-A change takes effect at the user's **next sign-in**: a running session keeps the roles it was signed in with until it ends (at the latest after the absolute limit, `Session:AbsoluteTimeout`, 8 hours). Each grant and revoke is logged with the user id and the role, never with the address.
+A change takes effect with the user's **next request**, without a new sign-in: every signed-in request checks the session and reads the user's roles again (🔧 `Session:SecurityStampValidationInterval`, `00:00:00`). A revoked role is gone from a running session at once and the user stays signed in; a granted role is there the same way. If a deployment raises the interval, a change waits at most that long. A browser tab that is already open may show the old state until it is reloaded — the server decides every request by the current roles. Each grant and revoke is logged with the user id and the role, never with the address.
 
 ---
 

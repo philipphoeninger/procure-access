@@ -37,7 +37,7 @@ public sealed class RoleCommandTests(ApiFixture api) : IntegrationTest(api)
         var result = await RunAsync($"roles grant {Alice} Moderator");
 
         result.ExitCode.ShouldBe(RoleCommandLine.Success);
-        result.Output.ShouldStartWith($"Granted the role Moderator to {Alice}.");
+        result.Output.ShouldBe($"Granted the role Moderator to {Alice}. It applies from the user's next request; a running session stays signed in.{Environment.NewLine}");
         result.Error.ShouldBeEmpty();
         (await RolesOfAsync(Alice)).ShouldBe([PlatformRoles.Moderator]);
     }
@@ -76,7 +76,7 @@ public sealed class RoleCommandTests(ApiFixture api) : IntegrationTest(api)
         var result = await RunAsync($"roles revoke {Alice} Moderator");
 
         result.ExitCode.ShouldBe(RoleCommandLine.Success);
-        result.Output.ShouldStartWith($"Revoked the role Moderator from {Alice}.");
+        result.Output.ShouldBe($"Revoked the role Moderator from {Alice}. A running session loses it with its next request and stays signed in.{Environment.NewLine}");
         (await RolesOfAsync(Alice)).ShouldBe([PlatformRoles.PlatformAdmin]);
     }
 
