@@ -33,6 +33,13 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "System.*"
         update-types: [version-update:semver-major]
+      # Same rule for what a package pulls in (O-S7-11, S7-03): on net10.0, Serilog.AspNetCore 11
+      # brings Microsoft.Extensions.* 11.0.0, and Serilog.Sinks.Postgresql.Alternative 4.4.0
+      # brings Npgsql 11.0.0 (under the EF Core 10 provider). Revisit with the next LTS.
+      - dependency-name: Serilog.AspNetCore
+        versions: [">= 11.0.0"]
+      - dependency-name: Serilog.Sinks.Postgresql.Alternative
+        versions: [">= 4.4.0"]
 
   - package-ecosystem: npm
     directory: /CLIENT/CLIENT.ProcureAccess
