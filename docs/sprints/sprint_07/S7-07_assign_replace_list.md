@@ -57,6 +57,6 @@ Checklist of CLAUDE §6.7 (security, correctness, N+1, edge cases, a11y), sorted
 
 ## 5 Open points
 
-1. **Milestone M5:** #414, #429 and #453 are closed; with this PR merged (#420 closes) M5 can be closed. ROADMAP's M5 row („Done*“ with three points open) and TECH_DEBT_v6's #420 rows are updated with the end-of-sprint versions (process step 14), not here.
+1. **Milestone M5 — done** (owner request after the review): #414, #429 and #453 were closed, and this PR closes #420, so M5 has no open item; the milestone on GitHub is closed after the merge. `ROADMAP_v8.md` (v6 deleted) marks M5 done and changes nothing else: its totals and forecast follow with the sprint-07 close-out (process step 14), like TECH_DEBT_v6's #420 rows.
 2. **Lists of the same name** (R6): S31 and this dialog show a saved list by name only; two lists with one name cannot be told apart. A UX copy question (e.g. the release or the date next to the name) for a later task.
 3. **Visual comparison with a running app** was not possible in this session (see §4); worth a look at the dialog on staging or in the next local run.
