@@ -30,7 +30,7 @@ ProcureAccess is a **modular monolith**: one ASP.NET Core API, one Angular singl
 | Modules | `src/ProcureAccess.Modules.<Name>/` and `.Contracts/`: Platform, Catalog, IdentityAccess, Configurator, Workspace, Export; Directory and Moderation are still empty | `ARCHITECTURE §4.3` (responsibilities and allowed references); `CODEBASE §2` (what each task built) |
 | Legacy projects | `DAL/`, `SERVICES/`, `API/…/Controllers` | Retired step by step along `ARCHITECTURE §12` |
 | Client | `CLIENT/CLIENT.ProcureAccess/` — Angular, zoneless, NgRx Signals, Angular Material | `ARCHITECTURE §8`; `design_handoff_procureaccess_v1.md` |
-| Database | PostgreSQL 17; one schema per module (`platform`, `logging`, `analytics`, `catalog`, `identity`, `configurator`, `workspace`) plus the legacy tables in `public` | `ARCHITECTURE §5` (domain model), `§10.5` (one context and migration history per module, ADR-014) |
+| Database | PostgreSQL 17; one schema per module (`platform`, `logging`, `analytics`, `catalog`, `identity`, `configurator`, `workspace`, `directory`) plus the legacy tables in `public` | `ARCHITECTURE §5` (domain model), `§10.5` (one context and migration history per module, ADR-014) |
 | Tests | `tests/` (.NET: unit, architecture, integration with Testcontainers), the client's Vitest specs, `e2e/` (Playwright with axe) | `TESTING §2`, `§3`; the invariant gate `TESTING §4` |
 | CI | `.github/workflows/ci.yml` (stages 1–8), `codeql.yml` | `TESTING §8.2` |
 

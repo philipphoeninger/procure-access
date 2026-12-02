@@ -11,6 +11,7 @@ using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.Catalog.Persistence;
 using ProcureAccess.Modules.Configurator.Domain;
 using ProcureAccess.Modules.Configurator.Persistence;
+using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Organizations;
 using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.IdentityAccess.Persistence;
@@ -45,6 +46,8 @@ public sealed class OrganizationIsolationTests(ApiFixture api) : IntegrationTest
         typeof(IdentityAccessDbContext),
         typeof(ConfiguratorDbContext),
         typeof(WorkspaceDbContext),
+        // Scanned like the others; it has no scoped entity, and DirectoryPublicDataTests says why.
+        typeof(DirectoryDbContext),
     ];
 
     /// <summary>
@@ -219,6 +222,7 @@ public sealed class OrganizationIsolationTests(ApiFixture api) : IntegrationTest
             new IdentityAccessDbContext(Options<IdentityAccessDbContext>(connectionString), Modules.Platform.Contracts.Tenancy.FixedOrganizationContext.None),
             new ConfiguratorDbContext(Options<ConfiguratorDbContext>(connectionString), Modules.Platform.Contracts.Tenancy.FixedOrganizationContext.None),
             new WorkspaceDbContext(Options<WorkspaceDbContext>(connectionString), Modules.Platform.Contracts.Tenancy.FixedOrganizationContext.None),
+            new DirectoryDbContext(Options<DirectoryDbContext>(connectionString)),
         };
         try
         {

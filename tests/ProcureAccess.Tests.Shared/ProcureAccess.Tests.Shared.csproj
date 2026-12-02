@@ -26,6 +26,8 @@ SPDX-License-Identifier: MIT
     <ProjectReference Include="../../src/ProcureAccess.Modules.Catalog/ProcureAccess.Modules.Catalog.csproj" />
     <!-- The Tenants fixture (S5-15) builds the IdentityAccess module's internal organisations and memberships. -->
     <ProjectReference Include="../../src/ProcureAccess.Modules.IdentityAccess/ProcureAccess.Modules.IdentityAccess.csproj" />
+    <!-- The directory builders (S7-21) build the Directory module's internal entities. -->
+    <ProjectReference Include="../../src/ProcureAccess.Modules.Directory/ProcureAccess.Modules.Directory.csproj" />
   </ItemGroup>
 
   <!-- The test release folders T.1 and T.2 (S3-15); copied into the output of every test project that references this one. -->
@@ -33,7 +35,7 @@ SPDX-License-Identifier: MIT
     <None Update="Fixtures/Releases/**/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- The catalog builders are internal, because the types they build are. -->
+  <!-- The catalog and directory builders are internal, because the types they build are. -->
   <ItemGroup>
     <InternalsVisibleTo Include="ProcureAccess.Tests.Unit" />
     <InternalsVisibleTo Include="ProcureAccess.Tests.Integration" />
