@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.72):** `ARCHITECTURE_v111.md`, `TESTING_v118.md`, `ux_copy_procureaccess_v49.md`, `design_handoff_procureaccess_v1.md` (1.48), `figma_code_mapping_procureaccess_v1.md` (1.37), `CLAUDE.md`, `CODEBASE_v1.md`.
+> **Current versions of the related documents (v2.72):** `ARCHITECTURE_v114.md`, `TESTING_v120.md`, `ux_copy_procureaccess_v49.md`, `design_handoff_procureaccess_v1.md` (1.48), `figma_code_mapping_procureaccess_v1.md` (1.37), `CLAUDE.md`, `CODEBASE_v1.md`.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >

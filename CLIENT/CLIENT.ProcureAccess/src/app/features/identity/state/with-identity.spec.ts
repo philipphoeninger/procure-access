@@ -297,6 +297,51 @@ describe('withIdentity (session from GET /auth/session, ARCHITECTURE §8.3)', ()
       expect(store.sessionExpiresAt()).toBeNull();
     });
 
+    it('RefreshSession_AnotherUserThanBefore_TakesTheirSessionAndAnswersOtherUser (TD-63)', async () => {
+      const store = await signedIn();
+      const other: SessionResponse = {
+        ...moderator,
+        user: { id: 'u2', email: 'other@example.test', roles: [], permissions: [] },
+      };
+
+      const checking = store.refreshSession();
+      await answerProbe(other, [verein]);
+
+      expect(await checking).toBe('otherUser');
+      expect(store.session()?.id).toBe('u2');
+      expect(store.permissions()).toEqual([]);
+      expect(store.organizations()).toEqual([verein]);
+      expect(store.activeOrganization()).toEqual(verein);
+    });
+
+    it('RefreshSession_AnotherUserWhoseDataCannotBeRead_StillAnswersOtherUser (TD-63)', async () => {
+      const store = await signedIn();
+      const other: SessionResponse = {
+        ...moderator,
+        user: { id: 'u2', email: 'other@example.test', roles: [], permissions: [] },
+      };
+
+      const checking = store.refreshSession();
+      (await expectRequest(PROBE)).flush(other);
+      (await expectRequest(ME)).flush(null, { status: 500, statusText: 'Server Error' });
+      backend.expectOne(ORGANIZATIONS).flush([]);
+
+      expect(await checking).toBe('otherUser');
+      expect(store.session()?.id).toBe('u2');
+    });
+
+    it('RefreshSession_SomebodyWhereNobodyWas_AnswersSignedIn', async () => {
+      const store = setUp();
+      const loading = store.loadSession();
+      (await expectRequest(PROBE)).flush(anonymous);
+      await loading;
+
+      const checking = store.refreshSession();
+      await answerProbe(moderator, [amt]);
+
+      expect(await checking).toBe('signedIn');
+    });
+
     it('keeps the session when the probe fails and answers unknown (offline is not signed out)', async () => {
       const store = await signedIn();
 

@@ -6,6 +6,7 @@ import { computed, DestroyRef, effect, inject, Injectable, Injector, signal, unt
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { SignOutService } from '@features/identity/services/sign-out.service';
 import type { SessionWarningKind } from '@features/identity/dialogs/session-warning-dialog/session-warning-dialog';
 import { LoginOverlayService } from './login-overlay.service';
 
@@ -36,6 +37,10 @@ const MINUTE = 60_000;
  * 3. At the limit it asks the probe again. A session that ended replaces the warning by the login
  *    overlay over the page (owner decision S5-30 D1 (b)); a session still there is planned again; a
  *    failed probe only closes the warning, and the next request decides.
+ * 4. A probe that shows another user than this tab held (they signed in in another tab) ends the
+ *    previous user's page as the login overlay does for another account: their in-memory data goes
+ *    and the start page shows (owner decision S5-30 D3 (b); TD-63, S7-12). The new session is
+ *    planned like any other.
  *
  * Times are compared with the browser's clock; a wrong clock moves the warning (S5-30 open point).
  * A limit that has already passed when it is planned shows nothing: the next request answers 401
@@ -46,6 +51,7 @@ export class SessionWarningService {
   private readonly store = inject(ProcureAccessStore);
   private readonly dialog = inject(MatDialog);
   private readonly overlay = inject(LoginOverlayService);
+  private readonly signOutService = inject(SignOutService);
   private readonly injector = inject(Injector);
 
   private readonly kind = signal<SessionWarningKind>('idle');
@@ -115,9 +121,7 @@ export class SessionWarningService {
   }
 
   private async beforeWarning(): Promise<void> {
-    const previousUserId = this.store.session()?.id ?? null;
-    if ((await this.store.refreshSession()) === 'signedOut') {
-      this.sessionEnded(previousUserId);
+    if (await this.sessionEndedOrChanged()) {
       return;
     }
     // Moved limits are planned again by the effect; unchanged ones show the warning now.
@@ -129,15 +133,32 @@ export class SessionWarningService {
   }
 
   private async atLimit(): Promise<void> {
-    const previousUserId = this.store.session()?.id ?? null;
-    if ((await this.store.refreshSession()) === 'signedOut') {
-      this.sessionEnded(previousUserId);
+    if (await this.sessionEndedOrChanged()) {
       return;
     }
     const plan = this.plan();
     if (plan === null || Date.now() >= plan.deadline) {
       this.closeWarning();
     }
+  }
+
+  /**
+   * Asks the probe. True when the session ended (the login overlay opens). For another user than
+   * before, the previous user's data and page go at once; the answer is false, because a session is
+   * there and its limits are planned and warned about as usual.
+   */
+  private async sessionEndedOrChanged(): Promise<boolean> {
+    const previousUserId = this.store.session()?.id ?? null;
+    const check = await this.store.refreshSession();
+    if (check === 'signedOut') {
+      this.sessionEnded(previousUserId);
+      return true;
+    }
+    if (check === 'otherUser') {
+      this.closeWarning();
+      void this.signOutService.anotherUserSignedIn();
+    }
+    return false;
   }
 
   /** The session ended: the login overlay replaces the warning, the page stays underneath (D1 (b)). */

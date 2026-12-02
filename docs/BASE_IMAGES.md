@@ -30,7 +30,9 @@ project's code. Anyone who deploys an image receives them from the image's publi
 |---|---|---|
 | `mcr.microsoft.com/dotnet/aspnet:10.0` | Runtime of the API image (`API/API.ProcureAccess/Dockerfile`), Debian-based | https://github.com/dotnet/dotnet-docker (image documentation; inside the image `/usr/share/doc/<package>/copyright`), .NET licence: https://github.com/dotnet/core/blob/main/license-information.md |
 | `nginx:1.30-alpine` | Serves the client (`CLIENT/CLIENT.ProcureAccess/Dockerfile`), Alpine-based | https://hub.docker.com/_/nginx (image documentation), nginx licence: https://nginx.org/LICENSE, Alpine package licences: `apk info -L <package>` and https://pkgs.alpinelinux.org |
-| `postgres:17-alpine` | The database of `docker-compose.yml` (API and the restore rehearsal), Alpine-based | https://hub.docker.com/_/postgres (image documentation), PostgreSQL licence: https://www.postgresql.org/about/licence/, Alpine package licences as above |
+| `postgres:17-alpine` | The database of `docker-compose.yml` (API and the restore rehearsal), Alpine-based; also the base of `scripts/backup/Dockerfile`, the image of the `backup` and `watch` services, which adds the Alpine package `curl` (S7-11, see below) | https://hub.docker.com/_/postgres (image documentation), PostgreSQL licence: https://www.postgresql.org/about/licence/, Alpine package licences as above |
+
+**Packages added in `scripts/backup/Dockerfile`** (S7-11; owner's OK of 2026-12-02, O-S7-7). `apk add curl` on Alpine 3.24 installed, on 2026-12-02: `curl` and `libcurl` (licence `curl`, an MIT-style licence), `brotli-libs`, `c-ares`, `libpsl`, `nghttp2-libs` (MIT), `libidn2` and `libunistring` (`GPL-2.0-or-later OR LGPL-3.0-or-later`: used under the LGPL option, as unmodified shared libraries, CLAUDE.md §10). OpenSSL, zlib and zstd come with the base image already. The list changes with Alpine's packages; `apk info -L <package>` and https://pkgs.alpinelinux.org name the current state, as for the base images.
 
 ## Not shipped (build, test and development only)
 

@@ -10,6 +10,7 @@ import { Subject } from 'rxjs';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import type { SessionCheck } from '@app/features/identity/state/with-identity';
 import type { SessionWarningData } from '@features/identity/dialogs/session-warning-dialog/session-warning-dialog';
+import { SignOutService } from '@features/identity/services/sign-out.service';
 import { LoginOverlayService } from './login-overlay.service';
 import { SessionWarningService } from './session-warning.service';
 
@@ -23,6 +24,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
   let absoluteExpiresAt: ReturnType<typeof signal<string | null>>;
   let refreshSession: ReturnType<typeof vi.fn<() => Promise<SessionCheck>>>;
   let requestSignIn: ReturnType<typeof vi.fn>;
+  let anotherUserSignedIn: ReturnType<typeof vi.fn>;
   let open: ReturnType<typeof vi.fn>;
   let close: ReturnType<typeof vi.fn>;
 
@@ -33,6 +35,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
     absoluteExpiresAt = signal<string | null>(at(absoluteMinutes));
     refreshSession = vi.fn<() => Promise<SessionCheck>>().mockResolvedValue('signedIn');
     requestSignIn = vi.fn().mockResolvedValue(true);
+    anotherUserSignedIn = vi.fn().mockResolvedValue(undefined);
     close = vi.fn();
     open = vi.fn(() => {
       const closed = new Subject<void>();
@@ -51,6 +54,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
         { provide: ProcureAccessStore, useValue: store },
         { provide: MatDialog, useValue: { open } },
         { provide: LoginOverlayService, useValue: { requestSignIn } },
+        { provide: SignOutService, useValue: { anotherUserSignedIn } },
       ],
     });
     TestBed.inject(SessionWarningService).start();
@@ -174,6 +178,45 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
 
     expect(open).not.toHaveBeenCalled();
     expect(requestSignIn).toHaveBeenCalledExactlyOnceWith('u1');
+  });
+
+  it('WarningTime_AnotherUserSignedInInAnotherTab_ThePreviousUsersDataGoesAndTheirLimitIsPlanned (TD-63)', async () => {
+    start();
+    // The other tab's sign-in at minute 20: the probe shows that user and their limits.
+    refreshSession.mockImplementationOnce(() => {
+      session.set({ id: 'u2' });
+      expiresAt.set(at(50));
+      return Promise.resolve('otherUser');
+    });
+
+    await advance(25);
+    TestBed.tick();
+
+    expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+    expect(requestSignIn).not.toHaveBeenCalled();
+
+    await advance(20);
+    expect(open).toHaveBeenCalledOnce();
+    expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+  });
+
+  it('LimitPassed_AnotherUserSignedInInAnotherTab_ClosesTheWarningAndThePreviousUsersDataGoes (TD-63)', async () => {
+    start();
+    await advance(25);
+    expect(open).toHaveBeenCalledOnce();
+    refreshSession.mockImplementationOnce(() => {
+      session.set({ id: 'u2' });
+      expiresAt.set(at(60));
+      return Promise.resolve('otherUser');
+    });
+
+    await advance(5);
+    TestBed.tick();
+
+    expect(close).toHaveBeenCalled();
+    expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+    expect(requestSignIn).not.toHaveBeenCalled();
   });
 
   it('asks for the login overlay once when the warning and the limit both find the session ended', async () => {
