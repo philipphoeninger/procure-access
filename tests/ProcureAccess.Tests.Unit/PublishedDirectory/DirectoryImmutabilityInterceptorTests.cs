@@ -4,6 +4,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Tests.Shared.Builders.PublishedDirectory;
@@ -215,6 +216,45 @@ public class DirectoryImmutabilityInterceptorTests
                 Should.Throw<PublishedVersionChangeException>(() => db.SaveChanges()).Message.ShouldContain(nameof(PublishedAssessment));
             }
         }
+    }
+
+    /// <summary>
+    /// S7-22 (open point 1 of S7-21): what the factory gave a stored entry stays. Channel and origin
+    /// among them, so PUB-10 holds for a stored entry too and not only when it is built.
+    /// </summary>
+    [Theory(DisplayName = "INV:PUB-10 " + nameof(StoredEntry_IdentityFieldChanged_IsRefused))]
+    [Trait("Invariant", "PUB-10")]
+    [InlineData(nameof(PublishedEntry.SoftwareProductId))]
+    [InlineData(nameof(PublishedEntry.Channel))]
+    [InlineData(nameof(PublishedEntry.OriginKind))]
+    [InlineData(nameof(PublishedEntry.ContributorProfileId))]
+    [InlineData(nameof(PublishedEntry.FirstPublishedAt))]
+    public void StoredEntry_IdentityFieldChanged_IsRefused(string field)
+    {
+        DirectoryImmutabilityInterceptor.EntryIdentityFields.ShouldContain(field);
+        using var db = NewContext();
+        var published = Stored(db, APublishedEntry());
+        db.Entry(published.Entry).Property(field).IsModified = true;
+
+        Should.Throw<PublishedVersionChangeException>(() => db.SaveChanges()).Message.ShouldContain(field);
+    }
+
+    [Fact]
+    public void StoredEntry_DeletedOrMovedOn_IsRefusedOrSaved()
+    {
+        using var db = NewContext();
+        var published = Stored(db, APublishedEntry().FromCandidate(Guid.NewGuid()));
+
+        // What changes by design: the source candidate is forgotten, the state and the current version move.
+        published.Entry.ForgetSourceCandidate();
+        db.Entry(published.Entry).Property(e => e.State).CurrentValue = EntryState.Withdrawn;
+        Should.NotThrow(() => db.SaveChanges());
+
+        // Tracked alone: with its versions tracked, EF itself refuses the delete (no relationship cascades).
+        using var alone = NewContext();
+        alone.Attach(APublishedEntry().Build().Entry);
+        alone.Remove(alone.ChangeTracker.Entries<PublishedEntry>().Single().Entity);
+        Should.Throw<PublishedVersionChangeException>(() => alone.SaveChanges()).Message.ShouldContain("never deleted");
     }
 
     /// <summary>The model and the interceptor of the application, on a connection that is never opened.</summary>

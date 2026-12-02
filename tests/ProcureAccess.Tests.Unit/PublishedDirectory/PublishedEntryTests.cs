@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
 using Shouldly;
 using Xunit;
@@ -40,7 +41,10 @@ public class PublishedEntryTests
             e => e.FirstPublishedAt.ShouldBe(DefaultPublishedAt));
     }
 
-    [Theory]
+    // PUB-10 since S7-22: the factory derives the channel from the origin, so a wrong pair can
+    // only reach the entity, which refuses it here (and the CHECK constraint in the database).
+    [Theory(DisplayName = "INV:PUB-10 " + nameof(Create_Kanal1WithoutVendorPublicationOrTheReverse_Throws))]
+    [Trait("Invariant", "PUB-10")]
     [InlineData(nameof(Channel.VendorOrAuditor), nameof(OriginKind.WorkspacePublication))]
     [InlineData(nameof(Channel.VendorOrAuditor), nameof(OriginKind.DirectContribution))]
     [InlineData(nameof(Channel.Independent), nameof(OriginKind.VendorPublication))]

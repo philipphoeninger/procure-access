@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-namespace ProcureAccess.Modules.Directory.Domain;
+namespace ProcureAccess.Modules.Directory.Contracts;
 
 /// <summary>
 /// The published value of one criterion (ARCHITECTURE §5.5; the BIT inklusiv scale, §16.4.5). The
@@ -10,7 +10,7 @@ namespace ProcureAccess.Modules.Directory.Domain;
 /// There is no value for „Damals nicht im Katalog“: that is a result of the projection
 /// (CAT-04), never a stored row.
 /// </summary>
-internal enum Fulfillment
+public enum Fulfillment
 {
     /// <summary>„Nicht eingeschätzt“: in the scope of the version, without a value (C43).</summary>
     Unknown,
