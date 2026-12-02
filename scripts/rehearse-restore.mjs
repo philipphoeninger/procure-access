@@ -6,8 +6,9 @@
 // Restore rehearsal (R-ADM-04, ARCHITECTURE §10.4; S6-29; docs/TECHNICAL.md). On a throwaway stack
 // (docker-compose.rehearsal.yml) it backs up a database with a user and a project, replaces the
 // server with an empty one, restores into a new database, starts the API with a raised ETag epoch,
-// signs in and opens the project. Every secret is generated for this run; the real .env is not read.
-// Needs Docker and openssl; not part of CI.
+// signs in and opens the project. Since S7-11 it also checks that the backup refuses a database the
+// API has not migrated yet and one whose tables were emptied. Every secret is generated for this run;
+// the real .env is not read. Needs Docker and openssl; not part of CI.
 //
 //   node scripts/rehearse-restore.mjs
 import assert from 'node:assert/strict';
@@ -73,6 +74,16 @@ function keyRingCertificate() {
   run('openssl', ['pkcs12', '-export', '-inkey', key, '-in', certificate, '-passout', 'pass:', '-out', pfx]);
   return readFileSync(pfx).toString('base64');
 }
+
+// Empties every table of the application, as a fault or an attack might; the log and the migration
+// histories stay, so only the row check of backup.sh can tell (S7-11).
+const EMPTY_APPLICATION_SQL = `
+  DO $$ DECLARE t record; BEGIN
+    FOR t IN SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'logging')
+        AND n.nspname NOT LIKE 'pg\\_%' AND c.relname <> '__EFMigrationsHistory'
+    LOOP EXECUTE format('TRUNCATE %I.%I CASCADE', t.nspname, t.relname); END LOOP;
+  END $$`;
 
 const tableCounts = (database, dbUser) =>
   compose(['exec', '-T', 'db', 'psql', '-U', dbUser, '-d', database, '-At', '-c', TABLE_COUNTS_SQL]).stdout.trim().split('\n');
@@ -171,6 +182,13 @@ async function rehearse() {
   writeEnv(source);
 
   compose(['up', '-d', '--build', '--wait', 'db']);
+  // The source database exists, but the API has not created its tables yet: the state of the first
+  // backup on a new deployment (S7-10 §6.3).
+  const early = backupTool(['/opt/backup/backup.sh'], { allowFailure: true });
+  assert.equal(early.status, 5, `a database without the application's tables is refused:\n${early.stderr}`);
+  assert.deepEqual(readdirSync(backups).filter((name) => !name.startsWith('.')), [], 'nothing written');
+  passed('backup before the migrations refused (exit status 5), nothing written');
+
   compose(['up', '-d', '--build', '--no-deps', 'api']);
   const sourceSession = new Session(await apiUrl());
   await sourceSession.signIn();
@@ -206,6 +224,15 @@ async function rehearse() {
   passed(`project changed after the backup, ETag ${tagAfterBackup} (this change must be lost)`);
 
   compose(['stop', 'api']);
+  compose(['exec', '-T', 'db', 'psql', '-U', dbUser, '-d', source.DB_NAME, '-v', 'ON_ERROR_STOP=1', '-c', EMPTY_APPLICATION_SQL]);
+  const emptied = backupTool(['/opt/backup/backup.sh'], { allowFailure: true });
+  assert.equal(emptied.status, 4, `a backup of the emptied database is refused:\n${emptied.stderr}`);
+  const afterRefusal = readdirSync(backups);
+  assert.ok(afterRefusal.includes(dumpName), 'the good dump is kept');
+  assert.equal(afterRefusal.filter((name) => name.endsWith('.dump.rejected')).length, 1, `refused dump kept apart: ${afterRefusal.join(', ')}`);
+  assert.equal(afterRefusal.filter((name) => name.endsWith('.dump')).length, 1, 'no second dump counts');
+  passed('backup of the emptied database refused (exit status 4), kept as .dump.rejected, the good dump untouched');
+
   compose(['rm', '-sf', 'db']);
   compose(['up', '-d', '--wait', 'db']);
   const databases = compose(['exec', '-T', 'db', 'psql', '-U', dbUser, '-d', 'postgres', '-At', '-c', `SELECT count(*) FROM pg_database WHERE datname = '${RESTORED_DATABASE}'`]);

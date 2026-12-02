@@ -1,7 +1,7 @@
 # S7-12 — Security small items: role changes at once, another user in another tab
 
 > **Sprint:** 07 · **Task:** S7-12 (1.5 points) · **Issues:** #450 (TECH_DEBT_v7 §3.2); TD-63 (TECH_DEBT_v7 §3.1)
-> **Requirements / invariants:** SPEC R-ADM-03, R-AUTH-06, R-AUTH-07; TEN-06 gains a case; SEC-03, SEC-07, SEC-08 and A11Y-04 stay green; no invariant flipped. New versions `ARCHITECTURE_v112.md` (C200; v110 deleted), `TESTING_v119.md` (V425 – V427; v117 deleted)
+> **Requirements / invariants:** SPEC R-ADM-03, R-AUTH-06, R-AUTH-07; TEN-06 gains a case; SEC-03, SEC-07, SEC-08 and A11Y-04 stay green; no invariant flipped. New versions `ARCHITECTURE_v113.md` (C201; v111 deleted; renumbered after S7-11 merged v112 first), `TESTING_v119.md` (V425 – V427; v117 deleted)
 > **Status:** done — pull request open (2026-12-02)
 > **Scope:** exactly the row of S7-12. No EF migration, no new dependency, no new problem type, no new UX key.
 > **Owner decisions (2026-12-02):** at the plan — **Q1 (a)** only the session probe detects another user, as the row says; a tab that keeps sending requests is an open point · **Q2 (a)** the E2E check uses two pages (tabs) of one browser context, because two contexts never share a cookie. After the plan, when the code contradicted the row — **#450 (a)** no security-stamp update: the texts are corrected and a test through the real command shows the behaviour.
@@ -40,7 +40,7 @@ The plan followed the row: `roles grant` and `roles revoke` update the security 
 
 ### 2.4 Documents
 
-`TECHNICAL.md` §5.2; `CODEBASE_v1.md` §2.0, §2.124, §4 (the comment of the `roles` commands); `ARCHITECTURE_v112.md` (C200, §8.3, §9.1); `TESTING_v119.md` (V425 – V427, the J5 row); `TECH_DEBT_v7.md` (#450 and TD-63 marked resolved in §1 and §3). `CLAUDE.md` is unchanged: no rule across the codebase changed.
+`TECHNICAL.md` §5.2; `CODEBASE_v1.md` §2.0, §2.125, §4 (the comment of the `roles` commands); `ARCHITECTURE_v113.md` (C201, §8.3, §9.1); `TESTING_v119.md` (V425 – V427, the J5 row); `TECH_DEBT_v7.md` (#450 and TD-63 marked resolved in §1 and §3). `CLAUDE.md` is unchanged: no rule across the codebase changed.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
@@ -73,5 +73,5 @@ The plan followed the row: `roles grant` and `roles revoke` update the security 
 1. **A tab in use never asks the probe (Q1 (a)).** Every answer moves the tab's limits, so the probe runs only at the warning time (about 25 minutes without a request) or when the overlay closes. Until then a tab that keeps working shows the previous user's in-memory data while its requests run as the new user. Closing it needs a signal on every answer (for example a marker of the user in a response header) and an ARCHITECTURE decision. **Issue #484** (privacy, shared devices; milestone G-P, as TD-63 was).
 2. **The client's copy of the permissions.** The server follows a role change with the next request; an open tab keeps the probe's `permissions` until its next probe or reload, so a link may answer 403. No screen of a platform role exists yet. **For step 7**, with the moderation screens: read the permissions again when a request of such a screen answers 403, or accept the reload. **Issue #488** (milestone M7).
 3. **No announcement when the page changes for another user** (R7), neither here nor in D3 (b). A text would need a UX copy key and the owner's wording. **Issue #487** (a11y, milestone G-P).
-4. **SPEC header.** Its line of current versions names `ARCHITECTURE_v112.md` and `TESTING_v119.md` since the owner asked for it after the report (2026-12-02); no SPEC text changed, so the SPEC keeps v2.72.
+4. **SPEC header.** Its line of current versions names `ARCHITECTURE_v113.md` and `TESTING_v119.md` since the owner asked for it after the report (2026-12-02); no SPEC text changed, so the SPEC keeps v2.72.
 5. **Issue #450** is closed by the pull request although no stamp is updated: its text describes the state before S5-29. The pull request says so.
