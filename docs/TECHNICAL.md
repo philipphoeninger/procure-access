@@ -132,7 +132,7 @@ The client has **no runtime configuration**: its few settings are build-time val
 
 ### 4.1 Shape
 
-One host, `docker compose`, the three services of §1 plus the nightly `backup` service (§7.2), a reverse proxy with TLS in front — `ARCHITECTURE §10.1` and `§10.2` (environments). Staging is deployed with Dokploy, which runs `docker-compose.yml` and attaches the services to its network `dokploy-network`; that is why the compose file declares the network as external. Another host with Docker Compose works the same way. Staging is deployed from GitHub by a workflow started by hand (§4.4). The current state of the staging deployment and what it still needs is tracked in TECH_DEBT TD-28 (issue #236).
+One host, `docker compose`, the three services of §1 plus the nightly `backup` service (§7.2), a reverse proxy with TLS in front — `ARCHITECTURE §10.1` and `§10.2` (environments). Staging is deployed with Dokploy, which runs `docker-compose.yml` and attaches the services to its network `dokploy-network`; that is why the compose file declares the network as external. Another host with Docker Compose works the same way. Staging is deployed from GitHub by a workflow started by hand (§4.4); it was first deployed this way on 2026-12-02, on an empty database, and the preconditions of TECH_DEBT TD-28 (issue #236) were checked then (`docs/sprints/sprint_07/S7-10_staging_from_ci.md` §6).
 
 ### 4.2 A release step by step
 
@@ -167,20 +167,31 @@ What a run does, in order:
 | Input | Default | Meaning |
 |---|---|---|
 | `expected_release` | empty | The catalog release that must be active afterwards (e.g. `2026.1`). Empty: no release may be active — the state of staging until its first release is imported and activated (§5.1) |
-| `wait_for_restart` | on | Wait for the containers to be replaced. Switch it off for a deployment that changes no image (only a setting in Dokploy, or the same commit again): no container restarts then, and the wait would fail after 25 minutes |
+| `wait_for_restart` | on | Wait for the containers to be replaced. Switch it off only when a run failed with „no restart within 25 minutes“ although Dokploy's deployment log shows a finished deployment. At the first deployment Dokploy replaced the containers also for the same commit again (the outage began about ten seconds after the hook), so the default fits a repeated run as well |
 
 | Setting of the GitHub environment `staging` | Kind | Meaning |
 |---|---|---|
-| `STAGING_DEPLOY_HOOK_URL` | secret | The hook's address from Dokploy (the service's *Deployments* tab). Whoever has it can start a deployment, nothing else. The workflow never prints it. If it leaked: create a new one in Dokploy (refresh the token) and set the secret again |
+| `STAGING_DEPLOY_HOOK_URL` | secret | The hook's address from Dokploy (the service's *Deployments* tab), `https://<Dokploy's address>/api/deploy/compose/<token>`. Whoever has it can start a deployment, nothing else. The workflow never prints it. Set it with `gh secret set STAGING_DEPLOY_HOOK_URL --env staging` and paste the address at the prompt. A copied or newly created service in Dokploy has its own address. If it leaked: create a new one in Dokploy (refresh the token) and set the secret again |
 | `STAGING_URL` | variable | The public address, `https://…` without a slash at the end |
 
 The environment allows only the branch `main`, so a workflow file changed on another branch cannot read the secret.
 
-**What the workflow needs from Dokploy:** the service's provider is *Git* with the branch `main` (with Dokploy's GitHub app every push would deploy by itself), *Auto Deploy* is on (the hook is refused without it), and no watch paths are set. The hook's address is not registered as a webhook in the repository.
+**What the workflow needs from Dokploy:** exactly one service runs this compose file on the host (it fixes the database container's name, the host ports and the domain, so a second service of the same file cannot start beside it); the name of Dokploy's own „environment“ that holds the service is only a label (on staging it is called *production*) and has nothing to do with `ASPNETCORE_ENVIRONMENT`. The service's provider is *Git* with the branch `main` (with Dokploy's GitHub app every push would deploy by itself), *Auto Deploy* is on (the hook is refused without it), and no watch paths are set. The hook's address is not registered as a webhook in the repository.
 
 **What a green run does not prove:** which commit runs. Dokploy pulls the head of `main` when the hook arrives, and the smoke check sees only that the containers restarted and answer. Dokploy's deployment log names the commit; compare it after a release that matters.
 
-**When a run fails:** the hook answered 301 „Branch Not Match“ (the service's branch is not `main`), 400 (Auto Deploy is off) or 404 (the secret is not the service's hook); „no restart within 25 minutes“ — the build failed (Dokploy's deployment log) or no image changed; `/health/ready` not healthy — the API's log names the missing or refused setting (§3.1) and the API stopped. A failed run changes nothing by itself: the old containers keep running when the build fails, and a release that started but does not work is rolled back as in §4.2.
+**When a run fails:** the hook answered 301 „Branch Not Match“ (the service's branch is not `main`), 400 (Auto Deploy is off) or 404 (the secret is not the service's hook); „HTTP no answer“ — nothing answered within 60 seconds, although the hook answers within a second, also for an unknown token: seen once, at the first run; the cause was not found, setting the secret again helped (the test below tells whether the hook itself answers); „no restart within 25 minutes“ — the build failed (Dokploy's deployment log) or no image changed; `/health/ready` not healthy — the API's log names the missing or refused setting (§3.1) and the API stopped. A failed run changes nothing by itself: the old containers keep running when the build fails, and a release that started but does not work is rolled back as in §4.2.
+
+**Testing the hook by hand** without showing its address (it starts a real deployment when it works). `read -rs` waits silently for the pasted address:
+
+```bash
+read -rs HOOK
+curl -sS -o /dev/null -w '%{http_code} after %{time_total} s\n' --max-time 180 -X POST -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' -d '{"ref":"refs/heads/main"}' "$HOOK"; unset HOOK
+```
+
+`200` within a second is the hook's normal answer (`{"message":"Compose deployed successfully"}`, sent when the deployment is queued). Then run the smoke check by hand (§4.2 step 6).
+
+**Commands „on the server“** in this document mean a shell on the host itself (SSH), not Dokploy's terminal of a container: a container sees neither `docker` nor `/etc/dokploy/`.
 
 The settings of the server itself (environment variables, domains, the proxy's log) are §3.1 and §4.3; the list worked through at the first deployment is `docs/sprints/sprint_07/S7-10_staging_checklist.md`.
 
@@ -344,7 +355,8 @@ It needs Docker and openssl, takes a few minutes and is not part of CI. It runs 
 | Date | Where | Result |
 |---|---|---|
 | 2026-11-23 | Local, throwaway stack (S6-29) | Passed, 14 of 14 steps |
-| – | Staging | **Still to do, with GP.1:** the steps of §7.4 on the real deployment, including whether Dokploy honours the compose profile and keeps `BACKUP_DIR` across deployments |
+| 2026-12-02 | Staging, first deployment (S7-10) | **Not a rehearsal, only the service:** Dokploy honours `COMPOSE_PROFILES=backup`, the `backup` container runs and wrote one dump with mode 600 to `BACKUP_DIR`. That dump is of the **empty** database (873 bytes, no table data): on a new database the catch-up at the container's start runs before the API has migrated. The first full dump is the one of the next night |
+| – | Staging | **Still to do (S7-11):** the steps of §7.4 on the real deployment, and that a dump in `BACKUP_DIR` is still there after a later deployment |
 
 ### 7.6 Key ring and certificate
 
