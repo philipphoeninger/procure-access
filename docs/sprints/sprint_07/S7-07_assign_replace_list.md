@@ -29,7 +29,7 @@ Starting point: the server part existed (S6-12a, the lock S6-18, `If-Match` S6-2
 - **S32:** the outlined „Kriterienliste zuordnen“ below `noCriteria`, the text button „Kriterienliste ersetzen“ in the `@else` of the lock notice, both for Editor and Owner of a project that is not archived (`canChange()`); `chooseList` reads the lists of the project's organisation with the loading bar before the dialog opens (so the first focus lands on the select; a failure shows `ERROR.GENERIC`), sorted by name as S31; afterwards S32 reads the project again (`reload`: `loadProjectView`, focus to the H1) and announces the result.
 - **Texts:** UX copy v49 (U192, U193; v47 deleted), `de.json` through `check-i18n.mjs --write`.
 - **Tests:** `assign-criteria-list-dialog.spec.ts` (11), `project-detail.spec.ts` (+8, two changed), the integration test above; E2E `projects.spec.ts` „… assigns a list to a project on S32 and replaces it“ and „… replacing is refused once a product was assessed …“ with the helper `assessFirstCriterionThroughApi` (`e2e/support/accounts.ts`), and the dialog in `reflow.spec.ts` with mocked answers.
-- **Documents:** ARCHITECTURE v110 (C198, O-28 closed; v108 deleted), SPEC v2.72 (v2.72-1, v2.72-2, §13 O-28; the status line said v2.70 since S7-08 and now names v2.72), TESTING v118 (V422 – V424; v116 deleted), Handoff 1.48 (row „S32 list dialog as built“), Figma mapping 1.37 (S32 row names the dialog, no frame), CODEBASE §2.0 and §2.122, §3 layout.
+- **Documents:** ARCHITECTURE v111 (C199, O-28 closed; v108 and v109 deleted — first written as v110 with C198, renumbered when S7-10 took them on `main`), SPEC v2.72 (v2.72-1, v2.72-2, §13 O-28; the status line said v2.70 since S7-08 and now names v2.72), TESTING v118 (V422 – V424; v116 deleted), Handoff 1.48 (row „S32 list dialog as built“), Figma mapping 1.37 (S32 row names the dialog, no frame), CODEBASE §2.0 and §2.123, §3 layout.
 
 ## 3 Self-review
 
@@ -37,7 +37,7 @@ Checklist of CLAUDE §6.7 (security, correctness, N+1, edge cases, a11y), sorted
 
 | # | Finding | Sorting |
 |---|---|---|
-| R1 | The lock's 409 closes the dialog instead of showing the text in it: after the refusal the replace action is wrong on S32, so S32 reads the project again and shows `criteriaLocked` in its place and announces it. The issue's „shows the same text“ is met on S32 | Fix in the design, not a finding — recorded in C198 (3) |
+| R1 | The lock's 409 closes the dialog instead of showing the text in it: after the refusal the replace action is wrong on S32, so S32 reads the project again and shows `criteriaLocked` in its place and announces it. The issue's „shows the same text“ is met on S32 | Fix in the design, not a finding — recorded in C199 (3) |
 | R2 | A double click on „Kriterienliste zuordnen“ while the lists are read would open two dialogs | Fixed: `choosingList` guard |
 | R3 | After a successful assignment the button that opened the dialog is gone (no list → list), so MatDialog's focus return has no target; the focus goes to the H1 after the reload, as after S37 | Fix (built so) |
 | R4 | Security: the select offers only what `GET /configurations?organizationId=` lists (no copies); the server checks the source again (400, one answer for unknown/foreign/copy, WSP-02); antiforgery and `If-Match` through the existing API service | No action |

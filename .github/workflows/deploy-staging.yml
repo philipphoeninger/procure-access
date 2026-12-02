@@ -1,0 +1,136 @@
+# SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+#
+# SPDX-License-Identifier: MIT
+
+# Deploys `main` to staging (S7-10, #236; owner decision O-S7-6; ARCHITECTURE §10.3; how to use it:
+# docs/TECHNICAL.md §4.4). Started by hand only (Actions → Deploy staging → Run workflow, or
+# `gh workflow run deploy-staging.yml`): it calls the deploy hook of the staging service in Dokploy,
+# which pulls `main` and runs `docker compose up -d --build` on the server, and then checks the
+# public address (scripts/smoke-deployment.mjs).
+#
+# The GitHub environment `staging` holds what the job needs and is restricted to the branch `main`:
+#   secret   STAGING_DEPLOY_HOOK_URL   the hook's address; whoever has it can start a deployment
+#   variable STAGING_URL               the public HTTPS address of staging (not a secret)
+# The hook's address is passed to curl through the environment and never printed; GitHub masks it
+# in the log as well. The job has no other secret and only reads the repository.
+#
+# Dokploy pulls the head of `main` when the hook arrives. That is this run's commit unless a merge
+# lands in between; the deployment log in Dokploy names the commit that was built.
+name: Deploy staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_release:
+        description: "Active catalog release the smoke check expects (e.g. 2026.1). Empty: no release is active."
+        required: false
+        default: ""
+        type: string
+      wait_for_restart:
+        description: "Wait until the containers were replaced. Switch off when the deployment changes no image."
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deployment at a time; a second run waits instead of interrupting a running deployment.
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  CI: true
+
+jobs:
+  deploy:
+    name: Deploy main to staging
+    # Only `main` is deployed: the hook makes Dokploy pull `main` whatever branch this run was
+    # started from, so a run from another branch would only pretend to deploy it.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: staging
+    permissions:
+      contents: read
+      # Reads the result of the CI run of this commit.
+      actions: read
+    steps:
+      # A red `main` is not deployed. The coverage job is reported, not gated (continue-on-error),
+      # so it does not turn the run red.
+      - name: CI of this commit is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion // "none"')"
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::The CI run of ${GITHUB_SHA} on main is '${conclusion}', not 'success'. Wait for it or fix main first (TECHNICAL §4.2 step 1)."
+            exit 1
+          fi
+      - name: Settings of the environment are present
+        env:
+          STAGING_DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          missing=0
+          if [ -z "$STAGING_DEPLOY_HOOK_URL" ]; then echo "::error::The secret STAGING_DEPLOY_HOOK_URL of the environment 'staging' is empty."; missing=1; fi
+          case "$STAGING_URL" in
+            https://*) ;;
+            *) echo "::error::The variable STAGING_URL of the environment 'staging' must be the public address, starting with https://."; missing=1 ;;
+          esac
+          exit "$missing"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: e2e/.nvmrc
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      # Before the hook, so a broken install cannot leave a deployment unchecked. The smoke check
+      # takes Playwright from here and uses the runner's Google Chrome.
+      - name: Install the smoke check's packages
+        working-directory: e2e
+        run: npm ci
+      # Dokploy answers 200 when the deployment is queued, and another status with a reason when it
+      # refuses (301 "Branch Not Match", 400 automatic deployments disabled, 404 unknown hook;
+      # curl does not follow the 301). The header and the body are what
+      # a push to main sends: Dokploy compares the branch with the service's. Only the status and
+      # Dokploy's short answer are printed, never the address.
+      - name: Call the deploy hook
+        env:
+          STAGING_DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
+        run: |
+          body="$RUNNER_TEMP/hook-answer"
+          status="$(curl --silent --output "$body" --write-out '%{http_code}' --max-time 60 \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --header 'X-GitHub-Event: push' \
+            --data '{"ref":"refs/heads/main"}' \
+            "$STAGING_DEPLOY_HOOK_URL")" || status="no answer"
+          echo "Deploy hook: HTTP ${status}"
+          if [ -s "$body" ]; then head -c 300 "$body"; echo; fi
+          if [ "$status" != "200" ]; then
+            echo "::error::The deploy hook did not accept the deployment (HTTP ${status}). See docs/TECHNICAL.md §4.4."
+            exit 1
+          fi
+      - name: Smoke check of the public address
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          EXPECTED_RELEASE: ${{ inputs.expected_release }}
+          WAIT_FOR_RESTART: ${{ inputs.wait_for_restart }}
+        run: |
+          if [ "$WAIT_FOR_RESTART" = "true" ]; then
+            node scripts/smoke-deployment.mjs "$STAGING_URL" --expected-release "$EXPECTED_RELEASE" --wait-for-restart
+          else
+            node scripts/smoke-deployment.mjs "$STAGING_URL" --expected-release "$EXPECTED_RELEASE"
+          fi
+      # The health route, and that no proxy in front compresses /api/ answers (their ETags must
+      # stay strong, TECHNICAL §4.3). It needs a catalog answer as its sample, so it runs only
+      # when a release is active.
+      - name: Health route and ETags behind the proxy
+        if: inputs.expected_release != ''
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: node scripts/check-client-proxy.mjs "$STAGING_URL"
