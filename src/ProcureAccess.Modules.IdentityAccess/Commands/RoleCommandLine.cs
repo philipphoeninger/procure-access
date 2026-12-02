@@ -20,7 +20,9 @@ namespace ProcureAccess.Modules.IdentityAccess.Commands;
 /// <remarks>
 /// It works on the Identity tables through <see cref="UserManager{TUser}"/>; in the module with
 /// the users since S6-10, started by the host through <c>IdentityAccessModule.RunRolesCommandAsync</c>. A change reaches a
-/// signed-in user with the next sign-in (the cookie principal is built at sign-in). Every grant and revoke is logged
+/// signed-in user with the next request, without a new sign-in: the session's stamp check rebuilds the cookie
+/// principal from the database each time it runs (<c>SessionCookieEvents</c>, 🔧 <c>Session:SecurityStampValidationInterval</c>,
+/// zero; S5-29, S7-12). So the command leaves the security stamp alone. Every grant and revoke is logged
 /// with the user id and the role, never with the e-mail address.
 /// </remarks>
 internal static class RoleCommandLine
@@ -167,7 +169,7 @@ internal static class RoleCommandLine
         }
 
         logger.LogInformation("Granted the platform role {Role} to user {UserId}", role, user.Id);
-        await output.WriteLineAsync($"Granted the role {role} to {user.Email}. It applies from the user's next sign-in or token refresh (at most 30 minutes).");
+        await output.WriteLineAsync($"Granted the role {role} to {user.Email}. It applies from the user's next request; a running session stays signed in.");
         return Success;
     }
 
@@ -187,7 +189,7 @@ internal static class RoleCommandLine
         }
 
         logger.LogInformation("Revoked the platform role {Role} from user {UserId}", role, user.Id);
-        await output.WriteLineAsync($"Revoked the role {role} from {user.Email}. A token issued before keeps it until it expires (at most 30 minutes).");
+        await output.WriteLineAsync($"Revoked the role {role} from {user.Email}. A running session loses it with its next request and stays signed in.");
         return Success;
     }
 

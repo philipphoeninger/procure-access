@@ -15,6 +15,7 @@ import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { AuthService } from '../../services/auth.service';
 import { SignOutService } from '../../services/sign-out.service';
+import type { SessionCheck } from '../../state/with-identity';
 import { LoginOverlay, LoginOverlayData } from './login-overlay';
 
 const base = 'https://procureaccess.de/problems/';
@@ -23,7 +24,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
   let startSession: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
   let close: ReturnType<typeof vi.fn>;
-  let refreshSession: ReturnType<typeof vi.fn>;
+  let refreshSession: ReturnType<typeof vi.fn<() => Promise<SessionCheck>>>;
   let anotherUserSignedIn: ReturnType<typeof vi.fn>;
   let session: ReturnType<typeof signal<{ id: string } | null>>;
 
@@ -45,7 +46,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
         : vi.fn().mockRejectedValue(signIn.rejectWith);
     announce = vi.fn().mockResolvedValue(undefined);
     close = vi.fn();
-    refreshSession = vi.fn().mockResolvedValue('signedOut');
+    refreshSession = vi.fn<() => Promise<SessionCheck>>().mockResolvedValue('signedOut');
     anotherUserSignedIn = vi.fn().mockResolvedValue(undefined);
     const rendered = await render(LoginOverlay, {
       routes: [],
@@ -144,6 +145,43 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
     fixture.destroy();
 
     expect(refreshSession).toHaveBeenCalledOnce();
+  });
+
+  it('OverlayClosed_AnotherUserSignedInInAnotherTab_ThePreviousUsersDataGoes (TD-63)', async () => {
+    const { fixture } = await open({ before: 'u1' });
+    refreshSession.mockImplementation(() => {
+      session.set({ id: 'u2' });
+      return Promise.resolve('otherUser');
+    });
+
+    fixture.destroy();
+    await vi.waitFor(() => expect(anotherUserSignedIn).toHaveBeenCalledOnce());
+  });
+
+  it('OverlayOfTheSessionWarningClosed_AnotherUserSignedInInAnotherTab_ThePreviousUsersDataGoes (TD-63)', async () => {
+    // The warning's probe cleared the session, so the store's own comparison sees nobody before.
+    const { fixture } = await open({ before: null, data: { previousUserId: 'u1' } });
+    refreshSession.mockImplementation(() => {
+      session.set({ id: 'u2' });
+      return Promise.resolve('signedIn');
+    });
+
+    fixture.destroy();
+    await vi.waitFor(() => expect(anotherUserSignedIn).toHaveBeenCalledOnce());
+  });
+
+  it('OverlayClosed_TheSameUserSignedInAgainInAnotherTab_KeepsThePage', async () => {
+    const { fixture } = await open({ before: null, data: { previousUserId: 'u1' } });
+    refreshSession.mockImplementation(() => {
+      session.set({ id: 'u1' });
+      return Promise.resolve('signedIn');
+    });
+
+    fixture.destroy();
+    await vi.waitFor(() => expect(refreshSession).toHaveBeenCalledOnce());
+    await Promise.resolve();
+
+    expect(anotherUserSignedIn).not.toHaveBeenCalled();
   });
 
   it('reads nothing again after a sign-in', async () => {

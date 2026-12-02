@@ -7,14 +7,15 @@ SPDX-License-Identifier: MIT
 # S7-10 — Staging from CI and the first deployment
 
 > **Sprint:** 07, task S7-10 (P0; ROADMAP GP.1). **Issues:** #236 (`TECH_DEBT_v6.md` §3.2, TD-28 points (1) – (15)). **Requirements / invariants:** OPS-01 – OPS-04 and SEC-06 stay green; no invariant activated, no new TESTING version (as S7-09 and S6-07: operations checks without an invariant).
-> **Status:** **part a (repository) done by Claude Code (2026-11-30); pull request open. Part b is open:** the deployment itself, the check of the registration mail, ticking and closing #236 and the last update of `TECHNICAL.md` §4 follow the owner's steps at the server (§5, point 1). The workflow can only be started once it is on `main`, so part a is merged first. **E2E left to CI:** another session used the local E2E stack, so it was not started; this change touches no client or API code. No EF migration, no new dependency, no UI string.
+> **Status:** **done.** Part a (repository) by Claude Code on 2026-11-30, merged with #473. **Part b (S7-10b, 2026-12-02):** the owner worked through the checklist at the server, staging runs `main` (`8ac1be22`) on an empty database, deployed by the workflow; the registration mail carries a staging link; the results are on #236 and in §6. Open after it: the first full nightly dump (§6.3) and the points of §5. The text of §1 – §4 is part a's and unchanged. **E2E left to CI:** another session used the local E2E stack, so it was not started; this change touches no client or API code. No EF migration, no new dependency, no UI string.
 > **Scope:** the sprint row: a workflow that deploys `main` to staging by manual dispatch; a smoke check after the deployment; the checklist of #236 points (1) – (15) for the owner; `TECHNICAL.md` §4. Not in this pull request: the deployment, the pre-pilot reset (owner, checklist E).
 > **Owner decisions:**
 > - **O-S7-6, trigger (2026-11-26):** the Dokploy deploy hook from a manually dispatched workflow, its address as a secret. The limit named with it: the hook answers when the deployment is queued, so the workflow cannot prove the commit; the owner compares it in Dokploy's deployment log.
 > - **Catalog step of the smoke check (2026-11-26):** an input `expected_release`; empty means no release may be active, set means exactly that release.
 > - **Sign-in step (2026-11-26):** a headless Chrome.
 > - **Staging values (2026-11-30):** public address `https://procureaccess.tech`; sender `staging@procureaccess.tech` (answers open point 2 of S7-09 for staging: the default `noreply@procureaccess.tech` is not staging's sender).
-> - **Still open:** the second half of O-S7-6, the staging reset (§5, point 2).
+> - **O-S7-6, reset (2026-11-30):** reset staging now, before the first deployment (checklist E-a).
+> - **Dokploy's environment label (2026-12-02):** the service stays in Dokploy's environment named *production*; the API's environment is `Staging`.
 
 ## 1. Starting point
 
@@ -82,10 +83,63 @@ Checked without a finding: no secret, token or address of a hook in the reposito
 
 ## 5. Open points
 
-1. **Part b, after the owner's steps (checklist A – G):** check that the registration mail carries a staging link, tick the points on #236 and close it, record the deployment here, and correct `TECHNICAL.md` §4.4 and the checklist where Dokploy differed from what they say. Its own small pull request („Closes #236“).
-2. **Owner decision, second half of O-S7-6: reset staging now or keep its data** (checklist E). Options: (a) delete the database volume before the first deployment — nothing on staging is real yet, and the plain-text keys (point 1), the old password-reset exposure (point 2) and the unused `Member` rows go with it; (b) keep the data and do the two clean-up steps by hand; reset later, before the pilot. **Recommendation: (a).**
-3. **The images do not name their commit** (R3). Proposed issue: a build argument with the commit in both images, served as a file by the client and compared by the smoke check; then the restart wait can go. It needs Dokploy to pass the commit to the build, to be checked first.
-4. **Not verified from the repository:** that the hook accepts the request as sent (header and body follow Dokploy's handler as read on 2026-11-30; the installed version may differ), where Dokploy shows the hook's address, the paths under `/etc/dokploy/`, and that Lettermint accepts any sender on a verified domain. The first run and the first mail show each; the checklist says to stop where a step differs.
-5. **Production's sender** (open point 2 of S7-09, the rest): if production is to send from `noreply@procureaccess.tech`, the built-in default must become a placeholder first, or the API refuses to start there. Proposed issue, before the first production deployment.
+1. ~~Part b~~ — done, §6.
+2. ~~Owner decision, second half of O-S7-6~~ — decided on 2026-11-30: reset now (a); done on 2026-12-02.
+3. **The images do not name their commit** (R3). Issue #480: a build argument with the commit in both images, served as a file by the client and compared by the smoke check; then the restart wait can go. It needs Dokploy to pass the commit to the build, to be checked first.
+4. ~~Not verified from the repository~~ — all four held at the first deployment (§6.1): the hook accepts the request, its address is on the *Deployments* tab, the paths under `/etc/dokploy/` exist, Lettermint sent from `staging@procureaccess.tech`.
+5. **Production's sender** (open point 2 of S7-09, the rest): if production is to send from `noreply@procureaccess.tech`, the built-in default must become a placeholder first, or the API refuses to start there. Issue #481, before the first production deployment.
 6. **A deployment on every merge and a production workflow** are not built (O-S7-6: manual dispatch first). S7-14 (release pipeline) touches the workflows next.
 7. **Documents for the next upkeep:** the headers of SPEC and TESTING name `ARCHITECTURE_v109.md`, those of the Handoff and the Figma mapping an older one; `SPRINT_07.md` has no column for the decision O-S7-6 (recorded here and in C198); TECH_DEBT v7 can close TD-28 after part b.
+8. **(part b) The first dump after a reset is empty** (§6.3). For S7-11, which builds the empty-dump check: the catch-up at the backup container's start must not count a database without tables as backed up, or must wait for the API.
+9. **(part b) The hook step does not say why it got no answer** (§6.2). Issue #479: print `curl`'s exit code (28 time limit, 6 name not found, 7 refused, 35 TLS) next to „no answer“; the code names no address.
+10. **(part b) Not looked at on the server:** Dokploy's *Requests* setting on its own (the `accessLog` check printed nothing), Lettermint's open tracking on its own (the link in the mail is not rewritten), the backup container's `healthy` state, and the platform role (checklist G6; not needed yet).
+
+## 6. Part b: the first deployment (2026-12-02)
+
+Pull request of its own (`sprint07/S7-10b-first-deployment`); documents only, no code. The owner did every step at the server and in Dokploy and reported the results without values; Claude created the GitHub environment and its variable (checklist A1, A2, on the owner's request) and checked the public address from outside.
+
+### 6.1 What holds (TD-28 points)
+
+| Point | Result |
+|---|---|
+| (1) key-ring certificate | Created on the owner's machine, set as `DATA_PROTECTION_CERTIFICATE`; the API started, no „No XML encryptor configured“. The plain-text keys went with the reset |
+| (2) token-less password reset | Nothing to search: the database was reset |
+| (3), (12) API port, one route | The two direct domains to `api:8080` are deleted. From outside: `api.procureaccess.tech` answers Traefik's 404; ports 5000, 4200 and 5432 do not answer. On the host only loopback ports |
+| (4) images from `main` | Dokploy's log names `8ac1be22`, the head of `main` |
+| (5) SMTP | `SMTP_USERNAME=lettermint`, token as password; the mail arrived from `staging@procureaccess.tech` with `spf=pass`, `dkim=pass`, `dmarc=pass` |
+| (6), (11) public address | `APP_BASE_URL=https://procureaccess.tech`, `EMAIL_FROM=staging@procureaccess.tech`; **the confirmation link starts with `https://procureaccess.tech/`**, opening it and signing in worked |
+| (7) `X-Forwarded-Proto` | The registration (a POST with antiforgery) worked; the cookies of `GET /api/v1/auth/session` carry `secure; samesite=strict` |
+| (8) never `Development` | `printenv ASPNETCORE_ENVIRONMENT` in the API container prints `Staging`; `/swagger` serves the client's page; `SAMPLE_USER_PASSWORD` and `TestClock…` are not set |
+| (9) share tokens in the proxy log | No `accessLog` in `/etc/dokploy/traefik/traefik.yml` |
+| (10) `JWT_KEY` | Removed |
+| (13) health route | `https://procureaccess.tech/health/live` and `/health/ready` answer `Healthy` |
+| (14) backup | Dokploy honours `COMPOSE_PROFILES=backup`; the container wrote a dump with mode 600 to `BACKUP_DIR`. **Open:** §6.3 |
+| (15) no compression on `/api/` | No `compress` under `/etc/dokploy/traefik/dynamic/`. The automatic proof (`check-client-proxy.mjs`) waits for the first active release |
+
+Smoke check: passed by hand against the first deployment and in the workflow's second run (no release active, as expected; the sign-in page renders).
+
+### 6.2 What differed from the plan
+
+1. **The first workflow run failed at the hook: „HTTP no answer“** after exactly 60 s (`curl`'s time limit), and Dokploy started nothing. The hook answers an unknown token with 404 in 0.1 s, and the same request from the owner's machine with the real address answered 200 in 0.1 s and deployed. After `gh secret set` once more the second run was green. **The cause is not known:** a wrong token would have answered 404 at once, so a wrongly pasted value fits only if it named another host. `TECHNICAL.md` §4.4 now names this failure and a test of the hook by hand (open point 9).
+2. **The first deployment was therefore started by hand** (the hook from the owner's machine), the second, of the same commit, by the workflow. Both ran on the reset database.
+3. **A redeployment of the same commit replaces the containers** (the outage began about ten seconds after the hook, the run took one minute). `TECHNICAL.md` §4.4 said to switch `wait_for_restart` off for that case; corrected.
+4. **Two services cannot exist side by side.** The owner copied the service into a new Dokploy environment *staging* and deleted the copy again: the compose file fixes the database container's name, the host ports and the domain. Dokploy's environment name is only a label (checklist B0, `TECHNICAL.md` §4.4).
+5. **Commands „on the server“ were first run in a container's terminal** and failed; the checklist and §4.4 now say host.
+6. **Checklist E-a lacked `docker rm procureaccess-db`:** the stopped container holds the volume. Added.
+7. **#236 was already closed:** GitHub closed it at the merge of #473, whose text contained „tick and close #236“ — the words „close #236“ are a closing keyword also inside a sentence. The results are a comment on the closed issue; this pull request names it without a keyword.
+
+### 6.3 The backup's first dump
+
+The one dump in `BACKUP_DIR` has 873 bytes and no table data (`pg_restore --list … | grep -c "TABLE DATA"` prints 0): the backup service starts when the database is healthy and catches up at once, and on a reset database that is before the API has created its tables. Nothing is lost (the database was empty), but until the next night staging has no usable dump, and the service's health check would count this file as a backup. **Owner, after 2026-12-03 02:00 UTC:** `stat -c '%a  %s bytes  %n' /var/backups/procureaccess/*` shows a second, much larger file. Open point 8 hands the cause to S7-11.
+
+### 6.4 Checks of part b
+
+| Check | Result |
+|---|---|
+| Workflow run of 2026-12-02 11:27 UTC on `8ac1be22` | green: hook 200, restart seen, smoke check passed |
+| `node scripts/smoke-deployment.mjs https://procureaccess.tech` by hand | passed |
+| From outside: health paths, closed ports, `api.procureaccess.tech`, `/swagger`, cookie flags, redirect from `http://` | as in §6.1 |
+| `check-invariants`, `check-figma-links`, `check-i18n` | passed |
+| Licence headers | no new file, no header changed; `reuse lint` runs in CI (not installed in this session) |
+| Self-review (CLAUDE §6.7) of the diff | documents only; no secret, token, hook address or address of the Dokploy panel in it. No finding to sort |
+| Build, unit, integration, client tests, **E2E** | not run: documents only. E2E is left to CI (another session uses the local stack) |

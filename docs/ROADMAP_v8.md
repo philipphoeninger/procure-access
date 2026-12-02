@@ -1,7 +1,7 @@
 # ProcureAccess — Roadmap
 
-> **Status:** v6 (2026-11-17) — update after sprint 05, created with the skill *Product Management/roadmap-update*: M3 done, M4 done as stretch of sprint 05; M5 re-estimated with its debt rows (`TECH_DEBT_v5.md`) and planned in full for sprint 06, together with the parts of G-P that need no outside input; G-P re-estimated with a debt row; measured velocity of sprint 05 and a new forecast per gate. v5 (2026-11-13) was the update after sprint 04, v4 (2026-11-10) the update after sprint 03, v3/v3.1 after sprint 02, v2 after sprint 01, v1 (2026-10-19) the output of Phase 3, step 10 ("Create the roadmap") of `ai_development_process.md`. What changed: §8.
-> **Based on:** `SPEC_v2.md` (feature areas, requirements `R-…`, mapping §11, phasing §12, open questions §13), the highest ARCHITECTURE (v80; module rules §4.3, §5.2, §8.1, §9.1, migration path §12, ADR-014 – ADR-016), the highest TESTING (v88; invariants per step §9), `TECH_DEBT_v5.md` (§5 debt per migration step, §6 owner decisions, §9 fix plan), the sprint-05 close-out and protocols in `docs/sprints/sprint_05/`, `docs/sprints/sprint_06/SPRINT_06.md`.
+> **Status:** v8 (2026-12-02) — M5 done: its last three points were built in sprint 07 (#414 S7-05, #429 S7-06, #420 S7-07; owner request after S7-07). v8 changes only M5; every other number, the totals and the forecast still show the state after sprint 06 and are updated with the sprint-07 close-out. v7 (2026-11-24) was the update after sprint 06, created with the skill *Product Management/roadmap-update*: M5 done except three points (#414, #420, #429); GP.2, GP.3, GP.6 and half of GP.d done; G-P re-estimated with the debt `TECH_DEBT_v6.md` binds to the pilot; M6 re-estimated with its debt rows at its first sprint planning and started in sprint 07; measured velocity of sprint 06 and a new forecast per gate. v6 (2026-11-17) was the update after sprint 05, v5 (2026-11-13) after sprint 04, v4 (2026-11-10) after sprint 03, v3/v3.1 after sprint 02, v2 after sprint 01, v1 (2026-10-19) the output of Phase 3, step 10 ("Create the roadmap") of `ai_development_process.md`. What changed: §8.
+> **Based on:** `SPEC_v2.md` (feature areas, requirements `R-…`, mapping §11, phasing §12, open questions §13), the highest ARCHITECTURE (v107; module rules §4.3, §5.5, §8.1, §10, migration path §12, open questions §16.5 O-25 – O-32), the highest TESTING (v114; invariants per step §9), `TECH_DEBT_v6.md` (§3 register, §5 debt per migration step, §6 owner decisions, §9 fix plan), `TECHNICAL.md`, the sprint-06 close-out and protocols in `docs/sprints/sprint_06/`, `docs/sprints/sprint_07/SPRINT_07.md`.
 > **Language:** English (owner decision, 2026-10-19).
 > **Input for:** sprint planning (step 11). Each sprint takes work packages from the current milestone; a work package is the unit that is sliced into tasks.
 
@@ -41,21 +41,21 @@ Relative effort on a Fibonacci scale, estimated for **one developer working with
 | **M2** | Catalog versioning, configurator, anonymous export | Done* | 78 | – | **Done** except M2.3 priorities (73 done, 5 **blocked** on O-1/K-1) | M1 ✓ |
 | **M3** | Accounts, organisations, session, saved lists | Done | 67 | – | **Done** (sprint 05; M3.4 in S4-25) | – |
 | **M4** | Session warning and hardening | Done | 8 | – | **Done** (sprint 05, stretch S5-29, S5-30) | – |
-| **M5** | Workspace: projects, candidates, assessment | Now | **50** (v5: 40) | medium | **Sprint 06** | M3 ✓, M4 ✓; owner decision on TD-72 (O-S6-1) |
-| **G-P** | Pilot readiness (gate) | Next | **25** (v5: 21) | medium | 4 points in sprint 06 (GP.3, part of GP.d); rest **sprint 07** | M5; staging (TD-28, #236), O-S5, legal page content, O-14, O-16, the tester's pass; 2026.1 active (proposal O-S6-8) |
-| **M6** | Directory, publication, contribution | Later | 86 | medium | Not Started | M5 |
+| **M5** | Workspace: projects, candidates, assessment | Done | 50 | – | **Done** (sprint 06; the last 3 points in sprint 07: the assessments in the data export #414, S7-05; the path back from S11 of a copy #429, S7-06; assign or replace a project's list on S32 #420, S7-07) | – |
+| **G-P** | Pilot readiness (gate) | Now | **31.5** (v6: 25) | medium | 10 done (GP.2, GP.3, GP.6, half of GP.d); 21.5 in **sprint 07**, 7 of them only after outside input | staging (TD-28, #236), O-S5, legal page content, O-14, O-16, the tester's pass; 2026.1 active (proposal O-S6-8) |
+| **M6** | Directory, publication, contribution | Now | **96** (v6: 86) | medium | 30 in **sprint 07** (core, search, read projections) + 8 stretch; rest sprint 08 | M5 ✓; owner decision on splits (TD-31, O-S7-10) |
 | **G-R** | Public release (gate) | Later | 8 | low | Not Started | M6; legal review O-4, O-6 |
 | **M7** | Moderation and P1 | Later | 32 | low | Not Started | G-R; SPEC_v3 |
-| | **Total P0 (M0–G-R)** | | **394** (v5: 380) | | 220 done, **174 open** (5 of them blocked: M2.3) | |
-| | **Total incl. P1 (M7)** | | **426** (v5: 412) | | | |
+| | **Total P0 (M0–G-R)** | | **410.5** (v6: 394) | | 277 done, **133.5 open** (5 of them blocked: M2.3) | |
+| | **Total incl. P1 (M7)** | | **442.5** (v6: 426) | | | |
 
 **Relative weight:** M2, M3 and M6 together are about 60 % of the P0 effort. M6 is the largest single milestone because all three write paths into the directory must land together (`ARCHITECTURE §12`, step 6); it is split into packages, not into milestones.
 
 ```
-Done:   M0 ✓ ──► M1 ✓ ──► M2 ✓ (except the 2026.1 priorities) ──► M3 ✓ ──► M4 ✓
-Now:                                                                      └─► M5
-Next:                                                                            └─► G-P (pilot)
-Later:                                                                           └─► M6 ──► G-R (public release) ──► M7 (P1)
+Done:   M0 ✓ ──► M1 ✓ ──► M2 ✓ (except the 2026.1 priorities) ──► M3 ✓ ──► M4 ✓ ──► M5 ✓
+Now:                                                                                └─► G-P (pilot)
+                                                                                    └─► M6 (started beside G-P)
+Later:                                                                                    └─► G-R (public release) ──► M7 (P1)
 ```
 
 The arrows are the only order that is fixed. Two things may be pulled forward: the **staging environment** (G-P) can be set up right after M2 for an early partner preview of the anonymous core flow (SPEC §12: "first pilot-ready milestone"), and **M4** is small enough to be done inside the last sprint of M3.
@@ -180,25 +180,27 @@ The arrows are the only order that is fixed. Two things may be pulled forward: t
 
 ### M5 — Workspace
 
+**Status: done** — in sprint 06 except 3 points, which sprint 07 built: the assessments in the data export (#414, S7-05), the path back from S11 of a copy (#429, S7-06), assigning or replacing a project's list on S32 (#420, S7-07, with O-28: the assignment moves the project's last change); the evidence race (#453) answers 400 since S7-02, and the G-P debt TD-86/TD-87 (O-30, O-31) was closed by S7-08. Milestone M5 on GitHub is closed. In sprint 06: every package and debt row (S6-10 – S6-25, seven of them split into a/b); the exit criterion is met: J2 up to the assessment is green on all five browser projects (S6-22b; a keyboard race fixed in #431), and API-03, API-04, TEN-05, ARC-05, SIG-03 (workspace part), SIG-13, CAT-15/CAT-17 (workspace), WSP-01 – WSP-04 (workspace part) are active. The users live in IdentityAccess (#387), the proposals are retired (#384). **Open (sprint 07):** R-PRJ-04 in the UI — a list can be chosen only when the project is created (#420, part of M5.1, ≈ 1.5); PRV-07 workspace part — the export leaves out the assessments (#414, part of M5.8d, ≈ 1); the path back from S11 of a copy with its reflow case (#429, TD-91, ≈ 0.5); the evidence race answers 500 (#453, with the sprint's quick wins). Before the pilot, as G-P debt (GP.e): the copy of an archived project refused on the server (TD-86, O-30), lock and copy atomic (TD-87, O-31).
+
 **Goal:** organisations run procurement projects: candidate products, test evidence and per-criterion assessment against the project's own copy of a criteria list.
 
 | # | Work package | Requirements / sources | Points | Planned |
 |---|---|---|---:|---|
-| M5.0d | *(debt)* The users move into IdentityAccess (ADR-014 rule 4): Identity tables out of the legacy context, host endpoints `API/Account`, `API/Auth`, `API/Organizations` and `GET /api/me` into the module, foreign keys for the four user ids, seeder and `roles` command (TD-72, #387) — if the owner schedules it here (O-S6-1) | TECH_DEBT_v5 §5, §6 | 5 | Sprint 06 (S6-10) |
-| M5.1 | Projects S30, S31, S32: list, create, overview, status; project copy of the criteria list with lock; adjusting the copy via S11 | R-PRJ-01 – R-PRJ-06 | 13 | Sprint 06 (S6-11 – S6-14) |
-| M5.2 | Candidates S33, S34: create/edit with private section, tabs as routes, overview, tri-state test status, evidence list S34a | R-CAN-02 – R-CAN-05 | 8 | Sprint 06 (S6-15 – S6-17) |
-| M5.3 | Assessment S34b: K6 with allowed values, autosave, derived „Geprüft nach …“ rows, progress, filter, rating legend | R-CAN-06 – R-CAN-08 | 8 | Sprint 06 (S6-18, S6-19) |
-| M5.4 | Concurrency: optimistic locking, conflict dialog S37, last-write-wins for autosaved assessments | R-PRJ-07, R-CAN-11 | 5 | Sprint 06 (S6-20, S6-21) |
-| M5.4d | *(debt)* ETag / If-Match for saved lists with API-03 (the 500 of a racing `PATCH`, S5-21a R1) | TECH_DEBT_v5 §5 | 1 | Sprint 06 (S6-20) |
-| M5.5 | Remove a candidate; Readers see everything read-only | R-CAN-09, R-CAN-10 | 3 | Sprint 06 (S6-22) |
-| M5.6 | Retire the proposal workflow; repoint `withProducts()` / `withFavorites()` | ARCH §8.1, §12 step 5 | 3 | Sprint 06 (S6-23) |
-| M5.6d | *(debt)* With the proposals: their personal data (TD-61, #384), `DateTime.UtcNow` in `ProposalService`, the API-02 test moved to a rebuilt form first, the `proposal-list` `LiveAnnouncer`, ARC-05 | TECH_DEBT_v5 §5 | 1 | Sprint 06 (S6-23) |
-| M5.7d | *(debt)* Root store: `withLoading()` once instead of per feature (dev-mode warning), callers of the legacy store methods catch rejections, the M5 entries of `LEGACY_EXCEPTIONS` (#158) | TECH_DEBT_v5 §5 | 1.5 | Sprint 06 (S6-24) |
-| M5.8d | *(debt)* Account deletion and data export, step-5 parts: projects of an organisation that ends; `createdByMe.projects` (PRV-07 workspace part) | TECH_DEBT_v5 §5 | 1.5 | Sprint 06 (S6-25) |
-| | **Sum** | | **50** (packages 40 + debt 10) | all in sprint 06 |
+| M5.0d | *(debt)* The users move into IdentityAccess (ADR-014 rule 4): Identity tables out of the legacy context, host endpoints `API/Account`, `API/Auth`, `API/Organizations` and `GET /api/me` into the module, foreign keys for the four user ids, seeder and `roles` command (TD-72, #387) — if the owner schedules it here (O-S6-1) | TECH_DEBT_v5 §5, §6 | 5 | **Done** (S6-10) |
+| M5.1 | Projects S30, S31, S32: list, create, overview, status; project copy of the criteria list with lock; adjusting the copy via S11 | R-PRJ-01 – R-PRJ-06 | 13 | **Done** (S6-11 – S6-14; the path back S7-06, #429; assign/replace on S32 S7-07, #420) |
+| M5.2 | Candidates S33, S34: create/edit with private section, tabs as routes, overview, tri-state test status, evidence list S34a | R-CAN-02 – R-CAN-05 | 8 | **Done** (S6-15 – S6-17) |
+| M5.3 | Assessment S34b: K6 with allowed values, autosave, derived „Geprüft nach …“ rows, progress, filter, rating legend | R-CAN-06 – R-CAN-08 | 8 | **Done** (S6-18, S6-19) |
+| M5.4 | Concurrency: optimistic locking, conflict dialog S37, last-write-wins for autosaved assessments | R-PRJ-07, R-CAN-11 | 5 | **Done** (S6-20, S6-21) |
+| M5.4d | *(debt)* ETag / If-Match for saved lists with API-03 (the 500 of a racing `PATCH`, S5-21a R1) | TECH_DEBT_v5 §5 | 1 | **Done** (S6-20) |
+| M5.5 | Remove a candidate; Readers see everything read-only | R-CAN-09, R-CAN-10 | 3 | **Done** (S6-22) |
+| M5.6 | Retire the proposal workflow; repoint `withProducts()` / `withFavorites()` | ARCH §8.1, §12 step 5 | 3 | **Done** (S6-23) |
+| M5.6d | *(debt)* With the proposals: their personal data (TD-61, #384), `DateTime.UtcNow` in `ProposalService`, the API-02 test moved to a rebuilt form first, the `proposal-list` `LiveAnnouncer`, ARC-05 | TECH_DEBT_v5 §5 | 1 | **Done** (S6-23) |
+| M5.7d | *(debt)* Root store: `withLoading()` once instead of per feature (dev-mode warning), callers of the legacy store methods catch rejections, the M5 entries of `LEGACY_EXCEPTIONS` (#158) | TECH_DEBT_v5 §5 | 1.5 | **Done** (S6-24) |
+| M5.8d | *(debt)* Account deletion and data export, step-5 parts: projects of an organisation that ends; `createdByMe.projects` (PRV-07 workspace part) | TECH_DEBT_v5 §5 | 1.5 | **Done** (S6-25; the assessments in the export S7-05, #414) |
+| | **Sum** | | **50** (packages 40 + debt 10) | **Done** (47 in sprint 06, 3 in sprint 07) |
 
 **Re-estimate at the first M5 sprint planning (sprint 06):** the packages keep their sizes; the debt that `TECH_DEBT_v5.md` binds to step 5 is now counted as *(debt)* rows (+10 points, +25 %), half of it the move of the users (TD-72), which no package covered. Without O-S6-1 the sum is 45.
-**Pages:** S30, S31 (dialog), S32, S33, S34 with its tabs, S34a, S34b, S37 (dialog), the confirmation to remove a candidate, S11 in project-copy mode and the read-only views for Readers. Figma frames exist for S32, S34, S34a, S34b and S37 (with 360 px frames for S32, S34 and S34b); S30, S31 and S33 follow Handoff §5.3.
+**Pages built:** S30, S31 (dialog), S32, S33, S34 with its tabs, S34a, S34b, S37 (dialog), the confirmation to remove a candidate, S11 in project-copy mode and the read-only views for Readers. Figma frames exist for S32, S34, S34a, S34b and S37 (with 360 px frames for S32, S34 and S34b); S30, S31 and S33 follow Handoff §5.3. Built in sprint 06; S30, S31, S33, the remove dialog and the read-only tabs still have no Figma frame (TD-80).
 
 **Exit criteria:** J2 up to the assessment passes; workspace invariants active (API-03, API-04, TEN-05 complete, ARC-05, SIG-03 workspace part, PRV-07 workspace part, CAT-15 workspace, CAT-17 workspace, SIG-13, WSP-01 – WSP-04 workspace part; TESTING §9 step 5).
 **Note:** „Merken“ from the directory (R-CAN-01) needs the directory and is part of M6.
@@ -207,21 +209,23 @@ The arrows are the only order that is fixed. Two things may be pulled forward: t
 
 **Goal:** a cooperation partner can use M0–M5 on a stable staging environment (PRD goal 4).
 
-| # | Work package | Requirements / sources | Points |
-|---|---|---|---:|
-| GP.1 | Staging environment: separate database, deployment from CI, Lettermint project and API token | ARCH §10.2 | 5 |
-| GP.2 | Nightly backup and documented restore rehearsal | R-ADM-04 (completion) | 3 |
-| GP.3 | Legal pages from Markdown files; production build fails on placeholders | R-SHL-07 | 2 |
-| GP.4 | Dark theme release: pin the reviewed values after the Figma dark mode and the accessibility review | R-SET-03 (release), O-S5 | 3 |
-| GP.5 | Manual accessibility pass (A11Y-07) and fixes | TESTING §7.2 | 5 |
-| GP.6 | `TECHNICAL.md` (operations, onboarding) with the documented metric queries; README (#4) | R-MET-02 | 3 |
-| GP.d | *(debt)* Rate limits for sign-in and organisation creation (#318, TD-60) 1; reload after a failed lazy chunk and after `release-mismatch` (#296, TD-39 #310) 1; release pipeline running `check-release-config.mjs` with the O-6 channel and the legal pages (TD-29) 1; licence review of the base images' OS packages and the BIT inklusiv permission (TD-44, TD-53) 1 | TECH_DEBT_v5 §9.4 | 4 |
-| | **Sum** | | **25** (packages 21 + debt 4) |
+| # | Work package | Requirements / sources | Points | Planned |
+|---|---|---|---:|---|
+| GP.1 | Staging environment: separate database, deployment from CI, Lettermint project and API token | ARCH §10.2 | 5 | Sprint 07: repository hardening — ports, public-address settings, health route (#449, #447, #448; S7-09) 2; deployment from CI and the first deployment with the owner's checklist (TD-28, #236; S7-10) 3 |
+| GP.2 | Nightly backup and documented restore rehearsal | R-ADM-04 (completion) | 3 | **Done** (S6-29; local rehearsal, runbook in `TECHNICAL.md` §7) |
+| GP.2d | *(debt)* Backup gaps: off-host copy, alert on an unhealthy service, check against empty dumps, the staging rehearsal (TD-92, #455) | TECH_DEBT_v6 §3.2 | 1.5 | Sprint 07 (S7-11; the rehearsal after S7-10) |
+| GP.3 | Legal pages from Markdown files; production build fails on placeholders | R-SHL-07 | 2 | **Done** (S6-28); the texts are placeholders until WERTE.IT delivers them (TD-29) |
+| GP.4 | Dark theme release: pin the reviewed values after the Figma dark mode and the accessibility review | R-SET-03 (release), O-S5 | 3 | Sprint 07 (S7-19), **only after O-S5** (#240, TD-34) |
+| GP.5 | Manual accessibility pass (A11Y-07) and fixes | TESTING §7.2 | 5 | Sprint 07: the tester's guide for M2 – M5 (S7-17) 1; the fixes (S7-18) 4, **only after the tester's pass** (TD-49, #311) |
+| GP.6 | `TECHNICAL.md` (operations, onboarding) with the documented metric queries; README (#4) | R-MET-02 | 3 | **Done** (S6-30) |
+| GP.d | *(debt)* Rate limits for sign-in and organisation creation (#318, TD-60) 1; reload after a failed lazy chunk and after `release-mismatch` (#296, #310) 1; release pipeline running `check-release-config.mjs` with the O-6 channel and the legal pages (TD-29) 1; licence review of the base images' OS packages and the BIT inklusiv permission (TD-44, TD-53) 1 | TECH_DEBT_v5 §9.4 | 4 | 2 **done** (S6-26, S6-27); 2 in sprint 07 (S7-14, S7-15) |
+| GP.e | *(debt, new in v7)* Workspace correctness: the copy of an archived project refused on the server, lock and copy atomic (TD-86, TD-87; O-30, O-31) 2; a revoked platform role ends in running sessions (#450) and another user signing in in another tab (TD-63) 1.5; S12 reload after `release-mismatch` (#454) 0.5; one 🔧 time zone for dates (TD-47) and what `.contrast-more` shows until H2 (TD-69) 1 | TECH_DEBT_v6 §9.2 | 5 | Sprint 07 (S7-08, S7-12, S7-13, S7-16) |
+| | **Sum** | | **31.5** (packages 21 + debt 10.5) | **10 done**; 21.5 in sprint 07 |
 
-**Gate criteria (SPEC §12):** O-S5 done; legal page content supplied by WERTE.IT; provisional texts of O-14 and O-16 reviewed or knowingly kept; no open issue labelled `a11y` + `blocker`. H2 (high contrast) is a target, not a condition; the legacy `.contrast-more` colours need a decision (TD-69).
-**Planned:** sprint 06 takes the parts without outside input as P0 — GP.3 (S6-28) and from GP.d the rate limits (S6-26) and the reload flows (S6-27) — and GP.2 and GP.6 as stretch (S6-29, S6-30). The rest is sprint 07: GP.1 needs the staging preconditions of TD-28 (#236), GP.4 the Figma dark mode and its review (O-S5), GP.5 the tester.
-**Proposal (O-S6-8):** add "release 2026.1 active" to the gate criteria. Without it a partner works with the legacy filter `/filters`, not with S10/S11, and a project copy can only come from the test release (D1).
-**Pre-pilot privacy items riding with M5:** the legacy proposals as personal data (TD-61) go with M5.6; expired account tokens are deleted in sprint 06 (TD-59).
+**Gate criteria (SPEC §12):** O-S5 done; legal page content supplied by WERTE.IT; provisional texts of O-14 and O-16 reviewed or knowingly kept; no open issue labelled `a11y` + `blocker`. H2 (high contrast) is a target, not a condition; what `.contrast-more` shows until then is decided in sprint 07 (TD-69, O-S7-9).
+**Re-estimate after sprint 06 (+6.5 points, +26 %):** writing the operations guide (S6-30) and the backup (S6-29) showed what a deployment still lacks (#447 – #450, TD-92); the workspace added two correctness items the owner wants decided before a pilot (O-30, O-31).
+**What no sprint can finish alone:** the first staging deployment (TD-28 points (1) – (15), owner), the Figma dark mode and its review (O-S5), the legal texts (WERTE.IT), the tester's pass (TD-49), the BIT inklusiv permission (TD-53). The 7 points of S7-18 and S7-19 start only when their input is there; if it is late they move to sprint 08 and the sprint pulls its M6 stretch instead.
+**Proposal (O-S6-8, still open):** add "release 2026.1 active" to the gate criteria. Without it a partner works with the legacy filter `/filters`, not with S10/S11, and a project copy can only come from the test release (D1). The preview used for the project meeting of 2026-11-20 (all criteria provisionally „B“, local only) showed the flow works with the 2026.1 texts.
 
 ---
 
@@ -231,20 +235,27 @@ The arrows are the only order that is fixed. Two things may be pulled forward: t
 
 **Goal:** shared product knowledge: the public directory with both channels, publication from projects (Flow B), experience reports (Flow D) and vendor/auditor test results (Flow E).
 
-| # | Work package | Requirements / sources | Points |
-|---|---|---|---:|
-| M6.1 | Directory core: `SoftwareProduct`, `PublishedEntry` with immutable versions, `PublishedEntryFactory`, immutability interceptor, product-identity resolver (trigram), redaction, cross-release matching | ARCH §5.5, §12 step 6 | 13 |
-| M6.2 | Publication from a project (Flow B): S35 stepper, blocked states, republish under the same profile, withdraw S36, changed-since hint | R-PUB-01 – R-PUB-09 | 13 |
-| M6.3 | Contributions (Flow D): contributor profiles S50, experience report S51 with optional assessment, product request S52, my contributions S53, withdrawal with content purge | R-CTR-01 – R-CTR-06 | 13 |
-| M6.4 | Vendor and auditor publication (Flow E): S55 five-step stepper, consent, preview, republish | R-VEN-01 – R-VEN-07 | 13 |
-| M6.5 | Directory search S40: search, filters in layer order, URL state, sort, paging, empty state | R-DIR-01 – R-DIR-07 | 8 |
-| M6.6 | Product page S41 and entry detail S42: two channels, K1–K4, compare with a list, sort, experience reports, staleness note, context line, copy link | R-ENT-01 – R-ENT-10 | 13 |
-| M6.7 | „Merken“: add a directory product to a project | R-CAN-01, R-ENT-11 | 3 |
-| M6.8 | Product-identity administration S81 for `PlatformAdmin` | R-ADM-02 | 5 |
-| M6.9 | Contract tests for the two-signal projections and privacy rules | TESTING §4 (SIG-*, PRV-*) | 5 |
-| | **Sum** | | **86** |
+| # | Work package | Requirements / sources | Points | Planned |
+|---|---|---|---:|---|
+| M6.0d | *(debt)* Criterion splits: several successors instead of one `SupersededByKey`, the carry-over of saved lists follows (TD-31, #238) — before cross-release matching (CAT-03/04) | TECH_DEBT_v6 §3.3 | 2 | Sprint 07 (S7-20), after O-S7-10 |
+| M6.1 | Directory core: `SoftwareProduct`, `PublishedEntry` with immutable versions, `PublishedEntryFactory`, immutability interceptor, product-identity resolver (trigram), redaction, cross-release matching | ARCH §5.5, §12 step 6 | 13 | Sprint 07 (S7-21 – S7-23) |
+| M6.2 | Publication from a project (Flow B): S35 stepper, blocked states, republish under the same profile, withdraw S36, changed-since hint | R-PUB-01 – R-PUB-09 | 13 | Sprint 08 |
+| M6.3 | Contributions (Flow D): contributor profiles S50, experience report S51 with optional assessment, product request S52, my contributions S53, withdrawal with content purge | R-CTR-01 – R-CTR-06 | 13 | Sprint 08 |
+| M6.3d | *(debt)* Account deletion and export for step 6: contributor profiles detached, entries withdrawn, the contributor link removed, the export section `contributions`; display names normalised (trim, NFC) | TECH_DEBT_v6 §5 | 2 | Sprint 08 |
+| M6.4 | Vendor and auditor publication (Flow E): S55 five-step stepper, consent, preview, republish | R-VEN-01 – R-VEN-07 | 13 | Sprint 08 |
+| M6.5 | Directory search S40: search, filters in layer order, URL state, sort, paging, empty state | R-DIR-01 – R-DIR-07 | 8 | Sprint 07 (S7-25, S7-26) |
+| M6.5d | *(debt)* Directory entries in the development and E2E seeder, through the factory; an `E2E` environment if the seeder needs it (S5-14 P5) | TECH_DEBT_v6 §5 | 2 | Sprint 07 (S7-24) |
+| M6.6 | Product page S41 and entry detail S42: two channels, K1–K4, compare with a list, sort, experience reports, staleness note, context line, copy link | R-ENT-01 – R-ENT-10 | 13 | Sprint 07: read projections (S7-27) 5; S41 and S42 (S7-28, S7-29) 8 as stretch, otherwise sprint 08 |
+| M6.6d | *(debt)* The legacy directory goes with its replacements: `withProducts()` / `withFavorites()`, `ProductsController` (the ARC-05 exception), the legacy product screens and their snackbar and `LiveAnnouncer` calls, #170, #82, the legacy TODOs | TECH_DEBT_v6 §5, §9.3 | 3 | Sprint 08 (after S41 replaces the last legacy screen) |
+| M6.7 | „Merken“: add a directory product to a project; the name-match hint and „Aus dem Produktverzeichnis übernehmen“ of the workspace | R-CAN-01, R-ENT-11 | 3 | Sprint 08 |
+| M6.8 | Product-identity administration S81 for `PlatformAdmin` | R-ADM-02 | 5 | Sprint 08 |
+| M6.9 | Contract tests for the two-signal projections and privacy rules | TESTING §4 (SIG-*, PRV-*) | 5 | With each package; the read-side contracts in sprint 07 (S7-27) |
+| M6.9d | *(debt)* Deferred invariant parts of step 6: CAT-15/CAT-17 directory parts, TEN-04 directory part, API-05 and API-06 for the directory, TEN-06 for `CatalogEditor` and `PlatformAdmin`, the untagged SIG-08 and PRV-02 client cases | TECH_DEBT_v6 §5 | 1 | With the package that touches each |
+| | **Sum** | | **96** (packages 86 + debt 10) | 30 in sprint 07 (+ 8 stretch) |
 
-**Order inside M6:** M6.1 first; then M6.5/M6.6 (read side, can be shown with seeded entries) in parallel with the three write paths M6.2–M6.4. The milestone is only finished when all three write paths go through the factory (ARCH §12).
+**Re-estimate at the first M6 sprint planning (sprint 07):** the packages keep their sizes; the debt that `TECH_DEBT_v6.md` §5 binds to step 6 is now counted as *(debt)* rows (+10 points, +12 %).
+**Order inside M6:** M6.0d and M6.1 first; then M6.5/M6.6 (read side, shown with seeded entries that go through the factory) in parallel with the three write paths M6.2–M6.4. The milestone is only finished when all three write paths go through the factory (ARCH §12).
+**Pages:** S40, S41, S42 (sprint 07 and stretch); S35, S36, S50 – S53, S55, S81 (sprint 08). Figma frames exist for S35, S40, S41, S42, S51, S53 and S55.
 **Exit criteria:** journeys J2 (publication), J3 (experience report) and J7 (vendor) pass; directory invariants active.
 
 ### G-R — Public release (gate)
@@ -283,8 +294,8 @@ Rating models, tender-text generator, market overview, import, further use cases
 
 | # | Dependency or risk | Affects | Owner | Mitigation |
 |---|---|---|---|---|
-| D1 | **Priorities, rationales and plain-language titles** per criterion (O-1, K-1) — *still open (2026-11-17); blocks M2.3, the activation of 2026.1 and the removal of the legacy filter; the gap list v3 is the work list. Since M5 the workspace also depends on it: a project copy needs an active release, so without 2026.1 a pilot can only use the legacy filter (proposal O-S6-8)* | M2.3, M5 in a pilot, G-P | Project team | Start M2 with a reduced test catalog; review the data folder in pull requests; prioritise the criteria of the first pilot's use case |
-| D2 | **Dark mode in Figma and accessibility review** (O-S5) — *needed for sprint 07* | GP.4 | Philipp, accessibility tester | Develop with the generated palette from M1; schedule the review during sprint 06 |
+| D1 | **Priorities, rationales and plain-language titles** per criterion (O-1, K-1) — *still open (2026-11-24); blocks M2.3, the activation of 2026.1 and the removal of the legacy filter (GitHub milestone "Legacy removal (2026.1)": #52, #158); the gap list v3 is the work list. One catalog-default level with a rationale per criterion is enough to activate; deviations per app type or use case are optional. A pilot of the workspace needs it (proposal O-S6-8)* | M2.3, G-P | Project team | Collect the catalog-default priorities first, criteria of the first pilot's use case first; tasks S7-30 and S7-31 are ready for the day they arrive |
+| D2 | **Dark mode in Figma and accessibility review** (O-S5) — *not there yet; GP.4 (S7-19) starts only with it* | GP.4 | Philipp, accessibility tester | Generated palette until then; if it is late, GP.4 moves to sprint 08 and does not block M6 |
 | D3 | **Legal review** (O-4): consent texts, purge timing, deletion rules, vendor authenticity | G-R; possibly M6.3/M6.4 if requirements change | Legal review | ⚖️ texts as placeholders; purge timing configurable; a change may require SPEC_v3 before M6 is finished |
 | D4 | **Legal page content** (imprint, privacy, accessibility statement) | GP.3 | WERTE.IT | Placeholder check in the production build |
 | D5 | **Criteria-suggestion channel** (O-6) | G-R | Project team | Configurable placeholder; build check |
@@ -299,10 +310,12 @@ Rating models, tender-text generator, market overview, import, further use cases
 | D14 | ~~**AutoMapper replacement** (#31)~~ | M1.1d | Philipp | **Resolved:** ADR-015 (hand-written maps), S3-07 |
 | D15 | **No active catalog release outside the tests** until 2026.1 has priorities (O-S3-5 Q2 (iii)); dev, E2E and staging answer 404 on `/api/v1/catalog/*` (#241) | M2.5 – M2.7, staging demos | Philipp | Test release `T.1` in E2E (and development); legacy filter stays reachable until 2026.1 is active (O-S4-3) |
 | D16 | ~~**CI reliability** (#203)~~ | every sprint | Philipp | **Resolved:** Playwright container image (S4-01, S4-01b); runner failures outside the workflow remain a watch item (TD-52) |
-| D17 | **Staging lags behind `main`** and the next deployment has preconditions (key-ring certificate, plain key rows, log search for the token-less reset, closed API port, environment variable; since M3 also SMTP credentials, `App__BaseUrl`, Lettermint tracking off, share tokens out of the nginx and Traefik logs, `X-Forwarded-Proto`, never `Development`; TD-28, #236) — *grew in sprint 05; the top owner item* | M3 – M5 on staging, GP.1, every demo | Philipp | Checklist on #236 (comments of 2026-11-13 and 2026-11-17); deploy during sprint 06 so GP.1 can close in sprint 07 |
+| D17 | **Staging lags far behind `main`** — *the top risk now (TECH_DEBT_v6 §1): 15 preconditions (TD-28, #236), among them the key-ring certificate, SMTP credentials, never `Development`, the public-address settings (#447), closed ports (#449), the health route (#448), the backup profile (TD-92), and a proxy that does not compress `/api/` (strong ETags)* | GP.1, every demo, the pilot | Philipp | Sprint 07 closes the repository part first (S7-09), then deploys from CI with the owner's checklist (S7-10) and rehearses the restore there (S7-11) |
 | D18 | ~~**M3 replaces the authentication** of the whole application in one step (JWT → cookie session)~~ | M3 | Philipp | **Resolved** in sprint 05: server first, then client; legacy auth removed (S5-10) |
-| D19 | **The users are still legacy** (TD-72): Identity tables in the legacy context, host endpoints, four user ids without a foreign key | M5 (workspace endpoints would grow on legacy users), handover | Philipp | Move them first in M5 (M5.0d, O-S6-1); one migration branch for the legacy context at a time |
-| D20 | **Local E2E unreliable** for lack of disk space (TD-74); `main` red after the M4 journey (TD-55) | every sprint | Philipp | Free disk space before parallel work; S6-01 first; one local E2E stack at a time, the other sessions leave E2E to CI |
+| D19 | ~~**The users are still legacy** (TD-72)~~ | M5 | Philipp | **Resolved** in sprint 06 (S6-10a, S6-10b; #387) |
+| D20 | **Local E2E unreliable** for lack of disk space (TD-74: 1.1 GB free, 97 % used); three E2E failures on `main` without a named cause (#451, #452) | every sprint | Philipp | Free disk space; S7-01 first; one local E2E stack at a time, the other sessions leave E2E to CI |
+| D21 | **Owner decisions pile up:** eight open architecture questions (O-25 – O-32), ten UX copy keys (TD-79), 17 screens without a Figma frame (TD-80) | sprint 07 tasks that wait for a shape, a key or a design (#414, #420, #454, TD-86, TD-87) | Philipp | One decision round at the sprint start (O-S7-1 – O-S7-12, each with a proposal) |
+| D22 | **M6 must land all three write paths through one factory** and is the first public, cross-organisation data (two-signal and privacy invariants) | M6, G-R | Philipp | Core and factory first with their invariants (sprint 07); the read side on seeded entries; the write paths together in sprint 08; the strongest model for the factory, redaction and the projections |
 
 ---
 
@@ -321,17 +334,18 @@ Rating models, tender-text generator, market overview, import, further use cases
 | 03 | 42.5 + 5.5 (after O-S3-5) | **48** (M1 10, M2 29.5, general debt 8.5) | — | All 28 protocols incl. stretch in **about 3 development days** (owner, 2026-11-10) → ≈ 16 points per day |
 | 04 | 50 + 6.5 (incl. S4-29) | **≈ 57** (M2 43.5, M3.4 2, general debt ≈ 11) | splits S4-15, S4-18, S4-20, S4-21; S4-14b, S4-30 | All tasks incl. stretch in **about 3 development days** (owner, 2026-11-13) → ≈ 19 points per day |
 | 05 | 68.5 + 10 | **78.5** (M3 65, M4 8, M2 follow-ups 2, general debt 3.5) | splits S5-12, S5-13, S5-16, S5-17, S5-20, S5-21, S5-25, S5-28; 40 protocols | All tasks incl. stretch in **about 5 development days** (commits on five calendar days, 2026-11-13 – 2026-11-17; owner to confirm) → ≈ 16 points per day |
-| 06 | 60 + 6 | | | Plan: `docs/sprints/sprint_06/SPRINT_06.md` (capacity assumption ~90) |
+| 06 | 60 + 6 | **≈ 64.5** (M5 47, G-P 10, general debt 6, extras ≈ 1.5: #434, the dev-stack mail fix #430, the J2 race #431) | splits S6-10, S6-12, S6-19, S6-20, S6-21, S6-22; 36 protocols; 3 M5 points not done (#414, #420, #429) | All tasks incl. stretch in **about 5 development days** (commits on 2026-11-18 – 20, 23, 24; estimate from the git history, owner to confirm) → ≈ 13 points per day |
+| 07 | 58.5 + 8 | | | Plan: `docs/sprints/sprint_07/SPRINT_07.md` (capacity assumption ~90; 7 points wait for outside input) |
 
-**Forecast (five sprints, not a commitment):** sprint 02 gave ≈ 8, sprint 03 ≈ 16, sprint 04 ≈ 19 and sprint 05 ≈ 16 points per development day; sprint 05 replaced the authentication and still reached the M2-level speed. Sprints end when their scope is done (after 3 – 5 development days so far), so the forecast counts sprints of the planned size. Sprint 06 is planned with **~90 points** of capacity (60 committed + 6 stretch). M5 and G-P are now estimated with their debt rows; M6 – M7 still get +15 % for the debt they will add:
+**Forecast (six sprints, not a commitment):** sprint 03 gave ≈ 16, sprint 04 ≈ 19, sprint 05 ≈ 16 and sprint 06 ≈ 13 points per development day; sprints 05 and 06 each delivered 65 – 80 points in about five development days. The forecast counts sprints of 60 – 75 delivered points. M5, G-P and M6 are estimated with their debt rows; G-R and M7 still get +15 %:
 
-| Target | Open points after sprint 05 | Done after sprint … |
+| Target | Open points after sprint 06 | Done after sprint … |
 |---|---:|---|
-| **Pilot candidate** (gate G-P) | 75 (M5 50, G-P 25) | **7** — sprint 06 takes M5 and the G-P parts without outside input; sprint 07 the rest of G-P |
-| **Release candidate** (gate G-R) | ≈ 188 (+ M2.3 5, M6 ≈ 99, G-R ≈ 9) | **8** (– 9) |
-| **Everything incl. P1** (M7) | ≈ 225 (+ M7 ≈ 37) | **8 – 9** |
+| **Pilot candidate** (gate G-P) | 24.5 (M5 3, G-P 21.5) | **7** for the development part. The gate itself opens when staging runs, the tester has passed, the dark mode is reviewed and the legal texts are in — sprint 07 if these arrive during it, otherwise early in sprint 08 |
+| **Release candidate** (gate G-R) | ≈ 134.5 (+ M2.3 5, M6 96, G-R ≈ 9) | **8 – 9**: sprint 07 takes 30 – 38 points of M6, which leaves ≈ 58 – 66 of M6 plus G-R and M2.3 (≈ 75) — one full sprint if the legal review (O-4) and O-1/K-1 are there, otherwise a ninth |
+| **Everything incl. P1** (M7) | ≈ 171.5 (+ M7 ≈ 37) | **9 – 10** (M7 needs SPEC_v3 first) |
 
-The gates wait for inputs that no velocity can replace: for G-P the staging deployment (TD-28), O-S5 (Figma dark mode and its review), the legal page content, the tester's pass (A11Y-07) and — if O-S6-8 is accepted — O-1/K-1 for release 2026.1; for G-R in addition the bundled legal review O-4. Revisit after sprint 06.
+The gates wait for inputs that no velocity can replace: for G-P the staging deployment (TD-28), O-S5 (Figma dark mode and its review), the legal page content, the tester's pass (A11Y-07) and — if O-S6-8 is accepted — O-1/K-1 for release 2026.1; for G-R in addition the bundled legal review O-4 and the O-6 channel. Revisit after sprint 07.
 
 ---
 
@@ -352,3 +366,5 @@ All P0 requirements of `SPEC_v2.md` are assigned to a work package above (checke
 | v4 | 2026-11-10 | After sprint 03: M1 done; M2.1, M2.2, M2.4, M2.4d (#153, #176), M2.8 footer part, the texts of M2.3 and #115 done (29.5 of 78); M2.4d +1 point for API-06; M2.3 priorities marked blocked on O-1/K-1; the rest of M2 planned for sprint 04; overview totals corrected (v3.1 had not carried M2 77 into the P0 total); D1 and D13 updated, D14 resolved, D15 (no active release outside the tests) and D16 (CI reliability) added; sprint-03 velocity (≈ 16 per day) and a forecast per gate; references to SPEC v2.6, ARCHITECTURE_v27, TESTING_v39, TECH_DEBT_v3 |
 | v5 | 2026-11-13 | After sprint 04: M2 done except the 2026.1 priorities (73 of 78; status, exit check and follow-ups #279, #299, #310, #278/#281/#282 noted); M3.4 done ahead (S4-25); M3 re-estimated 59 → 67 with *(debt)* rows (TECH_DEBT_v4) and planned in full for sprint 05; P0 total 372 → 380; D13 and D16 resolved, D17 (staging) and D18 (authentication replaced in one step) added; sprint-04 velocity (≈ 19 per day) and a new forecast per gate; references to the highest ARCHITECTURE, TESTING and TECH_DEBT_v4 |
 | v6 | 2026-11-17 | After sprint 05: M3 done (67), M4 done as stretch (8); M5 re-estimated 40 → 50 with *(debt)* rows M5.0d (users into IdentityAccess, TD-72), M5.4d, M5.6d, M5.7d, M5.8d (TECH_DEBT_v5 §5) and a "Planned" column (all in sprint 06); G-P 21 → 25 with GP.d, its parts without outside input planned in sprint 06; P0 total 380 → 394, 220 done; D1, D2, D17 updated, D18 resolved, D19 (users still legacy) and D20 (local E2E, `main` red) added; proposal O-S6-8 (2026.1 active as a G-P criterion); sprint-05 velocity (≈ 16 per day) and a new forecast per gate (pilot after sprint 07); references to ARCHITECTURE_v80, TESTING_v88, TECH_DEBT_v5 |
+| v7 | 2026-11-24 | After sprint 06: M5 done except 3 points (#414, #420, #429 → sprint 07); GP.2, GP.3, GP.6 and half of GP.d done; G-P re-estimated 25 → 31.5 with GP.2d (backup gaps, TD-92) and GP.e (workspace correctness O-30/O-31, #450, TD-63, #454, TD-47, TD-69) and a "Planned" column; M6 re-estimated 86 → 96 with *(debt)* rows M6.0d, M6.3d, M6.5d, M6.6d, M6.9d (TECH_DEBT_v6 §5) and planned across sprints 07 and 08; P0 total 394 → 410.5, 277 done; D1, D2, D17, D20 updated, D19 resolved, D21 (owner decisions) and D22 (M6 write paths) added; sprint-06 velocity (≈ 13 per day) and a new forecast per gate (pilot development part after sprint 07, release candidate after sprint 08 – 09); references to ARCHITECTURE_v107, TESTING_v114, TECH_DEBT_v6, TECHNICAL.md |
+| v8 | 2026-12-02 | M5 done: #414 (S7-05), #429 (S7-06), #420 (S7-07) built in sprint 07; the M5 rows, the overview row, the dependency line and the M5 status updated; nothing else changed (totals and forecast follow with the sprint-07 close-out) |

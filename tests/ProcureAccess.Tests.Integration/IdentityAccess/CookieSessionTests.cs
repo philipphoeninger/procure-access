@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using MODELS.ProcureAccess.Entities;
 using Npgsql;
+using ProcureAccess.Modules.IdentityAccess.Commands;
 using ProcureAccess.Modules.IdentityAccess.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Session;
 using ProcureAccess.Modules.Platform.Contracts.Email;
@@ -506,6 +507,33 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
         after.GetProperty("permissions").GetArrayLength().ShouldBe(0);
     }
 
+    // #450 (S7-12): the `roles` command needs no security-stamp update and no new sign-in.
+    [Fact(DisplayName = "INV:TEN-06 " + nameof(RolesCommand_RevokeAndGrant_ReachTheRunningSessionWithItsNextRequest))]
+    [Trait("Invariant", "TEN-06")]
+    public async Task RolesCommand_RevokeAndGrant_ReachTheRunningSessionWithItsNextRequest()
+    {
+        using var client = CreateClient(Host);
+        await LoginAsync(client);
+        var before = (await SessionUserAsync(client)).ShouldNotBeNull();
+        before.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ShouldBe(["moderation:review"]);
+
+        (await RunRolesAsync($"roles revoke {Email} Moderator")).ShouldBe(RoleCommandLine.Success);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var revoked = (await SessionUserAsync(client)).ShouldNotBeNull();
+        using var stillSignedIn = await client.GetAsync(Account, Cancellation);
+
+        revoked.GetProperty("roles").GetArrayLength().ShouldBe(0);
+        revoked.GetProperty("permissions").GetArrayLength().ShouldBe(0);
+        stillSignedIn.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await RunRolesAsync($"roles grant {Email} Moderator")).ShouldBe(RoleCommandLine.Success);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        var granted = (await SessionUserAsync(client)).ShouldNotBeNull();
+
+        granted.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).ShouldBe(["Moderator"]);
+        granted.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ShouldBe(["moderation:review"]);
+    }
+
     // Owner decision S5-29 3a: an answer that renews the session cookie is never stored, so a
     // signed-in user reads the catalog uncached; an anonymous one keeps the catalog's own header.
     [Fact]
@@ -536,6 +564,10 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
         _hosts.Add(host);
         return host;
     }
+
+    /// <summary>Runs the <c>roles</c> command on the host's services, as the API host does, and returns its exit code.</summary>
+    private async Task<int> RunRolesAsync(string commandLine) => await RoleCommandLine.RunAsync(
+        Host.Services, commandLine.Split(' '), TextWriter.Null, TextWriter.Null, Cancellation);
 
     private static HttpClient CreateClient(ProcureAccessApiFactory host, CookieContainer? cookies = null)
     {
