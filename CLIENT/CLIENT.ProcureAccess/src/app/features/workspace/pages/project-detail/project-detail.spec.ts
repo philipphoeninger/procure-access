@@ -9,6 +9,7 @@ import { render, screen, within } from '@testing-library/angular';
 import { of } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
+import { SnackbarService } from '@app/core/services/snackbar.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { OrganizationRole } from '@app/features/organization/models/organization';
@@ -18,6 +19,7 @@ import { provideTestTranslations } from '@app/testing/provide-test-translations'
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 
+import { AssignCriteriaListDialog } from '../../dialogs/assign-criteria-list-dialog/assign-criteria-list-dialog';
 import { Project, ProjectCandidate } from '../../models/projects';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { ProjectCriteriaFacts, ProjectLoad, ProjectView } from './project-detail-load';
@@ -109,14 +111,24 @@ describe('ProjectDetailPage (S32)', () => {
   let activeOrganization: WritableSignal<{ id: string } | null>;
   let getProject: ReturnType<typeof vi.fn>;
   let focusPageHeading: ReturnType<typeof vi.fn>;
+  let listLists: ReturnType<typeof vi.fn>;
+  let showError: ReturnType<typeof vi.fn>;
 
   async function openPage(
     view: ProjectView,
-    { role = 'editor', added = 0, changed, stored }: { role?: OrganizationRole; added?: number; changed?: Project | 'reload'; stored?: Project } = {},
+    {
+      role = 'editor',
+      added = 0,
+      changed,
+      stored,
+      lists = () => Promise.resolve([]),
+    }: { role?: OrganizationRole; added?: number; changed?: unknown; stored?: Project; lists?: () => Promise<unknown> } = {},
   ) {
     setPageTitleState = vi.fn();
     focusPageHeading = vi.fn();
     getProject = vi.fn().mockResolvedValue(stored);
+    listLists = vi.fn().mockImplementation(lists);
+    showError = vi.fn();
     announce = vi.fn().mockResolvedValue(undefined);
     takeCriteriaAdded = vi.fn().mockReturnValue(added);
     openDialog = vi.fn().mockReturnValue({ afterClosed: () => of(changed) });
@@ -135,7 +147,8 @@ describe('ProjectDetailPage (S32)', () => {
         { provide: ProjectLoad, useValue: load },
         { provide: PageTitleStrategy, useValue: { setPageTitleState, focusPageHeading } },
         { provide: ProjectsApiService, useValue: { get: getProject } },
-        { provide: ConfiguratorApiService, useValue: {} },
+        { provide: ConfiguratorApiService, useValue: { list: listLists } },
+        { provide: SnackbarService, useValue: { showError } },
         { provide: CatalogApiService, useValue: {} },
         { provide: A11yAnnouncerService, useValue: { announce } },
         { provide: MatDialog, useValue: { open: openDialog } },
@@ -200,6 +213,7 @@ describe('ProjectDetailPage (S32)', () => {
       expect(screen.queryByRole('button', { name: 'Projekt bearbeiten' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Produkt hinzufügen' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Kriterienliste anpassen' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Kriterienliste ersetzen' })).toBeNull();
       // Read-only, but everything shows and the names still link
       expect(screen.getByRole('link', { name: 'HR-Software 2027' })).toBeTruthy();
       expect(screen.getByRole('link', { name: 'BewerberPro' })).toBeTruthy();
@@ -207,6 +221,8 @@ describe('ProjectDetailPage (S32)', () => {
 
     it('stays for the status of an archived project, which is otherwise read-only', async () => {
       await openPage(withList({ status: 'archived' }), { role: 'owner' });
+
+      expect(screen.queryByRole('button', { name: 'Kriterienliste ersetzen' })).toBeNull();
 
       expect(screen.getByText(/^Dieses Projekt ist archiviert\./)).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Projekt bearbeiten' })).toBeTruthy();
@@ -251,15 +267,28 @@ describe('ProjectDetailPage (S32)', () => {
       await openPage(withList({ criteriaListLocked: true }));
 
       expect(within(criteriaCard()).getByText(/^Die Kriterienliste kann nicht mehr gegen eine andere ausgetauscht werden/)).toBeTruthy();
-      // Adjusting stays (C51)
+      // Adjusting stays (C51); the lock notice stands in place of „Kriterienliste ersetzen“
       expect(within(criteriaCard()).getByRole('link', { name: 'Kriterienliste anpassen' })).toBeTruthy();
+      expect(within(criteriaCard()).queryByRole('button', { name: 'Kriterienliste ersetzen' })).toBeNull();
     });
 
-    it('says when the project has no list yet, without an action to assign one (owner decision S6-14 D2 (a))', async () => {
+    it('says when the project has no list yet and offers „Kriterienliste zuordnen“ (R-PRJ-04, U192)', async () => {
       await openPage(withoutList());
 
       expect(screen.getByText(/^Diesem Projekt ist noch keine Kriterienliste zugeordnet\./)).toBeTruthy();
       expect(screen.queryByRole('link', { name: 'Kriterienliste anpassen' })).toBeNull();
+      expect(within(criteriaCard()).getByRole('button', { name: 'Kriterienliste zuordnen' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Kriterienliste ersetzen' })).toBeNull();
+      await expectNoAxeViolations();
+    });
+
+    it('offers no list action to a Reader or for an archived project without a list (R-PRJ-05)', async () => {
+      await openPage(withoutList(), { role: 'reader' });
+      expect(screen.queryByRole('button', { name: 'Kriterienliste zuordnen' })).toBeNull();
+    });
+
+    it('offers no „Kriterienliste zuordnen“ for an archived project', async () => {
+      await openPage(withoutList({ status: 'archived' }), { role: 'owner' });
       expect(screen.queryByRole('button', { name: 'Kriterienliste zuordnen' })).toBeNull();
     });
 
@@ -276,6 +305,78 @@ describe('ProjectDetailPage (S32)', () => {
 
       expect(screen.getByText('1 Kriterium neu in der Liste. Es ist bei allen Produkten noch nicht eingeschätzt.')).toBeTruthy();
       expect(announce).toHaveBeenCalledWith('projects.detail.criteriaAdded.one', { count: 1 });
+    });
+  });
+
+  describe('assign or replace the list (R-PRJ-04; owner decision O-S7-3)', () => {
+    const B_LIST = { id: 'list-b', name: 'Barrierefreie Fachverfahren', releaseVersion: 'T.1', createdAt: '', modifiedAt: '', etag: '"1-1"' };
+    const A_LIST = { id: 'list-a', name: 'Allgemeine Bürosoftware', releaseVersion: 'T.1', createdAt: '', modifiedAt: '', etag: '"1-1"' };
+
+    it('INV:WSP-02 offers „Kriterienliste ersetzen“ while the list is not locked and opens the dialog with the organisation lists by name', async () => {
+      await openPage(withList(), { lists: () => Promise.resolve([B_LIST, A_LIST]) });
+
+      within(criteriaCard()).getByRole('button', { name: 'Kriterienliste ersetzen' }).click();
+      await vi.waitFor(() => expect(openDialog).toHaveBeenCalled());
+
+      expect(listLists).toHaveBeenCalledWith('org-1');
+      expect(openDialog).toHaveBeenCalledWith(
+        AssignCriteriaListDialog,
+        expect.objectContaining({ data: { project: WITH_LIST, lists: [A_LIST, B_LIST] } }),
+      );
+      await expectNoAxeViolations();
+    });
+
+    it('reads the project again after the assignment, focuses the H1 and announces the new list', async () => {
+      const stored = { ...PROJECT, etag: '"1-2"' };
+      await openPage(withoutList(), { lists: () => Promise.resolve([A_LIST]), changed: { kind: 'assigned', list: { ...LIST, name: 'Allgemeine Bürosoftware' } }, stored });
+
+      screen.getByRole('button', { name: 'Kriterienliste zuordnen' }).click();
+      await vi.waitFor(() => expect(announce).toHaveBeenCalledWith('projects.criteria.assigned', { name: 'Allgemeine Bürosoftware' }));
+
+      expect(getProject).toHaveBeenCalledWith('p-1');
+      expect(focusPageHeading).toHaveBeenCalled();
+    });
+
+    it('reads the project again and announces the lock when the server refused the replacement', async () => {
+      const stored = { ...PROJECT, criteriaListLocked: true };
+      await openPage(withList(), { lists: () => Promise.resolve([A_LIST]), changed: { kind: 'reload', announce: 'projects.detail.criteriaLocked' }, stored });
+
+      screen.getByRole('button', { name: 'Kriterienliste ersetzen' }).click();
+      await vi.waitFor(() => expect(announce).toHaveBeenCalledWith('projects.detail.criteriaLocked'));
+
+      expect(getProject).toHaveBeenCalledWith('p-1');
+    });
+
+    it('changes nothing when the dialog is closed without a choice', async () => {
+      await openPage(withList(), { lists: () => Promise.resolve([A_LIST]) });
+
+      screen.getByRole('button', { name: 'Kriterienliste ersetzen' }).click();
+      await vi.waitFor(() => expect(openDialog).toHaveBeenCalled());
+
+      expect(getProject).not.toHaveBeenCalled();
+      expect(announce).not.toHaveBeenCalledWith('projects.criteria.assigned', expect.anything());
+    });
+
+    it('opens no dialog when the page was left while the lists were read', async () => {
+      let answer: (lists: unknown[]) => void = () => undefined;
+      const { fixture } = await openPage(withoutList(), { lists: () => new Promise((resolve) => (answer = resolve)) });
+
+      screen.getByRole('button', { name: 'Kriterienliste zuordnen' }).click();
+      await vi.waitFor(() => expect(listLists).toHaveBeenCalled());
+      fixture.destroy();
+      answer([A_LIST]);
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(openDialog).not.toHaveBeenCalled();
+    });
+
+    it('shows the general notice and opens no dialog when the lists cannot be read', async () => {
+      await openPage(withoutList(), { lists: () => Promise.reject(new Error('offline')) });
+
+      screen.getByRole('button', { name: 'Kriterienliste zuordnen' }).click();
+      await vi.waitFor(() => expect(showError).toHaveBeenCalled());
+
+      expect(openDialog).not.toHaveBeenCalled();
     });
   });
 

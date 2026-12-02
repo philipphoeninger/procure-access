@@ -3,7 +3,14 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test, type Page } from '@playwright/test';
-import { createOrganizationThroughApi, createProjectThroughApi, registerConfirmedAccount, saveListThroughApi } from '../support/accounts';
+import {
+  assessFirstCriterionThroughApi,
+  createCandidateThroughApi,
+  createOrganizationThroughApi,
+  createProjectThroughApi,
+  registerConfirmedAccount,
+  saveListThroughApi,
+} from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
 import { signInThroughApi } from '../support/session';
 import { ORG_READER, TEST_USER_PASSWORD } from '../support/users';
@@ -22,6 +29,11 @@ import { settled } from '../support/keyboard';
  * the organisation into the new project; S11 of the copy fixes the selection and changes the
  * criteria; back on S32 `projects.detail.criteriaAdded` reports the criteria taken in; the copy's id
  * at the address of saved lists leads to the project's address.
+ *
+ * Assigning and replacing the list on S32 (S7-07; R-PRJ-04, WSP-02; owner decision O-S7-3): an Owner
+ * gives a project without a list one of the organisation's saved lists and replaces it with
+ * another, after the warning; once a product was assessed — here behind S32's back, through the
+ * API — the server refuses the replacement and S32 shows the lock in place of the action.
  */
 const WIDE = { width: 1280, height: 800 };
 const PASSWORD = 'e2e-Passwort-lang-genug';
@@ -257,5 +269,109 @@ test.describe('Procurement projects S30, S31, S32', () => {
     await expect(dialog).toBeHidden();
     await expect(main(page)).toContainText('Stand: Laufend');
     await expect(main(page).getByRole('button', { name: 'Produkt hinzufügen' })).toBeVisible();
+  });
+
+  test('INV:WSP-02 INV:A11Y-01 INV:A11Y-08 an Owner assigns a list to a project on S32 and replaces it', async ({ page, request }, testInfo) => {
+    await page.setViewportSize(WIDE);
+    const suffix = `${testInfo.project.name}-${testInfo.workerIndex}-${Date.now()}`;
+    const address = `project-assign-${suffix}@example.test`;
+    await registerConfirmedAccount(request, address, PASSWORD);
+    await signInThroughApi(page, address, PASSWORD);
+    const organizationId = await createOrganizationThroughApi(page, `Amt ${suffix}`);
+    await saveListThroughApi(page.request, organizationId, 'HR-Software 2027');
+    await saveListThroughApi(page.request, organizationId, 'Bürosoftware 2027');
+    const project = `Ohne Liste ${suffix}`;
+    const projectId = await createProjectThroughApi(page.request, organizationId, project);
+    await page.goto(`/projekte/${projectId}`);
+    const heading = main(page).getByRole('heading', { level: 1, name: project });
+    await expect(heading).toBeVisible();
+    const assigned = () =>
+      page.waitForResponse((response) => response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/criteria-configuration'));
+
+    // Assign: the organisation's lists by name, no copy of another project (WSP-02)
+    await main(page).getByRole('button', { name: 'Kriterienliste zuordnen' }).press('Enter');
+    const assign = page.getByRole('dialog', { name: 'Kriterienliste zuordnen' });
+    const choice = assign.getByRole('combobox', { name: /^Kriterienliste/ });
+    // MatDialog moves the focus when it has opened (S6-01)
+    await expect(choice).toBeFocused();
+    await expect(assign).not.toContainText('Die bisherige Kopie');
+    await expect(assign.locator('mat-form-field.mat-form-field-animations-enabled')).toHaveCount(1);
+    await settled(assign);
+    await expectNoAxeViolations(page, testInfo, 's32-assign-dialog');
+    await choice.click();
+    await expect(page.getByRole('option')).toHaveText(['Bürosoftware 2027', 'HR-Software 2027']);
+    await page.getByRole('option', { name: 'HR-Software 2027' }).click();
+    const first = assigned();
+    await assign.getByRole('button', { name: 'Zuordnen' }).click();
+    expect((await first).status()).toBe(200);
+    await expect(assign).toBeHidden();
+    await expect(heading).toBeFocused();
+    await expect(main(page).getByRole('link', { name: 'HR-Software 2027' })).toBeVisible();
+    await expect(main(page)).toContainText('Dieses Projekt nutzt eine eigene Kopie der Liste „HR-Software 2027“.');
+    await expect(main(page).getByRole('button', { name: 'Kriterienliste zuordnen' })).toHaveCount(0);
+    await settled(main(page));
+    await expectNoAxeViolations(page, testInfo, 's32-assigned');
+
+    // Replace: the warning names the copy that goes (O-S7-3 D2 (a))
+    await main(page).getByRole('button', { name: 'Kriterienliste ersetzen' }).press('Enter');
+    const replace = page.getByRole('dialog', { name: 'Kriterienliste ersetzen' });
+    await expect(replace.getByRole('combobox', { name: /^Kriterienliste/ })).toBeFocused();
+    await expect(replace).toContainText('Die bisherige Kopie „HR-Software 2027“ wird mit allen Änderungen daran gelöscht');
+    await expect(replace.locator('mat-form-field.mat-form-field-animations-enabled')).toHaveCount(1);
+    await settled(replace);
+    await expectNoAxeViolations(page, testInfo, 's32-replace-dialog');
+    await replace.getByRole('combobox', { name: /^Kriterienliste/ }).click();
+    await page.getByRole('option', { name: 'Bürosoftware 2027' }).click();
+    const second = assigned();
+    await replace.getByRole('button', { name: 'Ersetzen' }).click();
+    expect((await second).status()).toBe(200);
+    await expect(replace).toBeHidden();
+    await expect(heading).toBeFocused();
+    await expect(main(page).getByRole('link', { name: 'Bürosoftware 2027' })).toBeVisible();
+    await expect(main(page).getByRole('link', { name: 'HR-Software 2027' })).toHaveCount(0);
+  });
+
+  test('INV:WSP-02 INV:A11Y-01 INV:A11Y-08 replacing is refused once a product was assessed; S32 then shows the lock instead of the action', async ({ page, request }, testInfo) => {
+    await page.setViewportSize(WIDE);
+    const suffix = `${testInfo.project.name}-${testInfo.workerIndex}-${Date.now()}`;
+    const address = `project-locked-${suffix}@example.test`;
+    await registerConfirmedAccount(request, address, PASSWORD);
+    await signInThroughApi(page, address, PASSWORD);
+    const organizationId = await createOrganizationThroughApi(page, `Amt ${suffix}`);
+    const listId = await saveListThroughApi(page.request, organizationId, 'HR-Software 2027');
+    await saveListThroughApi(page.request, organizationId, 'Bürosoftware 2027');
+    const project = `Eingeschätzt ${suffix}`;
+    const projectId = await createProjectThroughApi(page.request, organizationId, project, listId);
+    const candidateId = await createCandidateThroughApi(page.request, projectId, 'BewerberPro');
+    await page.goto(`/projekte/${projectId}`);
+    const heading = main(page).getByRole('heading', { level: 1, name: project });
+    await expect(heading).toBeVisible();
+    const replaceButton = main(page).getByRole('button', { name: 'Kriterienliste ersetzen' });
+    await expect(replaceButton).toBeVisible();
+
+    // A product is assessed after S32 was read: the page still offers the replacement
+    await assessFirstCriterionThroughApi(page.request, candidateId);
+
+    await replaceButton.press('Enter');
+    const replace = page.getByRole('dialog', { name: 'Kriterienliste ersetzen' });
+    const choice = replace.getByRole('combobox', { name: /^Kriterienliste/ });
+    await expect(choice).toBeFocused();
+    await choice.click();
+    await page.getByRole('option', { name: 'Bürosoftware 2027' }).click();
+    const refused = page.waitForResponse(
+      (response) => response.request().method() === 'PUT' && new URL(response.url()).pathname.endsWith('/criteria-configuration'),
+    );
+    await replace.getByRole('button', { name: 'Ersetzen' }).click();
+    expect((await refused).status()).toBe(409);
+
+    await expect(replace).toBeHidden();
+    await expect(heading).toBeFocused();
+    await expect(main(page)).toContainText('Die Kriterienliste kann nicht mehr gegen eine andere ausgetauscht werden');
+    await expect(replaceButton).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'HR-Software 2027' })).toBeVisible();
+    // Adjusting stays (C51)
+    await expect(main(page).getByRole('link', { name: 'Kriterienliste anpassen' })).toBeVisible();
+    await settled(main(page));
+    await expectNoAxeViolations(page, testInfo, 's32-replace-refused');
   });
 });

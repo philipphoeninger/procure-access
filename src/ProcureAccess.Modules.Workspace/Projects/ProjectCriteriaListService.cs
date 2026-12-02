@@ -15,8 +15,8 @@ namespace ProcureAccess.Modules.Workspace.Projects;
 /// ARCHITECTURE §5.4, C47, C53; S6-12) for <see cref="ProjectCriteriaListEndpoint"/>: the project
 /// gets its own copy of an organisation list, made and stored by Configurator
 /// (<see cref="IProjectCriteriaLists"/>), which also deletes the previous copy. The link lives on
-/// the copy (owner decision S6-12 D1 (a)); the project row only counts the assignment as a new
-/// version.
+/// the copy (owner decision S6-12 D1 (a)); the project row counts the assignment as a new version
+/// and as its last change (<c>ModifiedAt</c>, shown on S30; owner decision O-S7-3, O-28 yes, S7-07).
 /// </summary>
 /// <remarks>
 /// <para><b>The lock (C47, C51, C53; WSP-02; S6-18).</b> The list can be replaced until a candidate
@@ -38,7 +38,8 @@ namespace ProcureAccess.Modules.Workspace.Projects;
 /// rename or status change sent meanwhile waits for the row lock and then answers 409
 /// <c>conflict</c> itself, as its tag is stale by then.</para>
 /// </remarks>
-internal sealed class ProjectCriteriaListService(WorkspaceDbContext db, IProjectCriteriaLists lists, EntityTags tags)
+internal sealed class ProjectCriteriaListService(
+    WorkspaceDbContext db, IProjectCriteriaLists lists, EntityTags tags, TimeProvider clock)
 {
     /// <summary>
     /// Copies <paramref name="sourceConfigurationId"/> into the project. In this order: an unknown
@@ -90,6 +91,7 @@ internal sealed class ProjectCriteriaListService(WorkspaceDbContext db, IProject
             // What is left are notes without a value on criteria of the replaced copy.
             await AssessmentsOf(projectId).Where(a => a.Fulfillment == Fulfillment.Unknown).ExecuteDeleteAsync(cancellationToken);
             project.MarkEdited(edit.UserId);
+            project.MarkChanged(clock.GetUtcNow());
             await db.SaveChangesAsync(cancellationToken);
         }
 

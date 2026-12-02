@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -14,8 +14,10 @@ import { distinctUntilChanged, skip } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
+import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
@@ -25,10 +27,14 @@ import { pluralKey, TranslatePluralPipe } from '@app/shared/pipes/translate-plur
 
 import { candidatePath, newCandidatePath, testStatusKey } from '../../models/candidates';
 import { Project, ProjectCandidate, ProjectEvidenceType, projectCriteriaListPath, PROJECTS_PATH, statusKey } from '../../models/projects';
+import { AssignCriteriaListDialog, AssignCriteriaListResult } from '../../dialogs/assign-criteria-list-dialog/assign-criteria-list-dialog';
 import { EditProjectDialog, RELOAD_PROJECT } from '../../dialogs/edit-project-dialog/edit-project-dialog';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { isProjectEditor } from '../candidate-detail/candidate-load';
 import { loadProjectView, ProjectLoad, ProjectView } from './project-detail-load';
+
+/** The general notice of the error interceptor, when the saved lists cannot be read. */
+const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
 
 /**
  * S32 · Projektübersicht at `/projekte/:id` (R-PRJ-03, R-PRJ-05; Handoff §5.1 S32; Figma 360
@@ -45,8 +51,14 @@ import { loadProjectView, ProjectLoad, ProjectView } from './project-detail-load
  *   and — only with a selection — test types; then `copyNote`, `projects.detail.criteriaAdded` after
  *   S11 took criteria in (shown and announced once, WSP-03) and `projects.detail.criteriaLocked`
  *   once the server reports the lock (R-PRJ-04). „Kriterienliste anpassen“ for Editor and Owner of a
- *   project that is not archived. Without a list `projects.detail.noCriteria`; assigning a list from
- *   S32 is not built (owner decision S6-14 D2 (a)).
+ *   project that is not archived. Without a list `projects.detail.noCriteria`.
+ * - Assign or replace the list (R-PRJ-04; owner decision O-S7-3, S7-07): for Editor and Owner of a
+ *   project that is not archived, the outlined `projects.detail.noCriteria.cta` below `noCriteria`,
+ *   or the text button `projects.detail.criteria.replace` where the lock notice stands once the list
+ *   is locked. Both read the organisation's saved lists (with the loading bar; a failure shows the
+ *   general notice) and open {@link AssignCriteriaListDialog}. Afterwards S32 reads the project and
+ *   its list again, moves the focus to the H1 and announces `projects.criteria.assigned` — or, after
+ *   the server refused for the lock or an archived project, that notice's text.
  * - Card „Produkte in diesem Projekt“: the menu „Produkt hinzufügen“ (`aria-haspopup="menu"`, the
  *   item „Neu erfassen“ → S33; „Aus dem Produktverzeichnis übernehmen“ is hidden until M6, D3 (a))
  *   for Editor and Owner of a project that is not archived; `projects.detail.orderNote`; a `<ul>`
@@ -65,8 +77,8 @@ import { loadProjectView, ProjectLoad, ProjectView } from './project-detail-load
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2148-4697
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2148-3877
- * @spec docs/SPEC_v2.md R-PRJ-03, R-PRJ-05, R-PRJ-06; docs/design_handoff_procureaccess_v1.md §5.1
- * @invariants SIG-08, SIG-13, TEN-01, WSP-03, A11Y-09
+ * @spec docs/SPEC_v2.md R-PRJ-03, R-PRJ-04, R-PRJ-05, R-PRJ-06; docs/design_handoff_procureaccess_v1.md §5.1
+ * @invariants SIG-08, SIG-13, TEN-01, WSP-02, WSP-03, A11Y-09
  */
 @Component({
   selector: 'pa-project-detail',
@@ -86,6 +98,7 @@ export class ProjectDetailPage {
   private readonly projectsApi = inject(ProjectsApiService);
   private readonly configuratorApi = inject(ConfiguratorApiService);
   private readonly catalogApi = inject(CatalogApiService);
+  private readonly snackbar = inject(SnackbarService);
 
   protected readonly view = signal<ProjectView>(this.load.view);
   /** The criteria S11 of the copy took into the list on the way here; 0 shows nothing. */
@@ -117,6 +130,7 @@ export class ProjectDetailPage {
   protected readonly countValues = ASSESSMENT_VALUES;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     this.showAddedCriteria();
     // Angular keeps the page when only the id changes: take the view the resolver loaded again.
     inject(ActivatedRoute)
@@ -171,6 +185,44 @@ export class ProjectDetailPage {
         const view = this.view();
         if (result !== undefined && view.kind === 'project') this.view.set({ ...view, project: result });
       });
+  }
+
+  /** True while „Kriterienliste zuordnen“ or „ersetzen“ reads the lists: a second click opens no second dialog. */
+  private choosingList = false;
+  /** The page was left while the lists were read: no dialog over the next page. */
+  private destroyed = false;
+
+  /**
+   * „Kriterienliste zuordnen“ / „Kriterienliste ersetzen“ (R-PRJ-04, U192): the saved lists of the
+   * project's organisation by name (German collation, as S31), then the dialog; afterwards the
+   * project is read again, and the outcome announced.
+   */
+  protected async chooseList(project: Project): Promise<void> {
+    if (this.choosingList) return;
+    this.choosingList = true;
+    this.store.incrementLoadingCount();
+    let lists: SavedListSummary[];
+    try {
+      lists = await this.configuratorApi.list(project.organizationId);
+    } catch {
+      this.snackbar.showError(this.translate.instant(GENERAL_ERROR_KEY) as string);
+      return;
+    } finally {
+      this.store.decrementLoadingCount();
+      this.choosingList = false;
+    }
+    if (this.destroyed) return;
+    const sorted = [...lists].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    AssignCriteriaListDialog.open(this.dialog, { project, lists: sorted })
+      .afterClosed()
+      .subscribe((result) => void this.listChosen(project.id, result));
+  }
+
+  private async listChosen(id: string, result: AssignCriteriaListResult | undefined): Promise<void> {
+    if (result === undefined) return;
+    await this.reload(id);
+    if (result.kind === 'assigned') void this.announcer.announce('projects.criteria.assigned', { name: result.list.name });
+    else if (result.announce !== undefined) void this.announcer.announce(result.announce);
   }
 
   /** Reads the project and the facts of its list again (S37 „Neue Fassung laden“), then the focus to the H1. */

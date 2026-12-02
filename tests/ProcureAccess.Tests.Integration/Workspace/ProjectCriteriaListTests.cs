@@ -133,6 +133,34 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
             .ShouldBe([first, second, secondCopy.Id], ignoreOrder: true);
     }
 
+    /// <summary>
+    /// O-28 (owner decision O-S7-3, S7-07): assigning or replacing the list moves the project's last
+    /// change, which S30 shows and sorts by; a refused assignment does not.
+    /// </summary>
+    [Fact]
+    public async Task AssignAndReplace_List_MoveTheProjectsLastChangeButARefusedOneDoesNot()
+    {
+        var (first, _) = await SaveListAsync("Erste Liste");
+        var (second, _) = await SaveListAsync("Zweite Liste");
+        var project = await StoreProjectAsync();
+        using var client = CreateClient(TestUsers.EditorA);
+
+        Clock.Advance(TimeSpan.FromHours(1));
+        await AssignAsync(client, project.Id, first);
+        var assignedAt = Clock.GetUtcNow();
+        (await ReadProjectAsync(client, project.Id)).ModifiedAt.ShouldBe(assignedAt);
+
+        Clock.Advance(TimeSpan.FromHours(1));
+        using var refused = await client.PutBelowCurrentAsync(CriteriaPath(project.Id), new { sourceConfigurationId = Guid.NewGuid() }, Cancellation);
+        await ShouldBeValidationProblemAsync(refused, "sourceConfigurationId");
+        (await ReadProjectAsync(client, project.Id)).ModifiedAt.ShouldBe(assignedAt);
+
+        Clock.Advance(TimeSpan.FromHours(1));
+        await AssignAsync(client, project.Id, second);
+        var replacedAt = Clock.GetUtcNow();
+        (await ReadProjectAsync(client, project.Id)).ModifiedAt.ShouldBe(replacedAt);
+    }
+
     [Fact(DisplayName = "INV:WSP-02 " + nameof(Assign_ProjectCopyAsSource_Returns400AndCopiesAreNotListed))]
     [Trait("Invariant", "WSP-02")]
     public async Task Assign_ProjectCopyAsSource_Returns400AndCopiesAreNotListed()
@@ -378,7 +406,7 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
                 HttpMethod.Patch, ProjectPath(project.Id), new { name = "Umbenannt" }, IfMatchRequests.FirstTag, Cancellation);
             await WaitForLockWaitersAsync(1);
         });
-        var service = new ProjectCriteriaListService(workspace, lists, Api.Factory.Services.GetRequiredService<EntityTags>());
+        var service = new ProjectCriteriaListService(workspace, lists, Api.Factory.Services.GetRequiredService<EntityTags>(), Clock);
 
         var assignment = await service.AssignAsync(
             project.Id, source, new EditPrecondition(TestUsers.EditorA.Id, IfMatchRequests.FirstTag), Cancellation);
