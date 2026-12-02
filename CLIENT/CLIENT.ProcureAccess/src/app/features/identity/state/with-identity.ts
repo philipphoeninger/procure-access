@@ -17,10 +17,12 @@ import { AuthService } from '../services/auth.service';
 export type SessionStatus = 'unknown' | 'ready';
 
 /**
- * What a later probe found ({@link withIdentity} `refreshSession`): somebody is signed in, nobody
- * is, or the probe failed and the state stayed as it was.
+ * What a later probe found ({@link withIdentity} `refreshSession`): the same user is signed in (or
+ * somebody where nobody was), another user than the one this tab held (`otherUser`: they signed in
+ * in another tab; the session is theirs now, and the caller must clear what the tab still holds of
+ * the previous user — TD-63, S7-12), nobody is, or the probe failed and the state stayed as it was.
  */
-export type SessionCheck = 'signedIn' | 'signedOut' | 'unknown';
+export type SessionCheck = 'signedIn' | 'otherUser' | 'signedOut' | 'unknown';
 
 export interface IdentityState {
   /** The legacy user with the UI settings (`GET /api/me`), read while the legacy screens need it. */
@@ -178,7 +180,9 @@ export const withIdentity = () =>
            * Asks the probe again whether the session is still there, without renewing it (the
            * session warning, R-AUTH-06; S5-30): before the warning and at the limit, so a session
            * another tab extended or ended is seen. Unlike {@link loadSession} a failed probe changes
-           * nothing — offline is not signed out — and answers `unknown`.
+           * nothing — offline is not signed out — and answers `unknown`. A session of another user
+           * than the one held before is taken over and answered as `otherUser`: the caller ends the
+           * previous user's page (`SignOutService.anotherUserSignedIn`, owner decision S5-30 D3 (b)).
            */
           async refreshSession(): Promise<SessionCheck> {
             let response: SessionResponse;
@@ -187,8 +191,18 @@ export const withIdentity = () =>
             } catch {
               return 'unknown';
             }
-            await applySession(response);
-            return response.user === null ? 'signedOut' : 'signedIn';
+            const previousUserId = state.session()?.id ?? null;
+            try {
+              await applySession(response);
+            } catch {
+              // The session is taken over before the new user's data is read. A failed read (shown
+              // by the error interceptor) must not hide `otherUser` from the caller, who clears the
+              // previous user's data.
+            }
+            if (response.user === null) {
+              return 'signedOut';
+            }
+            return previousUserId !== null && response.user.id !== previousUserId ? 'otherUser' : 'signedIn';
           },
 
           /**

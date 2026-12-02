@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
@@ -15,15 +16,18 @@ describe('SignOutService (R-AUTH-08; S5-30 D3 (b))', () => {
   let clearUserData: ReturnType<typeof vi.fn>;
   let navigateByUrl: ReturnType<typeof vi.spyOn>;
   let focusPageHeading: ReturnType<typeof vi.spyOn>;
+  let closeAll: ReturnType<typeof vi.fn>;
 
   function setUp(signOut: Promise<void> = Promise.resolve()) {
     endSession = vi.fn(() => signOut);
     clearUserData = vi.fn();
+    closeAll = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideTestTranslations(),
         { provide: ProcureAccessStore, useValue: { endSession, clearUserData } },
+        { provide: MatDialog, useValue: { closeAll } },
       ],
     });
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -47,6 +51,8 @@ describe('SignOutService (R-AUTH-08; S5-30 D3 (b))', () => {
     await service.anotherUserSignedIn();
 
     expect(clearUserData).toHaveBeenCalledOnce();
+    // A dialog may show the previous user's data, and the router closes none (TD-63, S7-12).
+    expect(closeAll).toHaveBeenCalledOnce();
     expect(endSession).not.toHaveBeenCalled();
     expect(navigateByUrl).toHaveBeenCalledWith('/');
     expect(focusPageHeading).toHaveBeenCalledOnce();

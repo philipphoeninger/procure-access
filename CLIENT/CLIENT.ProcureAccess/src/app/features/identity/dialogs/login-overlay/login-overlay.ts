@@ -34,7 +34,8 @@ export const LOGIN_OVERLAY_PANEL_CLASS = 'pa-dialog';
  * S5-30 D3 (b)) gets nothing of the previous user's: the overlay closes with `false` (no retry),
  * their in-memory data goes as after a sign-out and the start page shows with the focus on its H1.
  * „Schließen“ and Esc close with nothing; the session is then read again, so the header shows the
- * user signed out on the same page (R-AUTH-07).
+ * user signed out on the same page (R-AUTH-07). If that read shows another account — signed in in
+ * another tab meanwhile — the page ends as for another account in the overlay (TD-63, S7-12).
  *
  * The form is the one of S01 (`pa-login-form`, S5-09): error summary, „Passwort anzeigen“ and
  * „Passwort vergessen?“, with „Schließen“ before „Anmelden“.
@@ -85,9 +86,21 @@ export class LoginOverlay {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       if (!this.signedInHere) {
-        void this.store.refreshSession();
+        void this.sessionAfterClosing();
       }
     });
+  }
+
+  /**
+   * Compared with the user from before the overlay, not with the store: opened by the session
+   * warning, the store already holds nobody.
+   */
+  private async sessionAfterClosing(): Promise<void> {
+    await this.store.refreshSession();
+    const userId = this.store.session()?.id ?? null;
+    if (this.previousUserId !== null && userId !== null && userId !== this.previousUserId) {
+      await this.signOutService.anotherUserSignedIn();
+    }
   }
 
   protected signedIn(): void {
