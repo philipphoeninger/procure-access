@@ -96,12 +96,14 @@ services:
     networks:
       - dokploy-network
 
-  # Nightly pg_dump of every schema with retention (R-ADM-04, ARCHITECTURE §10.4; S6-29). Behind a
-  # profile, so the dev and E2E stacks never start it: staging and production set
-  # COMPOSE_PROFILES=backup. Same image as `db`, so the tools match the server's major version.
-  # Backup and restore: docs/TECHNICAL.md.
+  # Nightly pg_dump of every schema with retention (R-ADM-04, ARCHITECTURE §10.4; S6-29), checked
+  # for plausibility and copied to the off-host bucket (S7-11, O-S7-7). Behind a profile, so the dev
+  # and E2E stacks never start it: staging and production set COMPOSE_PROFILES=backup. The image is
+  # that of `db` plus curl (scripts/backup/Dockerfile), so the tools match the server's major version.
+  # Backup and restore: docs/TECHNICAL.md §7.
   backup:
-    image: postgres:17-alpine
+    build:
+      context: ./scripts/backup
     profiles:
       - backup
     depends_on:
@@ -116,6 +118,14 @@ services:
       PGPASSWORD: ${DB_PASSWORD}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
       BACKUP_TIME_UTC: ${BACKUP_TIME_UTC:-02:00}
+      BACKUP_MIN_ROW_PERCENT: ${BACKUP_MIN_ROW_PERCENT:-50}
+      # The off-host copy (offsite.sh): an S3-compatible bucket in the EU, over https only. The key
+      # pair only from the environment; the bucket's lifecycle rule is the retention there.
+      BACKUP_OFFSITE: ${BACKUP_OFFSITE:-s3}
+      OFFSITE_S3_URL: ${OFFSITE_S3_URL:-}
+      OFFSITE_S3_REGION: ${OFFSITE_S3_REGION:-}
+      OFFSITE_S3_ACCESS_KEY: ${OFFSITE_S3_ACCESS_KEY:-}
+      OFFSITE_S3_SECRET_KEY: ${OFFSITE_S3_SECRET_KEY:-}
     volumes:
       - ./scripts/backup:/opt/backup:ro
       # A host folder outside the checkout, because a deployment may replace the checkout.
@@ -127,6 +137,33 @@ services:
       timeout: 10s
       retries: 1
       start_period: 1h
+    networks:
+      - dokploy-network
+    restart: unless-stopped
+
+  # Alerts by e-mail when the API is not ready or the backup is broken, and again when it is well
+  # (R-ADM-04; S7-11, O-S7-7; scripts/backup/watch.sh). Through the relay the API uses; the text is
+  # for the operator. Same profile and image as `backup`. docs/TECHNICAL.md §6.3.
+  watch:
+    build:
+      context: ./scripts/backup
+    profiles:
+      - backup
+    command: ["sh", "/opt/backup/watch.sh"]
+    environment:
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      # The relay of the API: keep in step with Email:Smtp:Host and :Port of appsettings.json.
+      SMTP_HOST: ${SMTP_HOST:-smtp.lettermint.co}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # Over the compose network, past nginx: the check runs on the host (TECHNICAL §6.1).
+      WATCH_API_URL: http://api:8080/health/ready
+    volumes:
+      - ./scripts/backup:/opt/backup:ro
+      - ${BACKUP_DIR:-/var/backups/procureaccess}:/backups:ro
     networks:
       - dokploy-network
     restart: unless-stopped

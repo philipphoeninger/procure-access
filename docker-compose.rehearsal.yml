@@ -40,6 +40,11 @@ services:
       - ./tests/ProcureAccess.Tests.Shared/Fixtures/Releases:/app/catalog/test-releases:ro
     restart: "no"
 
+  backup:
+    environment:
+      # The rehearsal has no bucket: its dumps stay in its own folder (S7-11).
+      BACKUP_OFFSITE: "off"
+
 networks:
   dokploy-network:
     external: false

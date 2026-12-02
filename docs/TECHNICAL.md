@@ -105,7 +105,9 @@ The API reads `appsettings.json`, then `appsettings.<Environment>.json`, then en
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | `Email:Smtp:Username`, `:Password` | yes, outside `Development` and `E2E` | The relay's sign-in. Lettermint: the username is the literal word `lettermint`, the password the project's API token, and SMTP must be switched on for the project. The API does not start without them |
 | `SAMPLE_USER_PASSWORD` | `SampleData:UserPassword` | – | `Development` only, at least 12 characters (§2.2) |
 | `CONCURRENCY_ETAG_EPOCH` | `Concurrency:ETagEpoch` | – | 🔧 1. Raised by one after every restore, never lowered (§7.4) |
-| `COMPOSE_PROFILES`, `BACKUP_DIR`, `BACKUP_RETENTION_DAYS`, `BACKUP_TIME_UTC` | – (the `backup` service) | on staging and production | §7.2 |
+| `COMPOSE_PROFILES`, `BACKUP_DIR`, `BACKUP_RETENTION_DAYS`, `BACKUP_TIME_UTC`, `BACKUP_MIN_ROW_PERCENT`, `BACKUP_OFFSITE` | – (the `backup` service) | on staging and production | §7.2 |
+| `OFFSITE_S3_URL`, `OFFSITE_S3_REGION`, `OFFSITE_S3_ACCESS_KEY`, `OFFSITE_S3_SECRET_KEY` | – (the `backup` service) | on staging and production | The off-host bucket (§7.2). The key pair is a secret |
+| `ALERT_EMAIL_TO`, `SMTP_HOST`, `SMTP_PORT` | – (the `watch` service) | `ALERT_EMAIL_TO` on staging and production | Who gets the alerts, and the relay of §6.3. The service also reads `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` and `APP_BASE_URL` |
 | `APP_BASE_URL` | `App:BaseUrl` | **yes, outside `Development` and `E2E`** | The address users open: the links in every e-mail (confirmation, reset, invitation) start with it. **Must be the deployment's HTTPS origin.** Default `http://procureaccess.tech:4200` |
 | `EMAIL_FROM` | `Email:From` | **yes, outside `Development` and `E2E`** | Sender of every e-mail; its domain needs SPF and DKIM at the relay (`SPEC §7.6`). Default `noreply@procureaccess.tech` |
 | `EMAIL_DISPLAY_NAME` | `Email:DisplayName` | – | Name shown beside the sender. Default `ProcureAccess` |
@@ -239,7 +241,7 @@ A change takes effect at the user's **next sign-in**: a running session keeps th
 | `/health/live` | 200 while the process serves requests; checks nothing else |
 | `/health/ready` | 200 when the API reaches the database, 503 otherwise. At most 🔧 2 checks run at a time (`Health:ReadyConcurrentChecks`; a further call gets 429), each with a 🔧 5 s timeout (`Health:ReadyTimeout`) |
 
-Both are reachable **at the public address** (S7-09): the client's nginx forwards exactly `/health/live` and `/health/ready` to the API and nothing else under `/health/`, so an uptime monitor outside the host can ask `https://<public address>/health/ready`. The body is only the status word (`Healthy`, `Unhealthy`); the cause of an unhealthy answer is in the API's log (§6.2), never in the answer. On the host the API also answers directly (`curl http://127.0.0.1:5000/health/ready`). A monitor should ask seldom (once a minute is enough) and treat 429 as "ask again", not as an outage: the limit of two checks at a time holds for all callers together, so anybody who asks often can make a monitor see 429 (§6.3). The backup service has its own health state (§7.3). Design: `ARCHITECTURE §9.5`.
+Both are reachable **at the public address** (S7-09): the client's nginx forwards exactly `/health/live` and `/health/ready` to the API and nothing else under `/health/`, so an uptime monitor outside the host can ask `https://<public address>/health/ready`. The body is only the status word (`Healthy`, `Unhealthy`); the cause of an unhealthy answer is in the API's log (§6.2), never in the answer. On the host the API also answers directly (`curl http://127.0.0.1:5000/health/ready`). A monitor should ask seldom (once a minute is enough) and treat 429 as "ask again", not as an outage: the limit of two checks at a time holds for all callers together, so anybody who asks often can make a monitor see 429 (§6.3). The backup service has its own health state (§7.3), and the `watch` service asks `/health/ready` on the host every five minutes and alerts by e-mail (§6.3). Design: `ARCHITECTURE §9.5`.
 
 ### 6.2 Logs
 
@@ -254,10 +256,32 @@ What the logs never contain, by design (`ARCHITECTURE §9.3`, §9.5): passwords,
 
 The log table is part of the backup (§7.1); its rows hold user ids and request paths, so a log export is personal data.
 
-### 6.3 Known gaps
+### 6.3 Alerts and known gaps
 
-- The public `/health/ready` has no limit per caller: the API runs at most 🔧 2 ready checks at a time and answers 429 beyond, whoever asks (S7-09 protocol, open point 1; to be decided with the alerting).
-- Nothing alerts anybody yet: an unhealthy API or backup service is visible only to whoever looks (open point of S6-29, planned with GP.1).
+**The `watch` service** (S7-11, owner decision O-S7-7; `scripts/backup/watch.sh`) runs with the profile `backup` (§7.2) and sends an e-mail to `ALERT_EMAIL_TO` when something breaks and once more when it is well again — once per change, not every five minutes:
+
+| Subject | When |
+|---|---|
+| `API not ready` / `API ready again` | `http://api:8080/health/ready`, asked on the compose network every five minutes, did not answer 200 three times in a row (a 429 counts as „ask again“, §6.1); again when it answers 200 |
+| `Backup problem: refused` | The last backup was refused: far fewer rows than the previous dump (§7.3). Find out what emptied the database before anything else |
+| `Backup problem: not-migrated` | The last backup found no tables of the application (not reported in the service's first hour, while a new deployment migrates) |
+| `Backup problem: copy-failed` | The dump is on the host only: the off-host copy failed (§7.3) |
+| `Backup problem: missing` | No dump younger than 25 hours: the backup service did not run (not reported in the service's first hour) |
+| `Backup problem: failed-<n>` | The last backup ended with another exit status; its log names the cause |
+| `Backup OK again` | The last run succeeded and a dump younger than 25 hours exists |
+
+The mail goes through the relay the API uses (Lettermint): `SMTP_USERNAME`, `SMTP_PASSWORD` and `EMAIL_FROM` as for the API, the host and port from `SMTP_HOST` and `SMTP_PORT` (default `smtp.lettermint.co`, 587, STARTTLS required; keep them in step with `Email:Smtp` of `appsettings.json`). `ALERT_EMAIL_TO` takes one or more addresses separated by commas. Without a complete setting the service does not start, and `docker compose logs watch` names the missing variable. The text is English, like the logs; the subject names the deployment by `APP_BASE_URL`. A mail that could not be sent is tried again five minutes later. The service remembers what it last reported only while its container lives: after a deployment it reports a problem that still exists once more.
+
+Test the way to the recipients after setting it up (it sends one mail):
+
+```bash
+echo "Test of the alert e-mail." | docker compose run --rm -T watch sh /opt/backup/alert.sh "Test alert"
+```
+
+**Known gaps:**
+
+- **A host that is down alerts nobody:** the watch runs on the same host. Noticing that needs a monitor outside the host on `https://<public address>/health/live` (O-S7-7 chose e-mail from the host only; S7-11 protocol, open points).
+- The public `/health/ready` has no limit per caller: the API runs at most 🔧 2 ready checks at a time and answers 429 beyond, whoever asks (S7-09 protocol, open point 1; issue #469). The watch asks on the host and treats 429 as „ask again“, so a caller from outside cannot make it alert.
 
 Until the migrations have run, the PostgreSQL sink holds its events in memory (at most `AppLoggingSettings:PostgreSQL:QueueLimit`) and writes them afterwards, so the first start on an empty database stores every line of the start and leaves no `schema "logging" does not exist` in the database server's log (issue #437, S7-02). The errors `relation "…__EFMigrationsHistory" does not exist` that PostgreSQL logs at that start are EF Core asking whether a schema has migrations yet; they are expected.
 
@@ -265,43 +289,73 @@ Until the migrations have run, the PostgreSQL sink holds its events in memory (a
 
 ## 7. Backup and restore
 
-Requirement `R-ADM-04`; design in `ARCHITECTURE §10.4` and `ARCHITECTURE §7.1`; targets: RPO 24 h, RTO best-effort within one working day. The protocol of the task is `docs/sprints/sprint_06/S6-29_backup_restore.md`.
+Requirement `R-ADM-04`; design in `ARCHITECTURE §10.4` and `ARCHITECTURE §7.1`; targets: RPO 24 h, RTO best-effort within one working day. The protocols of the tasks are `docs/sprints/sprint_06/S6-29_backup_restore.md` (backup, restore, rehearsal) and `docs/sprints/sprint_07/S7-11_backup_completion.md` (plausibility check, off-host copy, alert).
 
 ### 7.1 What is backed up
 
 | What | How | Where it is kept |
 |---|---|---|
-| The whole database, every schema (with the key ring `identity."DataProtectionKeys"` and the log table) | `pg_dump` in custom format, every night | `BACKUP_DIR` on the host, one file `procureaccess-<UTC time>.dump`, mode 600 |
+| The whole database, every schema (with the key ring `identity."DataProtectionKeys"` and the log table) | `pg_dump` in custom format, every night, checked for plausibility (§7.3) | `BACKUP_DIR` on the host, one file `procureaccess-<UTC time>.dump`, mode 600, and its row count `….dump.rows`; **and** a copy of the dump in the off-host bucket (§7.2) |
 | Key-ring certificate | once when created, again after each rotation (§7.6) | the project's password manager, **never** next to the dumps |
 | File store | **nothing yet:** it is built with migration step 7, and that step must add it here (`ARCHITECTURE §10.4`) | – |
 
-**Not covered yet:** the dumps stay on the host, so **losing the host loses the backups too**, until the off-host copy is set up with GP.1 (owner decision S6-29 D3 (a)). There is no WAL archiving: a restore goes back to the last night (D1 (a)).
+Each dump is kept for 🔧 14 days on both sides: on the host by the backup's retention, in the bucket by its lifecycle rule (SPEC SD26). There is no WAL archiving: a restore goes back to the last night (D1 (a)).
 
-The dumps hold personal data (accounts, password hashes, workspace content, logs). Treat each copy like the production database.
+The dumps hold personal data (accounts, password hashes, workspace content, logs). Treat each copy like the production database. The copy travels over https only; in the bucket it is encrypted only by the provider, not before the upload (O-S7-7), so the provider is a processor of personal data.
 
 ### 7.2 Switching it on
 
-The `backup` service of `docker-compose.yml` is behind the compose profile `backup`, so the dev and E2E stacks never start it. On staging and production set, in `.env` or the platform's environment:
+The `backup` and `watch` services of `docker-compose.yml` are behind the compose profile `backup`, so the dev and E2E stacks never start them. Both use the image `scripts/backup/Dockerfile`: the database image plus curl. On staging and production set, in `.env` or the platform's environment:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `COMPOSE_PROFILES` | – | `backup` switches the service on |
+| `COMPOSE_PROFILES` | – | `backup` switches both services on |
 | `BACKUP_DIR` | `/var/backups/procureaccess` | Host folder of the dumps. Outside the checkout, because a deployment may replace the checkout |
 | `BACKUP_RETENTION_DAYS` | 14 🔧 (SPEC SD26) | A dump older than this is removed after the next successful backup |
 | `BACKUP_TIME_UTC` | `02:00` | Time of the nightly run, in UTC |
+| `BACKUP_MIN_ROW_PERCENT` | 50 | A dump is refused when the database holds fewer rows (outside the log) than this share of the previous accepted dump (§7.3). An operations setting, not a 🔧 value |
+| `BACKUP_OFFSITE` | `s3` | `off` keeps the dumps on the host only (the restore rehearsal); never on staging or production |
+| `OFFSITE_S3_URL` | – | `https://<endpoint>/<bucket>`, optionally with a folder: `https://<endpoint>/<bucket>/staging`. Path style; only https is accepted |
+| `OFFSITE_S3_REGION` | – | The region the endpoint signs for (e.g. `fsn1`, `eu-central-1`) |
+| `OFFSITE_S3_ACCESS_KEY`, `OFFSITE_S3_SECRET_KEY` | – | The bucket's key pair; secrets |
+| `ALERT_EMAIL_TO` | – | Recipients of the alerts (§6.3), separated by commas |
 | `CONCURRENCY_ETAG_EPOCH` | 1 🔧 | Part of every ETag; raised after every restore (§7.4), never lowered |
 
-At its start the service makes a backup when no dump is younger than a day.
+At its start the service makes a backup when no dump is younger than a day. On a new database that comes before the API has created its tables: the run writes nothing then and is tried again every ten minutes, six times at most.
+
+**The off-host bucket** (owner decision O-S7-7), set up once per environment by the owner:
+
+1. An S3-compatible bucket at a provider **in the EU**, private, one per environment (or one folder per environment in `OFFSITE_S3_URL`). The dumps hold personal data: the provider needs a data processing agreement.
+2. A **lifecycle rule** that deletes objects after 14 days (SD26), the same as on the host. The backup never deletes in the bucket.
+3. A **key pair for this bucket only**. If the provider allows it, one that may only write (`PutObject`): a host that is taken over then cannot delete the copies. Keep the secret in the password manager and set it only in the platform's environment.
+4. Set the four `OFFSITE_S3_*` variables, redeploy, and copy the newest dump once by hand to see that it works:
+
+   ```bash
+   docker compose run --rm backup sh /opt/backup/offsite.sh /backups/procureaccess-<UTC time>.dump
+   ```
+
+   „Copied off the host: …“ means the provider accepted it; check the object in the provider's console.
 
 ### 7.3 Checking it
 
 ```bash
-docker compose ps backup                    # „healthy“: a dump younger than 25 hours exists
-docker compose logs --tail 20 backup        # „Backup written: …“, or „Backup failed …“
-docker compose run --rm backup sh /opt/backup/backup.sh   # one backup now
+docker compose ps backup watch              # backup „healthy“: a dump younger than 25 hours exists
+docker compose logs --tail 20 backup        # „Backup written: …“, „Copied off the host: …“, or „Backup refused/failed …“
+docker compose run --rm backup sh /opt/backup/backup.sh   # one backup now (also copied off the host)
 ```
 
-A failed run keeps every older dump and leaves no partial file under a dump's name. Nothing alerts anybody yet: an unhealthy service is only visible in these commands until monitoring reads it (open point of S6-29, with GP.1).
+A failed or refused run keeps every older dump, removes nothing and leaves no partial file under a dump's name; the `watch` service mails about it (§6.3). Every run writes its exit status to `BACKUP_DIR/.procureaccess-status`:
+
+| Exit status | Meaning | What to do |
+|---|---|---|
+| 0 | Dump written and copied off the host | – |
+| 2 | A setting is wrong; the log names it | Correct the variable, redeploy |
+| 3 | Dump written, but the off-host copy failed (the log has curl's reason) | Fix the bucket setting or wait for the provider; then copy that dump again with `offsite.sh` (§7.2 step 4) |
+| 4 | **Refused:** the database holds no rows, or fewer than `BACKUP_MIN_ROW_PERCENT` of the previous accepted dump (rows outside the log table, counted before the dump). The dump is kept as `….dump.rejected` and does not count as a backup | **Find out first what emptied the database**; the good dumps are untouched, and the retention removes nothing while runs are refused. Only if it was emptied on purpose (a reset): `docker compose run --rm -e BACKUP_ACCEPT_SMALLER=yes backup sh /opt/backup/backup.sh` once |
+| 5 | The database has no tables of the application (not migrated); nothing written | Normal for a few minutes on a new deployment. Otherwise check `DB_NAME` and the API's log |
+| other | `pg_dump`, `pg_restore` or `psql` failed | The log names the cause |
+
+A refused dump goes with the retention like any other.
 
 ### 7.4 Restoring
 
@@ -311,9 +365,9 @@ A restore never writes into an existing database. It creates a new one, and the 
 
 You need the dump **and** the key-ring certificate that belonged to the database at that time.
 
-1. Stop the application and the nightly backup: `docker compose stop api backup`. The application must not write to the old database, and the backup must not dump an empty new server, because that file would then be the newest dump.
-2. If the database server itself was lost, start an empty one: `docker compose up -d db`.
-3. Pick the dump: `ls -l "$BACKUP_DIR"`. Take the newest one **from before the damage**, and distrust a file much smaller than its neighbours: a dump of an emptied database counts as a successful backup.
+1. Stop the application, the nightly backup and the alerts: `docker compose stop api backup watch`. The application must not write to the old database, and the backup must not run against an empty new server (it would refuse it, and the watch would mail during the restore). Step 6 starts all three again.
+2. If the database server itself was lost, start an empty one: `docker compose up -d db`. If the host was lost, `BACKUP_DIR` went with it: download the dump from the off-host bucket (the provider's console or any S3 client with the key pair) into the new host's `BACKUP_DIR`, mode 600.
+3. Pick the dump: `ls -l "$BACKUP_DIR"`. Take the newest one **from before the damage**. A `….dump.rejected` was refused by the plausibility check (§7.3); each `….dump.rows` holds the row count of its dump, and a count much smaller than its neighbours' points to a database that was already damaged.
 4. Restore it into a **new** name (lower-case letters, digits, underscores):
 
    ```bash
@@ -344,19 +398,22 @@ It needs Docker and openssl, takes a few minutes and is not part of CI. It runs 
 | # | The rehearsal checks |
 |---|---|
 | 1 | A source stack with an encrypted key ring, a user, an organisation and a project |
-| 2 | A backup while the API runs; the retention removes the 15-day dump and keeps the 13-day one |
-| 3 | A change after the backup, which must be lost |
-| 4 | The database server replaced by an empty one, the dump restored into a new database, every table present with the same row count (the log table is listed, not counted) |
-| 5 | A second restore into that database is refused |
-| 6 | The API on the restored database, ETag epoch 2, **seeders off**, so what it serves can only come from the dump |
-| 7 | The session from before the backup still valid (restored key ring), sign-in with the password from the dump, the project in its state at the backup, the catalog release |
-| 8 | ETags from before the restore answer 409; the new tag works |
+| 2 | A backup before the API has migrated the database is refused and writes nothing (S7-11) |
+| 3 | A backup while the API runs; the retention removes the 15-day dump and keeps the 13-day one |
+| 4 | A change after the backup, which must be lost |
+| 5 | A backup of the source database with every table of the application emptied is refused, kept as `….dump.rejected`, the good dump untouched (S7-11) |
+| 6 | The database server replaced by an empty one, the dump restored into a new database, every table present with the same row count (the log table is listed, not counted) |
+| 7 | A second restore into that database is refused |
+| 8 | The API on the restored database, ETag epoch 2, **seeders off**, so what it serves can only come from the dump |
+| 9 | The session from before the backup still valid (restored key ring), sign-in with the password from the dump, the project in its state at the backup, the catalog release |
+| 10 | ETags from before the restore answer 409; the new tag works |
 
 | Date | Where | Result |
 |---|---|---|
 | 2026-11-23 | Local, throwaway stack (S6-29) | Passed, 14 of 14 steps |
 | 2026-12-02 | Staging, first deployment (S7-10) | **Not a rehearsal, only the service:** Dokploy honours `COMPOSE_PROFILES=backup`, the `backup` container runs and wrote one dump with mode 600 to `BACKUP_DIR`. That dump is of the **empty** database (873 bytes, no table data): on a new database the catch-up at the container's start runs before the API has migrated. The first full dump is the one of the next night |
-| – | Staging | **Still to do (S7-11):** the steps of §7.4 on the real deployment, and that a dump in `BACKUP_DIR` is still there after a later deployment |
+| – | Local (S7-11) | Not run: the disk of the development machine had no room for the API image. The plausibility check, the alert mail (STARTTLS) and the watch ran with the real tools on a throwaway database and mail server instead (S7-11 protocol §4); the two new steps run at the next rehearsal |
+| – | Staging | **Still to do (S7-11b):** the steps of §7.4 on the real deployment with `CONCURRENCY_ETAG_EPOCH` raised, that a dump in `BACKUP_DIR` is still there after a later deployment, the first copy in the bucket and a test alert |
 
 ### 7.6 Key ring and certificate
 
