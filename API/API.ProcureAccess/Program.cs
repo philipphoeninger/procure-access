@@ -46,7 +46,7 @@ builder.Services.AddPlatformModule(builder.Configuration)
                 .AddCatalogModule(builder.Configuration)
                 .AddConfiguratorModule(builder.Configuration)
                 .AddExportModule(builder.Configuration)
-                .AddDirectoryModule()
+                .AddDirectoryModule(builder.Configuration)
                 .AddWorkspaceModule(builder.Configuration)
                 .AddModerationModule();
 
