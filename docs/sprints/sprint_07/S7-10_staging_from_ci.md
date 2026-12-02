@@ -85,13 +85,13 @@ Checked without a finding: no secret, token or address of a hook in the reposito
 
 1. ~~Part b~~ — done, §6.
 2. ~~Owner decision, second half of O-S7-6~~ — decided on 2026-11-30: reset now (a); done on 2026-12-02.
-3. **The images do not name their commit** (R3). Proposed issue: a build argument with the commit in both images, served as a file by the client and compared by the smoke check; then the restart wait can go. It needs Dokploy to pass the commit to the build, to be checked first.
+3. **The images do not name their commit** (R3). Issue #480: a build argument with the commit in both images, served as a file by the client and compared by the smoke check; then the restart wait can go. It needs Dokploy to pass the commit to the build, to be checked first.
 4. ~~Not verified from the repository~~ — all four held at the first deployment (§6.1): the hook accepts the request, its address is on the *Deployments* tab, the paths under `/etc/dokploy/` exist, Lettermint sent from `staging@procureaccess.tech`.
-5. **Production's sender** (open point 2 of S7-09, the rest): if production is to send from `noreply@procureaccess.tech`, the built-in default must become a placeholder first, or the API refuses to start there. Proposed issue, before the first production deployment.
+5. **Production's sender** (open point 2 of S7-09, the rest): if production is to send from `noreply@procureaccess.tech`, the built-in default must become a placeholder first, or the API refuses to start there. Issue #481, before the first production deployment.
 6. **A deployment on every merge and a production workflow** are not built (O-S7-6: manual dispatch first). S7-14 (release pipeline) touches the workflows next.
 7. **Documents for the next upkeep:** the headers of SPEC and TESTING name `ARCHITECTURE_v109.md`, those of the Handoff and the Figma mapping an older one; `SPRINT_07.md` has no column for the decision O-S7-6 (recorded here and in C198); TECH_DEBT v7 can close TD-28 after part b.
 8. **(part b) The first dump after a reset is empty** (§6.3). For S7-11, which builds the empty-dump check: the catch-up at the backup container's start must not count a database without tables as backed up, or must wait for the API.
-9. **(part b) The hook step does not say why it got no answer** (§6.2). Proposed issue: print `curl`'s exit code (28 time limit, 6 name not found, 7 refused, 35 TLS) next to „no answer“; the code names no address.
+9. **(part b) The hook step does not say why it got no answer** (§6.2). Issue #479: print `curl`'s exit code (28 time limit, 6 name not found, 7 refused, 35 TLS) next to „no answer“; the code names no address.
 10. **(part b) Not looked at on the server:** Dokploy's *Requests* setting on its own (the `accessLog` check printed nothing), Lettermint's open tracking on its own (the link in the mail is not rewritten), the backup container's `healthy` state, and the platform role (checklist G6; not needed yet).
 
 ## 6. Part b: the first deployment (2026-12-02)
