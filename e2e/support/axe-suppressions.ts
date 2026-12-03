@@ -27,10 +27,19 @@ export interface AxeSuppression {
 export const ISSUE_URL_PATTERN = /^https:\/\/github\.com\/philipphoeninger\/procure-access\/issues\/\d+$/;
 
 /**
- * Empty since S4-13: the only entry (#52, the stepper of the legacy `/filters`) went when J1 moved
- * to S10; no test runs axe on `/filters` any more, and #52 stays open until the legacy filter goes.
+ * Empty from S4-13 (the entry for #52, the stepper of the legacy `/filters`, went when J1 moved to
+ * S10) until S7-19, which added axe to every reflow test and found #502 (owner decision O-S7-13 (2):
+ * suppress centrally only what would otherwise block CI).
  */
-export const axeSuppressions: readonly AxeSuppression[] = [];
+export const axeSuppressions: readonly AxeSuppression[] = [
+  {
+    rule: 'scrollable-region-focusable',
+    selector: 'pa-session-warning-dialog mat-dialog-content',
+    issue: 'https://github.com/philipphoeninger/procure-access/issues/502',
+    reason:
+      'At 320 × 256 px the text of the session warning scrolls without a focusable element; the fix is a design choice for the dialog outside S7-19.',
+  },
+];
 
 /** Throws if an entry is incomplete, has no issue link, or repeats another entry. */
 export function validateAxeSuppressions(suppressions: readonly AxeSuppression[]): void {

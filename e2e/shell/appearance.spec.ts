@@ -5,16 +5,18 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
-import { expectNoAxeViolations } from '../support/axe';
+import { expectNoAxeViolations, type Appearance } from '../support/axe';
 import { recordThirdPartyRequests } from '../support/third-party-requests';
 
 /**
  * Theme foundation (S3-09): light and dark appearance from the system setting (R-SET-02,
  * SPEC §7.5), strong focus indicators on Material components (Handoff §1.1, §1.6, #184), the
  * self-hosted Roboto font (Handoff §1.3) and reduced motion (Handoff §1.7). The axe run in the
- * dark appearance is A11Y-08 (S3-10). The light colours are the Figma values of Handoff §1.2
- * (S4-29). Until the high-contrast design H2, more contrast shows the same reviewed colours (owner
- * decision O-S7-9, TD-69), and content links take the primary colour (TD-67; both S7-16).
+ * dark appearance is A11Y-08 (S3-10). The colours are the Figma values of Handoff §1.2, light
+ * since S4-29 and dark since S7-19 (O-S7-13), and their pairs meet the contrast rules of
+ * SPEC §7.5 in both appearances. Until the high-contrast design H2, more contrast shows the same
+ * reviewed colours (owner decision O-S7-9, TD-69), and content links take the primary colour
+ * (TD-67; both S7-16).
  */
 const COMPACT = { width: 360, height: 780 };
 const API = '**/api/**';
@@ -28,8 +30,11 @@ const htmlState = (page: Page) =>
 const pageBackground = (page: Page) =>
   page.locator('mat-sidenav-container').evaluate((element) => getComputedStyle(element).backgroundColor);
 
-/** Role → hex value of every row of the colour table in Handoff §1.2 (the highest version). */
-function handoffLightColours(): Record<string, string> {
+/**
+ * Role → hex value in each appearance, from the columns Light and Dark of every row of the colour
+ * table in Handoff §1.2 (the highest version).
+ */
+function handoffColours(): Record<Appearance, Record<string, string>> {
   const docs = join(__dirname, '..', '..', 'docs');
   const version = (name: string) => Number(/_v(\d+)\.md$/.exec(name)?.[1] ?? -1);
   const [handoff] = readdirSync(docs)
@@ -37,11 +42,52 @@ function handoffLightColours(): Record<string, string> {
     .sort((a, b) => version(b) - version(a));
   const text = readFileSync(join(docs, handoff), 'utf8');
   const section = text.slice(text.indexOf('### 1.2 '), text.indexOf('### 1.3 '));
-  const colours: Record<string, string> = {};
-  for (const [, role, hex] of section.matchAll(/^\| Schemes\/[^|]+\| `(--mat-sys-[a-z-]+)` \| `(#[0-9A-Fa-f]{6})`/gm)) {
-    colours[role] = hex.toLowerCase();
+  const colours: Record<Appearance, Record<string, string>> = { light: {}, dark: {} };
+  const row = /^\| Schemes\/[^|]+\| `(--mat-sys-[a-z-]+)` \| `(#[0-9A-Fa-f]{6})`[^|]*\| `(#[0-9A-Fa-f]{6})`/gm;
+  for (const [, role, light, dark] of section.matchAll(row)) {
+    colours.light[role] = light.toLowerCase();
+    colours.dark[role] = dark.toLowerCase();
   }
   return colours;
+}
+
+type ContrastPair = readonly [foreground: string, background: string, minimum: number];
+const on = (foreground: string, backgrounds: readonly string[], minimum: number): ContrastPair[] =>
+  backgrounds.map((background) => [foreground, background, minimum]);
+const SURFACES = ['surface', 'surface-container-lowest', 'surface-container-low', 'surface-container', 'surface-container-high', 'surface-container-highest'];
+
+/**
+ * The colour pairs the screens use (Handoff §1.2 „Used for“ and the components' styles) with the
+ * minimum contrast of SPEC §7.5: 4.5 : 1 for text, 3 : 1 for the focus ring (`secondary`), field
+ * borders (`outline`), and the icons and accent bars of `pa-notice` (WCAG 1.4.11). `outline-variant`
+ * is decorative only and has no minimum. A pair a new component uses joins the list.
+ */
+const CONTRAST_PAIRS: readonly ContrastPair[] = [
+  ...on('on-surface', ['background', ...SURFACES, 'secondary-container'], 4.5),
+  ...on('on-surface-variant', SURFACES, 4.5),
+  ...on('primary', ['surface', 'surface-container-lowest', 'surface-container', 'surface-container-high'], 4.5),
+  ...on('on-primary', ['primary'], 4.5),
+  ...on('on-primary-container', ['primary-container'], 4.5),
+  ...on('on-secondary-container', ['secondary-container'], 4.5),
+  ...on('error', ['surface', 'surface-container-lowest'], 4.5),
+  ...on('on-error-container', ['error-container'], 4.5),
+  ...on('secondary', ['surface', 'surface-container-lowest', 'surface-container', 'surface-container-high'], 3),
+  ...on('outline', ['surface', 'surface-container-lowest', 'surface-container-high'], 3),
+  ...on('primary', ['secondary-container'], 3),
+  ...on('error', ['error-container'], 3),
+];
+
+/** The WCAG 2.1 contrast ratio of two `#rrggbb` colours (NaN for anything else). */
+function contrast(first: string, second: string): number {
+  const luminance = (hex: string) => {
+    if (!/^#[0-9a-f]{6}$/.test(hex)) return Number.NaN;
+    const [r, g, b] = [1, 3, 5]
+      .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+      .map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 /** The colour each role resolves to on the page, as #rrggbb; anything not opaque stays as the browser wrote it. */
@@ -89,15 +135,40 @@ test.describe('Appearance', () => {
     expect(thirdParty).toEqual([]);
   });
 
-  test('uses the Figma values of Handoff §1.2 in the light appearance', async ({ page }) => {
-    const figma = handoffLightColours();
-    expect(Object.keys(figma)).toHaveLength(22);
+  test('uses the Figma values of Handoff §1.2 in both appearances', async ({ page }) => {
+    const figma = handoffColours();
+    expect(Object.keys(figma.light)).toHaveLength(22);
+    expect(Object.keys(figma.dark)).toEqual(Object.keys(figma.light));
 
-    await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
-    await expect.poll(() => htmlState(page)).toEqual({ classes: ['theme-light'], colorScheme: 'light' });
+    for (const appearance of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: appearance });
+      await expect.poll(() => htmlState(page)).toEqual({ classes: [`theme-${appearance}`], colorScheme: appearance });
 
-    expect(await resolvedColours(page, Object.keys(figma))).toEqual(figma);
+      expect(await resolvedColours(page, Object.keys(figma[appearance])), appearance).toEqual(figma[appearance]);
+    }
+  });
+
+  // Reports every failing pair with its measured ratio; a value is never adjusted to pass (S7-19).
+  test('INV:A11Y-08 the colour pairs of Handoff §1.2 meet the contrast rules of SPEC §7.5 in both appearances', async ({ page }) => {
+    const roles = [...new Set(CONTRAST_PAIRS.flatMap(([foreground, background]) => [foreground, background]))].map((role) => `--mat-sys-${role}`);
+
+    await page.goto('/');
+    const failures: string[] = [];
+    for (const appearance of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: appearance });
+      await expect.poll(() => htmlState(page)).toEqual({ classes: [`theme-${appearance}`], colorScheme: appearance });
+      const colours = await resolvedColours(page, roles);
+      for (const [foreground, background, minimum] of CONTRAST_PAIRS) {
+        const fg = colours[`--mat-sys-${foreground}`];
+        const bg = colours[`--mat-sys-${background}`];
+        const ratio = contrast(fg, bg);
+        if (!(ratio >= minimum)) {
+          failures.push(`${appearance}: ${foreground} ${fg} on ${background} ${bg} is ${ratio.toFixed(2)} : 1, needs ${minimum} : 1`);
+        }
+      }
+    }
+    expect(failures).toEqual([]);
   });
 
   test('shows the 3 px focus ring on a Material button reached with the keyboard', async ({ page }) => {
@@ -173,7 +244,7 @@ test.describe('More contrast and content links (S7-16)', () => {
   test.use({ contrast: 'more' });
 
   test('INV:A11Y-06 more contrast shows the reviewed colours of both appearances until H2', async ({ page, browser, baseURL }) => {
-    const figma = handoffLightColours();
+    const figma = handoffColours().light;
     const roles = Object.keys(figma);
 
     await page.emulateMedia({ colorScheme: 'light' });
