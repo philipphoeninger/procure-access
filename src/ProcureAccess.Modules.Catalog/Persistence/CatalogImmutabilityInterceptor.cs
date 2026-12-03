@@ -15,10 +15,10 @@ namespace ProcureAccess.Modules.Catalog.Persistence;
 /// catches what EF allows around them: <c>Entry(…).Property(…).CurrentValue</c> and <c>Remove</c>.
 /// </summary>
 /// <remarks>
-/// Adding rows stays allowed: that is how <c>catalog import</c> stores a release. Two changes are
-/// allowed: <see cref="CatalogRelease.IsActive"/> (<c>catalog activate</c>, S3-17) and
-/// <see cref="Criterion.SupersededByKey"/> while it is still empty
-/// (<see cref="Criterion.MarkSupersededBy"/>, S3-16 decision 4).
+/// Adding rows stays allowed: that is how <c>catalog import</c> stores a release, and how a
+/// criterion gets its successors (<see cref="Criterion.MarkSupersededBy"/>; rows of their own since
+/// S7-20, so no stored row changes for them). One change is allowed:
+/// <see cref="CatalogRelease.IsActive"/> (<c>catalog activate</c>, S3-17).
 /// </remarks>
 internal sealed class CatalogImmutabilityInterceptor : SaveChangesInterceptor
 {
@@ -72,8 +72,6 @@ internal sealed class CatalogImmutabilityInterceptor : SaveChangesInterceptor
         return entry.Entity switch
         {
             CatalogRelease => modified.All(p => p.Metadata.Name == nameof(CatalogRelease.IsActive)),
-            Criterion => modified.All(p =>
-                p.Metadata.Name == nameof(Criterion.SupersededByKey) && p.OriginalValue is null),
             _ => false,
         };
     }

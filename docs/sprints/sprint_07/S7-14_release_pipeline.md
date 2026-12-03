@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 # S7-14 — Release pipeline with check-release-config
 
 > **Sprint:** 07, task S7-14 (P0, 1 point; ROADMAP GP.d). **Issues:** none (`TECH_DEBT_v7.md` §3.2, TD-29). **Requirements / invariants:** R-SHL-07, R-SUG-01 (their release-check criteria); no invariant activated (the release check is not an invariant, TESTING V116, V306).
-> **Status:** in review (pull request open). By Claude Code (subagent) on 2026-12-03.
+> **Status:** in review (pull request #494 open). By Claude Code (subagent) on 2026-12-03; main merged in on 2026-12-03 (§6: renumbered to ARCHITECTURE v118 / C206, TESTING v123 / V447, CODEBASE §2.131).
 > **Scope:** the sprint row: a workflow started by hand that builds the production images and runs `scripts/check-release-config.mjs`, so a placeholder legal text, the `example.invalid` suggestion channel or a missing or default public address stops a release and names each reason; a test of the script per reason; `TECHNICAL.md` §3.3, §4.2. Not in this pull request: a deployment to production, a production workflow, the texts themselves.
 > **Owner decisions:** none for this task. One design choice is made in the plan and open for the owner's review (open point 1: where the workflow reads the public address from).
 
@@ -18,7 +18,7 @@ SPDX-License-Identifier: MIT
   - `scripts/check-release-config.mjs`: a third part, the public address of the release, taken as the first argument (as `smoke-deployment.mjs` and `check-client-proxy.mjs` take it): refused when missing, when it is the default `App:BaseUrl` of `appsettings.json` (read from the file, so the check stays in step), when its host is a reserved example name (`.example`, `.invalid`, `.test`, `localhost`, `example.com` …; `.env.example` shows `https://procureaccess.example`), or when it is not an absolute https address. Each reason one `::error` line; workflow-command characters in a message escaped.
   - `scripts/check-release-config.test.mjs`: a test per reason of the address, the whole release with an address, the script's exit code with and without it.
   - `.github/workflows/release-check.yml` (new): `workflow_dispatch` only; job *Release configuration* runs the script with the repository variable `PRODUCTION_URL` (not a secret: the site shows it); job *Production images* runs `docker compose --profile backup build` with `.env.example` (the four images a production host builds; nothing starts, nothing is pushed). No secret, `contents: read`.
-  - Docs: `TECHNICAL.md` §3.3, §4.2; `ARCHITECTURE` v116 (C204, §9.7, §10.3); `TESTING` v122 (V442; §3.4, §8.2 stage 1 text); `CODEBASE` §2.0, §2.129, §3, §4; `CLAUDE.md` §4, §5 (one line each, size neutral); this protocol.
+  - Docs: `TECHNICAL.md` §3.3, §4.2; `ARCHITECTURE` v116 (C204, §9.7, §10.3; v118 / C206 after the merge of main, §6); `TESTING` v122 (V442; v123 / V447 after the merge; §3.4, §8.2 stage 1 text); `CODEBASE` §2.0, §2.129, §3, §4; `CLAUDE.md` §4, §5 (one line each, size neutral); this protocol.
 - **Invariants:** none flipped. **EF migration:** none. **Dependencies:** none (Node built-ins, actions already pinned in `ci.yml`). **UI:** none (no screen, no Figma frame, no UX key).
 - **Showing the failing run:** `workflow_dispatch` works only for a workflow on the default branch, so one commit adds a temporary `push` trigger for this branch, the run fails with every reason, and the next commit removes the trigger (§4).
 - **One session.** No split.
@@ -42,11 +42,11 @@ The plan held; deviations are named in §2 (none in scope; two small additions: 
 | `scripts/check-release-config.test.mjs` | 22 tests (9 new, 3 changed): a test per reason of the address (missing: absent, empty, blank; default: also with a closing slash and in other case, while `https://procureaccess.tech` is not the default; reserved hosts, also with a closing dot, while `examples.de` is none; not https: http, no scheme, a path, `mailto:`, `ftp:`); the default read from the repository and, on a temporary root, from that root's `appsettings.json`; the whole release with a ready address passes, with a missing or default one names only the address; the escaping; the script exits 1 without an address and with the default one, naming the reason. The existing tests of the channel and the legal pages are unchanged; the whole-release tests pass a ready address, and `withRoot` writes an `appsettings.json` |
 | `.github/workflows/ci.yml` | Comment of the stage-1 self-test names the workflow (no behaviour change) |
 | `docs/TECHNICAL.md` | §3.3: the address rule, the workflow, „fails by design until O-6 and the texts are in“, the first run; §4.2 step 1: how to start the workflow, the variable `PRODUCTION_URL` (and that it must equal `APP_BASE_URL` of the host), what the image job proves, the command without the workflow |
-| `docs/ARCHITECTURE_v116.md` (v115 renamed) | C204; §9.7 and §10.3 as built |
-| `docs/TESTING_v122.md` (v121 renamed) | V442; §3.4 tree line and §8.2 stage 1 name the workflow and V442. No invariant changes status |
-| `docs/CODEBASE_v1.md` | §1 (CLAUDE.md history), §2.0, §2.129 new, §3 (workflows, scripts), §4 (the command) |
-| `CLAUDE.md` | §4 names `release-check.yml`; §5 the command with its argument (39 431 characters, under 40 000) |
-| `docs/SPEC_v2.md` | Header line „current versions“: ARCHITECTURE v116, TESTING v122 (as S7-22 did; no requirement changes) |
+| `docs/ARCHITECTURE_v118.md` (new; v116 deleted, v117 kept) | C206; §9.7 and §10.3 as built |
+| `docs/TESTING_v123.md` (new; v122 kept) | V447; §3.4 tree line and §8.2 stage 1 name the workflow and V447. No invariant changes status |
+| `docs/CODEBASE_v1.md` | §1 (CLAUDE.md history), §2.0, §2.131 new, §3 (workflows, scripts), §4 (the command) |
+| `CLAUDE.md` | §4 names `release-check.yml`; §5 the command with its argument (39 441 characters after the merge of main, under 40 000) |
+| `docs/SPEC_v2.md` | Header line „current versions“: ARCHITECTURE v118, TESTING v123, kept at v2.73 (as S7-22 did; no requirement changes) |
 
 Not changed: `.env.example` (`PRODUCTION_URL` is a GitHub variable, not a setting of the host), the API (its start-up check stays), the client, `TECH_DEBT` (a new version only at the sprint end; TD-29's pipeline part is done with this pull request, its content part — the texts and O-6 — stays open), SPEC (R-SHL-07 and R-SUG-01 are met as written by v2.5-2), the Figma mapping, `LEGACY_EXCEPTIONS`.
 
@@ -60,7 +60,7 @@ Checked by reading the diff (small change, no .NET or client code): security (wo
 |---|---|---|---|
 | R1 | The address reaches the script from a variable that an administrator types; an address with a line break or `%` could have ended or extended the `::error` workflow command | **Fixed** | `commandData` escapes `%`, CR, LF in every message; a test pins it. The variable is passed through `env`, never into the `run:` line |
 | R2 | `url.hostname === ''` in the https rule was unreachable (`new URL('https://')` throws, `https:///x` parses with host `x`) | **Fixed** | Removed |
-| R3 | The workflow checks the address recorded for the release, not the `.env` of the production host, which it cannot read | **Won't fix** | By design (C204 (2)): the API refuses the default itself at its start (C196), so a host whose `.env` differs from the variable still cannot run with the default. `TECHNICAL.md` §4.2 says whoever releases keeps the two equal |
+| R3 | The workflow checks the address recorded for the release, not the `.env` of the production host, which it cannot read | **Won't fix** | By design (C206 (2)): the API refuses the default itself at its start (C196), so a host whose `.env` differs from the variable still cannot run with the default. `TECHNICAL.md` §4.2 says whoever releases keeps the two equal |
 | R4 | The image job builds with `.env.example`; a later build argument taken from `.env` would be built with the template's value | **Won't fix** | No service has a build argument today; the images take their configuration at run time (`ARCHITECTURE §9.7`) |
 | R5 | `https://127.0.0.1` or the staging address would pass as a production address | **Follow-up (open point 3)** | Not a default; refusing staging's address would need staging's variable in this workflow |
 | R6 | The release check does not ask whether CI on the commit is green (as `deploy-staging.yml` does) | **Follow-up (open point 4)** | Outside the row; `TECHNICAL.md` §4.2 step 1 keeps it as the operator's step |
@@ -93,4 +93,13 @@ No correctness or security finding left that affects current behaviour.
 4. **CI green on the commit** (R6): the release check could refuse a commit whose CI run on `main` is not `success`, with the step of `deploy-staging.yml`. Recommendation: with the production deployment workflow, not before.
 5. **Other release prerequisites without an automatic check** (SPEC §11): the dark theme release check (R-SET-03, O-S5) and the footer targets O-23, O-24 are not part of `check-release-config.mjs`. Not in this row; a candidate for the TD-29 successor in `TECH_DEBT_v8`.
 6. **TECH_DEBT at the sprint end:** TD-29's pipeline part is done; what stays is the content (texts from WERTE.IT, the O-6 channel) and `PRODUCTION_URL`. ROADMAP GP.d's part „release pipeline“ can be ticked.
-7. **Merge order of shared documents:** this branch renames `ARCHITECTURE` to v116 (C204), `TESTING` to v122 (V442) and adds `CODEBASE` §2.129. A pull request merged first with the same numbers (S7-13, S7-16) means a rebase and renumbering here.
+7. **Merge order of shared documents:** after the merge of main (§6) this branch adds `ARCHITECTURE_v118.md` (C206), `TESTING_v123.md` (V447) and `CODEBASE` §2.131. PR #496 (S7-16) claims numbers too: whichever merges second renumbers.
+
+## 6. Merge of main (2026-12-03, after S7-20 and S7-13)
+
+While the pull request was open, main gained PR #497 (S7-20: ARCHITECTURE v116 / C204, v115 deleted; CODEBASE §2.129; TESTING v122 / V442 – V446, v121 deleted) and PR #495 (S7-13: ARCHITECTURE v117 / C205; CODEBASE §2.130; UX copy v50; Handoff 1.49; SPEC header v2.73). Merged with a merge commit, not a rebase.
+
+- **Conflicts:** `docs/ARCHITECTURE_v116.md` (this branch had renamed v115 to v116), `docs/TESTING_v122.md` (renamed v121 to v122), `docs/CODEBASE_v1.md` (§2.0 sentence, §2.129), `docs/SPEC_v2.md` (header line). `docs/TECHNICAL.md` merged without a conflict.
+- **Resolved with main's content kept, this task renumbered on top:** ARCHITECTURE **v118 / C206** (new from v117; v116 deleted, so v117 and v118 are in `docs/`); TESTING **v123 / V447** (new from v122, because a new V-row means a new version; v122 and v123 are in `docs/`); CODEBASE **§2.131** with its pointer in §2.0; the comment of `check-release-config.mjs` names C206. Every header line that names the versions: SPEC (kept at v2.73, as S7-22 did: ARCHITECTURE v118, TESTING v123), TESTING v123 (ARCHITECTURE v118), ARCHITECTURE v118 (TESTING v123).
+- **Checks after the merge:** `check-invariants`, `check-figma-links`, `check-i18n`, `check-base-images` pass; `node --test scripts/*.test.mjs` 220 / 220; `reuse lint-file` on the new and changed files passes. `e2e/` is not touched by this task. E2E left to CI.
+- PR #496 (S7-16) also claims numbers; whichever of #494 and #496 merges second renumbers.

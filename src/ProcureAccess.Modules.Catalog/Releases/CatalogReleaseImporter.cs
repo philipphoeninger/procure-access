@@ -22,7 +22,8 @@ namespace ProcureAccess.Modules.Catalog.Releases;
 /// else is new. The release is published at import time (owner, S3-12 decision 1) and stays
 /// inactive until <c>catalog activate</c> (S3-17).</para>
 /// <para><b>Successors.</b> Each key a criterion lists in <c>supersedes</c> must be a criterion of
-/// the previous release; it gets <see cref="Criterion.SupersededByKey"/> (S3-16 decision 4).</para>
+/// the previous release; it gets every criterion that lists it as its successors, all with this
+/// import (<see cref="Criterion.MarkSupersededBy"/>; S3-16 decision 4, a split since O-S7-10).</para>
 /// </remarks>
 internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider timeProvider)
 {
@@ -57,7 +58,7 @@ internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider t
         var release = builder.Build();
         if (builder.Errors.Count > 0)
         {
-            // Nothing was saved; drop the changes made in memory (e.g. SupersededByKey).
+            // Nothing was saved; drop the changes made in memory (e.g. successors).
             db.ChangeTracker.Clear();
             return new CatalogImportResult(null, builder.Errors);
         }
@@ -128,7 +129,7 @@ internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider t
         {
             // The release stored last; the filter values are tracked already, so EF links them.
             var previous = await db.Releases
-                .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Criterion)
+                .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Criterion).ThenInclude(c => c.Successors)
                 .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.StandardReferences)
                 .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Applicability)
                 .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Priorities)
@@ -180,9 +181,9 @@ internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider t
                 {
                     release.Include(revision);
                 }
-
-                MarkPredecessors(criterion);
             }
+
+            MarkPredecessors();
 
             foreach (var exclusion in definition.Exclusions)
             {
@@ -285,30 +286,54 @@ internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider t
             return same;
         }
 
-        private void MarkPredecessors(CriterionDefinition definition)
+        /// <summary>
+        /// Gives every replaced criterion of the previous release its successors, all at once: a
+        /// criterion named by several criteria of the folder is split (O-S7-10). An error is
+        /// reported where the folder names the old key first.
+        /// </summary>
+        private void MarkPredecessors()
         {
-            for (var i = 0; i < definition.Supersedes.Count; i++)
+            var successorsOf = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            var firstNamedAt = new Dictionary<string, (string File, string Path)>(StringComparer.Ordinal);
+            foreach (var criterion in definition.Criteria)
             {
-                var oldKey = definition.Supersedes[i];
-                var path = $"$.supersedes[{i}]";
-                if (!_previousRevisions.TryGetValue(oldKey, out var oldRevision))
+                for (var i = 0; i < criterion.Supersedes.Count; i++)
                 {
-                    Errors.Add(new ReleaseFolderError(
-                        FileOf(definition.Key),
-                        path,
-                        stored.Previous is null
-                            ? $"'{oldKey}' cannot be replaced: no release is stored yet."
-                            : $"'{oldKey}' is not a criterion of the previous release {stored.Previous.Version}."));
-                    continue;
-                }
+                    var oldKey = criterion.Supersedes[i];
+                    var file = FileOf(criterion.Key);
+                    var path = $"$.supersedes[{i}]";
+                    if (!_previousRevisions.ContainsKey(oldKey))
+                    {
+                        Errors.Add(new ReleaseFolderError(
+                            file,
+                            path,
+                            stored.Previous is null
+                                ? $"'{oldKey}' cannot be replaced: no release is stored yet."
+                                : $"'{oldKey}' is not a criterion of the previous release {stored.Previous.Version}."));
+                        continue;
+                    }
 
+                    if (!successorsOf.TryGetValue(oldKey, out var successors))
+                    {
+                        successors = [];
+                        successorsOf.Add(oldKey, successors);
+                        firstNamedAt.Add(oldKey, (file, path));
+                    }
+
+                    successors.Add(criterion.Key);
+                }
+            }
+
+            foreach (var (oldKey, successors) in successorsOf)
+            {
                 try
                 {
-                    oldRevision.Criterion.MarkSupersededBy(definition.Key);
+                    _previousRevisions[oldKey].Criterion.MarkSupersededBy(successors);
                 }
                 catch (PublishedCatalogChangeException e)
                 {
-                    Errors.Add(new ReleaseFolderError(FileOf(definition.Key), path, e.Message));
+                    var (file, path) = firstNamedAt[oldKey];
+                    Errors.Add(new ReleaseFolderError(file, path, e.Message));
                 }
             }
         }

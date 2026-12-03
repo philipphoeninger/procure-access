@@ -40,7 +40,10 @@ SPDX-License-Identifier: MIT
 
   <mat-dialog-actions class="pa-save-list__actions">
     @if (outdated()) {
-      <button #closeButton matButton="filled" type="button" mat-dialog-close>{{ 'common.actions.close' | translate }}</button>
+      <button matButton type="button" mat-dialog-close>{{ 'common.actions.close' | translate }}</button>
+      <button #outdatedAction matButton="filled" type="button" (click)="reload()">
+        {{ 'criteria.save.outdated.reload' | translate }}
+      </button>
     } @else {
       <button matButton type="button" mat-dialog-close>{{ 'common.actions.cancel' | translate }}</button>
       <!-- While the list is saved: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->

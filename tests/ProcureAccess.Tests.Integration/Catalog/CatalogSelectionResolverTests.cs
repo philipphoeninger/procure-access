@@ -45,7 +45,7 @@ public sealed class CatalogSelectionResolverTests(ApiFixture api) : IntegrationT
         var result = await ResolveAsync(MiniCatalog.T1Version, Selection);
 
         result.Outcome.ShouldBe(CatalogSelectionOutcome.Resolved);
-        result.Release.ShouldBe(new CatalogReleaseSummary(MiniCatalog.T1Version, true, 15));
+        result.Release.ShouldBe(new CatalogReleaseSummary(MiniCatalog.T1Version, true, 16));
         var resolved = result.Selection.ShouldNotBeNull();
         resolved.UseCase.ShouldBe(new CatalogValueName("hr", Name(options, "useCases", "hr")));
         resolved.AppTypes.ShouldBe([new CatalogValueName("web", Name(options, "appTypes", "web"))]);
@@ -87,7 +87,7 @@ public sealed class CatalogSelectionResolverTests(ApiFixture api) : IntegrationT
         var result = await ResolveAsync(MiniCatalog.T2Version, Selection);
 
         result.Outcome.ShouldBe(CatalogSelectionOutcome.Resolved);
-        result.Release.ShouldBe(new CatalogReleaseSummary(MiniCatalog.T2Version, false, 14));
+        result.Release.ShouldBe(new CatalogReleaseSummary(MiniCatalog.T2Version, false, 16));
     }
 
     [Fact]

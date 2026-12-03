@@ -55,6 +55,17 @@ public sealed class SavedListChangeTests(ApiFixture api) : IntegrationTest(api),
         ["testTypeIds"] = new JsonArray(),
     };
 
+    /// <summary>
+    /// Mobile (offen) with base and video, no use case: the only selection with the criterion
+    /// <c>99.12</c>, which <c>T.2</c> splits into <c>99.12a</c> and <c>99.12b</c>.
+    /// </summary>
+    private static readonly JsonObject MobileVideoSelection = new()
+    {
+        ["appTypeIds"] = new JsonArray("mobileOpen"),
+        ["productPartIds"] = new JsonArray("base", "video"),
+        ["testTypeIds"] = new JsonArray(),
+    };
+
     private Tenants? _tenants;
 
     private Tenants Fixture => _tenants ?? throw new InvalidOperationException("The fixture is not stored.");
@@ -440,6 +451,51 @@ public sealed class SavedListChangeTests(ApiFixture api) : IntegrationTest(api),
         (await ReadRawAsync(owner, id)).ShouldBe(before);
         await using var db = Configurator(Fixture.A.Id);
         (await db.CriteriaConfigurations.SingleAsync(c => c.Id == copy.Id, Cancellation)).CreatedByUserId.ShouldBe(TestUsers.EditorA.Id);
+    }
+
+    [Fact(DisplayName = "INV:CAT-22 " + nameof(Copy_ListWithASplitCriterion_GivesItsWholeDecisionToEveryPart))]
+    [Trait("Invariant", "CAT-22")]
+    public async Task Copy_ListWithASplitCriterion_GivesItsWholeDecisionToEveryPart()
+    {
+        // Owner decisions O-S7-10 and S7-20 3a: inclusion, level, weight and note go to each part.
+        // A weight applies only to level B, which T.1 recommends for 99.12.
+        var (id, t1) = await SaveAsync(TestUsers.OwnerA, MobileVideoSelection, (key, entry) =>
+        {
+            if (key == Keys.SplitOld)
+            {
+                entry["isIncluded"] = false;
+                entry["overrideWeight"] = 4;
+                entry["note"] = "geteilt";
+            }
+        });
+        RevisionOf(t1, Keys.SplitOld).ShouldBeGreaterThan(0);
+        await ActivateAsync(MiniCatalog.T2Version);
+        using var client = CreateClient(TestUsers.EditorA);
+
+        using var response = await client.PostAsJsonAsync($"{Path}/{id}/copies", new { release = "active" }, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Cancellation));
+        var copy = (await response.Content.ReadFromJsonAsync<CopiedConfiguration>(Cancellation)).ShouldNotBeNull();
+        copy.DroppedValues.ShouldBeEmpty();
+        copy.NotCarried.ShouldBeEmpty();
+
+        var t2 = await CriteriaAsync(client, MiniCatalog.T2Version, MobileVideoSelection, Cancellation);
+        var byRevision = (await ReadAsync(client, copy.Id)).Criteria.ToDictionary(c => c.CriterionRevisionId);
+        foreach (var part in new[] { Keys.SplitA, Keys.SplitB })
+        {
+            byRevision[RevisionOf(t2, part)].ShouldSatisfyAllConditions(
+                c => c.IsIncluded.ShouldBeFalse(),
+                c => c.OverrideWeight.ShouldBe(4),
+                c => c.Note.ShouldBe("geteilt"));
+        }
+
+        // The parts keep their own recommendation (A and B); only the decision is carried. Under
+        // the recommendation A the weight stays as „B chosen“ (owner decision S5-21 a).
+        byRevision[RevisionOf(t2, Keys.SplitA)].ShouldSatisfyAllConditions(
+            c => c.ResolvedLevel.ShouldBe("A"), c => c.OverrideLevel.ShouldBe("B"));
+        byRevision[RevisionOf(t2, Keys.SplitB)].ShouldSatisfyAllConditions(
+            c => c.ResolvedLevel.ShouldBe("B"), c => c.OverrideLevel.ShouldBeNull());
+        byRevision.Values.Where(c => c.Note is null).ShouldAllBe(c => c.IsIncluded && c.OverrideLevel == null);
     }
 
     [Fact]
