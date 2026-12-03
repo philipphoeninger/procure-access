@@ -16,6 +16,7 @@ import { SHARED_PATH } from './features/configurator/models/share-links';
 import { ACCOUNT_PATH } from './features/identity/models/account';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
+import { DIRECTORY_PATH } from './features/directory/models/directory';
 
 // `data[PAGE_TITLE_KEY]` names the page title (R-SHL-04, UX copy §5.16). Legacy screens without a
 // matching key keep the app name as title until their screen is rebuilt (S2-16).
@@ -141,6 +142,14 @@ export const routes: Routes = [
     path: `${PROJECTS_PATH}/:id`,
     loadChildren: () => import('./features/workspace/pages/project-detail/project-detail.routing').then((m) => m.PROJECT_ROUTES),
   },
+  // S40 „Produktverzeichnis“ (R-DIR-01 – R-DIR-07, S7-26): the directory search, public; „Produkte“
+  // in the header and on the start page lead here. Filters, sort and page live in the URL query.
+  {
+    path: DIRECTORY_PATH,
+    pathMatch: 'full',
+    loadComponent: () => import('./features/directory/pages/product-search/product-search').then((m) => m.ProductSearch),
+    data: { [PAGE_TITLE_KEY]: 'pageTitle.directory' },
+  },
   {
     path: SETTINGS_PATH,
     loadChildren: () => import('./features/settings/pages/settings/settings.routing').then((m) => m.SETTINGS_ROUTES),
@@ -154,6 +163,8 @@ export const routes: Routes = [
     loadComponent: () => import('@app/features/favorites/list/favorites').then((m) => m.Favorites),
     canActivate: [authGuard],
   },
+  // The legacy product list and detail: no longer linked since S40 (S7-26); they go with their
+  // code in sprint 08 (M6.6d)
   {
     path: 'products',
     loadComponent: () => import('@app/features/products/list/products-list').then((m) => m.ProductsList)

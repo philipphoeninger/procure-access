@@ -50,6 +50,19 @@
   }
 }
 
+/* The filter selects of S40 (S7-26; CLAUDE §9, Handoff §6: no truncation): Material cuts the chosen values off with an
+   ellipsis in one line, so at 320 px „Website oder Webanwendung“ lost its end. The value wraps instead and the field
+   grows with it; the arrow stays at the top line. */
+.pa-product-search__field .mat-mdc-select-value-text,
+.pa-product-search__field .mat-mdc-select-min-line {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pa-product-search__field .mat-mdc-select-value {
+  overflow: visible;
+}
+
 html, body { height: 100%; }
 body { margin: 0; }
 

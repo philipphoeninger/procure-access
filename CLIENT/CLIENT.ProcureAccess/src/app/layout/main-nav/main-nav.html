@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
       </li>
     }
     <li>
-      <a matButton class="pa-main-nav__item" routerLink="/products"
+      <a matButton class="pa-main-nav__item" [routerLink]="directoryLink"
         routerLinkActive="pa-main-nav__item--active" ariaCurrentWhenActive="page"
         (click)="navigated.emit()">{{ 'shell.nav.directory' | translate }}</a>
     </li>

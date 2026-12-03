@@ -1,0 +1,31 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 class="pa-product-result__name">{{ product().name }}</h2>
+@if (product().vendor; as vendor) {
+  <p class="pa-product-result__line">
+    @if (appTypes()) {
+      {{ 'directory.result.vendorLine' | translate: { vendor: vendor, appTypes: appTypes() } }}
+    } @else {
+      {{ 'directory.product.vendor' | translate: { vendor: vendor } }}
+    }
+  </p>
+} @else if (appTypes()) {
+  <p class="pa-product-result__line">{{ appTypes() }}</p>
+}
+<!-- &ngsp; keeps the spaces around „·“ -->
+<p class="pa-product-result__entries">
+  {{ 'directory.result.vendorEntries' | translatePlural: product().vendorEntryCount }}&ngsp;·&ngsp;{{
+    'directory.result.independentEntries' | translatePlural: product().independentEntryCount
+  }}
+  @if (product().reportCount > 0) {
+    &ngsp;·&ngsp;{{ 'directory.result.reports' | translatePlural: product().reportCount }}
+  }
+</p>
+@if (useCaseCount(); as count) {
+  <p class="pa-product-result__entries">{{ 'directory.result.useCaseLine' | translatePlural: count : { useCase: useCase() } }}</p>
+}
+<p class="pa-product-result__updated">{{ 'directory.result.updated' | translate: { date: published() } }}</p>

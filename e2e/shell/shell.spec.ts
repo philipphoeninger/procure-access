@@ -38,7 +38,9 @@ test.describe('App shell', () => {
 
   test('INV:A11Y-01 INV:A11Y-08 marks the current page in the main navigation', async ({ page }, testInfo) => {
     await page.setViewportSize(WIDE);
-    await page.goto('/products');
+    // S40 since S7-26; the legacy list /products is no longer linked
+    await page.goto('/produkte');
+    await expect(page.getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
     await expect(nav.getByRole('link', { name: 'Produkte' })).toHaveAttribute('aria-current', 'page');

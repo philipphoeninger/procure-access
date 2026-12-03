@@ -19,6 +19,7 @@ import { MEMBERS_SEGMENT, ORGANIZATION_PATH } from '@app/features/organization/m
 import { ACCOUNT_PATH } from '@app/features/identity/models/account';
 import { SETTINGS_PATH } from '@app/features/settings/models/user-preferences';
 import { PROJECTS_PATH } from '@app/features/workspace/models/projects';
+import { DIRECTORY_PATH } from '@app/features/directory/models/directory';
 
 /**
  * Main navigation and account actions of the header (Handoff §3.1; SPEC R-SHL-02, R-SHL-03). `bar`
@@ -90,6 +91,9 @@ export class MainNav {
 
   /** „Projekte“ (R-SHL-02): S30, only with a membership (S6-13). */
   protected readonly projectsLink = `/${PROJECTS_PATH}`;
+
+  /** „Produkte“ (R-SHL-02): S40 since S7-26; the legacy product list is no longer linked. */
+  protected readonly directoryLink = `/${DIRECTORY_PATH}`;
 
   /** „Kriterienlisten“ (U140, owner decision S5-20b 4a): S14, only with a membership. */
   protected readonly savedListsLink = `/${SAVED_LISTS_PATH}`;

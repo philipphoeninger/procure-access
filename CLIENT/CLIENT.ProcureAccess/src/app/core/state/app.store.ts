@@ -12,6 +12,7 @@ import { withProducts } from "@app/features/products/state/with-products";
 import { withSettings } from "@app/features/settings/state/with-settings";
 import { withConfigurator } from "@app/features/configurator/state/with-configurator";
 import { withWorkspace } from "@app/features/workspace/state/with-workspace";
+import { withDirectory } from "@app/features/directory/state/with-directory";
 
 /**
  * The root store: the shared loading counter first, then the slices (ARCHITECTURE §8.1). A slice
@@ -29,6 +30,7 @@ export const ProcureAccessStore = signalStore(
     withSettings(),
     withConfigurator(),
     withWorkspace(),
+    withDirectory(),
     withMethods((state) => {
         return {
             /**

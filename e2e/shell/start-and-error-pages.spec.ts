@@ -56,7 +56,8 @@ test.describe('Start page', () => {
     await page.goto('/');
 
     await page.getByRole('main').getByRole('link', { name: 'Produktverzeichnis öffnen' }).click();
-    await expect(page).toHaveURL(/\/products$/);
+    // S40 since S7-26
+    await expect(page).toHaveURL(/\/produkte$/);
 
     await page.goto('/');
     // S10, because the E2E stack has an active catalog release (O-S4-3)
