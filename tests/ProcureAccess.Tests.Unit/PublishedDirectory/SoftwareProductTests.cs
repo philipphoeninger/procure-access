@@ -64,4 +64,33 @@ public class SoftwareProductTests
     [InlineData("Office", "", "office")]
     public void NormalizeKey_NameAndVendor_AreTrimmedCollapsedAndLowerCase(string name, string? vendor, string expected) =>
         SoftwareProduct.NormalizeKey(name, vendor).ShouldBe(expected);
+
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(MergeInto_AnotherProduct_NamesItAsTheTarget))]
+    [Trait("Invariant", "PUB-07")]
+    public void MergeInto_AnotherProduct_NamesItAsTheTarget()
+    {
+        var duplicate = SoftwareProduct.Create("Beispiel Ofice", null, null, CreatedAt);
+        var target = SoftwareProduct.Create("Beispiel Office", "Beispiel GmbH", null, CreatedAt);
+
+        duplicate.MergeInto(target);
+
+        duplicate.MergedIntoId.ShouldBe(target.Id);
+        target.MergedIntoId.ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(MergeInto_ItselfTwiceOrIntoADuplicate_Throws))]
+    [Trait("Invariant", "PUB-07")]
+    public void MergeInto_ItselfTwiceOrIntoADuplicate_Throws()
+    {
+        var product = SoftwareProduct.Create("Beispiel Office", null, null, CreatedAt);
+        var target = SoftwareProduct.Create("Beispiel Office", "Beispiel GmbH", null, CreatedAt);
+        var other = SoftwareProduct.Create("Beispiel Office 2", null, null, CreatedAt);
+        product.MergeInto(target);
+
+        Should.Throw<InvalidOperationException>(() => other.MergeInto(other));
+        Should.Throw<InvalidOperationException>(() => product.MergeInto(other), "a product is merged once");
+        // Not into a duplicate: so two merges can never point at each other.
+        Should.Throw<InvalidOperationException>(() => other.MergeInto(product));
+        Should.Throw<InvalidOperationException>(() => target.MergeInto(product));
+    }
 }

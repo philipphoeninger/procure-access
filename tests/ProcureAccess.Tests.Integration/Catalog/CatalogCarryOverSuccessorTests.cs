@@ -2,17 +2,14 @@
 //
 // SPDX-License-Identifier: MIT
 
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using ProcureAccess.Modules.Catalog;
 using ProcureAccess.Modules.Catalog.Contracts;
-using ProcureAccess.Modules.Catalog.Persistence;
-using ProcureAccess.Modules.Catalog.Releases;
 using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Fixtures;
 using Shouldly;
 using Xunit;
 using static ProcureAccess.Tests.Integration.Export.ExportTestCatalog;
+using static ProcureAccess.Tests.Integration.Catalog.ThirdRelease;
 using Keys = ProcureAccess.Tests.Shared.Fixtures.MiniCatalog.Keys;
 
 namespace ProcureAccess.Tests.Integration.Catalog;
@@ -25,7 +22,6 @@ namespace ProcureAccess.Tests.Integration.Catalog;
 /// </summary>
 public sealed class CatalogCarryOverSuccessorTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
 {
-    private const string T3 = "T.3";
     private const string Later = "99.13";
 
     /// <summary>The only selection the split criterion applies to (MiniCatalog).</summary>
@@ -108,51 +104,6 @@ public sealed class CatalogCarryOverSuccessorTests(ApiFixture api) : Integration
         return result;
     }
 
-    /// <summary>The criterion file <paramref name="json"/> as one that replaces <paramref name="oldKeys"/>.</summary>
-    private static string Superseding(string json, params string[] oldKeys)
-    {
-        var criterion = JsonNode.Parse(json)!.AsObject();
-        criterion.Remove("supersedes");
-        if (oldKeys.Length > 0)
-        {
-            criterion["supersedes"] = new JsonArray([.. oldKeys.Select(k => JsonValue.Create(k))]);
-        }
-
-        return criterion.ToJsonString();
-    }
-
-    /// <summary>
-    /// Stores <c>T.3</c> as the files of <c>T.2</c> after <paramref name="change"/> and activates it.
-    /// The criteria of <c>T.2</c> no longer name what they replaced: those are criteria of
-    /// <c>T.1</c>, and a release names only criteria of the release before it.
-    /// </summary>
-    private async Task ImportAndActivateT3Async(Action<Dictionary<string, string>> change)
-    {
-        var files = TestReleaseFolders.FilesOf(MiniCatalog.T2Version);
-        files["release.json"] = files["release.json"].Replace(
-            $"\"version\": \"{MiniCatalog.T2Version}\"", $"\"version\": \"{T3}\"", StringComparison.Ordinal);
-        foreach (var file in files.Keys.Where(f => f.StartsWith("criteria/", StringComparison.Ordinal)).ToList())
-        {
-            files[file] = Superseding(files[file]);
-        }
-
-        change(files);
-        foreach (var (path, content) in files)
-        {
-            var target = Path.Combine(_tempReleases, T3, path);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            await File.WriteAllTextAsync(target, content, Cancellation);
-        }
-
-        await using (var scope = Api.Factory.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
-            (await new CatalogReleaseImporter(db, Clock).ImportAsync(_tempReleases, T3, Cancellation)).Errors.ShouldBeEmpty();
-        }
-
-        var error = new StringWriter();
-        var exitCode = await CatalogModule.RunCommandAsync(
-            Api.Factory.Services, ["catalog", "activate", T3], TextWriter.Null, error, Cancellation);
-        exitCode.ShouldBe(0, error.ToString());
-    }
+    private Task ImportAndActivateT3Async(Action<Dictionary<string, string>> change) =>
+        ThirdRelease.ImportAsync(Api.Factory.Services, Clock, _tempReleases, change, activate: true, Cancellation);
 }
