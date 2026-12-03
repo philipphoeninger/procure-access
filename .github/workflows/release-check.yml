@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+#
+# SPDX-License-Identifier: MIT
+
+# Release check before a production release (S7-14, TECH_DEBT TD-29; SPEC R-SHL-07, R-SUG-01;
+# ARCHITECTURE §10.3; how to use it: docs/TECHNICAL.md §4.2). Started by hand only (Actions →
+# Release check → Run workflow, or `gh workflow run release-check.yml --ref main`). It deploys
+# nothing and pushes no image. Two jobs, each with its own result, so one run names every reason:
+#   - Release configuration: scripts/check-release-config.mjs refuses a 🔧 placeholder of the client's
+#     release environment (the O-6 suggestion channel on `.invalid`), a legal page that is still a
+#     placeholder, and a public address that is missing, the default of appsettings.json, an
+#     example host or not https. Each reason is one error annotation of the run.
+#   - Production images: builds the four images a production host builds from this commit
+#     (`docker compose --profile backup build`: api, client, backup, watch).
+#
+# The public address is the repository variable PRODUCTION_URL (Settings → Secrets and variables →
+# Actions → Variables): the APP_BASE_URL of the production host's .env, `https://…`. It is not a
+# secret (the site shows it). The workflow cannot read the host's .env; whoever starts a release
+# keeps the two equal. The job has no secret and only reads the repository.
+name: Release check
+
+on:
+  workflow_dispatch:
+  # TEMPORARY (S7-14): workflow_dispatch needs the file on main; this trigger shows the first run
+  # on the task branch and is removed in the next commit.
+  push:
+    branches: [sprint07/S7-14-release-pipeline]
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+jobs:
+  config:
+    name: Release configuration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: e2e/.nvmrc
+      # The variable reaches the script only through the environment, never inside the `run:` line.
+      - name: Placeholders, legal pages and the public address
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: node scripts/check-release-config.mjs "$PRODUCTION_URL"
+
+  images:
+    name: Production images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Compose reads the whole file, so its required variables need a value; nothing starts, so
+      # the template and a dummy password do. No .env is written.
+      - name: Build api, client, backup and watch
+        env:
+          DB_PASSWORD: unused-by-a-build
+        run: docker compose --env-file .env.example --profile backup build

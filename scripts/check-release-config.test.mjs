@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Self-test of check-release-config.mjs: a ready configuration and ready legal pages pass, each rule
-// fails on its case, and the script itself exits with 1 on the repository while a placeholder is left.
+// Self-test of check-release-config.mjs: a ready configuration, ready legal pages and a production
+// address pass, each rule fails on its case, and the script itself exits with 1 on the repository
+// while a placeholder is left or no address is given.
 // Node's built-in test runner, no dependencies: node --test scripts/check-release-config.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -14,11 +15,16 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  APP_SETTINGS,
   checkLegalPage,
+  checkPublicAddress,
   checkRelease,
   checkReleaseConfig,
+  commandData,
+  defaultBaseUrl,
   ENVIRONMENT_PROD,
   LEGAL_PAGES,
+  PUBLIC_ADDRESS,
 } from './check-release-config.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -92,6 +98,66 @@ test('the word "Platzhalter" in the text is not the marker', () => {
   assert.deepEqual(checkLegalPage(`${LEGAL_TEXT}Platzhalter in Formularen ersetzen keine Beschriftung.\n`), []);
 });
 
+// The public address of the release (S7-14): the APP_BASE_URL of the production host.
+
+const DEFAULT_ADDRESS = 'http://procureaccess.tech:4200';
+const PRODUCTION_ADDRESS = 'https://beschaffung.werte-it.de';
+
+test('passes the https address of a production host, also with a path or a closing slash', () => {
+  for (const value of [PRODUCTION_ADDRESS, `${PRODUCTION_ADDRESS}/`, `${PRODUCTION_ADDRESS}/tool`, ' https://test.de ']) {
+    assert.deepEqual(checkPublicAddress(value, DEFAULT_ADDRESS), [], value);
+  }
+});
+
+test('fails when no public address is given', () => {
+  for (const value of [undefined, null, '', '   ']) {
+    assert.match(checkPublicAddress(value, DEFAULT_ADDRESS)[0], /no public address given/, String(value));
+  }
+});
+
+test('fails on the default App:BaseUrl, with a closing slash and in any case', () => {
+  for (const value of [DEFAULT_ADDRESS, `${DEFAULT_ADDRESS}/`, 'HTTP://ProcureAccess.TECH:4200']) {
+    assert.match(checkPublicAddress(value, DEFAULT_ADDRESS)[0], /is the default App:BaseUrl/, value);
+  }
+  // The comparison is the API's: scheme, host, port and path. Another scheme and port is not the default.
+  assert.deepEqual(checkPublicAddress('https://procureaccess.tech', DEFAULT_ADDRESS), []);
+});
+
+test('fails on a host reserved for examples, as the address of .env.example', () => {
+  for (const value of [
+    'https://procureaccess.example',
+    'https://procureaccess.example.',
+    'https://vorschlag.example.invalid',
+    'https://staging.test',
+    'https://localhost:4200',
+    'https://www.EXAMPLE.org/tool',
+  ]) {
+    assert.match(checkPublicAddress(value, DEFAULT_ADDRESS)[0], /host reserved for examples/, value);
+  }
+  assert.deepEqual(checkPublicAddress('https://examples.de', DEFAULT_ADDRESS), []);
+});
+
+test('fails on an address that is not absolute https', () => {
+  for (const value of [
+    'http://beschaffung.werte-it.de',
+    'beschaffung.werte-it.de',
+    '/tool',
+    'mailto:a@werte-it.de',
+    'ftp://werte-it.de',
+  ]) {
+    assert.match(checkPublicAddress(value, DEFAULT_ADDRESS)[0], /not an absolute https address/, value);
+  }
+});
+
+test('reads the default from appsettings.json, and the repository default is refused', () => {
+  const value = defaultBaseUrl(ROOT);
+  assert.match(checkPublicAddress(value, value)[0], /is the default App:BaseUrl/);
+});
+
+test('escapes what would end or extend a workflow command', () => {
+  assert.equal(commandData('a%b\r\n::error::x'), 'a%25b%0D%0A::error::x');
+});
+
 /** Runs `check` on a repository root that is ready for a release, changed by `files` (null deletes). */
 function withRoot(files, check) {
   const root = mkdtempSync(join(tmpdir(), 'release-check-'));
@@ -99,6 +165,7 @@ function withRoot(files, check) {
     const ready = {
       [ENVIRONMENT_PROD]: environment("  criteriaSuggestion: 'mailto:vorschlag@werte-it.de'"),
       ...Object.fromEntries(LEGAL_PAGES.map((file) => [file, LEGAL_TEXT])),
+      [APP_SETTINGS]: JSON.stringify({ App: { BaseUrl: DEFAULT_ADDRESS } }),
     };
     for (const [file, content] of Object.entries({ ...ready, ...files })) {
       if (content === null) continue;
@@ -111,26 +178,49 @@ function withRoot(files, check) {
   }
 }
 
-test('the whole release passes when the setting and every legal page are ready', () => {
-  assert.deepEqual(withRoot({}, checkRelease), []);
+const ready = (root) => checkRelease(root, PRODUCTION_ADDRESS);
+
+test('the whole release passes when the setting, every legal page and the address are ready', () => {
+  assert.deepEqual(withRoot({}, ready), []);
 });
 
 test('the whole release fails on each legal page that is a placeholder or missing, naming the file', () => {
   for (const file of LEGAL_PAGES) {
-    const placeholder = withRoot({ [file]: '<!-- PLATZHALTER -->\n' }, checkRelease);
+    const placeholder = withRoot({ [file]: '<!-- PLATZHALTER -->\n' }, ready);
     assert.deepEqual(placeholder.map(([name]) => name), [file]);
-    const missing = withRoot({ [file]: null }, checkRelease);
+    const missing = withRoot({ [file]: null }, ready);
     assert.deepEqual(missing, [[file, 'the legal page is missing']]);
   }
 });
 
+test('the whole release fails on a missing or default public address alone, naming it', () => {
+  for (const address of [undefined, DEFAULT_ADDRESS]) {
+    const errors = withRoot({}, (root) => checkRelease(root, address));
+    assert.deepEqual(errors.map(([name]) => name), [PUBLIC_ADDRESS], String(address));
+  }
+  // The default comes from the root's appsettings.json, not from a copy in the script.
+  const moved = { [APP_SETTINGS]: JSON.stringify({ App: { BaseUrl: PRODUCTION_ADDRESS } }) };
+  assert.match(withRoot(moved, ready)[0][1], /is the default App:BaseUrl/);
+});
+
 test('the script exits with 1 on the repository and names every legal page that is a placeholder', () => {
   const placeholders = LEGAL_PAGES.filter((file) => checkLegalPage(readFileSync(join(ROOT, file), 'utf8')).length > 0);
-  const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [SCRIPT, PRODUCTION_ADDRESS], { encoding: 'utf8' });
 
   for (const file of placeholders) {
     assert.ok(run.stderr.includes(`::error file=${file}::`), run.stderr);
   }
+  assert.ok(!run.stderr.includes('title=Public address'), run.stderr);
   // The script passes only when nothing is left: the O-6 channel and every legal page.
-  assert.equal(run.status, checkRelease(ROOT).length === 0 ? 0 : 1, run.stdout + run.stderr);
+  assert.equal(run.status, checkRelease(ROOT, PRODUCTION_ADDRESS).length === 0 ? 0 : 1, run.stdout + run.stderr);
+});
+
+test('the script exits with 1 without a public address and with the default one, naming the reason', () => {
+  const missing = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /^::error title=Public address::no public address given/m);
+
+  const standard = spawnSync(process.execPath, [SCRIPT, defaultBaseUrl(ROOT)], { encoding: 'utf8' });
+  assert.equal(standard.status, 1);
+  assert.match(standard.stderr, /^::error title=Public address::".*" is the default App:BaseUrl/m);
 });
