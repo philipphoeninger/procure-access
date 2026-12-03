@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// Handoff §4.9: surface-container-lowest, 1 px outline-variant, corner-medium, padding md / lg
+// (Figma 2053:593); name title/medium in primary, lines body/medium, the date body/small.
+:host {
+  display: block;
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 37.5em) {
+    padding: var(--pa-space-md) var(--pa-space-lg);
+  }
+}
+
+.pa-product-result__name {
+  margin: 0 0 var(--pa-space-xs);
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-primary);
+}
+
+.pa-product-result__line,
+.pa-product-result__entries {
+  margin: var(--pa-space-xs) 0 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-product-result__line {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pa-product-result__updated {
+  margin: var(--pa-space-xs) 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

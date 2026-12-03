@@ -162,7 +162,14 @@
     },
     "loaded.one": "1 Ergebnis geladen.",
     "loaded.zero": "Keine Ergebnisse geladen.",
-    "breadcrumb": "Sie sind hier"
+    "breadcrumb": "Sie sind hier",
+    "paginator": {
+      "first": "Erste Seite",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "last": "Letzte Seite",
+      "range": "{{start}} – {{end}} von {{total}}"
+    }
   },
   "auth": {
     "confirm": {
@@ -1070,6 +1077,60 @@
         "notApplicable": "Nicht anwendbar: {{count}}",
         "unknown": "Nicht eingeschätzt: {{count}}"
       }
+    },
+    "title": "Produktverzeichnis",
+    "intro": "Hier finden Sie Angaben zur Barrierefreiheit von Produkten – veröffentlicht von Anbietern und Prüfstellen sowie von Organisationen und Menschen, die die Produkte nutzen. ProcureAccess selbst bewertet keine Produkte.",
+    "search": "Produkt oder Anbieter suchen",
+    "filter": {
+      "useCase": "Verwendungszweck",
+      "useCase.hint": "Tippen, um zu filtern",
+      "appType": "Anwendungstyp",
+      "appType.all": "Alle Anwendungstypen",
+      "toggle": "Filter und Sortierung ({{count}} aktiv)",
+      "toggle.none": "Filter und Sortierung",
+      "hint": {
+        "mobile": "Anwendungstyp und Prüfverfahren: Mehrfachauswahl. Filter wirken sofort; die Trefferzahl unten wird angesagt."
+      },
+      "reset": "Der Filter {{filter}} wurde zurückgesetzt, weil er nicht zu {{higher}} passt.",
+      "testType.all": "Alle Prüfverfahren",
+      "testType": "Prüfverfahren",
+      "source": "Herkunft der Angaben",
+      "source.vendor": "Angaben der Anbieterseite",
+      "source.independent": "Unabhängige Angaben",
+      "hasReport": "Mit Konformitätsbericht"
+    },
+    "results": "{{count}} Produkte gefunden.",
+    "results.one": "1 Produkt gefunden.",
+    "results.zero": "Kein Produkt gefunden.",
+    "results.useCaseNote": "Gezeigt werden Produkte mit mindestens einem Eintrag für den Verwendungszweck „{{useCase}}“. Einträge ohne Angabe zum Verwendungszweck sind dabei nicht berücksichtigt.",
+    "results.orderNote": "Die Reihenfolge richtet sich nur nach Name, Aktualität oder Anzahl der Einträge. Sie sagt nichts darüber aus, wie barrierefrei ein Produkt ist. Ein Gesamturteil gibt es bewusst nicht.",
+    "result": {
+      "vendorLine": "Anbieter: {{vendor}} · {{appTypes}}",
+      "useCaseLine": "{{count}} Einträge für „{{useCase}}“",
+      "useCaseLine.one": "1 Eintrag für „{{useCase}}“",
+      "vendorEntries": "{{count}} Einträge der Anbieterseite",
+      "vendorEntries.one": "1 Eintrag der Anbieterseite",
+      "vendorEntries.zero": "Keine Einträge der Anbieterseite",
+      "independentEntries": "{{count}} unabhängige Einträge",
+      "independentEntries.one": "1 unabhängiger Eintrag",
+      "independentEntries.zero": "keine unabhängigen Einträge",
+      "reports": "{{count}} Erfahrungsberichte",
+      "reports.one": "1 Erfahrungsbericht",
+      "updated": "Zuletzt veröffentlicht am {{date}}"
+    },
+    "sort": {
+      "label": "Sortieren nach",
+      "name": "Name",
+      "recent": "Zuletzt veröffentlicht",
+      "entries": "Anzahl der Einträge",
+      "updated": "Sortiert nach: {{sort}}."
+    },
+    "empty": "Kein Produkt gefunden. Prüfen Sie die Schreibweise oder entfernen Sie Filter. Wenn das Produkt noch nicht im Verzeichnis ist, können Sie es zur Aufnahme vorschlagen.",
+    "empty.suggest": "Produkt vorschlagen",
+    "empty.werteit": "Sie brauchen Unterstützung bei der Produktauswahl? Das Projekt WERTE.IT berät Sie.",
+    "product": {
+      "vendor": "Anbieter: {{vendor}}",
+      "vendor.empty": "Die Anbieterseite hat zu diesem Produkt noch keine Angaben veröffentlicht."
     }
   },
   "conflict": {

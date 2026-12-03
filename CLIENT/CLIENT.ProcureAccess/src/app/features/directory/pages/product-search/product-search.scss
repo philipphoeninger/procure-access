@@ -1,0 +1,162 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// S40 mobile-first (Figma 2134:2905); `--wide` from 840 px of the page's own width as 2053:2051
+// (Handoff §2.2, a container breakpoint, measured by the page): the disclosure button goes, the
+// filters are one open row and the sort stands next to the count.
+:host {
+  display: block;
+  inline-size: 100%;
+}
+
+.pa-product-search__title {
+  margin: 0 0 var(--pa-space-lg);
+  font: var(--mat-sys-headline-small);
+
+  @media (min-width: 37.5em) {
+    font: var(--mat-sys-headline-large);
+  }
+}
+
+.pa-product-search__intro {
+  margin: 0 0 var(--pa-space-lg);
+  font: var(--mat-sys-body-large);
+}
+
+.pa-product-search__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-product-search__search {
+  inline-size: 100%;
+}
+
+.pa-product-search__toggle {
+  align-self: center;
+  max-inline-size: 100%;
+  white-space: normal;
+  block-size: auto;
+  min-block-size: 3rem;
+}
+
+.pa-product-search__filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  padding: var(--pa-space-md);
+  border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-surface-container-low);
+
+  // The closed disclosure: `display: flex` above would otherwise beat the `hidden` attribute
+  &[hidden] {
+    display: none;
+  }
+
+  // From 840 px one open row, without the panel's background
+  :host(.pa-product-search--wide) & {
+    padding: 0;
+    background: none;
+  }
+}
+
+.pa-product-search__filter-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+
+  :host(.pa-product-search--wide) & {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+.pa-product-search__field {
+  inline-size: 100%;
+
+  :host(.pa-product-search--wide) & {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+}
+
+.pa-product-search__option-reason {
+  display: block;
+  font: var(--mat-sys-body-small);
+}
+
+.pa-product-search__source {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  :host(.pa-product-search--wide) & {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--pa-space-lg);
+  }
+}
+
+.pa-product-search__legend {
+  padding: 0;
+  margin-block-end: var(--pa-space-xs);
+  font: var(--mat-sys-title-small);
+}
+
+.pa-product-search__sort {
+  inline-size: 100%;
+
+  :host(.pa-product-search--wide) & {
+    inline-size: auto;
+    min-inline-size: 14rem;
+  }
+}
+
+.pa-product-search__hint {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pa-product-search__results-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+
+  :host(.pa-product-search--wide) & {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.pa-product-search__count {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.pa-product-search__notice p {
+  margin: 0;
+
+  & + p {
+    margin-block-start: var(--pa-space-sm);
+  }
+}
+
+.pa-product-search__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-product-search__paginator {
+  background: transparent;
+}

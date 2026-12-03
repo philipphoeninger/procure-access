@@ -1,0 +1,209 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@if (status() === 'failed') {
+  <pa-error-page kind="server" />
+} @else {
+  <h1 class="pa-product-search__title">{{ 'directory.title' | translate }}</h1>
+  <p class="pa-product-search__intro">{{ 'directory.intro' | translate }}</p>
+
+  <div class="pa-product-search__body">
+    <mat-form-field class="pa-product-search__search" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'directory.search' | translate }}</mat-label>
+      <input
+        matInput
+        type="text"
+        enterkeyhint="search"
+        autocomplete="off"
+        [maxlength]="searchMaxLength"
+        [formControl]="searchField"
+        (input)="onSearchInput()"
+        (keydown.enter)="onSearchEnter($event)"
+      />
+    </mat-form-field>
+
+    @if (!containerWide()) {
+      <!-- Below 840 px: the disclosure of Handoff §2.2, not a dialog -->
+      <button
+        matButton="outlined"
+        type="button"
+        class="pa-product-search__toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        [attr.aria-controls]="filtersId"
+        (click)="toggleFilters()"
+      >
+        @if (activeFilters() > 0) {
+          {{ 'directory.filter.toggle' | translate: { count: activeFilters() } }}
+        } @else {
+          {{ 'directory.filter.toggle.none' | translate }}
+        }
+      </button>
+    }
+
+    <!-- From 840 px the row is always open -->
+    <div class="pa-product-search__filters" [id]="filtersId" [hidden]="!containerWide() && !filtersOpen()">
+      @if (catalogFilters()) {
+        <div class="pa-product-search__filter-row">
+          <mat-form-field class="pa-product-search__field" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'directory.filter.useCase' | translate }}</mat-label>
+            <input
+              #useCaseInput
+              matInput
+              type="text"
+              autocomplete="off"
+              [formControl]="useCaseField"
+              [matAutocomplete]="useCaseList"
+              matAutocompletePosition="below"
+              (input)="onUseCaseInput(useCaseInput.value)"
+              (focus)="onUseCaseFocus()"
+              (blur)="useCaseFocused.set(false)"
+            />
+            @if (displayUseCase(useCaseFieldValue()) !== '') {
+              <button
+                matIconButton
+                matSuffix
+                type="button"
+                [attr.aria-label]="'common.actions.clearInput' | translate"
+                (click)="clearUseCase()"
+              >
+                <mat-icon aria-hidden="true">cancel</mat-icon>
+              </button>
+            }
+            @if (useCaseFocused()) {
+              <mat-hint>{{ 'directory.filter.useCase.hint' | translate }}</mat-hint>
+            }
+            <mat-autocomplete
+              #useCaseList="matAutocomplete"
+              [displayWith]="displayUseCase"
+              (optionSelected)="chooseUseCase($event.option.value)"
+              (closed)="onUseCasePanelClosed()"
+            >
+              @for (useCase of useCaseMatches(); track useCase.id) {
+                <mat-option [value]="useCase">{{ useCase.name }}</mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+
+          <mat-form-field class="pa-product-search__field" appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <mat-label>{{ 'directory.filter.appType' | translate }}</mat-label>
+            <mat-select
+              multiple
+              [placeholder]="'directory.filter.appType.all' | translate"
+              [value]="appTypeValue()"
+              (selectionChange)="chooseAppTypes($event.value)"
+            >
+              @for (choice of appTypeChoices(); track choice.value) {
+                <mat-option [value]="choice.value" [disabled]="choice.reasons.length > 0">
+                  <span class="pa-product-search__option-name">{{ choice.name }}</span>
+                  @for (line of choice.reasons; track line.key) {
+                    <!-- &ngsp; keeps a space between name and reason in the accessible name -->
+                    &ngsp;<span class="pa-product-search__option-reason">{{ line.key | translate: line.params }}</span>
+                  }
+                </mat-option>
+              }
+            </mat-select>
+            @if (wide()) {
+              <mat-hint>{{ 'common.multiSelect.hint' | translate }}</mat-hint>
+            }
+          </mat-form-field>
+
+          <mat-form-field class="pa-product-search__field" appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+            <mat-label>{{ 'directory.filter.testType' | translate }}</mat-label>
+            <mat-select
+              multiple
+              [placeholder]="'directory.filter.testType.all' | translate"
+              [value]="testTypeValue()"
+              (selectionChange)="chooseTestTypes($event.value)"
+            >
+              @for (choice of testTypeChoices(); track choice.value) {
+                <mat-option [value]="choice.value" [disabled]="choice.reasons.length > 0">
+                  <span class="pa-product-search__option-name">{{ choice.name }}</span>
+                  @for (line of choice.reasons; track line.key) {
+                    &ngsp;<span class="pa-product-search__option-reason">{{ line.key | translate: line.params }}</span>
+                  }
+                </mat-option>
+              }
+            </mat-select>
+            @if (wide()) {
+              <mat-hint>{{ 'common.multiSelect.hint' | translate }}</mat-hint>
+            }
+          </mat-form-field>
+        </div>
+      }
+
+      <fieldset class="pa-product-search__source">
+        <legend class="pa-product-search__legend">{{ 'directory.filter.source' | translate }}</legend>
+        <mat-checkbox [checked]="vendorChecked()" (change)="chooseVendor($event.checked)">
+          {{ 'directory.filter.source.vendor' | translate }}
+        </mat-checkbox>
+        <mat-checkbox [checked]="independentChecked()" (change)="chooseIndependent($event.checked)">
+          {{ 'directory.filter.source.independent' | translate }}
+        </mat-checkbox>
+      </fieldset>
+
+      @if (!containerWide()) {
+        <!-- Below 840 px the sort is part of the disclosure (Figma 2134:2905) -->
+        <ng-container [ngTemplateOutlet]="sortField" />
+      }
+
+      @if (!wide()) {
+        <p class="pa-product-search__hint">{{ 'directory.filter.hint.mobile' | translate }}</p>
+      }
+    </div>
+
+    @if (result(); as answer) {
+      <div class="pa-product-search__results-head">
+        @if (answer.total === 0) {
+          <p class="pa-product-search__count">{{ 'directory.empty' | translate }}</p>
+        } @else {
+          <p class="pa-product-search__count">{{ 'directory.results' | translatePlural: answer.total }}</p>
+        }
+        @if (containerWide()) {
+          <!-- From 840 px the sort stands next to the count (Figma 2053:2051) -->
+          <ng-container [ngTemplateOutlet]="sortField" />
+        }
+      </div>
+
+      @if (answer.total > 0) {
+        <pa-notice kind="info" class="pa-product-search__notice">
+          @if (resultUseCase(); as useCase) {
+            <p>{{ 'directory.results.useCaseNote' | translate: { useCase: useCase } }}</p>
+          }
+          <p>{{ 'directory.results.orderNote' | translate }}</p>
+        </pa-notice>
+
+        <ul class="pa-product-search__list">
+          @for (product of answer.items; track product.id) {
+            <li><pa-product-result [product]="product" [useCase]="resultUseCase()" /></li>
+          }
+        </ul>
+
+        @if (answer.total > pageSize) {
+          <mat-paginator
+            class="pa-product-search__paginator"
+            [length]="answer.total"
+            [pageIndex]="pageIndex()"
+            [pageSize]="pageSize"
+            [hidePageSize]="true"
+            [showFirstLastButtons]="true"
+            (page)="choosePage($event)"
+          />
+        }
+      }
+    }
+  </div>
+}
+
+<ng-template #sortField>
+  <mat-form-field class="pa-product-search__sort" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'directory.sort.label' | translate }}</mat-label>
+    <mat-select [value]="sort()" (selectionChange)="chooseSort($event.value)">
+      @for (option of sorts; track option) {
+        <mat-option [value]="option">{{ sortKey(option) | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</ng-template>

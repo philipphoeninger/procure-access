@@ -47,7 +47,7 @@ describe('MainNav', () => {
     const links = within(mainNav()).getAllByRole('link');
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       ['Kriterien', '/kriterien'],
-      ['Produkte', '/products'],
+      ['Produkte', '/produkte'],
     ]);
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Einstellungen' })).toBeNull();
@@ -56,7 +56,7 @@ describe('MainNav', () => {
   it('marks only the item of the current page with aria-current="page"', async () => {
     const { fixture } = await renderNav();
 
-    await TestBed.inject(Router).navigateByUrl('/products');
+    await TestBed.inject(Router).navigateByUrl('/produkte');
     await fixture.whenStable();
 
     expect(screen.getByRole('link', { name: 'Produkte' }).getAttribute('aria-current')).toBe('page');
@@ -108,7 +108,7 @@ describe('MainNav', () => {
         expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
           ['Kriterien', '/kriterien'],
           ['Projekte', '/projekte'],
-          ['Produkte', '/products'],
+          ['Produkte', '/produkte'],
         ]);
       },
     );
@@ -252,14 +252,14 @@ describe('MainNav', () => {
     it('stays on any other page when it switches', async () => {
       const { fixture } = await renderNav('bar', true, TEST_ORGANIZATIONS);
       const router = TestBed.inject(Router);
-      await router.navigateByUrl('/products');
+      await router.navigateByUrl('/produkte');
 
       screen.getByRole('button', { name: 'Organisation: Ämter Musterhausen' }).click();
       await fixture.whenStable();
       screen.getByRole('menuitemradio', { name: /Verein Beispiel/ }).click();
       await fixture.whenStable();
 
-      expect(router.url).toBe('/products');
+      expect(router.url).toBe('/produkte');
     });
 
     it('changes nothing when the active organisation is chosen again', async () => {
@@ -308,7 +308,7 @@ describe('MainNav', () => {
 
   it('ends the session, opens the start page and focuses its heading when „Abmelden“ is chosen (R-AUTH-08)', async () => {
     const { fixture, store } = await renderNav('bar', true);
-    await TestBed.inject(Router).navigateByUrl('/products');
+    await TestBed.inject(Router).navigateByUrl('/produkte');
     const focusPageHeading = vi.spyOn(TestBed.inject(PageTitleStrategy), 'focusPageHeading').mockImplementation(() => undefined);
 
     const menu = await openAccountMenu(fixture);
@@ -323,7 +323,7 @@ describe('MainNav', () => {
   it('opens the start page also when the sign-out request fails', async () => {
     const { fixture, store } = await renderNav('drawer', true);
     store.endSession.mockRejectedValue(new Error('offline'));
-    await TestBed.inject(Router).navigateByUrl('/products');
+    await TestBed.inject(Router).navigateByUrl('/produkte');
 
     screen.getByRole('button', { name: 'Abmelden' }).click();
     await fixture.whenStable();

@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Notice } from '@app/shared/components/notice/notice';
 import { CONFIGURATOR_PATH } from '@app/features/configurator/guards/configurator-guards';
+import { DIRECTORY_PATH } from '@app/features/directory/models/directory';
 
 /**
  * S04 Startseite (R-SHL-05): H1, intro, entry cards, disclaimer. Only cards whose target exists
@@ -28,4 +29,6 @@ import { CONFIGURATOR_PATH } from '@app/features/configurator/guards/configurato
 })
 export class Home {
   protected readonly criteriaPath = CONFIGURATOR_PATH;
+  /** „Produkte“: S40 since S7-26 (the legacy list is no longer linked). */
+  protected readonly directoryPath = `/${DIRECTORY_PATH}`;
 }

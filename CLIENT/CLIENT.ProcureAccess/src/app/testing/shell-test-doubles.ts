@@ -23,7 +23,7 @@ export const SHELL_TEST_ROUTES: Routes = [
   'kriterien',
   'kriterien/ergebnis',
   'filters',
-  'products',
+  'produkte',
   'konto',
   'kriterienlisten',
   'projekte',
