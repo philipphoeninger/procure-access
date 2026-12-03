@@ -2,7 +2,7 @@
 
 > **Sprint:** 07 · **Task:** S7-28, part a (P2 stretch, 4 points; ROADMAP M6.6) · **Issues:** #170 (L3), #82 (Z3, R5) — both stay open for part b
 > **Requirements / invariants:** SPEC R-ENT-01 – R-ENT-03, R-ENT-06 – R-ENT-08 (component parts); **SIG-08, SIG-09** (component part) and **SIG-11** flipped to `active`; SIG-03, SIG-12, SIG-14, PUB-11, PUB-14 gain their component part. New versions `TESTING_v133.md` (V488 – V493; v131 deleted), `ux_copy_procureaccess_v52.md` (U197 – U200; v50 deleted), SPEC v2.79, Handoff 1.52, Figma mapping 1.39, CODEBASE §2.141.
-> **Status:** done — pull request open (2026-12-04)
+> **Status:** done — pull request #511 open (2026-12-04)
 > **Scope:** the client components the product page S41 is built from — K1 in the directory scopes, K2, K3, K4, `pa-entry-row`, `pa-entry-card`, the report card — with their component tests. No page, no route, no API call, no store, no server change, no EF migration, no new package or project.
 > **Owner decisions (2026-12-04, on the plan: „1a 2a(i) 3a 4a 5a 6a“, and S7-28a (a)):** **1 (a)** the task is split: a = the components, b = the page S41 · **2 (a)(i)** the project list answers each project's list-copy id; „active“ = „Laufend“ (part b) · **3 (a)** S41 sorts by „Zuletzt veröffentlicht“ and „Name“ only, inside each section, reports included (part b) · **4 (a)** new keys `directory.product.reports.at` and `.version` with the frame's wording · **5 (a)** K2 and the row say „Kein Konformitätsbericht angegeben“ until O-33 · **6 (a)** „Eintrag ansehen“, „Einschätzung je Kriterium anzeigen“ and „Erfahrungsbericht schreiben“ only with their screens · **S7-28a (a)** new term key `signals.fulfillment.notCovered.term` „Damals nicht im Katalog“ for K1's eighth row.
 
