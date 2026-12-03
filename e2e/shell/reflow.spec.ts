@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from '../support/axe';
 import { SessionClock } from '../support/clock';
 import { chooseFirstOption } from '../support/combobox';
 import { expireSessionOnce, signInThroughApi } from '../support/session';
@@ -27,6 +28,10 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
+ *
+ * Every test also runs axe in both appearances on one of its states, the one that adds most to
+ * what the other tests check (A11Y-01, A11Y-08; S7-19, owner decision O-S7-13 (b)), so every page
+ * of this list has axe in the dark appearance at 400 % zoom.
  *
  * The width is compared with the set viewport, not with the document: mobile browsers widen the
  * layout viewport to fit content that is too wide, so the document alone would hide the overflow.
@@ -193,7 +198,7 @@ async function routeCandidate(page: Page, candidate: Record<string, unknown> = {
   return { projectId, candidateId };
 }
 
-test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
+test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(ZOOM_400);
   });
@@ -214,21 +219,23 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     // Without a token in memory the new-password step shows „Link nicht mehr gültig“ (S5-13b)
     ['/passwort/neu', 'Link nicht mehr gültig'],
   ] as const) {
-    test(`${path} („${heading}“) needs no horizontal scrolling`, async ({ page }) => {
+    test(`${path} („${heading}“) needs no horizontal scrolling`, async ({ page }, testInfo) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
 
       await expectReflow(page);
+      await expectNoAxeViolations(page, testInfo, `${path} at 320 px`);
     });
   }
 
-  test('the open compact menu needs no horizontal scrolling and reaches every item', async ({ page }) => {
+  test('the open compact menu needs no horizontal scrolling and reaches every item', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Menü', exact: true }).click();
 
     const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
     await expect(nav.getByRole('link', { name: 'Kriterien' })).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'open compact menu at 320 px');
     // 256 px are too low for all items: the menu scrolls vertically, so each one can be reached.
     for (const item of [
       nav.getByRole('link', { name: 'Kriterien' }),
@@ -241,7 +248,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     }
   });
 
-  test('the open compact menu signed in, with the organisation switch, needs no horizontal scrolling and reaches every item', async ({ page }) => {
+  test('the open compact menu signed in, with the organisation switch, needs no horizontal scrolling and reaches every item', async ({ page }, testInfo) => {
     // Two memberships with long names, answered here: the seeded organisation stays as it is (S5-16 7a)
     await page.route('**/api/v1/organizations', (route) =>
       route.fulfill({
@@ -260,6 +267,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     const switchList = drawer.getByRole('list', { name: 'Organisation wechseln' });
     await expect(switchList.getByRole('button')).toHaveCount(2);
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'open compact menu signed in with the organisation switch at 320 px');
     for (const item of [
       drawer.getByRole('link', { name: 'Projekte' }),
       ...(await switchList.getByRole('button').all()),
@@ -273,7 +281,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     }
   });
 
-  test('the offline notice needs no horizontal scrolling', async ({ page }) => {
+  test('the offline notice needs no horizontal scrolling', async ({ page }, testInfo) => {
     // As in start-and-error-pages.spec.ts: the app is loaded first, then the server stops answering.
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -284,21 +292,24 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(page.getByRole('main').getByRole('status').filter({ hasText: 'Keine Verbindung zum Server' })).toBeVisible();
 
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'offline notice at 320 px');
   });
 
-  test('S10 step 1 with the use-case list open needs no horizontal scrolling', async ({ page }) => {
+  test('S10 step 1 with the use-case list open needs no horizontal scrolling', async ({ page }, testInfo) => {
     await page.goto('/kriterien');
     await expect(page.getByRole('heading', { level: 1, name: 'Kriterien zusammenstellen' })).toBeVisible();
     await combobox(page).focus();
     await expect(page.getByRole('listbox').getByRole('option', { name: 'HR-Anwendung' })).toBeVisible();
 
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S10 step 1 with the use-case list open at 320 px');
   });
 
-  test('S10 step 4 with „Bisherige Auswahl“ and the reset notice on step 1 need no horizontal scrolling', async ({ page }) => {
+  test('S10 step 4 with „Bisherige Auswahl“ and the reset notice on step 1 need no horizontal scrolling', async ({ page }, testInfo) => {
     await toStep4(page);
     await expect(page.getByRole('button', { name: 'Ändern' })).toHaveCount(3);
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S10 step 4 with „Bisherige Auswahl“ at 320 px');
 
     await page.getByRole('button', { name: 'Ändern', description: 'Verwendungszweck: HR-Anwendung', exact: true }).click();
     await combobox(page).fill('');
@@ -308,7 +319,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page);
   });
 
-  test('S11 with summary, notices, an open detail panel, the open rating legend and the action bar needs no horizontal scrolling', async ({ page }) => {
+  test('S11 with summary, notices, an open detail panel, the open rating legend and the action bar needs no horizontal scrolling', async ({ page }, testInfo) => {
     await toStep4(page);
     await page.getByRole('button', { name: 'Kriterienliste anzeigen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Ihre Kriterienliste' })).toBeFocused();
@@ -322,9 +333,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.locator('pa-rating-legend button').click();
     await expect(page.locator('pa-rating-legend dl')).toBeVisible();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S11 with an open detail panel and the open rating legend at 320 px');
   });
 
-  test('S12 with the error summary needs no horizontal scrolling', async ({ page }) => {
+  test('S12 with the error summary needs no horizontal scrolling', async ({ page }, testInfo) => {
     // Only submitted empty and cancelled: the seeded organisation stays unchanged (owner decision S5-16 7a)
     await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
     await toStep4(page);
@@ -338,10 +350,11 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Liste speichern' }).click();
     await expect(dialog.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S12 with the error summary at 320 px');
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
   });
 
-  test('S14 with lists and its delete dialog needs no horizontal scrolling', async ({ page }) => {
+  test('S14 with lists and its delete dialog needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The lists are answered here: the seeded organisation stays unchanged (owner decision S5-16 7a)
     await page.route(`**/api/v1/configurations?organizationId=${E2E_ORGANIZATION.id}`, (route) =>
       route.fulfill({
@@ -364,6 +377,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(main.getByRole('heading', { level: 1, name: 'Gespeicherte Kriterienlisten' })).toBeVisible();
     await expect(main.getByRole('listitem')).toHaveCount(2);
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S14 with lists at 320 px');
 
     // Only opened and cancelled: nothing is deleted.
     await main.getByRole('button', { name: 'Liste löschen' }).first().click();
@@ -373,7 +387,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
   });
 
-  test('S30 with projects and the archived filter, and S31 with its error summary, need no horizontal scrolling', async ({ page }) => {
+  test('S30 with projects and the archived filter, and S31 with its error summary, need no horizontal scrolling', async ({ page }, testInfo) => {
     // The projects are answered here, and S31 is only submitted empty and cancelled: the seeded
     // organisation stays unchanged (owner decision S5-16 7a)
     await page.route(`**/api/v1/organizations/${E2E_ORGANIZATION.id}/projects`, (route) =>
@@ -408,10 +422,11 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Projekt anlegen' }).click();
     await expect(dialog.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S31 with the error summary at 320 px');
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
   });
 
-  test('S32 with its list, products, the open menu, the dialog „Projekt bearbeiten“ with its error summary and S37 over it needs no horizontal scrolling', async ({ page }) => {
+  test('S32 with its list, products, the open menu, the dialog „Projekt bearbeiten“ with its error summary and S37 over it needs no horizontal scrolling', async ({ page }, testInfo) => {
     // Project and the project's copy are answered here (the criteria come from T.1), and the dialog
     // is submitted empty, then refused with a conflict, and cancelled: the seeded organisation stays
     // unchanged (owner decision S5-16 7a)
@@ -490,6 +505,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(main.locator('.pa-project__counts').first().locator('li')).toHaveCount(7);
     await expect(main).toContainText('Die Kriterienliste kann nicht mehr gegen eine andere ausgetauscht werden');
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S32 with its list and products at 320 px');
 
     await main.getByRole('button', { name: 'Produkt hinzufügen' }).click();
     await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Neu erfassen' })).toBeVisible();
@@ -516,7 +532,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
   });
 
-  test('S32\'s dialog „Kriterienliste ersetzen“ with its error summary and warning needs no horizontal scrolling', async ({ page }) => {
+  test('S32\'s dialog „Kriterienliste ersetzen“ with its error summary and warning needs no horizontal scrolling', async ({ page }, testInfo) => {
     // Project, its copy and the organisation's lists are answered here, and the dialog is submitted
     // empty and cancelled: the seeded organisation stays unchanged (owner decision S5-16 7a)
     const projectId = '0e2e0000-0000-4000-8000-0000000000e1';
@@ -588,11 +604,12 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Ersetzen' }).click();
     await expect(dialog.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S32 dialog „Kriterienliste ersetzen“ with the error summary at 320 px');
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
     await expect(dialog).toBeHidden();
   });
 
-  test('S33 with its error summary, and S34 Überblick with K1, the open legend and its tabs, need no horizontal scrolling', async ({ page }) => {
+  test('S33 with its error summary, and S34 Überblick with K1, the open legend and its tabs, need no horizontal scrolling', async ({ page }, testInfo) => {
     const { projectId, candidateId } = await routeCandidate(page);
     await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
     const main = page.getByRole('main');
@@ -629,6 +646,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.locator('pa-rating-legend button').click();
     await expect(page.locator('pa-rating-legend dl')).toBeVisible();
     await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34 Überblick with K1 and the open legend at 320 px');
 
     await page.goto(`/projekte/${projectId}/produkte/${candidateId}/einschaetzung`);
     await expect(main.getByRole('heading', { level: 1, name: /^Bewerbermanagementsystem/ })).toBeVisible();
@@ -636,7 +654,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page, { scrollingTabBars: true });
   });
 
-  test('S34b with compact K6, an open note, the union note, the derived rows, the progress row, the open legend and the filter needs no horizontal scrolling', async ({ page }) => {
+  test('S34b with compact K6, an open note, the union note, the derived rows, the progress row, the open legend and the filter needs no horizontal scrolling', async ({ page }, testInfo) => {
     const { projectId, candidateId } = await routeCandidate(page);
     await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
     const main = page.getByRole('main');
@@ -660,12 +678,13 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await main.locator('pa-rating-legend button').click();
     await expect(main.locator('pa-rating-legend dl')).toBeVisible();
     await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34b with the progress row and the open legend at 320 px');
     await main.locator('.pa-assessment__filter input[type="checkbox"]').check();
     await expect(main.locator('pa-assessment-input')).toHaveCount(1);
     await expectReflow(page, { scrollingTabBars: true });
   });
 
-  test('S34a with two evidence cards, „Andere Prüfung“ with its name, and its error summary needs no horizontal scrolling', async ({ page }) => {
+  test('S34a with two evidence cards, „Andere Prüfung“ with its name, and its error summary needs no horizontal scrolling', async ({ page }, testInfo) => {
     const evidence = {
       testedBy: 'Prüfstelle für barrierefreie Informationstechnik der Freien und Hansestadt Hamburg',
       testDate: '2026-03-14',
@@ -699,9 +718,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await main.getByRole('button', { name: 'Speichern' }).click();
     await expect(main.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34a with the error summary at 320 px');
   });
 
-  test('S34a and S34b read only for a Reader, with two evidences, long texts and the open legend, need no horizontal scrolling', async ({ page }) => {
+  test('S34a and S34b read only for a Reader, with two evidences, long texts and the open legend, need no horizontal scrolling', async ({ page }, testInfo) => {
     const evidence = {
       testedBy: 'Prüfstelle für barrierefreie Informationstechnik der Freien und Hansestadt Hamburg',
       testDate: '2026-03-14',
@@ -725,6 +745,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(main.locator('.pa-evidence__facts')).toHaveCount(3);
     await expect(main.locator('input, textarea, mat-select')).toHaveCount(0);
     await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34a read only for a Reader at 320 px');
 
     await page.goto(`/projekte/${projectId}/produkte/${candidateId}/einschaetzung`);
     await expect(main.getByRole('heading', { level: 1, name: /^Bewerbermanagementsystem/ })).toBeVisible();
@@ -742,7 +763,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page, { scrollingTabBars: true });
   });
 
-  test('a saved list, editable for its Owner, with an open detail panel and the open rating legend needs no horizontal scrolling', async ({ page }) => {
+  test('a saved list, editable for its Owner, with an open detail panel and the open rating legend needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The list is answered here; its criteria come from T.1 (the seeded organisation stays unchanged)
     const id = '0e2e0000-0000-4000-8000-0000000000a1';
     await page.route(`**/api/v1/configurations/${id}`, (route) =>
@@ -776,9 +797,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.locator('pa-rating-legend button').click();
     await expect(page.locator('pa-rating-legend dl')).toBeVisible();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'saved list with an open detail panel and the open rating legend at 320 px');
   });
 
-  test('S11 of a project\'s copy with the path „Projekte › project › list“ above the H1 needs no horizontal scrolling (#429, TD-91)', async ({ page }) => {
+  test('S11 of a project\'s copy with the path „Projekte › project › list“ above the H1 needs no horizontal scrolling (#429, TD-91)', async ({ page }, testInfo) => {
     // Project, copy and one product are answered by routeCandidate (long names, criteria from T.1)
     const { projectId } = await routeCandidate(page);
     await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
@@ -790,9 +812,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(path.getByRole('link', { name: /^Barrierefreie Beschaffung/ })).toBeVisible();
     await expect(path.locator('[aria-current="page"]')).toContainText(/^Kriterienliste für die Fachanwendung/);
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S11 of a project copy with the path at 320 px');
   });
 
-  test('S15 with a created link and two active links needs no horizontal scrolling', async ({ page }) => {
+  test('S15 with a created link and two active links needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The list and its links are answered here, so the seeded organisation stays unchanged
     const id = '0e2e0000-0000-4000-8000-0000000000a2';
     await page.route(`**/api/v1/configurations/${id}`, (route) =>
@@ -834,10 +857,11 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Link erstellen' }).click();
     await expect(dialog.getByRole('textbox', { name: 'Freigabelink' })).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S15 with a created link at 320 px');
     await dialog.getByRole('button', { name: 'Schließen' }).click();
   });
 
-  test('S16, a shared list without an account, with the open rating legend, and its „Link nicht mehr gültig“ need no horizontal scrolling', async ({ page }) => {
+  test('S16, a shared list without an account, with the open rating legend, and its „Link nicht mehr gültig“ need no horizontal scrolling', async ({ page }, testInfo) => {
     // The shared list is answered here; its criteria come from T.1
     const token = 'B'.repeat(43);
     await page.route(`**/api/v1/shared/${token}`, (route) =>
@@ -864,13 +888,14 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.locator('pa-rating-legend button').click();
     await expect(page.locator('pa-rating-legend dl')).toBeVisible();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S16 with the open rating legend at 320 px');
 
     await page.goto(`/geteilt/${'C'.repeat(43)}`);
     await expect(main.getByRole('heading', { level: 1, name: 'Link nicht mehr gültig' })).toBeVisible();
     await expectReflow(page);
   });
 
-  test('S01 with the error summary needs no horizontal scrolling (#170 L1)', async ({ page }) => {
+  test('S01 with the error summary needs no horizontal scrolling (#170 L1)', async ({ page }, testInfo) => {
     await page.goto('/(login:anmelden)');
     await expect(page.getByRole('heading', { level: 1, name: 'Anmelden' })).toBeVisible();
     await expectReflow(page);
@@ -878,9 +903,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.getByRole('main').getByRole('button', { name: 'Anmelden' }).click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S01 with the error summary at 320 px');
   });
 
-  test('S02 with the error summary and after the submit needs no horizontal scrolling', async ({ page }) => {
+  test('S02 with the error summary and after the submit needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The registration is answered here: the real one is tested in identity/register.spec.ts
     await page.route('**/api/v1/auth/register', (route) => route.fulfill({ status: 204 }));
     await page.goto('/registrieren');
@@ -888,6 +914,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await submit.click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S02 with the error summary at 320 px');
 
     await page.getByLabel('E-Mail-Adresse').fill('reflow@example.test');
     await page.getByLabel('Passwort', { exact: true }).fill('lang-genug-2026');
@@ -897,14 +924,15 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page);
   });
 
-  test('the confirmation page with „E-Mail-Adresse bestätigt“ needs no horizontal scrolling', async ({ page }) => {
+  test('the confirmation page with „E-Mail-Adresse bestätigt“ needs no horizontal scrolling', async ({ page }, testInfo) => {
     await page.route('**/api/v1/auth/confirm-email', (route) => route.fulfill({ status: 204 }));
     await page.goto('/registrieren/bestaetigen?token=reflow');
     await expect(page.getByRole('heading', { level: 1, name: 'E-Mail-Adresse bestätigt' })).toBeVisible();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'confirmation page at 320 px');
   });
 
-  test('S03 with the error summary and after the request needs no horizontal scrolling', async ({ page }) => {
+  test('S03 with the error summary and after the request needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The request is answered here: the real one is tested in identity/password-reset.spec.ts
     await page.route('**/api/v1/auth/password-reset', (route) => route.fulfill({ status: 200, json: { validHours: 2 } }));
     await page.goto('/passwort');
@@ -912,6 +940,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await submit.click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S03 with the error summary at 320 px');
 
     await page.getByLabel('E-Mail-Adresse').fill('reflow@example.test');
     await submit.click();
@@ -919,13 +948,14 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page);
   });
 
-  test('the new-password step of S03 with the error summary and after saving needs no horizontal scrolling', async ({ page }) => {
+  test('the new-password step of S03 with the error summary and after saving needs no horizontal scrolling', async ({ page }, testInfo) => {
     await page.route('**/api/v1/auth/password-reset/complete', (route) => route.fulfill({ status: 204 }));
     await page.goto('/passwort/neu?token=reflow');
     const submit = page.getByRole('main').getByRole('button', { name: 'Passwort speichern' });
     await submit.click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S03 new password with the error summary at 320 px');
 
     await page.getByLabel('Neues Passwort').fill('lang-genug-2026');
     await submit.click();
@@ -933,7 +963,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page);
   });
 
-  test('S20 with the error summary needs no horizontal scrolling', async ({ page }) => {
+  test('S20 with the error summary needs no horizontal scrolling', async ({ page }, testInfo) => {
     await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
     await page.goto('/organisation');
     await expect(page.getByRole('heading', { level: 1, name: 'Organisation anlegen oder beitreten' })).toBeVisible();
@@ -942,18 +972,20 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.getByRole('main').getByRole('button', { name: 'Organisation anlegen' }).click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S20 with the error summary at 320 px');
   });
 
-  test('S60 needs no horizontal scrolling', async ({ page }) => {
+  test('S60 needs no horizontal scrolling', async ({ page }, testInfo) => {
     // Only read: the seeded user's settings stay unchanged
     await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
     await page.goto('/einstellungen');
     await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Deutsch' })).toBeChecked();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S60 at 320 px');
   });
 
-  test('the session warning needs no horizontal scrolling', async ({ page }) => {
+  test('the session warning needs no horizontal scrolling', async ({ page }, testInfo) => {
     // Only signed in: the session's clock of this browser context moves, the seeded user stays unchanged
     const clock = await SessionClock.install(page);
     await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
@@ -964,9 +996,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     const warning = page.getByRole('alertdialog', { name: 'Ihre Sitzung endet bald' });
     await expect(warning.getByRole('button', { name: 'Angemeldet bleiben' })).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'session warning at 320 px');
   });
 
-  test('S61 with its dialog and the refusal notice needs no horizontal scrolling', async ({ page }) => {
+  test('S61 with its dialog and the refusal notice needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The seeded Owner is only read: the deletion is refused (the only Owner of the seeded organisation)
     await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
     await page.goto('/konto');
@@ -983,9 +1016,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await dialog.getByRole('button', { name: 'Konto endgültig löschen' }).click();
     await expect(main.getByRole('alert')).toContainText('Konto nicht gelöscht');
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S61 with the refusal notice at 320 px');
   });
 
-  test('S21 as a list with the last-Owner notice and the confirmation dialog needs no horizontal scrolling', async ({ page }) => {
+  test('S21 as a list with the last-Owner notice and the confirmation dialog needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The seeded organisation is only read: the refusal changes nothing, the dialog is cancelled
     await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
     await page.goto(`/organisation/${E2E_ORGANIZATION.id}/mitglieder`);
@@ -998,6 +1032,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.getByRole('option', { name: /^Bearbeiten/ }).click();
     await expect(main.getByRole('alert')).toContainText('Änderung nicht möglich');
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S21 with the last-Owner notice at 320 px');
 
     await main.getByRole('button', { name: 'Aus der Organisation entfernen' }).first().click();
     await expect(page.getByRole('dialog').getByRole('heading', { name: 'Mitglied entfernen?' })).toBeFocused();
@@ -1005,7 +1040,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
   });
 
-  test('S21 with open invitations and the invite form with its error summary needs no horizontal scrolling', async ({ page }) => {
+  test('S21 with open invitations and the invite form with its error summary needs no horizontal scrolling', async ({ page }, testInfo) => {
     // The open invitation is answered here and the form is only submitted empty: the seeded
     // organisation stays unchanged (owner decision S5-16 7a); the real flow is organization/invitations.spec.ts
     await page.route(`**/api/v1/organizations/${E2E_ORGANIZATION.id}/invitations`, (route) =>
@@ -1023,9 +1058,10 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await main.getByRole('button', { name: 'Einladung senden' }).click();
     await expect(page.locator('pa-invite-form pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S21 invite form with the error summary at 320 px');
   });
 
-  test('the page of an invitation link, signed out and „nicht mehr gültig“, needs no horizontal scrolling', async ({ page }) => {
+  test('the page of an invitation link, signed out and „nicht mehr gültig“, needs no horizontal scrolling', async ({ page }, testInfo) => {
     await page.route('**/api/v1/invitations/view', (route) =>
       route.fulfill({
         status: 200,
@@ -1043,6 +1079,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Einladung in eine Organisation' })).toBeVisible();
     await expect(page.getByRole('main').getByRole('button', { name: 'Konto erstellen' })).toBeVisible();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'invitation link signed out at 320 px');
 
     await page.unroute('**/api/v1/invitations/view');
     await page.goto('/organisation/einladung');
@@ -1050,7 +1087,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expectReflow(page);
   });
 
-  test('the login overlay after a 401 needs no horizontal scrolling', async ({ page }) => {
+  test('the login overlay after a 401 needs no horizontal scrolling', async ({ page }, testInfo) => {
     await expireSessionOnce(page, '**/api/v1/catalog/criteria?**');
     await toStep4(page);
     await page.getByRole('button', { name: 'Kriterienliste anzeigen' }).click();
@@ -1058,11 +1095,12 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await expect(overlay.getByLabel('E-Mail-Adresse')).toBeFocused();
 
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'login overlay after a 401 at 320 px');
     await overlay.getByRole('button', { name: 'Anmelden' }).scrollIntoViewIfNeeded();
     await expect(overlay.getByRole('button', { name: 'Anmelden' })).toBeInViewport();
   });
 
-  test('S11 with a card of two procedures (tabs) needs no horizontal scrolling and keeps both tabs reachable', async ({ page }) => {
+  test('S11 with a card of two procedures (tabs) needs no horizontal scrolling and keeps both tabs reachable', async ({ page }, testInfo) => {
     // T.1: „Mobile Anwendung (offen)“ is mapped to the Software-Test and the App-Test, so 99.1 (texts for both) gets two tabs.
     await page.goto('/kriterien');
     await chooseUseCase(page, 'HR', 'HR-Anwendung');
@@ -1079,6 +1117,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     await card.getByRole('button', { name: 'Details anzeigen' }).click();
     await expect(card.getByRole('tab')).toHaveCount(2);
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S11 with a card of two procedures at 320 px');
     // The first label is selected, and both labels fit the header without Material's pagination buttons (#312, TD-54).
     await expect(card.getByRole('tab', { name: 'Software-Test' })).toHaveAttribute('aria-selected', 'true');
     await expect(card.locator('.mat-mdc-tab-header')).not.toHaveClass(/mat-mdc-tab-header-pagination-controls-enabled/);
@@ -1110,7 +1149,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     }
   });
 
-  test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }) => {
+  test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {
     await toStep4(page);
     await page.getByRole('button', { name: 'Kriterienliste anzeigen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Ihre Kriterienliste' })).toBeFocused();
@@ -1118,6 +1157,7 @@ test.describe('INV:A11Y-09 Reflow at 320 px / 400 % zoom', () => {
     const dialog = page.getByRole('dialog', { name: 'Kriterienliste exportieren' });
     await expect(dialog).toBeVisible();
     await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S13 at 320 px');
 
     // Full screen (S13-M): the dialog covers the viewport, and „Datei herunterladen“ is inside it.
     const box = await dialog.boundingBox();

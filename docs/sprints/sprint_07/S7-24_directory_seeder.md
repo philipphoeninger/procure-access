@@ -1,7 +1,7 @@
 # S7-24 — Directory entries in the development and E2E seeder
 
 > **Sprint:** 07 · **Task:** S7-24 (2 points; ROADMAP M6.5d) · **Issues:** none
-> **Requirements / invariants:** TESTING §6.2, §6.3; ARCHITECTURE §9.7, §10.2, §12 step 6; the factory's invariants (PUB-01, PUB-02, PUB-06, ARC-07) stay green and cover the seeded entries; **SEC-06** gains a case (the test directory is never seeded outside `Development` and `E2E`). No invariant changes status. New versions `TESTING_v127.md` (V459 – V461; v125 deleted), `ARCHITECTURE_v121.md` (C209; v119 deleted)
+> **Requirements / invariants:** TESTING §6.2, §6.3; ARCHITECTURE §9.7, §10.2, §12 step 6; the factory's invariants (PUB-01, PUB-02, PUB-06, ARC-07) stay green and cover the seeded entries; **SEC-06** gains a case (the test directory is never seeded outside `Development` and `E2E`). No invariant changes status. New versions `TESTING_v128.md` (V462 – V464; v126 deleted), `ARCHITECTURE_v122.md` (C210; v120 deleted)
 > **Status:** done — pull request open (2026-12-03)
 > **Scope:** exactly the row of S7-24: invented products and entries of both channels and all origin kinds, created through the factory only, for the development and E2E stacks, enough for S40 with paging (more than 20 products), filters and an empty search. No endpoint, no screen, no UX key, no EF migration, no new package, project or project reference.
 > **Owner decisions (2026-12-03, on the plan: „Go on with your recommendations“):** **1 (a)** the E2E stack stays `Development`; its own environment (S5-14 P5) is a follow-up · **2 (a)** fixed past publication dates through a clock of the seeder · **3 (a)** four contributor profiles, one per kind, linked to no user · **4 (a)** the test directory runs with the test catalog release, no setting of its own · **5 (a)** Flow B entries name no candidate product; no workspace project is seeded
@@ -40,7 +40,7 @@
 - `tests/ProcureAccess.Tests.Integration/Operations/TestDirectorySeedTests.cs` (new, 11 cases): `INV:SEC-06` — Testing, Staging and Production store no product, version or profile; Development and E2E store all of the data; without the test release nothing; both channels and all origins on `T.1`, the days of the data, the republished entry, every evidence kind, one report per Flow D entry; four profiles without a user and each entry under the kind of its origin; a second start stores nothing again, and a further run of the seeder answers every version `Replayed` (review R1); a seeded profile name taken by a user stops the start and nothing is published.
 - `tests/ProcureAccess.Tests.Unit/PublishedDirectory/TestDirectoryDataTests.cs` (new, 17 cases): the coverage the row asks for, fictional names and addresses, every version accepted by `PublishedEntryFactory.Check` against a scope with all, two, one and no allowed level, the same id and hash twice and another hash for changed content, `ScopeRatings`.
 
-**Documents** — `TESTING_v127.md` (V459 – V461, §6.3 „Directory“; v125 deleted), `ARCHITECTURE_v121.md` (C209; v119 deleted), `CODEBASE_v1.md` (§2.0 entry, §2.135, §3 layout), `TECHNICAL.md` §2.2 and §2.4 (what the stacks show, the log line, `down -v` after a change), `TECH_DEBT_v7.md` (§5 row: products done, the environment stays). `CLAUDE.md` unchanged: no rule, command or convention across the codebase changes.
+**Documents** — `TESTING_v128.md` (V462 – V464, §6.3 „Directory“; v126 deleted), `ARCHITECTURE_v122.md` (C210; v120 deleted), `CODEBASE_v1.md` (§2.0 entry, §2.136, §3 layout), `TECHNICAL.md` §2.2 and §2.4 (what the stacks show, the log line, `down -v` after a change), `TECH_DEBT_v7.md` (§5 row: products done, the environment stays). `CLAUDE.md` unchanged: no rule, command or convention across the codebase changes.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
@@ -68,8 +68,9 @@ No correctness or security finding is open; one review round.
 | 2 | `dotnet build ProcureAccess.sln -warnaserror …` | ✅ 0 warnings |
 | 3 | Unit, architecture and integration tests (one run of the solution before R1) | ✅ 2562 passed, 0 failed (integration 7 min 34 s) |
 | 4 | After R1: `TestDirectorySeedTests` alone | ✅ 11 passed; the seeder classes of S4-08, S5-14 and the rebuild guard (which now also seed the directory in Development/E2E) passed with them before (32 passed) |
-| 5 | `node scripts/check-invariants.mjs` (reads `TESTING_v127.md`), `check-figma-links`, `check-i18n` | ✅ |
+| 5 | `node scripts/check-invariants.mjs` (reads `TESTING_v128.md`), `check-figma-links`, `check-i18n` | ✅ |
 | 6 | `reuse lint-file` on the new files (in a worktree the full `reuse lint` scans build output) | ✅ compliant; CI runs the full `reuse lint` |
+| 6a | Merge of `main` (S7-19, #501), which had taken `TESTING_v127.md` (V459 – V461), `ARCHITECTURE_v121.md` (C209) and CODEBASE §2.135: this task's versions are renumbered to `TESTING_v128.md` (V462 – V464), `ARCHITECTURE_v122.md` (C210) and §2.136; no code conflict | ✅ build, invariant gate and the touched test classes run again |
 | 7 | `check-api-notices` | not needed — no package changed |
 | 8 | Client (lint, Vitest) | not run — no client file changed; left to CI |
 | 9 | **E2E** | **not run locally**: another session used the local E2E stack at the same time (owner instruction). Left to CI. The E2E stack now seeds the test directory at startup; the same startup path runs in `TestDirectorySeedTests` in `Development` and `E2E`, and no spec reads the directory yet (the legacy smoke `stack.spec.ts` reads the legacy product table) |
