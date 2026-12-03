@@ -2,7 +2,7 @@
 
 > **Sprint:** 07 · **Task:** S7-24 (2 points; ROADMAP M6.5d) · **Issues:** none
 > **Requirements / invariants:** TESTING §6.2, §6.3; ARCHITECTURE §9.7, §10.2, §12 step 6; the factory's invariants (PUB-01, PUB-02, PUB-06, ARC-07) stay green and cover the seeded entries; **SEC-06** gains a case (the test directory is never seeded outside `Development` and `E2E`). No invariant changes status. New versions `TESTING_v128.md` (V462 – V464; v126 deleted), `ARCHITECTURE_v122.md` (C210; v120 deleted)
-> **Status:** done — pull request open (2026-12-03)
+> **Status:** done — pull request #503 open (2026-12-03)
 > **Scope:** exactly the row of S7-24: invented products and entries of both channels and all origin kinds, created through the factory only, for the development and E2E stacks, enough for S40 with paging (more than 20 products), filters and an empty search. No endpoint, no screen, no UX key, no EF migration, no new package, project or project reference.
 > **Owner decisions (2026-12-03, on the plan: „Go on with your recommendations“):** **1 (a)** the E2E stack stays `Development`; its own environment (S5-14 P5) is a follow-up · **2 (a)** fixed past publication dates through a clock of the seeder · **3 (a)** four contributor profiles, one per kind, linked to no user · **4 (a)** the test directory runs with the test catalog release, no setting of its own · **5 (a)** Flow B entries name no candidate product; no workspace project is seeded
 
