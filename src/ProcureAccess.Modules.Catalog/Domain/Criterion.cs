@@ -20,6 +20,8 @@ internal sealed class Criterion : CatalogEntity
     public const int KeyMaxLength = 64;
     public const int CategoryMaxLength = 128;
 
+    private readonly List<CriterionSuccessor> _successors = [];
+
     private Criterion()
     {
     }
@@ -36,8 +38,14 @@ internal sealed class Criterion : CatalogEntity
 
     public string? Category { get; private set; }
 
-    /// <summary>Key of the criterion that replaces this one in a later release (CAT-03).</summary>
-    public string? SupersededByKey { get; private set; }
+    /// <summary>
+    /// The criteria that replace this one in a later release (CAT-03, CAT-22): none, one (a rename
+    /// or one part of a merge) or several (a split; owner decision O-S7-10).
+    /// </summary>
+    public IReadOnlyCollection<CriterionSuccessor> Successors => _successors;
+
+    /// <summary>The keys of <see cref="Successors"/>.</summary>
+    public IEnumerable<string> SuccessorKeys => _successors.Select(s => s.SuccessorKey);
 
     /// <summary>Set exactly for <see cref="CriterionKind.TestProcedure"/>.</summary>
     public int? TestTypeId { get; private set; }
@@ -47,13 +55,14 @@ internal sealed class Criterion : CatalogEntity
     /// <summary>
     /// Creates a criterion. <paramref name="testType"/> is required for
     /// <see cref="CriterionKind.TestProcedure"/> and not allowed for
-    /// <see cref="CriterionKind.Requirement"/>.
+    /// <see cref="CriterionKind.Requirement"/>. <paramref name="supersededByKeys"/> names its
+    /// successors when they are known at once (fixtures; the import names them later).
     /// </summary>
     public static Criterion Create(
         string key,
         CriterionKind kind,
         string? category = null,
-        string? supersededByKey = null,
+        IReadOnlyCollection<string>? supersededByKeys = null,
         TestType? testType = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -69,38 +78,62 @@ internal sealed class Criterion : CatalogEntity
                 nameof(testType));
         }
 
-        return new Criterion
+        var criterion = new Criterion
         {
             Key = key,
             Kind = kind,
             Category = category,
-            SupersededByKey = supersededByKey,
             TestType = testType,
         };
+        if (supersededByKeys is { Count: > 0 })
+        {
+            criterion.MarkSupersededBy(supersededByKeys);
+        }
+
+        return criterion;
     }
 
     /// <summary>
-    /// Names the criterion that replaces this one (CAT-03): set once, when <c>catalog import</c>
-    /// stores the release whose criterion lists this key in <c>supersedes</c> (owner, S3-16
-    /// decision 4). Repeating the same key does nothing; another key throws
-    /// <see cref="PublishedCatalogChangeException"/>, because releases already point to it.
+    /// Names the criteria that replace this one (CAT-03): set once and all together, when
+    /// <c>catalog import</c> stores the release whose criteria list this key in <c>supersedes</c>
+    /// (owner, S3-16 decision 4; several for a split, O-S7-10). Repeating the same keys does
+    /// nothing; other keys throw <see cref="PublishedCatalogChangeException"/>, because releases
+    /// already point to the stored ones.
     /// </summary>
-    public void MarkSupersededBy(string successorKey)
+    /// <remarks>
+    /// A stored criterion must be loaded with its <see cref="Successors"/> (<c>Include</c>), as the
+    /// importer does: without them this method cannot see that it has some.
+    /// </remarks>
+    public void MarkSupersededBy(IReadOnlyCollection<string> successorKeys)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(successorKey);
-        if (successorKey == Key)
+        ArgumentNullException.ThrowIfNull(successorKeys);
+        if (successorKeys.Count == 0)
         {
-            throw new ArgumentException($"Criterion '{Key}' cannot supersede itself.", nameof(successorKey));
+            throw new ArgumentException($"Criterion '{Key}' needs at least one successor.", nameof(successorKeys));
         }
 
-        if (SupersededByKey is null)
+        var keys = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var successorKey in successorKeys)
         {
-            SupersededByKey = successorKey;
+            ArgumentException.ThrowIfNullOrWhiteSpace(successorKey, nameof(successorKeys));
+            if (successorKey == Key)
+            {
+                throw new ArgumentException($"Criterion '{Key}' cannot supersede itself.", nameof(successorKeys));
+            }
+
+            keys.Add(successorKey);
         }
-        else if (SupersededByKey != successorKey)
+
+        if (_successors.Count == 0)
+        {
+            _successors.AddRange(keys.Select(k => new CriterionSuccessor(this, k)));
+        }
+        else if (!keys.SetEquals(SuccessorKeys))
         {
             throw new PublishedCatalogChangeException(
-                $"Criterion '{Key}' is already superseded by '{SupersededByKey}' and cannot be superseded by '{successorKey}'.");
+                $"Criterion '{Key}' is already superseded by {Quoted(SuccessorKeys.Order(StringComparer.Ordinal))} and cannot be superseded by {Quoted(keys)}.");
         }
+
+        static string Quoted(IEnumerable<string> names) => string.Join(", ", names.Select(n => $"'{n}'"));
     }
 }

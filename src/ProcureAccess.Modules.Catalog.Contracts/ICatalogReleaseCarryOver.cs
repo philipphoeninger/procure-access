@@ -16,8 +16,9 @@ public interface ICatalogReleaseCarryOver
     /// Resolves <paramref name="selection"/> under <paramref name="fromReleaseVersion"/> and again
     /// under the active release. A use case the catalog no longer offers (CAT-18) and a value the
     /// exclusion rules of the active release exclude are dropped and named, top layer first, instead
-    /// of refusing the selection. A criterion continues under its own key, else under the key that
-    /// supersedes it (<c>Criterion.SupersededByKey</c>, followed across releases).
+    /// of refusing the selection. A criterion continues under its own key, else under the keys that
+    /// supersede it (followed across releases): one after a rename or a merge, several after a
+    /// split (owner decision O-S7-10).
     /// </summary>
     Task<CatalogCarryOverResult> CarryOverAsync(
         string fromReleaseVersion,
@@ -50,14 +51,18 @@ public enum CatalogCarryOverOutcome
 /// (<paramref name="Previous"/>) and under the active release (<paramref name="Selection"/>, only
 /// for <see cref="CatalogCarryOverOutcome.CarriedOver"/>); the dropped values by German name in
 /// layer order; and for each criterion of <paramref name="Previous"/> that continues in
-/// <paramref name="Selection"/> its revision there.
+/// <paramref name="Selection"/> its revisions there.
 /// </summary>
-/// <param name="Successors">Revision id under the source release → revision id under the active release.</param>
+/// <param name="Successors">
+/// Revision id under the source release → revision ids under the active release, in the order of
+/// <paramref name="Selection"/>; never empty. Several ids: the criterion was split. The same id
+/// under several keys: criteria were merged.
+/// </param>
 public sealed record CatalogCarryOverResult(
     CatalogCarryOverOutcome Outcome,
     CatalogReleaseSummary? Release,
     ResolvedCatalogSelection? Previous,
     ResolvedCatalogSelection? Selection,
     IReadOnlyList<CatalogValueName> DroppedValues,
-    IReadOnlyDictionary<int, int> Successors,
+    IReadOnlyDictionary<int, IReadOnlyList<int>> Successors,
     IReadOnlyDictionary<string, string[]> Errors);

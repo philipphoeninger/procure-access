@@ -10,7 +10,7 @@ namespace ProcureAccess.Tests.Shared.Fixtures;
 
 /// <summary>
 /// The canonical test catalog of migration step 2 (TESTING §6.2): two published, inactive releases
-/// <c>T.1</c> and <c>T.2</c> with 15 and 14 criteria on the seeded filter values. Made-up texts;
+/// <c>T.1</c> and <c>T.2</c> with 16 criteria each on the seeded filter values. Made-up texts;
 /// every rule of ARCHITECTURE §5.1 that the catalog tests need is reachable with it.
 /// </summary>
 /// <remarks>
@@ -35,17 +35,19 @@ namespace ProcureAccess.Tests.Shared.Fixtures;
 /// two BIK tests have no mapping and no texts. With a catalog default on every criterion, both
 /// releases are complete, so <c>catalog activate</c> accepts them (S3-17).</item>
 /// <item>From <c>T.1</c> to <c>T.2</c> (CAT-03, CAT-06, CAT-07): one criterion changed (revision 2),
-/// one added, one removed, one renamed 1:1 and two merged into one (the non-1:1
-/// <c>SupersededByKey</c>; a split cannot be stored with one successor key, S3-14). The ten
-/// unchanged revisions are shared, so <c>T.2</c> brings exactly four new revisions.</item>
+/// one added, one removed, one renamed 1:1, two merged into one and one split into two (the two
+/// cases that are not 1:1; the split since S7-20, owner decision O-S7-10). The ten unchanged
+/// revisions are shared, so <c>T.2</c> brings exactly six new revisions.</item>
+/// <item>The split criterion and its parts apply only to Mobile (offen) with Video, a selection
+/// the other cases do not use, so their lists stay as they were.</item>
 /// </list>
 /// <para>
 /// The same content is in the test release folders <c>Fixtures/Releases/T.1</c> and <c>T.2</c>
 /// (<see cref="TestReleaseFolders"/>, S3-15); a change here needs the same change there.
 /// </para>
 /// <para>
-/// Both releases are built at once, so <c>SupersededByKey</c> is set when the old criterion is
-/// created; <c>catalog import</c> sets it later with <see cref="Criterion.MarkSupersededBy"/> (S3-16).
+/// Both releases are built at once, so the successors are set when the old criterion is
+/// created; <c>catalog import</c> sets them later with <see cref="Criterion.MarkSupersededBy"/> (S3-16).
 /// </para>
 /// </remarks>
 internal sealed class MiniCatalog
@@ -159,6 +161,9 @@ internal sealed class MiniCatalog
         var mergedA = WebCriterion(ACriterion().WithKey(Keys.MergedA).SupersededBy(Keys.Merged), 90, PriorityLevel.B);
         var mergedB = WebCriterion(ACriterion().WithKey(Keys.MergedB).SupersededBy(Keys.Merged), 91, PriorityLevel.B);
         var merged = WebCriterion(ACriterion().WithKey(Keys.Merged), 90, PriorityLevel.A);
+        var splitOld = MobileVideoCriterion(ACriterion().WithKey(Keys.SplitOld).SupersededBy(Keys.SplitA, Keys.SplitB), 110, PriorityLevel.B);
+        var splitA = MobileVideoCriterion(ACriterion().WithKey(Keys.SplitA), 110, PriorityLevel.A);
+        var splitB = MobileVideoCriterion(ACriterion().WithKey(Keys.SplitB), 111, PriorityLevel.B);
         var added = ARevision().WithKey(Keys.Added).WithSortOrder(100)
             .WithTitle($"Testkriterium {Keys.Added}")
             .AppliesTo(v.SoftwareOpen)
@@ -178,7 +183,7 @@ internal sealed class MiniCatalog
         var t1 = ACatalogRelease().WithVersion(T1Version).WithReleaseNotes("Testkatalog, erste Fassung")
             .Including(
                 priorityAllLevels, priorityAppTypes, defaultOnly, audioOnly, videoOnly, changedV1, removed, renamedOld,
-                mergedA, mergedB, procedureSoftwareTest, procedureAppTest, procedurePdfTest, procedureBikWeb, procedureBikApp)
+                mergedA, mergedB, splitOld, procedureSoftwareTest, procedureAppTest, procedurePdfTest, procedureBikWeb, procedureBikApp)
             .WithExclusion(hrHardware).WithExclusion(hrVideo).WithExclusion(databaseAppTest)
             .WithExclusion(mobileAudio).WithExclusion(webAppTest).WithExclusion(audioSoftwareTest)
             .WithProcedure(v.Web, v.SoftwareTest).WithProcedure(v.SoftwareOpen, v.SoftwareTest)
@@ -188,7 +193,7 @@ internal sealed class MiniCatalog
         var t2 = ACatalogRelease().WithVersion(T2Version).WithReleaseNotes("Testkatalog, zweite Fassung")
             .Including(
                 priorityAllLevels, priorityAppTypes, defaultOnly, audioOnly, videoOnly, changedV2, renamedNew, merged,
-                added, procedureSoftwareTest, procedureAppTest, procedurePdfTest, procedureBikWeb, procedureBikApp)
+                added, splitA, splitB, procedureSoftwareTest, procedureAppTest, procedurePdfTest, procedureBikWeb, procedureBikApp)
             .WithExclusion(hrHardware).WithExclusion(hrAudio).WithExclusion(databaseAppTest)
             .WithExclusion(mobileAudio).WithExclusion(webAppTest).WithExclusion(audioSoftwareTest)
             .WithProcedure(v.Web, v.SoftwareTest).WithProcedure(v.SoftwareOpen, v.SoftwareTest)
@@ -209,6 +214,13 @@ internal sealed class MiniCatalog
             ARevision().Of(criterion).WithSortOrder(sortOrder)
                 .WithTitle($"Testkriterium {criterion.Key}")
                 .AppliesTo(v.Web)
+                .WithDefaultPriority(level)
+                .Build();
+
+        CriterionRevision MobileVideoCriterion(Criterion criterion, int sortOrder, PriorityLevel level) =>
+            ARevision().Of(criterion).WithSortOrder(sortOrder)
+                .WithTitle($"Testkriterium {criterion.Key}")
+                .AppliesTo(v.MobileOpen, v.Video)
                 .WithDefaultPriority(level)
                 .Build();
     }
@@ -267,6 +279,15 @@ internal sealed class MiniCatalog
 
         /// <summary>Only in T.2; new criterion without a predecessor.</summary>
         public const string Added = "99.11";
+
+        /// <summary>Only in T.1; split into <see cref="SplitA"/> and <see cref="SplitB"/>. Applies only to Mobile (offen) with Video.</summary>
+        public const string SplitOld = "99.12";
+
+        /// <summary>Only in T.2; one part of <see cref="SplitOld"/>; default A.</summary>
+        public const string SplitA = "99.12a";
+
+        /// <summary>Only in T.2; the other part of <see cref="SplitOld"/>; default B.</summary>
+        public const string SplitB = "99.12b";
 
         /// <summary>Procedure criterion of the Software-Test.</summary>
         public const string ProcedureSoftwareTest = "PROC-softwareTest";

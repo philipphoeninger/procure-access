@@ -21,7 +21,7 @@ SPDX-License-Identifier: MIT
 - **Figma:** S12 has no frame (Handoff §5.3: S13's dialog rules); the outdated state uses S13's action layout as built in S6-27, which was compared with S13-E `2039:1944` then. No Figma call needed.
 - **Invariants / migration / dependencies:** none flipped (CAT-09 is server-side and untouched; A11Y-01 gains an axe case in the unit test and in E2E); no EF migration; no new dependency or project. One session; no stop condition applies.
 - **Tests:** unit — `save-list-dialog.spec.ts`: both buttons, focus and axe on the outdated state, „Schließen“ without a reload, the reload to the active release with the decisions dropped and the H1 focused, the legacy filter without a release. E2E (CI only) — an S12 case in `s11-list.spec.ts` as S13's.
-- **Documents:** CODEBASE §2.129 (+ pointers in §2.0, the S5-20b paragraph and §2.88), ARCHITECTURE v116 C204, UX copy v50 U194, Handoff 1.49 (S12 row), TECH_DEBT v7 (TD-89 marked done), version references in the SPEC and TESTING headers.
+- **Documents:** CODEBASE §2.129 (+ pointers in §2.0, the S5-20b paragraph and §2.88), ARCHITECTURE v116 C204 (after the merge of main: §2.130, v117 C205, see open point P4), UX copy v50 U194, Handoff 1.49 (S12 row), TECH_DEBT v7 (TD-89 marked done), version references in the SPEC and TESTING headers.
 
 ## 1. Starting point
 
@@ -45,11 +45,11 @@ SPDX-License-Identifier: MIT
 | `CLIENT/…/public/i18n/de.json` | `criteria.save.outdated.reload` (by `check-i18n.mjs --write`) |
 | `e2e/configurator/s11-list.spec.ts` | „S12 save dialog after a release change“: own confirmed account with an organisation, `POST /configurations` answered 400 `release-mismatch`, keyboard only, axe in both appearances, the options request without `release`, the H1 focused, „Liste speichern“ again |
 | `docs/ux_copy_procureaccess_v50.md` (new; v48 deleted) | U194; key row in §5.6 |
-| `docs/ARCHITECTURE_v116.md` (new) | C204 |
+| `docs/ARCHITECTURE_v117.md` (new) | C205 (written as v116 C204, renumbered with the merge of main, P4) |
 | `docs/design_handoff_procureaccess_v1.md` | 1.49: S12 row; source line names UX copy v50 |
-| `docs/CODEBASE_v1.md` | §2.129; pointers in §2.0, the S5-20b paragraph and §2.88 |
+| `docs/CODEBASE_v1.md` | §2.130 (written as §2.129, renumbered, P4); pointers in §2.0, the S5-20b paragraph and §2.88 |
 | `docs/TECH_DEBT_v7.md` | TD-89 / #454 marked resolved (§3, §5, §8, §9, the watch row) and the key struck from TD-79's owner list |
-| `docs/SPEC_v2.md`, `docs/TESTING_v121.md` | Header references: ARCHITECTURE v116, UX copy v50 (SPEC also Handoff 1.49); no content change |
+| `docs/SPEC_v2.md`, `docs/TESTING_v122.md` | Header references: ARCHITECTURE v117, UX copy v50 (SPEC also Handoff 1.49); no content change |
 
 Not changed: the server, TESTING content (no invariant), Figma mapping (no S12 frame), `LEGACY_EXCEPTIONS`, `CLAUDE.md` (no rule changes), `TECHNICAL.md` (nothing for an operator).
 
@@ -74,7 +74,7 @@ Security and privacy: no new request, no storage, nothing in the address; the re
 | C3 | `npm run build:release` | Green; initial total 751.4 kB |
 | C4 | `npm run typecheck`, `npm run lint` in `e2e/` | Green |
 | C5 | `node scripts/check-invariants.mjs`, `check-figma-links.mjs`, `check-i18n.mjs`, `check-icons.mjs` | Green |
-| C6 | REUSE | `reuse lint-file` on the new files (this protocol, `ARCHITECTURE_v116.md`, `ux_copy_procureaccess_v50.md`) instead of `reuse lint`, which scans build output in a worktree |
+| C6 | REUSE | `reuse lint-file` on the new files (this protocol, `ARCHITECTURE_v116.md` — now `ARCHITECTURE_v117.md` —, `ux_copy_procureaccess_v50.md`) instead of `reuse lint`, which scans build output in a worktree |
 | C7 | E2E | Not run locally (another session used the E2E stack); the new case in `s11-list.spec.ts` runs in CI |
 | C8 | .NET | Not run: no server file changed |
 
@@ -85,3 +85,4 @@ Security and privacy: no new request, no storage, nothing in the address; the re
 | P1 | `figma_code_mapping_procureaccess_v1.md` still names UX copy v48 (deleted now) and older versions in its header; its next version | With the next mapping change |
 | P2 | Enter in S12's name field in the outdated state sends the save again (R2) | Watch item; no change without a reason |
 | P3 | A selection the new release excludes ends on S11's failure state, as after S13's reload (S6-27 P2) | When 2026.x is activated (S7-30) |
+| P4 | **Merge of main (2026-12-03, after S7-20, PR #497).** S7-20 had taken ARCHITECTURE v116 / C204 (v115 deleted), CODEBASE §2.129 and TESTING v122 (v121 deleted). Conflicts: `ARCHITECTURE_v116.md` (both added), `CODEBASE_v1.md` (§2.0 sentence, §2.129), `SPEC_v2.md` (header line). Resolved with main's content kept: this task's change is now ARCHITECTURE **v117 / C205** (v116 and v117 in `docs/`), its CODEBASE section **§2.130** with every pointer; UX copy v50 / U194 and Handoff 1.49 were still free and stay. Header lines of SPEC (v2.73: ARCHITECTURE v117, TESTING v122, UX copy v50, Handoff 1.49) and TESTING v122 (ARCHITECTURE v117) name the current versions. After the merge `check-i18n`, `check-invariants`, `check-figma-links`, the client unit tests and lint and the `e2e/` typecheck pass. PR #496 (S7-16) also holds ARCHITECTURE v116 / C204 and CODEBASE §2.129; whichever of #495 and #496 merges second renumbers again | Done |

@@ -25,7 +25,7 @@ internal sealed class CriterionConfiguration : IEntityTypeConfiguration<Criterio
         builder.HasIndex(x => x.Key).IsUnique();
         builder.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
         builder.Property(x => x.Category).HasMaxLength(Criterion.CategoryMaxLength);
-        builder.Property(x => x.SupersededByKey).HasMaxLength(Criterion.KeyMaxLength);
+        builder.Navigation(x => x.Successors).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasOne(x => x.TestType).WithMany().HasForeignKey(x => x.TestTypeId).OnDelete(DeleteBehavior.Restrict);
     }
 }
