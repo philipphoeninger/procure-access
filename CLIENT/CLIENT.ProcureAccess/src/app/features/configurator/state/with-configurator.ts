@@ -372,8 +372,9 @@ export const withConfigurator = () =>
       }
 
       /**
-       * „Kriterien neu laden“ of S13 after `release-mismatch` (TD-39, #310; owner decision O-S6-5,
-       * UX copy `criteria.export.outdated`): the pinned release is dropped, the selection of the four
+       * „Kriterien neu laden“ of S13 or S12 after `release-mismatch` (TD-39, #310, owner decision
+       * O-S6-5; TD-89, #454, owner decision O-S7-8; UX copy `criteria.export.outdated`,
+       * `criteria.save.outdated`): the pinned release is dropped, the selection of the four
        * layers kept and every per-criterion decision dropped, search and filter cleared. The options
        * load first for the active release, whose answer pins it again (ADR-002) and gives S11 the
        * names of the summary; then the list. A selection the active release no longer allows gets

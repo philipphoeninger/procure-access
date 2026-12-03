@@ -52,6 +52,13 @@ function nameLength(control: AbstractControl<string>): ValidationErrors | null {
 type SaveError = 'failed' | 'outdated' | 'notAllowed' | 'antiforgery';
 
 /**
+ * What S12 closes with: the id of the saved list after success, or „Kriterien neu laden“, which
+ * asks S11 to load the list for the active release (TD-89, #454). „Abbrechen“, „Schließen“ and Esc
+ * close without a result object (`mat-dialog-close` gives '').
+ */
+export type SaveListDialogResult = string | { reload: true };
+
+/**
  * S12 · Kriterienliste speichern (R-SAV-01; UX copy §5.6; Handoff §5.3: no Figma frame, the S13
  * dialog rules): „Name der Liste“ with its hint, the note that the list is visible to every member
  * of the organisation the header shows (`criteria.save.orgNote`), „Abbrechen“ and „Liste speichern“.
@@ -66,9 +73,13 @@ type SaveError = 'failed' | 'outdated' | 'notAllowed' | 'antiforgery';
  * - 403 `email-unconfirmed` (SEC-10): `pa-confirm-required-notice` shows and takes the focus; the
  *   name is kept for a second try after the confirmation, as on S20.
  * - Any other failure shows the error notice `criteria.save.error.title` (`role="alert"`):
- *   `release-mismatch` `criteria.save.outdated` with „Schließen“ only, like S13; a 403 for the role
- *   `criteria.save.notAllowed`; `antiforgery` its text; everything else `criteria.save.error`. A
- *   field error at `name` shows at the field. The request is marked `CALLER_SHOWS_FAILURES`.
+ *   `release-mismatch` `criteria.save.outdated` with „Schließen“ and „Kriterien neu laden“
+ *   (`criteria.save.outdated.reload`), which takes the focus and closes the dialog with
+ *   `{ reload: true }`: S11 loads the list for the active release, the selection kept and the
+ *   per-criterion changes dropped, as S13 does and the text says (TD-89, #454; owner decision
+ *   O-S7-8); a 403 for the role `criteria.save.notAllowed`; `antiforgery` its text; everything else
+ *   `criteria.save.error`. A field error at `name` shows at the field. The request is marked
+ *   `CALLER_SHOWS_FAILURES`.
  *
  * Below 600 px the dialog fills the screen and stacks its actions in DOM order (S13-M).
  *
@@ -95,8 +106,8 @@ type SaveError = 'failed' | 'outdated' | 'notAllowed' | 'antiforgery';
 })
 export class SaveListDialog {
   /** Opens S12 with the first focus in the name field. */
-  static open(dialog: MatDialog): MatDialogRef<SaveListDialog> {
-    return dialog.open(SaveListDialog, {
+  static open(dialog: MatDialog): MatDialogRef<SaveListDialog, SaveListDialogResult> {
+    return dialog.open<SaveListDialog, unknown, SaveListDialogResult>(SaveListDialog, {
       autoFocus: 'input',
       panelClass: EXPORT_DIALOG_PANEL_CLASS,
       maxWidth: '100vw',
@@ -108,10 +119,11 @@ export class SaveListDialog {
   private readonly router = inject(Router);
   private readonly announcer = inject(A11yAnnouncerService);
   private readonly translate = inject(TranslateService);
-  private readonly dialogRef = inject<MatDialogRef<SaveListDialog>>(MatDialogRef);
+  private readonly dialogRef = inject<MatDialogRef<SaveListDialog, SaveListDialogResult>>(MatDialogRef);
   private readonly injector = inject(Injector);
   private readonly confirmNotice = viewChild<ElementRef<HTMLElement>>('confirmNotice');
-  private readonly closeButton = viewChild('closeButton', { read: ElementRef });
+  /** „Kriterien neu laden“, the filled button of the outdated state, which takes the focus. */
+  private readonly outdatedAction = viewChild('outdatedAction', { read: ElementRef });
 
   /** The organisation the header shows when the dialog opens; the list is saved for it (R-SHL-03). */
   protected readonly organization = this.store.activeOrganization();
@@ -215,8 +227,8 @@ export class SaveListDialog {
         return;
       case 'release-mismatch':
         this.showError('outdated');
-        // „Liste speichern“ is gone: the focus moves to „Schließen“, which replaces it (as S13).
-        afterNextRender(() => (this.closeButton()?.nativeElement as HTMLElement | undefined)?.focus(), {
+        // „Liste speichern“ is gone: the focus moves to the filled button that replaces it (as S13).
+        afterNextRender(() => (this.outdatedAction()?.nativeElement as HTMLElement | undefined)?.focus(), {
           injector: this.injector,
         });
         return;
@@ -238,6 +250,11 @@ export class SaveListDialog {
       default:
         this.showError(problemStatus(error) === 403 ? 'notAllowed' : 'failed');
     }
+  }
+
+  /** „Kriterien neu laden“: S11 loads the list for the active release (TD-89, #454). */
+  protected reload(): void {
+    this.dialogRef.close({ reload: true });
   }
 
   private showError(error: SaveError): void {
