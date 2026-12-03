@@ -25,7 +25,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1147,6 +1147,23 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
         .toBe(true);
       await expectReflow(page);
     }
+  });
+
+  test('S40 with the open disclosure, two app types chosen, results and the paginator needs no horizontal scrolling', async ({ page }, testInfo) => {
+    // Two app types: Material shows the chosen values in one cut-off line unless they wrap (S7-26)
+    await page.goto('/produkte?appTypeIds=web&appTypeIds=softwareOpen');
+    await expect(page.getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
+    const toggle = page.getByRole('button', { name: /^Filter und Sortierung/ });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('combobox', { name: 'Sortieren nach' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('list').getByRole('listitem').first()).toBeVisible();
+    await expectReflow(page);
+
+    await page.goto('/produkte');
+    await expect(page.getByRole('button', { name: 'Nächste Seite' })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S40 with results and the paginator at 320 px');
   });
 
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {

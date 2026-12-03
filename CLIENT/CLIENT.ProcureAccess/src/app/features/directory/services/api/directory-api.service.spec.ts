@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+
+import { API_URL } from '@app/app.config';
+
+import { DirectorySearchResponse, EMPTY_DIRECTORY_QUERY } from '../../models/directory';
+import { DirectoryApiService } from './directory-api.service';
+
+const ANSWER: DirectorySearchResponse = { total: 0, page: 1, pageSize: 20, items: [] };
+
+describe('DirectoryApiService', () => {
+  let api: DirectoryApiService;
+  let backend: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: '/api' }],
+    });
+    api = TestBed.inject(DirectoryApiService);
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  it('searches without filters with the default sort, page 1 and 20 per page (SPEC §8.14, R-DIR-06)', async () => {
+    const answer = firstValueFrom(api.search(EMPTY_DIRECTORY_QUERY));
+
+    const request = backend.expectOne((r) => r.url === '/api/v1/directory/products');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.keys()).toEqual(['sort', 'page', 'pageSize']);
+    expect(request.request.params.get('sort')).toBe('name');
+    expect(request.request.params.get('page')).toBe('1');
+    expect(request.request.params.get('pageSize')).toBe('20');
+    request.flush(ANSWER);
+    await expect(answer).resolves.toEqual(ANSWER);
+  });
+
+  it('names every filter as SPEC §8.14 does, the lists with [] (R-DIR-01, R-DIR-02, R-DIR-04)', () => {
+    api
+      .search({
+        q: ' office ',
+        useCase: 'hr',
+        appTypeIds: ['web', 'mobile'],
+        testTypeIds: ['softwareTest'],
+        testKinds: ['other', 'own'],
+        channel: 'independent',
+        sort: 'entries',
+        page: 2,
+      })
+      .subscribe();
+
+    const params = backend.expectOne((r) => r.url === '/api/v1/directory/products').request.params;
+    expect(params.get('q')).toBe('office');
+    expect(params.get('useCase')).toBe('hr');
+    expect(params.getAll('appTypeIds[]')).toEqual(['web', 'mobile']);
+    expect(params.getAll('testTypeIds[]')).toEqual(['softwareTest']);
+    expect(params.getAll('testKinds[]')).toEqual(['other', 'own']);
+    expect(params.get('channel')).toBe('independent');
+    expect(params.get('sort')).toBe('entries');
+    expect(params.get('page')).toBe('2');
+    expect(params.has('hasReport')).toBe(false);
+  });
+
+  it('cancels the request when the caller unsubscribes (R-DIR-01: the previous request is cancelled)', () => {
+    const subscription = api.search(EMPTY_DIRECTORY_QUERY).subscribe();
+    const request = backend.expectOne((r) => r.url === '/api/v1/directory/products');
+
+    subscription.unsubscribe();
+
+    expect(request.cancelled).toBe(true);
+  });
+});
