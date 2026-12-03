@@ -314,6 +314,38 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
     expect(announce).not.toHaveBeenCalledWith('directory.filter.reset', expect.anything());
   });
 
+  it('keeps the chosen use case in the field while the URL follows, never the previous one (review R1)', async () => {
+    await openPage('/produkte?useCase=hr');
+    const field = screen.getByRole<HTMLInputElement>('combobox', { name: 'Verwendungszweck' });
+
+    field.focus();
+    field.value = 'Schul';
+    fireEvent.input(field);
+    await settle();
+    (await screen.findByRole('option', { name: 'Schulverwaltung' })).click();
+    await harness.fixture.whenStable();
+
+    expect(field.value).toBe('Schulverwaltung');
+    await settle();
+    expect(field.value).toBe('Schulverwaltung');
+    expect(url()).toBe('/produkte?useCase=school');
+  });
+
+  it('puts the chosen use case back when typed text chose nothing', async () => {
+    await openPage('/produkte?useCase=hr');
+    const field = screen.getByRole<HTMLInputElement>('combobox', { name: 'Verwendungszweck' });
+
+    field.focus();
+    field.value = 'Sch';
+    fireEvent.input(field);
+    await settle();
+    fireEvent.keyDown(field, { key: 'Escape', keyCode: 27 });
+    await settle();
+
+    expect(field.value).toBe('HR-Anwendung');
+    expect(url()).toBe('/produkte?useCase=hr');
+  });
+
   it('clears the use case with „Eingabe löschen“ and keeps the focus in the field', async () => {
     await openPage('/produkte?useCase=hr');
 

@@ -313,8 +313,10 @@ export class ProductSearch {
 
   /** Text that chose nothing does not stay; an emptied field removes the filter. */
   protected onUseCasePanelClosed(): void {
-    const text = this.displayUseCase(this.useCaseField.value).trim();
     this.typedUseCase.set('');
+    // An option was just chosen: the field shows it, and the URL follows (`chooseUseCase`)
+    if (typeof this.useCaseField.value !== 'string') return;
+    const text = this.useCaseField.value.trim();
     if (text === '' && this.query()?.useCase !== undefined) {
       void this.apply({ useCase: undefined });
       return;
