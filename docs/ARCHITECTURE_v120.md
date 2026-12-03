@@ -18,7 +18,7 @@
 > - `pruefung_hauptdokumente_v1.md` (review of the main documents before `SPEC_v1.md`, German; owner decisions D1–D7, findings A-F1–A-F25 and B-F1–B-F19)
 > - `SPEC_v2.md` (feature specification; v1 of 2026-10-15 with decisions SD1–SD18 and follow-ups §14; v2 of 2026-10-19 with decisions SD19–SD23 confirming the proposals O-S1–O-S4 and O-S6; change rows from v2.1 in the same file, current v2.75 of 2026-12-03)
 >
-> **Not covered here:** detailed UI/UX design (step 7), test strategy (step 6, `TESTING_v125.md`), feature-level acceptance criteria (step 8, `SPEC_v2.md`). Decisions marked **→ ADR** are candidates for formal decision records.
+> **Not covered here:** detailed UI/UX design (step 7), test strategy (step 6, `TESTING_v126.md`), feature-level acceptance criteria (step 8, `SPEC_v2.md`). Decisions marked **→ ADR** are candidates for formal decision records.
 
 ### Changes from v119
 
@@ -26,7 +26,7 @@ Sprint 07, task S7-19 (`docs/sprints/sprint_07/S7-19_dark_theme_release.md`; own
 
 | # | Change | Reason |
 |---|---|---|
-| C208 | **Dark theme released (§8, §16.5; C73; SPEC R-SET-03, §7.5, v2.75-1; Handoff §1.1, §1.2 1.50; TESTING V452 – V454; TD-34).** (1) *Values:* `styles/theme.scss` pins both values of every role of Handoff §1.2 (`$figma-colours`, role → light and dark) with `mat.theme-overrides` as `light-dark(<light>, <dark>)`; the dark ones are the Dark mode of the Figma variables (the M3 library of the design file), replacing the generated dark half kept since S4-29. Roles §1.2 does not list keep the generated values in both appearances. (2) *Review (O-S7-13):* the library's Dark mode counts as the Figma dark mode; the contrast table of the task protocol, axe in both appearances on every page of `e2e/shell/reflow.spec.ts` and the owner's look at the app replace a review of dark screen frames; the tester confirms it in A11Y-07. (3) *Open point:* O-21 decided. Still a client concern only (C73) | O-S7-13, #240 |
+| C208 | **Dark theme released (§8, §16.5; C73; SPEC R-SET-03, §7.5, v2.75-1; Handoff §1.1, §1.2 1.50; TESTING V453 – V455; TD-34).** (1) *Values:* `styles/theme.scss` pins both values of every role of Handoff §1.2 (`$figma-colours`, role → light and dark) with `mat.theme-overrides` as `light-dark(<light>, <dark>)`; the dark ones are the Dark mode of the Figma variables (the M3 library of the design file), replacing the generated dark half kept since S4-29. Roles §1.2 does not list keep the generated values in both appearances. (2) *Review (O-S7-13):* the library's Dark mode counts as the Figma dark mode; the contrast table of the task protocol, axe in both appearances on every page of `e2e/shell/reflow.spec.ts` and the owner's look at the app replace a review of dark screen frames; the tester confirms it in A11Y-07. (3) *Open point:* O-21 decided. Still a client concern only (C73) | O-S7-13, #240 |
 
 ### Changes from v118
 

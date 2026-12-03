@@ -26,10 +26,10 @@
 | `e2e/shell/reflow.spec.ts` | Describe tagged `INV:A11Y-01 INV:A11Y-08`; each of the 35 tests runs `expectNoAxeViolations` (both appearances) once, on the state in the table below | Row: axe in dark on every page of the reflow list; O-S7-13 (1) (b) |
 | `docs/SPEC_v2.md` | v2.75: change row v2.75-1; §7.5 „Done“ note; §13 O-S5 decided; header versions | O-S7-13 |
 | `docs/ARCHITECTURE_v120.md` (v118 deleted) | C208; §16.5 O-21 decided | Mirror of O-S5 |
-| `docs/TESTING_v125.md` (v123 deleted) | V452 – V454; the A11Y-08 row names what v125 adds | CLAUDE §6.4 |
+| `docs/TESTING_v126.md` (v124 deleted) | V453 – V455; the A11Y-08 row names what v126 adds | CLAUDE §6.4 |
 | `docs/TECH_DEBT_v7.md` | TD-34 / #240 marked done in §3, §6, §7, §9 and the status line (as S7-13 did for TD-89) | TD-34 resolved |
 | `docs/sprints/sprint_07/SPRINT_07.md` | Row O-S7-13 | The owner's answers |
-| `docs/CODEBASE_v1.md` | §2.0 entry, §2.12 pointers, new §2.133, §1 history entry; §3 unchanged (no new file) | CODEBASE rule |
+| `docs/CODEBASE_v1.md` | §2.0 entry, §2.12 pointers, new §2.134, §1 history entry; §3 unchanged (no new file) | CODEBASE rule |
 | `CLAUDE.md` | §3 E2E: a rebuilt screen joins `reflow.spec.ts` **with one axe run** (S7-19) | A convention for every later screen |
 
 **Values: compiled before → after, measured from `sass` output of `theme.scss` (the dark half of each `light-dark()` pair).** Light values are unchanged; roles §1.2 does not list keep their generated values in both appearances (the compiled CSS differs only in the 18 rows marked „changed“).
@@ -133,7 +133,7 @@ Checklist: security — no secret, no request, no new input; correctness — the
 | Client `npx ng test` | 109 files, 1190 tests passed |
 | `e2e`: `npm run typecheck`, `npm run lint` | clean |
 | Parser and contrast function of `appearance.spec.ts` on the Handoff (node, no browser) | 22 roles per column, 33 pairs, no failure in either appearance; tightest: light `primary` on `surface-container-high` 5.26 : 1 (needs 4.5) |
-| `node scripts/check-invariants.mjs` | gate passed (TESTING v125) |
+| `node scripts/check-invariants.mjs` | gate passed (TESTING v126, after the merge of main) |
 | `node scripts/check-figma-links.mjs` | 12 checked, 14 not built yet, 0 pending |
 | `node scripts/check-i18n.mjs`, `check-icons.mjs` | 0 errors |
 | REUSE | `fsfe/reuse lint-file` on `theme.scss`, both specs, the two new document versions and this protocol: exit 0. The full `reuse lint` scans build output in a worktree, so CI runs it |
@@ -145,9 +145,13 @@ Checklist: security — no secret, no request, no new input; correctness — the
 
 | # | Point | Who |
 |---|---|---|
-| P1 | The tester confirms the dark scheme in the manual pass (A11Y-07, GP.5), as O-S7-13 says | Tester, owner |
+| P1 | The tester confirms the dark scheme in the manual pass (A11Y-07, GP.5), as O-S7-13 says; the guide of S7-17 (`docs/a11y_pruefanleitung_v1.md`, merged during this task) already asks for every part in the dark appearance | Tester, owner |
 | P2 | The goal „dark theme released (GP.4)“ of SPRINT_07 and the rows of ROADMAP v8 that name O-S5 (G-P gate, GP.4, D2) are left for the sprint close-out, as ROADMAP is changed only then or on the owner's request | Owner, sprint review |
 | P3 | If CI's axe runs at 320 px find something that is not about contrast, it goes here and into a proposed issue (O-S7-13 (2)); TECH_DEBT §9 wants the suppression list empty, so a suppression needs the owner | CI, owner |
 | P4 | SPEC R-SET-03 keeps its unticked boxes: no requirement in SPEC has a ticked box, so v2.75-1 records the criterion as met instead of ticking it (deviation from the plan) | — |
 | P5 | Roles §1.2 does not list (`tertiary`, `inverse-*`, `*-fixed`, `surface-variant` …) stay generated in both appearances; none is used by the app's own styles today. If a component starts to use one, it needs a row in §1.2 and in `$figma-colours` | Later task |
 | P6 | Dark screen frames in Figma remain optional (TD-80 covers frames) | Owner |
+
+## 6. Merge of main (2026-12-03)
+
+S7-17 (#499) merged first and took TESTING v125 (V452) and CODEBASE §2.133. This task is renumbered to **TESTING v126 / V453 – V455** (v124 deleted) and **CODEBASE §2.134**; SPEC v2.75, ARCHITECTURE v120 / C208 and Handoff 1.50 are unchanged. The checks of §4 that read these documents were run again after the merge.
