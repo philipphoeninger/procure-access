@@ -41,7 +41,7 @@
 
 **Texts:** UX copy v52 (U197 – U200); `check-i18n.mjs` `AREAS` take `signals`, `directory.entry`, `directory.product.reports`, `contribute.report.typeNote`; `de.json` written by `check-i18n.mjs --write` (57 keys).
 
-**Tests:** `fulfillment-breakdown.spec.ts` (rewritten, 12 cases), `documentation-signal.spec.ts`, `source-label.spec.ts`, `tested-status.spec.ts`, `entry-row.spec.ts`, `entry-card.spec.ts`, `report-card.spec.ts`, `omit-missing.spec.ts` — 57 cases, INV-tagged as TESTING V488 – V491.
+**Tests:** `fulfillment-breakdown.spec.ts` (rewritten, 11 cases), `documentation-signal.spec.ts`, `source-label.spec.ts`, `tested-status.spec.ts`, `entry-row.spec.ts`, `entry-card.spec.ts`, `report-card.spec.ts`, `omit-missing.spec.ts` — 57 cases, INV-tagged as TESTING V488 – V491.
 
 **Documents:** TESTING v133, UX copy v52, SPEC v2.79 (R-ENT-02, R-ENT-06), Handoff 1.52 (§4.1 – §4.4, §4.7, §4.8, §5.2 S41 „as built“), Figma mapping 1.39, CODEBASE §2.0, §2.141, §3. `CLAUDE.md` unchanged (no new rule; 39,999 characters).
 
