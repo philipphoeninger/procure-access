@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 using Microsoft.AspNetCore.Builder;
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
@@ -13,17 +14,23 @@ using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 namespace ProcureAccess.Modules.Directory.Entries;
 
 /// <summary>
-/// <c>GET /api/v1/directory/products/{id}</c> and <c>…/{id}/entries</c>: the product page S41
-/// (ARCHITECTURE §7.2, §7.3; SPEC R-ENT-01 – R-ENT-08). Anonymous and read only; cached as public
-/// directory answers (<see cref="DirectoryJsonAnswer"/>, TEN-04). A product that is merged, unknown
-/// or without a visible entry answers 404 (owner decision S7-27 5 (a)).
+/// <c>GET /api/v1/directory/products/{id}</c>, <c>…/products/{id}/entries</c> and
+/// <c>…/entries/{id}</c>: the product page S41 and the entry detail S42 (ARCHITECTURE §7.2, §7.3;
+/// SPEC R-ENT-01 – R-ENT-09). Read only. A product that is merged, unknown or without a visible
+/// entry, and an entry that is unknown, hidden or an experience report, answer 404.
 /// </summary>
 /// <remarks>
-/// <b>The comparison with a criteria list</b> (R-ENT-04) is the same path with
-/// <see cref="ConfigurationParameter"/> and is never the public answer (owner decision S7-27 6 (a);
-/// TEN-03): a request that names a list is the authenticated, <c>no-store</c> variant — anonymous
-/// it answers 401, so the id of a private list never sits in a cacheable URL. The variant itself
-/// comes with S7-27b; until then a signed-in request with the parameter is refused as 400.
+/// <para><b>Two variants of the entries and of the entry detail.</b> Without
+/// <see cref="ConfigurationParameter"/> the request is public: anonymous, projected against each
+/// entry's own scope, cached as a public directory answer (<see cref="DirectoryJsonAnswer"/>,
+/// TEN-04). With the parameter it is the comparison with a criteria list (R-ENT-04; TEN-03):
+/// authenticated — anonymous 401 —, the list read through the organisation filter of the caller, so
+/// another organisation's list is 404 like one that does not exist, never 403; the answer leaves
+/// with the platform's <c>no-store</c>.</para>
+/// <para><b>Never let a request with the parameter reach the public answer</b> (owner decision
+/// S7-27 6 (a)): the id of a private list must not sit in a URL a cache may store.
+/// <see cref="ReadComparisonAsync"/> decides the variant from the presence of the parameter, not
+/// from its value.</para>
 /// </remarks>
 internal static class ProductPageEndpoints
 {
@@ -31,8 +38,19 @@ internal static class ProductPageEndpoints
 
     public const string EntriesPath = "/products/{id:guid}/entries";
 
+    public const string EntryPath = "/entries/{id:guid}";
+
     /// <summary>The query parameter that names the criteria list to compare with.</summary>
     public const string ConfigurationParameter = "configurationId";
+
+    /// <summary>The query parameter that names an earlier version of an entry (<c>/eintraege/:id?fassung=n</c>).</summary>
+    public const string VersionParameter = "version";
+
+    private const string ComparisonDescription =
+        "With configurationId the request is the comparison with a criteria list of the caller's organisation: " +
+        "authenticated (401 when anonymous), 404 for a list that does not exist for the caller, never cached. " +
+        "fulfillment then counts the list's included requirement criteria (notCovered = criteria the entry's catalog " +
+        "release did not have), procedureAnswers derive „Geprüft nach …“ from the evidences, and comparison names the list.";
 
     public static void Map(IEndpointRouteBuilder routes)
     {
@@ -53,9 +71,22 @@ internal static class ProductPageEndpoints
                 "Public. Every entry names its channel (vendorOrAuditor first) and always carries wasTested; documentation " +
                 "(stored evidence) and fulfillment (the eight counts against the entry's own criterion scope, null without " +
                 "assessments) are separate branches. Experience reports have no test status, no documentation and no counts. " +
-                "No score, rating, percentage or total exists. With configurationId the request is the authenticated " +
-                "comparison (401 when anonymous) and is never cached.")
+                "No score, rating, percentage or total exists. " + ComparisonDescription)
             .Produces<ProductEntriesResponse>(StatusCodes.Status200OK, "application/json")
+            .Produces(StatusCodes.Status304NotModified)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesValidationProblem();
+
+        routes.MapGet(EntryPath, GetEntryAsync)
+            .WithName("GetDirectoryEntry")
+            .WithSummary("One test-result entry in full: the entry, its assessment per criterion and its versions")
+            .WithDescription(
+                "Public. The entry as on the product page, the table of assessments in catalog order (null without " +
+                "assessments) and every version by number and date; version shows an earlier one. 404 for an entry that is " +
+                "unknown, hidden or an experience report, and for a version it does not have. " + ComparisonDescription +
+                " The table then lists the list's criteria, with notCovered where the entry's release did not have one.")
+            .Produces<EntryDetailResponse>(StatusCodes.Status200OK, "application/json")
             .Produces(StatusCodes.Status304NotModified)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -76,26 +107,105 @@ internal static class ProductPageEndpoints
     private static async Task<IResult> GetEntriesAsync(
         Guid id,
         ProductPage page,
+        ComparisonLoader comparisons,
         IOptions<HttpJsonOptions> jsonOptions,
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        // A named list makes this the private variant, whatever else the request says: it must never
-        // fall through to the public, cacheable answer. Both refusals leave with the platform's no-store.
-        if (context.Request.Query.ContainsKey(ConfigurationParameter))
+        var comparison = await ReadComparisonAsync(context, comparisons, cancellationToken);
+        if (comparison.Refused is { } refused)
         {
-            return context.User.Identity?.IsAuthenticated == true
-                ? TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
-                {
-                    [ConfigurationParameter] = ["The comparison with a criteria list is not available yet."],
-                })
-                : TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized);
+            return refused;
         }
 
-        var entries = await page.FindEntriesAsync(id, cancellationToken);
-        return entries is null ? NotFound() : DirectoryJsonAnswer.Create(entries, jsonOptions.Value.SerializerOptions, context);
+        var entries = await page.FindEntriesAsync(id, comparison.List, cancellationToken);
+        return Answer(entries, comparison, jsonOptions, context);
     }
+
+    private static async Task<IResult> GetEntryAsync(
+        Guid id,
+        ProductPage page,
+        ComparisonLoader comparisons,
+        IOptions<HttpJsonOptions> jsonOptions,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var comparison = await ReadComparisonAsync(context, comparisons, cancellationToken);
+        if (comparison.Refused is { } refused)
+        {
+            return refused;
+        }
+
+        int? version = null;
+        if (context.Request.Query.TryGetValue(VersionParameter, out var values))
+        {
+            if (values.Count != 1
+                || !int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+                || number < 1)
+            {
+                return Invalid(VersionParameter, "The version is a whole number from 1.");
+            }
+
+            version = number;
+        }
+
+        var entry = await page.FindEntryAsync(id, version, comparison.List, cancellationToken);
+        return Answer(entry, comparison, jsonOptions, context);
+    }
+
+    /// <summary>
+    /// Which variant the request is. Without <see cref="ConfigurationParameter"/>: public. With it —
+    /// also empty or repeated —: the comparison, which either has its list or is refused; it is
+    /// never the public variant.
+    /// </summary>
+    private static async Task<ComparisonRequest> ReadComparisonAsync(
+        HttpContext context, ComparisonLoader comparisons, CancellationToken cancellationToken)
+    {
+        if (!context.Request.Query.TryGetValue(ConfigurationParameter, out var values))
+        {
+            return new ComparisonRequest(IsComparison: false, List: null, Refused: null);
+        }
+
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            return Refuse(TypedResults.Problem(statusCode: StatusCodes.Status401Unauthorized));
+        }
+
+        if (values.Count != 1 || !Guid.TryParse(values[0], out var configurationId))
+        {
+            return Refuse(Invalid(ConfigurationParameter, "The id of one criteria list."));
+        }
+
+        // Through the organisation filter: a list of another organisation is not found (404, not 403).
+        var list = await comparisons.FindAsync(configurationId, cancellationToken);
+        return list is null ? Refuse(NotFound()) : new ComparisonRequest(IsComparison: true, list, Refused: null);
+
+        static ComparisonRequest Refuse(IResult result) => new(IsComparison: true, List: null, result);
+    }
+
+    /// <summary>
+    /// 404, the public cached answer, or — for a comparison — a plain 200 that keeps the platform's
+    /// <c>no-store</c> and gets no <c>ETag</c>.
+    /// </summary>
+    private static IResult Answer<T>(T? response, ComparisonRequest comparison, IOptions<HttpJsonOptions> jsonOptions, HttpContext context)
+        where T : class
+    {
+        if (response is null)
+        {
+            return NotFound();
+        }
+
+        return comparison.IsComparison
+            ? TypedResults.Ok(response)
+            : DirectoryJsonAnswer.Create(response, jsonOptions.Value.SerializerOptions, context);
+    }
+
+    private static IResult Invalid(string parameter, string message) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal) { [parameter] = [message] });
 
     private static IResult NotFound() =>
         TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, type: ProblemTypes.NotFound);
+
+    /// <param name="IsComparison">The request carries the parameter; then it has <paramref name="List"/> or is <paramref name="Refused"/>.</param>
+    private sealed record ComparisonRequest(bool IsComparison, ComparisonList? List, IResult? Refused);
 }
