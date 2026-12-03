@@ -60,11 +60,17 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
             .ShouldBe(ReleaseDefinitions.SortedJson(ReleaseDefinitions.Of(expected.T1, null)));
         ReleaseDefinitions.SortedJson(ReleaseDefinitions.Of(stored[1], stored[0]))
             .ShouldBe(ReleaseDefinitions.SortedJson(ReleaseDefinitions.Of(expected.T2, expected.T1)));
+        // The rename, the merge and the split (O-S7-10): the split criterion has both parts.
         stored[0].Criteria.Select(c => c.Revision.Criterion)
-            .Where(c => c.SupersededByKey is not null)
-            .Select(c => (c.Key, c.SupersededByKey))
-            .OrderBy(c => c.Key, StringComparer.Ordinal)
-            .ShouldBe([(Keys.MergedA, Keys.Merged), (Keys.MergedB, Keys.Merged), (Keys.RenamedOld, Keys.RenamedNew)]);
+            .SelectMany(c => c.SuccessorKeys.Select(successor => (c.Key, successor)))
+            .OrderBy(c => c.Key, StringComparer.Ordinal).ThenBy(c => c.successor, StringComparer.Ordinal)
+            .ShouldBe(
+            [
+                (Keys.MergedA, Keys.Merged), (Keys.MergedB, Keys.Merged),
+                (Keys.SplitOld, Keys.SplitA), (Keys.SplitOld, Keys.SplitB),
+                (Keys.RenamedOld, Keys.RenamedNew),
+            ]);
+        (await db.CriterionSuccessors.CountAsync(cancellationToken)).ShouldBe(5);
     }
 
     [Fact(DisplayName = "INV:CAT-07 " + nameof(Import_SecondRelease_AddsRevisionsOnlyForChangedCriteria))]
@@ -76,15 +82,15 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
         Clock.Advance(TimeSpan.FromMinutes(1));
         var t2 = await ImportAsync(TestReleasesPath, MiniCatalog.T2Version);
 
-        t1.Summary.ShouldBe(new CatalogImportSummary(MiniCatalog.T1Version, 15, 15, 15, 0, null));
-        // 99.6 changed, 99.9 renamed, 99.10 merged, 99.11 added: four new revisions, ten shared.
-        t2.Summary.ShouldBe(new CatalogImportSummary(MiniCatalog.T2Version, 14, 3, 4, 10, MiniCatalog.T1Version));
+        t1.Summary.ShouldBe(new CatalogImportSummary(MiniCatalog.T1Version, 16, 16, 16, 0, null));
+        // 99.6 changed, 99.9 renamed, 99.10 merged, 99.11 added, 99.12a and 99.12b split: six new revisions, ten shared.
+        t2.Summary.ShouldBe(new CatalogImportSummary(MiniCatalog.T2Version, 16, 5, 6, 10, MiniCatalog.T1Version));
 
         await using var scope = Api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         var stored = await LoadReleasesAsync(db, cancellationToken);
-        (await db.CriterionRevisions.CountAsync(cancellationToken)).ShouldBe(19);
-        (await db.Criteria.CountAsync(cancellationToken)).ShouldBe(18);
+        (await db.CriterionRevisions.CountAsync(cancellationToken)).ShouldBe(22);
+        (await db.Criteria.CountAsync(cancellationToken)).ShouldBe(21);
         var t1Revisions = stored[0].Criteria.Select(c => c.CriterionRevisionId).ToHashSet();
         stored[1].Criteria.Count(c => t1Revisions.Contains(c.CriterionRevisionId)).ShouldBe(10);
         stored.Select(r => MiniCatalog.RevisionOf(r, Keys.Changed))
@@ -128,9 +134,46 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
         [
             "criteria/99.10.json $.supersedes[0]: '99.10a' cannot be replaced: no release is stored yet.",
             "criteria/99.10.json $.supersedes[1]: '99.10b' cannot be replaced: no release is stored yet.",
+            "criteria/99.12a.json $.supersedes[0]: '99.12' cannot be replaced: no release is stored yet.",
+            "criteria/99.12b.json $.supersedes[0]: '99.12' cannot be replaced: no release is stored yet.",
             "criteria/99.9.json $.supersedes[0]: '99.8' cannot be replaced: no release is stored yet.",
         ], ignoreOrder: true);
         (await CountCatalogRowsAsync()).ShouldBe(before);
+    }
+
+    [Fact(DisplayName = "INV:CAT-23 INV:CAT-05 " + nameof(Import_OtherSuccessorsForACriterionThatHasSome_WritesNothing))]
+    [Trait("Invariant", "CAT-23")]
+    [Trait("Invariant", "CAT-05")]
+    public async Task Import_OtherSuccessorsForACriterionThatHasSome_WritesNothing()
+    {
+        // T.2 replaced 99.8 by 99.9. T.3 brings 99.8 back (the content of T.1), and T.4 (the content
+        // of T.2) names a second successor for it: the successors of a criterion are set once and
+        // all together, so a later import cannot make a split of a rename.
+        (await ImportAsync(TestReleasesPath, MiniCatalog.T1Version)).Succeeded.ShouldBeTrue();
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        (await ImportAsync(TestReleasesPath, MiniCatalog.T2Version)).Succeeded.ShouldBeTrue();
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        WriteRelease("T.3", ReleaseFiles(MiniCatalog.T1Version, "T.3"));
+        (await ImportAsync(_tempReleases, "T.3")).Errors.ShouldBeEmpty();
+        Clock.Advance(TimeSpan.FromMinutes(1));
+
+        // The same successors again are no change.
+        WriteRelease("T.4", ReleaseFiles(MiniCatalog.T2Version, "T.4"));
+        var files = ReleaseFiles(MiniCatalog.T2Version, "T.5");
+        files["criteria/99.11.json"] = files["criteria/99.11.json"].Replace(
+            "\"kind\": \"requirement\",", "\"kind\": \"requirement\",\n  \"supersedes\": [\"99.8\"],", StringComparison.Ordinal);
+        WriteRelease("T.5", files);
+        var before = await CountCatalogRowsAsync();
+
+        var result = await ImportAsync(_tempReleases, "T.5");
+
+        result.Errors.ShouldHaveSingleItem().ShouldBe(new ReleaseFolderError(
+            "criteria/99.11.json",
+            "$.supersedes[0]",
+            "Criterion '99.8' is already superseded by '99.9' and cannot be superseded by '99.11', '99.9'."));
+        (await CountCatalogRowsAsync()).ShouldBe(before);
+        (await ImportAsync(_tempReleases, "T.4")).Errors.ShouldBeEmpty();
+        (await CountCatalogRowsAsync())["CriterionSuccessors"].ShouldBe(before["CriterionSuccessors"]);
     }
 
     [Fact(DisplayName = "INV:CAT-05 " + nameof(Import_VersionAlreadyStored_IsRefused))]
@@ -185,7 +228,7 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
         var result = await ImportAsync(_tempReleases, "T.3");
 
         // 99.3 and 99.6 cite the clause; only their revisions are new.
-        result.Summary.ShouldBe(new CatalogImportSummary("T.3", 15, 0, 2, 13, MiniCatalog.T1Version));
+        result.Summary.ShouldBe(new CatalogImportSummary("T.3", 16, 0, 2, 14, MiniCatalog.T1Version));
         await using var scope = Api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         var stored = await LoadReleasesAsync(db, cancellationToken);
@@ -218,24 +261,26 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
         await ShouldRefuseAsync(async db => db.Releases.Remove(await db.Releases.SingleAsync(cancellationToken)));
         await ShouldRefuseAsync(async db => db.StandardReferences.Remove(await db.StandardReferences.SingleAsync(cancellationToken)));
 
-        // Allowed: activation, and a successor key once.
+        // Allowed: activation, and successors once (added rows, no changed one).
         await using (var scope = Api.Factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
             (await db.Releases.SingleAsync(cancellationToken)).Activate();
-            (await db.Criteria.SingleAsync(c => c.Key == Keys.Removed, cancellationToken)).MarkSupersededBy("99.12");
+            (await db.Criteria.SingleAsync(c => c.Key == Keys.Removed, cancellationToken)).MarkSupersededBy(["99.20", "99.21"]);
             await db.SaveChangesAsync(cancellationToken);
         }
 
+        await ShouldRefuseAsync(async db => db.CriterionSuccessors.Remove(await db.CriterionSuccessors.FirstAsync(cancellationToken)));
         await ShouldRefuseAsync(async db =>
         {
             var criterion = await db.Criteria.SingleAsync(c => c.Key == Keys.Removed, cancellationToken);
-            db.Entry(criterion).Property(c => c.SupersededByKey).CurrentValue = "99.13";
+            db.Entry(criterion).Property(c => c.Category).CurrentValue = "Geändert";
         });
         await using var readScope = Api.Factory.Services.CreateAsyncScope();
         var readDb = readScope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         (await readDb.Releases.SingleAsync(cancellationToken)).IsActive.ShouldBeTrue();
-        (await readDb.Criteria.SingleAsync(c => c.Key == Keys.Removed, cancellationToken)).SupersededByKey.ShouldBe("99.12");
+        (await readDb.Criteria.Include(c => c.Successors).SingleAsync(c => c.Key == Keys.Removed, cancellationToken))
+            .SuccessorKeys.ShouldBe(["99.20", "99.21"], ignoreOrder: true);
 
         async Task ShouldRefuseAsync(Func<CatalogDbContext, Task> change)
         {
@@ -259,7 +304,7 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
 
         first.ShouldBe(0);
         output.ToString().ShouldBe(
-            "Imported release T.1 (inactive): 15 criteria, 15 new; 15 new revision(s), 0 shared with no previous release." +
+            "Imported release T.1 (inactive): 16 criteria, 16 new; 16 new revision(s), 0 shared with no previous release." +
             Environment.NewLine);
         second.ShouldBe(1);
         error.ToString().ShouldBe(
@@ -280,7 +325,7 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
         await MiniCatalogValues.LoadAsync(db, cancellationToken);
         await db.FilterExclusions.LoadAsync(cancellationToken);
         return await db.Releases
-            .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Criterion)
+            .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Criterion).ThenInclude(c => c.Successors)
             .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.StandardReferences)
             .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Applicability)
             .Include(r => r.Criteria).ThenInclude(c => c.Revision).ThenInclude(r => r.Priorities)

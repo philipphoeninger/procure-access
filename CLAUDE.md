@@ -91,7 +91,7 @@ CLIENT/CLIENT.ProcureAccess/          Angular SPA: src/app/{core,layout,pages,sh
 tests/ProcureAccess.Tests.{Unit,Architecture,Integration,Shared}/   Backend tests; Shared = builders and fixtures (MiniCatalog, Tenants)
 e2e/                                  Playwright + axe (own package.json): support/, smoke/, journeys/, identity/, organization/, configurator/, shell/
 docker-compose.yml (+ .dev.yml, .e2e.yml)   Local stack (API 5000, client 4200, PostgreSQL 5432, on 127.0.0.1); dev: test release T.1 and Mailpit; E2E: in-memory DB, seeded users
-.github/workflows/                    ci.yml (stages 1–8 of TESTING §8.2), codeql.yml (stage 9), deploy-staging.yml (by hand: main to staging, then the smoke check; TECHNICAL §4.4)
+.github/workflows/                    ci.yml (stages 1–8 of TESTING §8.2), codeql.yml (stage 9), deploy-staging.yml (by hand: main to staging, then the smoke check; TECHNICAL §4.4), release-check.yml (by hand before a production release; TECHNICAL §4.2)
 scripts/                              CI scripts without dependencies, each with a node:test self-test
 docs/                                 Project documents (§2)
 ```
@@ -158,7 +158,7 @@ node scripts/check-i18n.mjs [--write]     # CI stage 1: client, export and e-mai
 node scripts/check-icons.mjs              # CI stage 1: icon list and font subset match the used icons
 node scripts/check-api-notices.mjs [--write]   # CI stage 2 after a build: THIRD-PARTY-NOTICES.txt matches the shipped NuGet packages
 node scripts/check-base-images.mjs         # CI stage 1: every image tag of the Dockerfiles and compose files is named in docs/BASE_IMAGES.md (change both together)
-node scripts/check-release-config.mjs     # before a production release only (🔧 placeholders)
+node scripts/check-release-config.mjs <public address>   # before a production release (🔧 placeholders, legal pages, address); in Actions: release-check.yml
 ```
 
 CI (`.github/workflows/ci.yml`) runs the commands above on every pull request, and `.github/workflows/codeql.yml` runs CodeQL; every stage except coverage (stage 8) must be green before a merge (sprint Definition of done). When a migration step starts, flip its invariants in the highest `TESTING_v*.md` (CLAUDE §6.4); the gate reads only that file.

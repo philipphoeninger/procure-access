@@ -2,7 +2,7 @@
 
 > **Sprint:** 07 · **Task:** S7-16 (1 point) · **Issues:** none (TECH_DEBT_v7 TD-47, TD-69, TD-67)
 > **Requirements / invariants:** SPEC §8.3, §8.4 (EXP-01 – EXP-03 stay green), R-SAV-04 / SD15 and R-CAN-05 (behaviour unchanged), R-SET-04 (stays open until H2); A11Y-01, A11Y-06, A11Y-08 gain cases; no invariant changes status
-> **Status:** done — pull request open (2026-12-03)
+> **Status:** done — pull request #496 open (2026-12-03); main merged in on 2026-12-03 (§6: renumbered to ARCHITECTURE v119 / C207, TESTING v124 / V448 – V451, SPEC v2.74, CODEBASE §2.132)
 > **Scope:** exactly the row of S7-16. No EF migration, no new dependency, project or project reference, no endpoint, no problem type, no UI string.
 > **Owner decisions:** O-S7-9 (2026-12-03): one 🔧 `App:TimeZone` with the default `Europe/Berlin` replaces `ShareLinks:TimeZone` and `Workspace:TimeZone`, and every date the task names uses the German day of that zone; `.contrast-more` shows the reviewed standard theme until H2 (the legacy, unreviewed colours go). On the old keys (owner, 2026-12-03): the API fails the start with a clear message naming `App:TimeZone` while `ShareLinks:TimeZone` or `Workspace:TimeZone` is still set — no fallback.
 
@@ -15,7 +15,7 @@ The owner cannot be asked in this batch, so the plan stands here instead of wait
 - **`.contrast-more`:** delete the rule and the legacy mixin; keep the class (`AppearanceService`) as the hook for H2.
 - **Content links:** one zero-specificity rule `:where(a) { color: var(--mat-sys-primary) }` in `main.scss` (Handoff §1.2 „Links“, §6.1); remove the per-component copies of the same colour; the footer keeps its own.
 - **Tests:** unit — the reader (old keys, missing, unknown, appsettings), `DayOf`/`StartOf` at 0:30 CET and CEST, the writer at 0:30 German time (file names and „Info“); integration — the real host refuses each old key, and the criteria and account exports at 0:30 German time with the fake clock; E2E — forced `prefers-contrast: more`: the colours equal the standard theme in both appearances, axe in both appearances (start page, S01), the colour of S01's registration link. E2E left to CI (another session uses the local E2E stack).
-- **Invariants:** none flipped; EXP-01 – EXP-03 stay green; A11Y-01, A11Y-06, A11Y-08 gain cases (TESTING v122).
+- **Invariants:** none flipped; EXP-01 – EXP-03 stay green; A11Y-01, A11Y-06, A11Y-08 gain cases (TESTING v124 after the merge of main, §6).
 - **EF migration:** none. **Figma:** no frame is touched (S01 has no frame in the mapping; the link colour follows Handoff §1.2).
 - **Size:** one session.
 
@@ -40,7 +40,7 @@ The owner cannot be asked in this batch, so the plan stands here instead of wait
 4. **`.contrast-more` (TD-69).** `styles/theme.scss`: the rule is replaced by a comment (what the class means until H2, where it is tested); the comment on the pinned light values no longer mentions it. `styles/_theme-colors.scss`: `_high-contrast-value` and `high-contrast-overrides` deleted. `core/a11y/appearance.ts`: the doc comment says the class has no colours of its own until H2. `AppearanceService` and its tests are unchanged; the API still refuses `contrast: "high"`.
 5. **Content links (TD-67).** `styles/main.scss`: `:where(a) { color: var(--mat-sys-primary); }` with the reason. Removed as duplicates: the link colours of `criteria-list`, `filter-option`, `catalog-text` (with their now empty classes in the templates), `procedure-sections`, `saved-lists-page`, `criterion-card`, `projects-page`, `project-detail`, `breadcrumb`, `register-page`. Links that look like something else keep their own colour through specificity: Material buttons and menu items, the skip link, the header's brand (`color: inherit`), the error summary (`inherit`); the footer keeps its rule.
 6. **Tests.** Unit: new `Configuration/AppTimeZoneSettingTests` (9 cases), `Export/ExportFileNameTests.Write_AroundGermanMidnight_NamesTheGermanDayInTheFileAndOnInfo` (3 cases), `XlsxExportFormatterTests` and `CsvExportFormatterTests` with the day, `ShareLinkSettingsTests` without the zone. Integration: new `Operations/TimeZoneStartupTests` (3), `ExportEndpointTests.Export_AtHalfPastMidnightGermanTime_NamesTheGermanDayInTheFileNameAndOnInfo`, `AccountExportTests.Export_AtHalfPastMidnightGermanTime_NamesTheGermanDay` (both assert first that the UTC day is the day before); `ExportEndpointTests`, `SavedExportEndpointTests` and `AccountExportTests` count the German day. Shared: `Time/GermanTime` (`Zone`, `DayOf`, `HalfPastMidnightAfter`). E2E: `e2e/shell/appearance.spec.ts`, describe „More contrast and content links (S7-16)“ with `test.use({ contrast: 'more' })` — „INV:A11Y-06 …“ (class set, light roles = Handoff §1.2, dark roles = those of a context with `contrast: 'no-preference'`), „INV:A11Y-01 INV:A11Y-08 axe … in both appearances“ (start page, S01; the axe helper's `emulateMedia({ colorScheme })` keeps the context's contrast), and the colour of S01's registration link in both appearances.
-7. **Documents.** `ARCHITECTURE_v116.md` (C204), `TESTING_v122.md` (V442 – V445), `SPEC_v2.md` v2.73 (v2.73-1, v2.73-2; §8.3 and §8.4 name the zone), `CODEBASE_v1.md` (§1, §2.0, §2.129, pointers in the share-link, candidate, theme and settings paragraphs, §3), `TECHNICAL.md` §3.2 (the setting, the start failure on the old keys, how a deployment would change it), `CLAUDE.md` §7 (a calendar day only through `AppTimeZone`; 39 412 characters). Handoff, UX copy and Figma mapping unchanged (F7; no string, no frame). TECH_DEBT stays at v7 (new version at the sprint end); TD-47, TD-69 and TD-67 are closed by this PR.
+7. **Documents.** `ARCHITECTURE_v119.md` (C207), `TESTING_v124.md` (V448 – V451), `SPEC_v2.md` v2.74 (v2.74-1, v2.74-2; §8.3 and §8.4 name the zone), `CODEBASE_v1.md` (§1, §2.0, §2.132, pointers in the share-link, candidate, theme and settings paragraphs, §3), `TECHNICAL.md` §3.2 (the setting, the start failure on the old keys, how a deployment would change it), `CLAUDE.md` §7 (a calendar day only through `AppTimeZone`; 39 316 characters after the merge of main). Handoff, UX copy and Figma mapping unchanged (F7; no string, no frame). TECH_DEBT stays at v7 (new version at the sprint end); TD-47, TD-69 and TD-67 are closed by this PR.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
@@ -70,7 +70,7 @@ No finding affects correctness or security of the change; one review round is en
 | Client `npx ng test` | 109 files, 1188 tests passed |
 | Client `npm run build:release` | built; the global stylesheet holds `:where(a){color:var(--mat-sys-primary)}` and no `contrast-more` |
 | `e2e`: `npm run typecheck`, `npm run lint` | clean |
-| `node scripts/check-invariants.mjs` | gate passed (TESTING v122) |
+| `node scripts/check-invariants.mjs` | gate passed (TESTING v124 after the merge of main) |
 | `node scripts/check-figma-links.mjs` | 12 checked, 14 not built yet, 0 pending |
 | `node scripts/check-i18n.mjs`, `check-icons.mjs`, `check-base-images.mjs` | 0 errors |
 | REUSE | `fsfe/reuse lint-file` on the five new source and test files, the two new document versions and this protocol: no finding. The full `reuse lint` scans build output in a worktree, so it was not run; CI runs it |
@@ -82,5 +82,18 @@ No finding affects correctness or security of the change; one review round is en
 1. **Usage events (owner).** `OccurredOn` of the two usage events (SPEC §9.1, ARCHITECTURE §5.7) is still the UTC day. O-S7-9 names the export dates, the share links and the workspace; whether the metric day should also be German changes the queries of `TECHNICAL.md` §8 and needs a decision. Proposal: keep UTC (an aggregate over weeks, no user sees the day).
 2. **Flaky unit test (proposed issue).** `UsageEventBackgroundWriterTests.Write_StoreThrowsUnexpectedly_DropsThatBatchAndKeepsRunning` fails now and then when the whole unit suite runs (`harness.Store.Stored` empty where `["next"]` is expected); untouched here.
 3. **Dead Sass (follow-up).** `_theme-colors.scss` still exports `$secondary-palette` and `$error-palette` for legacy classes that no longer exist, and its `@use '@angular/material'` is unused since the mixin went.
-4. **Merge order.** This PR writes `ARCHITECTURE_v116.md` (C204), `TESTING_v122.md` (V442 – V445), SPEC v2.73 and `CODEBASE` §2.129; a PR merged first with the same numbers means a rebase and renumbering here (or there).
+4. **Merge order.** After the merge of main (§6) this PR writes `ARCHITECTURE_v119.md` (C207), `TESTING_v124.md` (V448 – V451), SPEC v2.74 and `CODEBASE` §2.132; a PR merged first with the same numbers means another renumbering here.
 5. **H2.** R-SET-04 stays open: „Hoher Kontrast“ on S60 and its colours wait for the design and its review; `.contrast-more` is the hook.
+
+## 6. Merge of main (2026-12-03)
+
+#497 (S7-20), #495 (S7-13) and #494 (S7-14) merged into `main` after this PR was opened and took the numbers it used. `main` was merged into the branch (a merge, not a rebase). Conflicts: `docs/CODEBASE_v1.md` (§1, §2.0, the new sections, §3), `docs/SPEC_v2.md` (header line, the v2.73 change section) and `docs/TESTING_v122.md` (added on both sides). `CLAUDE.md` and `TECHNICAL.md` merged without a conflict; both keep S7-14's lines and this task's.
+
+| Before | After | How |
+|---|---|---|
+| `ARCHITECTURE_v116.md`, C204 | `ARCHITECTURE_v119.md`, **C207** | Built from main's v118 with this task's change section on top; v116 and v117 deleted, so v118 and v119 remain |
+| `TESTING_v122.md`, V442 – V445 | `TESTING_v124.md`, **V448 – V451** | Built from main's v123 (S7-14's V447 is the last before); v122 deleted, so v123 and v124 remain |
+| SPEC v2.73 (v2.73-1, v2.73-2) | SPEC **v2.74** (v2.74-1, v2.74-2) | main's v2.73 is S7-20's; the header line names ARCHITECTURE v119 and TESTING v124 |
+| CODEBASE §2.129 | CODEBASE **§2.132** | After S7-20's §2.129, S7-13's §2.130 and S7-14's §2.131; the §1, §2.0 and §3 lines carry both texts, and every S7-16 pointer names §2.132 |
+
+No code conflicted. Checks after the merge: build with `-warnaserror` clean, `dotnet format` clean; unit 1082 and architecture 75 passed; the integration classes of the time zone and the exports (export, saved export, account export, time-zone start, share links, candidates, public address) 128 passed; client lint clean, Vitest 1190 passed, `build:release` built; e2e typecheck and lint clean; `check-invariants`, `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images`, `check-api-notices` green; `reuse lint-file` on the new and renamed files without a finding. E2E again left to CI.

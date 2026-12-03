@@ -1,0 +1,24 @@
+{
+  "kind": "requirement",
+  "supersedes": [
+    "99.12"
+  ],
+  "titleDe": "Testkriterium 99.12b",
+  "sortOrder": 111,
+  "applicability": [
+    {
+      "appTypes": [
+        "mobileOpen"
+      ],
+      "productParts": [
+        "video"
+      ]
+    }
+  ],
+  "priorities": [
+    {
+      "level": "B",
+      "rationaleDe": "Testbegründung B für jeden Anwendungstyp und jeden Verwendungszweck."
+    }
+  ]
+}

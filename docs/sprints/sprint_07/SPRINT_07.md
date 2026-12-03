@@ -181,7 +181,7 @@ Stretch items are pulled in order; if one is started but not finished, it goes b
 | O-S7-7 | TD-92: where the off-host copy goes and who gets the alert | S7-11 | An S3-compatible bucket in the EU with its own credentials (or a second host by `rsync`); alert by e-mail through the existing SMTP relay |
 | O-S7-8 | #454: the UX key and wording for the reload on S12 | S7-13 | `criteria.save.outdated.reload` with the wording of S13's „Kriterien neu laden“ |
 | O-S7-9 | TD-47: one time zone and the German day for all dates; TD-69: what `.contrast-more` shows until H2 | S7-16 | One 🔧 `App:TimeZone` (`Europe/Berlin`) replacing the two; `.contrast-more` shows the reviewed standard theme (the legacy colours go) |
-| O-S7-10 | TD-31 (#238): store criterion splits as several successors | S7-20 | Yes: a list of successor keys; a carried-over decision goes to every successor |
+| O-S7-10 | TD-31 (#238): store criterion splits as several successors | S7-20 | Yes: a list of successor keys; a carried-over decision goes to every successor. **Decided 2026-12-03: (a), as proposed** — with S7-20 2 (a) – 4 (a) in `S7-20_criterion_splits.md` |
 | O-S7-11 | TD-51: require up-to-date branches before merging; #444 Serilog.AspNetCore 11 | S7-03 | Turn the setting on; take Serilog 11 only if it targets .NET 10, otherwise ignore the major |
 | O-S7-12 | TD-101: split `CODEBASE_v1.md` into one file per area | S7-04 | Yes, `docs/codebase/<area>.md` with a short index |
 | O-S6-8 | "Release 2026.1 active" as a G-P gate criterion (carried) | gate check at the sprint review | Yes |

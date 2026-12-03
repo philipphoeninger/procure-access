@@ -401,16 +401,21 @@ internal sealed class ConfigurationService(
 
         // Each new criterion takes the decision of one old criterion that continues it: the one with
         // its own key first, then one with a decision. Of two merged criteria with decisions, the
-        // first in list order wins and the other is reported as not carried over.
+        // first in list order wins and the other is reported as not carried over. A split criterion
+        // gives its whole decision to every part (owner decisions O-S7-10, S7-20 3a); it is reported
+        // only when no part took it.
         var sourceOf = new Dictionary<int, int>();
         var newKeys = selection.Criteria.ToDictionary(c => c.RevisionId, c => c.Key);
         var continued = previous.Criteria
             .Where(c => result.Successors.ContainsKey(c.RevisionId))
-            .OrderBy(c => newKeys[result.Successors[c.RevisionId]] == c.Key ? 0 : 1)
+            .OrderBy(c => result.Successors[c.RevisionId].Any(id => newKeys[id] == c.Key) ? 0 : 1)
             .ThenBy(c => rows.GetValueOrDefault(c.RevisionId)?.HasDecision == true ? 0 : 1);
         foreach (var old in continued)
         {
-            sourceOf.TryAdd(result.Successors[old.RevisionId], old.RevisionId);
+            foreach (var successor in result.Successors[old.RevisionId])
+            {
+                sourceOf.TryAdd(successor, old.RevisionId);
+            }
         }
 
         var carried = sourceOf.Values.ToHashSet();

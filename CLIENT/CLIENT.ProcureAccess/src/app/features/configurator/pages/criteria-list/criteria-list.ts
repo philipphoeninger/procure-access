@@ -90,8 +90,9 @@ const STATUS_KEY = 'criteria.list.status.count';
  * dialog S13; under the counter `criteria.list.unsaved`, because the draft of S11 is never saved
  * itself — saving makes a list of the organisation (S5-22, owner decision S5-22 4). „Zur Notiz“ of
  * S13 (TD-40) opens the note of its criterion, after clearing a filter that hides its card;
- * „Kriterien neu laden“ of S13 after `release-mismatch` loads the list for the active release, the
- * selection kept and the per-criterion changes dropped, and moves the focus to the H1 (TD-39). The
+ * „Kriterien neu laden“ of S13 (TD-39) or S12 (TD-89) after `release-mismatch` loads the list for
+ * the active release, the selection kept and the per-criterion changes dropped, and moves the focus
+ * to the H1. The
  * bar (`pa-criteria-action-bar`, shared with a saved list since S5-21b) is in the flow below 600 px
  * width or height and sticky from there, and never covers the focused element (WCAG 2.4.11). Not
  * `pa-criteria-list`: the legacy list has that selector.
@@ -246,10 +247,11 @@ export class CriteriaListPage {
   }
 
   /**
-   * „Kriterien neu laden“ of S13 after `release-mismatch` (TD-39, #310; owner decision O-S6-5): the
-   * list for the active release with the same selection and without the per-criterion changes. The
-   * button that opened S13 goes while the list loads, so the focus moves to the H1 afterwards; no
-   * release at all opens the legacy filter, as on entry.
+   * „Kriterien neu laden“ of S13 or S12 after `release-mismatch` (S13: TD-39, #310, owner decision
+   * O-S6-5; S12: TD-89, #454, owner decision O-S7-8): the list for the active release with the same
+   * selection and without the per-criterion changes. The button that opened the dialog goes while
+   * the list loads, so the focus moves to the H1 afterwards; no release at all opens the legacy
+   * filter, as on entry.
    */
   private async reloadForActiveRelease(): Promise<void> {
     const status = await this.store.reloadCriteriaListForActiveRelease();
@@ -290,7 +292,13 @@ export class CriteriaListPage {
         }
         return;
       case 'save':
-        SaveListDialog.open(this.dialog);
+        SaveListDialog.open(this.dialog)
+          .afterClosed()
+          .subscribe((result) => {
+            // Only „Kriterien neu laden“ closes with an object; success closes with the list's id
+            // and S11 is already on its way to the saved list.
+            if (typeof result === 'object') void this.reloadForActiveRelease();
+          });
         return;
       default:
         return;

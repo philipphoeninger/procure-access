@@ -1,0 +1,24 @@
+{
+  "kind": "requirement",
+  "supersedes": [
+    "99.12"
+  ],
+  "titleDe": "Testkriterium 99.12a",
+  "sortOrder": 110,
+  "applicability": [
+    {
+      "appTypes": [
+        "mobileOpen"
+      ],
+      "productParts": [
+        "video"
+      ]
+    }
+  ],
+  "priorities": [
+    {
+      "level": "A",
+      "rationaleDe": "Testbegründung A für jeden Anwendungstyp und jeden Verwendungszweck."
+    }
+  ]
+}

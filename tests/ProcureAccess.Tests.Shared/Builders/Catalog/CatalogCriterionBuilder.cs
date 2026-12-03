@@ -16,7 +16,7 @@ internal sealed class CatalogCriterionBuilder : Builder<Criterion>
 {
     private string? _key;
     private string? _category;
-    private string? _supersededByKey;
+    private string[] _supersededByKeys = [];
     private TestType? _testType;
 
     public CatalogCriterionBuilder WithKey(string key)
@@ -31,10 +31,10 @@ internal sealed class CatalogCriterionBuilder : Builder<Criterion>
         return this;
     }
 
-    /// <summary>Points the criterion at the key that replaces it in a later release.</summary>
-    public CatalogCriterionBuilder SupersededBy(string key)
+    /// <summary>Points the criterion at the keys that replace it in a later release; several for a split.</summary>
+    public CatalogCriterionBuilder SupersededBy(params string[] keys)
     {
-        _supersededByKey = key;
+        _supersededByKeys = keys;
         return this;
     }
 
@@ -47,7 +47,7 @@ internal sealed class CatalogCriterionBuilder : Builder<Criterion>
 
     public override Criterion Build() =>
         _testType is null
-            ? Criterion.Create(_key ?? "T-CRITERION", CriterionKind.Requirement, _category, _supersededByKey)
+            ? Criterion.Create(_key ?? "T-CRITERION", CriterionKind.Requirement, _category, _supersededByKeys)
             : Criterion.Create(
-                _key ?? $"PROC-{_testType.Key}", CriterionKind.TestProcedure, _category, _supersededByKey, _testType);
+                _key ?? $"PROC-{_testType.Key}", CriterionKind.TestProcedure, _category, _supersededByKeys, _testType);
 }
