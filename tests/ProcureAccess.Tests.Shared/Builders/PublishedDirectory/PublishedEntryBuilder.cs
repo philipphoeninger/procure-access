@@ -27,6 +27,8 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
     private string _catalogReleaseVersion = "T.1";
     private bool _wasTested = true;
     private bool _defaultAssessments = true;
+    private (string[] AppTypes, string[] UseCases)? _context;
+    private List<PublishedTestEvidenceFacts>? _evidences;
 
     /// <summary>The product the entry is about; a new one unless set. Store it once when several entries share it.</summary>
     public PublishedEntryBuilder About(SoftwareProduct product)
@@ -75,6 +77,36 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
         return this;
     }
 
+    /// <summary>
+    /// The context of the entry's versions instead of the default of its origin (Flow B: web and
+    /// hr, Flow E: web and mobile, Flow D: web). The source still follows the origin.
+    /// </summary>
+    public PublishedEntryBuilder InContext(string[] appTypeKeys, string[] useCaseTemplateKeys)
+    {
+        _context = (appTypeKeys, useCaseTemplateKeys);
+        return this;
+    }
+
+    /// <summary>
+    /// Replaces the default procedure evidence of a tested entry by an evidence of
+    /// <paramref name="testTypeKey"/>; call it more than once for several (one per procedure).
+    /// </summary>
+    public PublishedEntryBuilder WithProcedureEvidence(string testTypeKey) =>
+        WithEvidence(new PublishedTestEvidenceFacts(TestKind.Procedure, TestTypeKey: testTypeKey));
+
+    /// <summary>„Andere Prüfung“ (with its name) or „Eigene Prüfung“ instead of the default evidence (C67).</summary>
+    public PublishedEntryBuilder WithEvidenceOfKind(TestKind kind) =>
+        WithEvidence(kind == TestKind.Other
+            ? new PublishedTestEvidenceFacts(TestKind.Other, OtherTestTypeName: "Prüfung nach Hausstandard")
+            : new PublishedTestEvidenceFacts(kind));
+
+    private PublishedEntryBuilder WithEvidence(PublishedTestEvidenceFacts facts)
+    {
+        _evidences ??= [];
+        _evidences.Add(facts);
+        return this;
+    }
+
     /// <summary>No assessment rows: a Flow E version without assessments (C54).</summary>
     public PublishedEntryBuilder WithoutAssessments()
     {
@@ -113,14 +145,14 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
         switch (originKind)
         {
             case OriginKind.WorkspacePublication:
-                version.StateContext(ContextSource.ProjectSelection, ["web"], ["hr"]);
+                version.StateContext(ContextSource.ProjectSelection, _context?.AppTypes ?? ["web"], _context?.UseCases ?? ["hr"]);
                 break;
             case OriginKind.VendorPublication:
-                version.StateContext(ContextSource.VendorDeclared, ["web", "mobile"], []);
+                version.StateContext(ContextSource.VendorDeclared, _context?.AppTypes ?? ["web", "mobile"], _context?.UseCases ?? []);
                 version.AttachConsent("Erika Beispiel", "Beispiel GmbH", publishedAt, "per E-Mail");
                 break;
             default:
-                version.StateContext(ContextSource.ContributorDeclared, ["web"], []);
+                version.StateContext(ContextSource.ContributorDeclared, _context?.AppTypes ?? ["web"], _context?.UseCases ?? []);
                 version.AttachExperienceReport(
                     "Mit dem Screenreader gut bedienbar.", "Screenreader", "Version 12", publishedAt, "2026-1");
                 break;
@@ -128,10 +160,13 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
 
         if (version.WasTested == true)
         {
-            version.AddTestEvidence(new PublishedTestEvidenceFacts(
+            foreach (var evidence in _evidences ?? [new PublishedTestEvidenceFacts(
                 TestKind.Procedure, TestTypeKey: "bitv-software", TestedByName: "Prüfstelle Beispiel",
                 TestDate: DateOnly.FromDateTime(publishedAt.UtcDateTime), TestedVersion: "12",
-                EvidenceUrl: "https://example.invalid/bericht"));
+                EvidenceUrl: "https://example.invalid/bericht")])
+            {
+                version.AddTestEvidence(evidence);
+            }
         }
 
         var assessments = _defaultAssessments

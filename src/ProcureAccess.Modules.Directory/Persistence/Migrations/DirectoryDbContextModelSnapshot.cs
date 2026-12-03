@@ -317,6 +317,12 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
+                    b.HasIndex("NormalizedKey")
+                        .HasDatabaseName("IX_SoftwareProducts_NormalizedKey_Trigram");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("NormalizedKey"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("NormalizedKey"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("SoftwareProducts", "directory");
                 });
 
