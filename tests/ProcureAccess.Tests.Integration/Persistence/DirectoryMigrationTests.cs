@@ -218,6 +218,42 @@ public sealed class DirectoryMigrationTests(ApiFixture api) : IAsyncDisposable
     }
 
     /// <summary>
+    /// What the directory search needs from the schema (S7-25, owner decision 5 (a)): the GIN
+    /// trigram index on <c>NormalizedKey</c>, which PostgreSQL uses for the search's
+    /// <c>LIKE '%…%'</c> with an escape character, as the search sends it.
+    /// </summary>
+    [Fact(DisplayName = "INV:OPS-03 " + nameof(SoftwareProducts_Schema_HasTheTrigramIndexTheSearchUses))]
+    [Trait("Invariant", "OPS-03")]
+    public async Task SoftwareProducts_Schema_HasTheTrigramIndexTheSearchUses()
+    {
+        var connectionString = await MigratedDatabaseAsync();
+
+        (await ScalarAsync(connectionString, $"""
+            SELECT count(*) FROM pg_indexes
+            WHERE schemaname = 'directory' AND tablename = 'SoftwareProducts'
+              AND indexname = '{SoftwareProductConfiguration.NormalizedKeyTrigramIndex}'
+              AND indexdef LIKE '%USING gin ("NormalizedKey" %gin_trgm_ops)'
+            """)).ShouldBe(1);
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(
+            """
+            SET enable_seqscan = off;
+            EXPLAIN SELECT "Id" FROM directory."SoftwareProducts" WHERE "NormalizedKey" LIKE '%office%' ESCAPE '\';
+            """,
+            connection);
+        var plan = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            plan.Add(reader.GetString(0));
+        }
+
+        string.Join('\n', plan).ShouldContain(SoftwareProductConfiguration.NormalizedKeyTrigramIndex);
+    }
+
+    /// <summary>
     /// A server where an administrator created the extension before the first start (a database
     /// user who may not create it, docs/TECHNICAL.md §4.3): the migration leaves it as it is.
     /// </summary>

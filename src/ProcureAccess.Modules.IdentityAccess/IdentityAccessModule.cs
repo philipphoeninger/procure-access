@@ -16,6 +16,7 @@ using ProcureAccess.Modules.IdentityAccess.Commands;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Organizations;
 using ProcureAccess.Modules.IdentityAccess.DataProtection;
+using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.IdentityAccess.Organizations;
 using ProcureAccess.Modules.IdentityAccess.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Session;
@@ -280,5 +281,34 @@ public static class IdentityAccessModule
         var memberIds = members.Select(m => (UserId: ids[m.Email], m.Role)).ToList();
         await scope.ServiceProvider.GetRequiredService<TestOrganizationSeeder>()
                    .SeedAsync(organizationId, organizationName, memberIds, cancellationToken);
+    }
+
+    /// <summary>
+    /// The contributor profiles of the test directory (TESTING §6.3; S7-24): one institution, one
+    /// individual, one vendor and one auditor profile with the given display names, linked to no
+    /// user. A profile of the same name and kind without a user is used again; one that belongs to
+    /// someone else stops the start. Returns the four ids. The host calls it only in
+    /// <c>Development</c> and <c>E2E</c>, before the Directory module publishes under them; nothing
+    /// here checks the environment.
+    /// </summary>
+    public static async Task<(Guid Institution, Guid Individual, Guid Vendor, Guid Auditor)> SeedTestContributorProfilesAsync(
+        IServiceProvider services,
+        string institutionName,
+        string individualName,
+        string vendorName,
+        string auditorName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        await using var scope = services.CreateAsyncScope();
+        var ids = await ActivatorUtilities.CreateInstance<TestContributorProfileSeeder>(scope.ServiceProvider).SeedAsync(
+            [
+                (institutionName, ContributorKind.Institution),
+                (individualName, ContributorKind.Individual),
+                (vendorName, ContributorKind.Vendor),
+                (auditorName, ContributorKind.Auditor),
+            ],
+            cancellationToken);
+        return (ids[0], ids[1], ids[2], ids[3]);
     }
 }

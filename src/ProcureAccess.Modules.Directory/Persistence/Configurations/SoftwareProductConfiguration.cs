@@ -20,6 +20,9 @@ internal sealed class SoftwareProductConfiguration : IEntityTypeConfiguration<So
     /// <summary>The trigram index the identity resolver's <c>%</c> comparison uses.</summary>
     public const string NameTrigramIndex = "IX_SoftwareProducts_Name_Trigram";
 
+    /// <summary>The trigram index the directory search's <c>LIKE</c> on the key uses (S7-25).</summary>
+    public const string NormalizedKeyTrigramIndex = "IX_SoftwareProducts_NormalizedKey_Trigram";
+
     /// <summary>The PostgreSQL extension of the trigram functions and the index operator class (contrib, trusted).</summary>
     public const string TrigramExtension = "pg_trgm";
 
@@ -37,6 +40,13 @@ internal sealed class SoftwareProductConfiguration : IEntityTypeConfiguration<So
         // without case and ignores punctuation itself, so the stored name is indexed as it is.
         builder.HasIndex(x => x.Name)
                .HasDatabaseName(NameTrigramIndex)
+               .HasMethod("gin")
+               .HasOperators("gin_trgm_ops");
+
+        // The directory search finds a text in name or vendor as `"NormalizedKey" LIKE '%…%'` (owner
+        // decision S7-25 5 (a)); pg_trgm's GIN index answers LIKE for texts of three or more characters.
+        builder.HasIndex(x => x.NormalizedKey)
+               .HasDatabaseName(NormalizedKeyTrigramIndex)
                .HasMethod("gin")
                .HasOperators("gin_trgm_ops");
 

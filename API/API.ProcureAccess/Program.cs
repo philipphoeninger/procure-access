@@ -100,6 +100,10 @@ try
     // Test catalog release (T.1) only in Development and E2E, when the stack mounts it (S4-08, O-S4-3)
     await app.SeedTestCatalogIfAllowedAsync();
 
+    // Test directory on that release (S7-24): invented products and entries through the factory,
+    // only in Development and E2E, with the test catalog release
+    await app.SeedTestDirectoryIfAllowedAsync();
+
     // E2E users with known test credentials, only in Development and E2E, when the E2E stack sets
     // their password (S5-14)
     await app.SeedTestUsersIfAllowedAsync();
@@ -128,6 +132,7 @@ try
        .MapConfiguratorEndpoints()
        .MapExportEndpoints()
        .MapWorkspaceEndpoints()
+       .MapDirectoryEndpoints()
        .MapIdentityAccessEndpoints();
 
     app.ConfigureSwaggerExplorer();
