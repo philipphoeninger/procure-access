@@ -13,6 +13,7 @@ import { fireEvent } from '@testing-library/dom';
 import { render, screen, within } from '@testing-library/angular';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
+import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { AuthService } from '@app/features/identity/services/auth.service';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
@@ -51,6 +52,9 @@ describe('„Liste speichern“ on S11 and the save dialog S12 (R-SAV-01)', () =
   let save: ReturnType<typeof vi.fn>;
   let showLogin: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
+  let getFilterOptions: ReturnType<typeof vi.fn>;
+  let getCriteria: ReturnType<typeof vi.fn>;
+  let focusPageHeading: ReturnType<typeof vi.fn>;
 
   async function openList({
     asUser = true,
@@ -62,6 +66,9 @@ describe('„Liste speichern“ on S11 and the save dialog S12 (R-SAV-01)', () =
     save = api;
     showLogin = vi.fn().mockResolvedValue(true);
     announce = vi.fn().mockResolvedValue(undefined);
+    getFilterOptions = vi.fn().mockResolvedValue(filterOptionsAnswer());
+    getCriteria = vi.fn().mockResolvedValue(criteriaAnswer());
+    focusPageHeading = vi.fn();
     const rendered = await render(CriteriaListPage, {
       providers: [
         provideLoadedConfiguratorSettings(),
@@ -75,14 +82,12 @@ describe('„Liste speichern“ on S11 and the save dialog S12 (R-SAV-01)', () =
         { provide: ProcureAccessStore, useClass: SaveTestStore },
         {
           provide: CatalogApiService,
-          useValue: {
-            getFilterOptions: vi.fn().mockResolvedValue(filterOptionsAnswer()),
-            getCriteria: vi.fn().mockResolvedValue(criteriaAnswer()),
-          },
+          useValue: { getFilterOptions, getCriteria },
         },
         { provide: ConfiguratorApiService, useValue: { reportCriteriaListShown: () => Promise.resolve(null), save } },
         { provide: AuthService, useValue: { showLogin } },
         { provide: A11yAnnouncerService, useValue: { announce } },
+        { provide: PageTitleStrategy, useValue: { focusPageHeading } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -201,7 +206,7 @@ describe('„Liste speichern“ on S11 and the save dialog S12 (R-SAV-01)', () =
     expect(TestBed.inject(Router).url).not.toContain('kriterienlisten');
   });
 
-  it('shows the outdated release with „Schließen“ only, which takes the focus', async () => {
+  it('explains a release that is no longer active and offers „Schließen“ and „Kriterien neu laden“, which takes the focus (TD-89, #454)', async () => {
     const { fixture, dialog } = await openDialog({
       api: vi.fn().mockRejectedValue(problem(400, { type: `${base}release-mismatch`, status: 400, errors: {} })),
     });
@@ -212,7 +217,60 @@ describe('„Liste speichern“ on S11 and the save dialog S12 (R-SAV-01)', () =
     expect(alert.textContent).toContain('Liste nicht gespeichert');
     expect(alert.textContent).toContain('weil inzwischen eine neue Katalogversion gilt');
     expect(within(dialog).queryByRole('button', { name: 'Liste speichern' })).toBeNull();
-    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Schließen' }));
+    const buttons = within(dialog).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Schließen', 'Kriterien neu laden']);
+    expect(document.activeElement).toBe(buttons[1]);
+    await expectNoAxeViolations();
+
+    buttons[0].click();
+    await fixture.whenStable();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // „Schließen“ leaves the list as it was.
+    expect(getCriteria).toHaveBeenCalledTimes(1);
+    expect(focusPageHeading).not.toHaveBeenCalled();
+  });
+
+  it('„Kriterien neu laden“ loads the list for the active release, drops the changes to single criteria and focuses the H1 (TD-89, #454)', async () => {
+    const { fixture, dialog } = await openDialog({
+      api: vi.fn().mockRejectedValue(problem(400, { type: `${base}release-mismatch`, status: 400, errors: {} })),
+    });
+    const store = TestBed.inject(ProcureAccessStore) as unknown as InstanceType<typeof SaveTestStore>;
+    store.setCriterionIncluded('11.3.3', false);
+    const selection = store.configurator.list.selection();
+    expect(store.configurator.release()).toBe('T.1');
+    getFilterOptions.mockResolvedValue(filterOptionsAnswer(undefined, 'T.2'));
+    getCriteria.mockResolvedValue(criteriaAnswer('T.2'));
+
+    await submit(fixture, dialog, 'Meine Liste');
+    within(dialog).getByRole('button', { name: 'Kriterien neu laden' }).click();
+    await vi.waitFor(() => expect(store.configurator.list.answer()?.release).toBe('T.2'));
+    await fixture.whenStable();
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // The options ask without a release, so the server answers with the active one, which is pinned.
+    expect(getFilterOptions).toHaveBeenLastCalledWith(expect.anything(), undefined);
+    expect(getCriteria).toHaveBeenLastCalledWith(expect.objectContaining({ appTypeIds: selection?.appTypeIds }), 'T.2', ['not-found']);
+    expect(store.configurator.list.selection()?.useCase).toBe(selection?.useCase);
+    expect(store.configurator.list.decisions()).toEqual({});
+    // S11 stays the draft: nothing saved, no route to a saved list, „Liste speichern“ offered again.
+    expect(TestBed.inject(Router).url).not.toContain('kriterienlisten');
+    expect(screen.getByRole('button', { name: 'Liste speichern' })).toBeTruthy();
+    // The button that opened S12 was gone while the list loaded: the focus goes to the H1.
+    expect(focusPageHeading).toHaveBeenCalledTimes(1);
+  });
+
+  it('„Kriterien neu laden“ opens the legacy filter when no release is active any more, as on entry', async () => {
+    const { fixture, dialog } = await openDialog({
+      api: vi.fn().mockRejectedValue(problem(400, { type: `${base}release-mismatch`, status: 400, errors: {} })),
+    });
+    getFilterOptions.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+    getCriteria.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+
+    await submit(fixture, dialog, 'Meine Liste');
+    within(dialog).getByRole('button', { name: 'Kriterien neu laden' }).click();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/filters'));
+
+    expect(focusPageHeading).not.toHaveBeenCalled();
   });
 
   it('names the role when the server refuses the user of the organisation (403)', async () => {

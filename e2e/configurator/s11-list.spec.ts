@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { createOrganizationThroughApi, registerConfirmedAccount } from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
 import { chooseFirstOption } from '../support/combobox';
 import { DOWNLOAD_TIMEOUT, settled } from '../support/keyboard';
+import { signInThroughApi } from '../support/session';
 
 /**
  * S11 around the list (S4-18a; R-LST-09, R-LST-10, R-LST-13) on the active test release T.1 of the
@@ -378,6 +380,61 @@ test.describe('S13 export dialog', () => {
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(actionBar(page).getByRole('button', { name: 'Liste exportieren' })).toBeVisible();
+    await expect(page.locator('mat-snack-bar-container')).toHaveCount(0);
+  });
+});
+
+test.describe('S12 save dialog after a release change', () => {
+  const PASSWORD = 'e2e-Passwort-lang-genug';
+
+  test('INV:A11Y-01 INV:A11Y-08 „Kriterien neu laden“ loads the list for the active release and focuses the H1 (TD-89, #454)', async ({ page, request }, testInfo) => {
+    // An own confirmed account with an organisation: the seeded users are shared (TESTING §6.3).
+    const suffix = `${testInfo.project.name}-${testInfo.workerIndex}-${Date.now()}`;
+    const address = `s12-reload-${suffix}@example.test`;
+    await registerConfirmedAccount(request, address, PASSWORD);
+    await signInThroughApi(page, address, PASSWORD);
+    await createOrganizationThroughApi(page, `Vergabestelle ${suffix}`);
+    // The E2E stack has one release; a release activated meanwhile is simulated by the server's answer.
+    await page.route('**/api/v1/configurations', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({ type: 'https://procureaccess.de/problems/release-mismatch', status: 400 }),
+          })
+        : route.continue(),
+    );
+    await toList(page);
+
+    const saveButton = actionBar(page).getByRole('button', { name: 'Liste speichern' });
+    await saveButton.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Kriterienliste speichern' });
+    // The dialog moves the focus to the name field once it is open; keys go there only then.
+    await expect(dialog.getByRole('textbox', { name: 'Name der Liste' })).toBeFocused();
+    await page.keyboard.type('Vergabe Personalsoftware');
+    await page.keyboard.press('Enter');
+
+    const alert = dialog.getByRole('alert');
+    await expect(alert).toContainText('Liste nicht gespeichert');
+    await expect(alert).toContainText('weil inzwischen eine neue Katalogversion gilt');
+    const reload = dialog.getByRole('button', { name: 'Kriterien neu laden' });
+    await expect(reload).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeVisible();
+    await settled(dialog);
+    await expectNoAxeViolations(page, testInfo, 's12 outdated release');
+
+    // The pinned release is dropped: the options ask without one, then the list names the answer's.
+    const options = page.waitForRequest(
+      (sent) => sent.url().includes('/api/v1/catalog/filter-options') && !new URL(sent.url()).searchParams.has('release'),
+    );
+    await page.keyboard.press('Enter');
+    await options;
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/kriterien\/ergebnis$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(actionBar(page).getByRole('button', { name: 'Liste speichern' })).toBeVisible();
     await expect(page.locator('mat-snack-bar-container')).toHaveCount(0);
   });
 });

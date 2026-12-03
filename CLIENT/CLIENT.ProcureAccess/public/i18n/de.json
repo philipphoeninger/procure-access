@@ -580,7 +580,8 @@
       "error.title": "Liste nicht gespeichert",
       "error": "Die Liste konnte nicht gespeichert werden. Bitte versuchen Sie es erneut. Wenn der Fehler bleibt, schreiben Sie uns.",
       "outdated": "Die Liste konnte nicht gespeichert werden, weil inzwischen eine neue Katalogversion gilt. Bitte laden Sie die Kriterien neu. Ihre Auswahl von Verwendungszweck, Anwendungstyp, Funktionsbereichen und Prüfverfahren bleibt erhalten; Ihre Änderungen an einzelnen Kriterien müssen Sie erneut vornehmen.",
-      "notAllowed": "Sie können für {{org}} keine Listen speichern. Dafür brauchen Sie die Rolle „Bearbeiten“ oder „Verwalten“."
+      "notAllowed": "Sie können für {{org}} keine Listen speichern. Dafür brauchen Sie die Rolle „Bearbeiten“ oder „Verwalten“.",
+      "outdated.reload": "Kriterien neu laden"
     },
     "saved": {
       "title": "Gespeicherte Kriterienlisten",
