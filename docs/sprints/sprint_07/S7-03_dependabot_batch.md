@@ -83,7 +83,8 @@ Dependabot's security pull requests for alerts 16 and 17 (F7): cross-spawn 7.0.6
 | Commit | Change |
 |---|---|
 | `.github/dependabot.yml` | Two `ignore` entries in the NuGet block, under the ADR-013 rules: `Serilog.AspNetCore` `>= 11.0.0` and `Serilog.Sinks.Postgresql.Alternative` `>= 4.4.0`, with the reason (they pull Microsoft.Extensions.\* or Npgsql 11.0.0 into the .NET 10 LTS API; revisit with the next LTS). They make O-S7-11 (2) and (3) last: the `@dependabot ignore` comments did not take effect (F6) |
-| Docs | This protocol; CODEBASE §2.127 |
+| Docs | This protocol; CODEBASE §2.128 |
+| Merge of `main` (S7-22, PR #489) | S7-22 had taken CODEBASE §2.127 first: both sections kept, this task's renumbered to §2.128; a merge, not a rebase, because the branch was already pushed |
 
 No lock file changes here: the only audit finding is closed through #490/#491 (O-S7-11 (8)).
 

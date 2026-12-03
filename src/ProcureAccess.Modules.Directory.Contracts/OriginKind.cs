@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-namespace ProcureAccess.Modules.Directory.Domain;
+namespace ProcureAccess.Modules.Directory.Contracts;
 
 /// <summary>The write path an entry came from (ARCHITECTURE §4.4 – §4.6, §5.5). Stored by name.</summary>
-internal enum OriginKind
+public enum OriginKind
 {
     /// <summary>Flow B: published from a procurement project; a test-result entry of Kanal 2.</summary>
     WorkspacePublication,

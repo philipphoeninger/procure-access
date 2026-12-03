@@ -30,9 +30,12 @@ namespace ProcureAccess.Modules.Directory.Persistence;
 /// <see cref="PublishedAssessment.EvidenceNote"/> of an assessment whose version has an experience
 /// report tracked by the same context. A test-result version has no report, so its notes can
 /// never be purged.</para>
-/// <para><see cref="PublishedEntry"/> and <see cref="SoftwareProduct"/> are not guarded here: the
-/// entry's state and current version change by design. Their foreign keys restrict, so the
-/// database refuses to delete an entry or a product that has versions or entries.</para>
+/// <para><b>The entry's identity (S7-22).</b> A stored <see cref="PublishedEntry"/> keeps what the
+/// factory gave it — product, channel, origin, contributor profile and the first publication
+/// (<see cref="EntryIdentityFields"/>) — and is never deleted: withdrawal changes its state. Its
+/// state, its current version and its source candidate change by design.
+/// <see cref="SoftwareProduct"/> is not guarded here; its foreign key restricts, so the database
+/// refuses to delete a product that has entries.</para>
 /// </remarks>
 internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
 {
@@ -48,6 +51,16 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
         typeof(PublishedTestEvidence),
         typeof(ExperienceReport),
         typeof(PublicationConsent),
+    };
+
+    /// <summary>What says whose statement about which product an entry is; fixed once stored (PUB-10 stays true after the factory).</summary>
+    internal static readonly IReadOnlySet<string> EntryIdentityFields = new HashSet<string>
+    {
+        nameof(PublishedEntry.SoftwareProductId),
+        nameof(PublishedEntry.Channel),
+        nameof(PublishedEntry.OriginKind),
+        nameof(PublishedEntry.ContributorProfileId),
+        nameof(PublishedEntry.FirstPublishedAt),
     };
 
     private static readonly IReadOnlySet<string> PurgeableReportFields = new HashSet<string>
@@ -84,6 +97,7 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
         }
 
         context.ChangeTracker.DetectChanges();
+        ThrowOnChangedEntryIdentity(context);
         var entries = context.ChangeTracker.Entries().Where(e => ImmutableTypes.Contains(e.Metadata.ClrType)).ToList();
         var newVersions = entries
             .Where(e => e is { Entity: PublishedEntryVersion, State: EntityState.Added })
@@ -112,6 +126,32 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
         }
     }
 
+    private static void ThrowOnChangedEntryIdentity(DbContext context)
+    {
+        foreach (var entry in context.ChangeTracker.Entries<PublishedEntry>())
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                throw new PublishedVersionChangeException("A published entry is never deleted; a withdrawal changes its state.");
+            }
+
+            if (entry.State != EntityState.Modified)
+            {
+                continue;
+            }
+
+            var changed = entry.Properties
+                .Where(p => p.IsModified && EntryIdentityFields.Contains(p.Metadata.Name))
+                .Select(p => p.Metadata.Name)
+                .ToList();
+            if (changed.Count > 0)
+            {
+                throw new PublishedVersionChangeException(
+                    $"A stored entry keeps its product, channel, origin, profile and first publication ({string.Join(", ", changed)}).");
+            }
+        }
+    }
+
     /// <summary>The version a child row belongs to; every child names it in <c>PublishedEntryVersionId</c>.</summary>
     private static Guid VersionIdOf(EntityEntry child) =>
         (Guid)child.Property(nameof(PublishedAssessment.PublishedEntryVersionId)).CurrentValue!;
@@ -130,5 +170,5 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
     }
 }
 
-/// <summary>Thrown when a save would change, delete or extend a stored version (PUB-13).</summary>
+/// <summary>Thrown when a save would change, delete or extend a stored version (PUB-13), or change the identity of a stored entry.</summary>
 internal sealed class PublishedVersionChangeException(string message) : InvalidOperationException(message);

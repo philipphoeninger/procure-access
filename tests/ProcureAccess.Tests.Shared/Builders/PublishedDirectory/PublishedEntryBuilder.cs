@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Security.Cryptography;
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
 
 namespace ProcureAccess.Tests.Shared.Builders.PublishedDirectory;
