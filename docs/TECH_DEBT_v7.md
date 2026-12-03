@@ -353,7 +353,7 @@ ROADMAP's preview for sprint 07: staging from CI (GP.1, after TD-28), dark theme
 | Release pipeline that runs `check-release-config.mjs`; the legal texts and the O-6 channel in it | TD-29 |
 | Export dates and one time zone, if the owner decides so | TD-47 |
 | Figma frames for the M3 – M5 screens | TD-80 |
-| The axe suppression list stays empty (TESTING §12.4) | any new entry |
+| The axe suppression list stays empty (TESTING §12.4) *(v7: one entry since S7-19 — the session warning at 400 % zoom, #502)* | any new entry |
 | A role revoke takes effect at once | #450 (step 7 at the latest) |
 | G-R: dark values reviewed and pinned with the Figma dark mode *(v7: done, S7-19)*; a `SECURITY.md` for private vulnerability reports (S6-30 P6) | TD-34 |
 

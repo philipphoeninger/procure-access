@@ -138,7 +138,7 @@ Checklist: security — no secret, no request, no new input; correctness — the
 | `node scripts/check-i18n.mjs`, `check-icons.mjs` | 0 errors |
 | REUSE | `fsfe/reuse lint-file` on `theme.scss`, both specs, the two new document versions and this protocol: exit 0. The full `reuse lint` scans build output in a worktree, so CI runs it |
 | .NET build and tests | not run: no server file changed |
-| E2E | **not run locally:** another session used the local E2E stack at the same time (owner instruction). The new tests of `appearance.spec.ts` and the 35 axe runs of `reflow.spec.ts` are left to CI |
+| E2E | not run locally: another session used the local E2E stack at the same time (owner instruction). In CI (run 47159819047) the new tests of `appearance.spec.ts` passed in all five browser projects; of the 35 new reflow axe runs one failed everywhere (§7), and it is suppressed with #502 since; the rerun is in §7 |
 | Figma | read only (variable modes of the bound `Schemes/…` variables; explicit modes on both pages); nothing written |
 
 ## 5. Open points
@@ -147,7 +147,7 @@ Checklist: security — no secret, no request, no new input; correctness — the
 |---|---|---|
 | P1 | The tester confirms the dark scheme in the manual pass (A11Y-07, GP.5), as O-S7-13 says; the guide of S7-17 (`docs/a11y_pruefanleitung_v1.md`, merged during this task) already asks for every part in the dark appearance | Tester, owner |
 | P2 | The goal „dark theme released (GP.4)“ of SPRINT_07 and the rows of ROADMAP v8 that name O-S5 (G-P gate, GP.4, D2) are left for the sprint close-out, as ROADMAP is changed only then or on the owner's request | Owner, sprint review |
-| P3 | If CI's axe runs at 320 px find something that is not about contrast, it goes here and into a proposed issue (O-S7-13 (2)); TECH_DEBT §9 wants the suppression list empty, so a suppression needs the owner | CI, owner |
+| P3 | One axe finding at 320 px that is not about contrast: the session warning (#502, §7), suppressed centrally until it is fixed. The suppression list must be empty before the pilot, so #502 is in G-P | Owner, later task |
 | P4 | SPEC R-SET-03 keeps its unticked boxes: no requirement in SPEC has a ticked box, so v2.75-1 records the criterion as met instead of ticking it (deviation from the plan) | — |
 | P5 | Roles §1.2 does not list (`tertiary`, `inverse-*`, `*-fixed`, `surface-variant` …) stay generated in both appearances; none is used by the app's own styles today. If a component starts to use one, it needs a row in §1.2 and in `$figma-colours` | Later task |
 | P6 | Dark screen frames in Figma remain optional (TD-80 covers frames) | Owner |
@@ -157,3 +157,9 @@ Checklist: security — no secret, no request, no new input; correctness — the
 S7-17 (#499) merged first and took TESTING v125 (V452) and CODEBASE §2.133. This task is renumbered to **TESTING v126 / V453 – V455** (v124 deleted) and **CODEBASE §2.134**; SPEC v2.75, ARCHITECTURE v120 / C208 and Handoff 1.50 are unchanged. The checks of §4 that read these documents were run again after the merge.
 
 Second merge (2026-12-03): S7-23 (#500) merged next and took ARCHITECTURE v120 / C208, TESTING v126 / V453 – V458 and CODEBASE §2.134. This task is renumbered again to **ARCHITECTURE v121 / C209** (v119 deleted), **TESTING v127 / V459 – V461** (v125 deleted) and **CODEBASE §2.135**; SPEC stays v2.75 (main is at v2.74), Handoff 1.50. The first merge's numbers above are history.
+
+## 7. CI findings (2026-12-03)
+
+The first CI run of the PR (run 47159819047, after the second merge) failed in „6. E2E + a11y“ in all five browser projects with one test, „the session warning needs no horizontal scrolling“: axe reports `scrollable-region-focusable` (serious, WCAG 2.1.1) on the warning's `mat-dialog-content` in both appearances. At 320 × 256 px the text does not fit, the content scrolls, and it holds no focusable element (the actions lie outside it), so a keyboard user cannot scroll to the minutes left. Not a contrast problem and not caused by the dark values: the dialog had no axe run at this size before. Every other new axe run and both new colour tests passed.
+
+Sorting (CLAUDE §6.8, owner decision O-S7-13 (2), confirmed by the owner for this finding on 2026-12-03): **follow-up issue** #502 (labels `a11y`, `bug`; milestone G-P), and one entry in `e2e/support/axe-suppressions.ts` — this rule on `pa-session-warning-dialog mat-dialog-content` only, with the issue link and the reason. The fix (a focusable content area or a panel that scrolls as a whole) is a design choice for the dialog and outside this task. The entry goes with the fix; the list must be empty before the pilot (TESTING §12.4, TECH_DEBT §9).
