@@ -21,10 +21,6 @@ name: Release check
 
 on:
   workflow_dispatch:
-  # TEMPORARY (S7-14): workflow_dispatch needs the file on main; this trigger shows the first run
-  # on the task branch and is removed in the next commit.
-  push:
-    branches: [sprint07/S7-14-release-pipeline]
 
 permissions:
   contents: read

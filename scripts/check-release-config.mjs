@@ -118,7 +118,7 @@ export function checkPublicAddress(value, defaultAddress) {
   if (url !== null && RESERVED_HOST.test(url.hostname.replace(/\.$/, ''))) {
     return [`"${address}" has a host reserved for examples (${url.hostname}); set the address of the production host`];
   }
-  if (url === null || url.protocol !== 'https:' || url.hostname === '') {
+  if (url === null || url.protocol !== 'https:') {
     return [`"${address}" is not an absolute https address`];
   }
   return [];
