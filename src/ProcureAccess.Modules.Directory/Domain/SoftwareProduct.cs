@@ -40,12 +40,17 @@ internal sealed partial class SoftwareProduct
     public string? WebsiteUrl { get; private set; }
 
     /// <summary>
-    /// What the identity resolver compares (trigram similarity, S7-23): <see cref="NormalizeKey"/>
-    /// of name and vendor. Not unique — duplicates are merged by a PlatformAdmin.
+    /// <see cref="NormalizeKey"/> of name and vendor. Not unique — duplicates are merged by a
+    /// PlatformAdmin. The identity resolver does not compare it: it compares <see cref="Name"/>
+    /// and <see cref="VendorName"/> apart (owner decision S7-23 1 (a)), because on the joined key
+    /// a missing vendor on one side hides the same product.
     /// </summary>
     public string NormalizedKey { get; private set; } = null!;
 
-    /// <summary>The product this duplicate was merged into (R-ADM-02); reads resolve to it (PUB-07).</summary>
+    /// <summary>
+    /// The product this duplicate was merged into (R-ADM-02, <see cref="MergeInto"/>); the
+    /// identity resolver answers with that product and never offers this one (PUB-07).
+    /// </summary>
     public Guid? MergedIntoId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -70,9 +75,38 @@ internal sealed partial class SoftwareProduct
     }
 
     /// <summary>
-    /// The comparison form of a name and a vendor (owner decision S7-21 4 (a)): both trimmed, runs
-    /// of white space collapsed to one space, lower case (invariant), joined by one space. The
-    /// resolver (S7-23) uses this one function for stored and for searched names, and may refine it.
+    /// Marks this product as a duplicate of <paramref name="target"/> (ARCHITECTURE §5.5, ADR-005;
+    /// SPEC R-ADM-02). Only a PlatformAdmin's merge action calls it — nothing merges two products
+    /// by itself. The entries of this product stay where they are; reads go to the target.
+    /// </summary>
+    /// <remarks>
+    /// A product is merged once, not into itself and not into a duplicate, so no merge can close a
+    /// circle. A target may be merged into a third product later; the resolver follows that.
+    /// </remarks>
+    public void MergeInto(SoftwareProduct target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Id == Id)
+        {
+            throw new InvalidOperationException("A product cannot be merged into itself.");
+        }
+
+        if (MergedIntoId is not null)
+        {
+            throw new InvalidOperationException("The product is already merged into another one.");
+        }
+
+        if (target.MergedIntoId is not null)
+        {
+            throw new InvalidOperationException("The target is itself a merged duplicate; merge into its target.");
+        }
+
+        MergedIntoId = target.Id;
+    }
+
+    /// <summary>
+    /// The joined form of a name and a vendor (owner decision S7-21 4 (a)): both trimmed, runs of
+    /// white space collapsed to one space, lower case (invariant), joined by one space.
     /// </summary>
     public static string NormalizeKey(string name, string? vendorName)
     {

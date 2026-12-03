@@ -21,6 +21,7 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("ProcureAccess.Modules.Directory.Domain.ExperienceReport", b =>
@@ -309,6 +310,12 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("MergedIntoId");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_SoftwareProducts_Name_Trigram");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("SoftwareProducts", "directory");
                 });
