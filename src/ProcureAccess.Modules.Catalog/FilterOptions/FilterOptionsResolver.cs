@@ -40,7 +40,7 @@ internal static class FilterOptionsResolver
     public const string ProductPartsParameter = "productPartIds[]";
 
     /// <summary>German order for the use-case list, which has no sort order of its own (owner, S3-19 decision 5).</summary>
-    private static readonly StringComparer GermanNameOrder = StringComparer.Create(CultureInfo.GetCultureInfo("de-DE"), ignoreCase: false);
+    internal static readonly StringComparer GermanNameOrder = StringComparer.Create(CultureInfo.GetCultureInfo("de-DE"), ignoreCase: false);
 
     /// <summary>
     /// Reads the query values into a <see cref="FilterSelection"/>. Empty values count as not given

@@ -179,7 +179,8 @@ public class PublishedEntryFactoryTests
             r => r.ConsentedAt.ShouldBe(Now));
     }
 
-    [Fact]
+    [Fact(DisplayName = "INV:PUB-11 " + nameof(Check_Context_FollowsTheOrigin))]
+    [Trait("Invariant", "PUB-11")]
     public void Check_Context_FollowsTheOrigin()
     {
         var workspace = PublicationRequests.WorkspacePublication(Product.Id);
@@ -199,7 +200,8 @@ public class PublishedEntryFactoryTests
         ]);
     }
 
-    [Theory]
+    [Theory(DisplayName = "INV:PUB-11 " + nameof(Build_Context_IsStatedByTheOriginAndOnlyWhenThereIsOne))]
+    [Trait("Invariant", "PUB-11")]
     [InlineData(OriginKind.WorkspacePublication, ContextSource.ProjectSelection)]
     [InlineData(OriginKind.VendorPublication, ContextSource.VendorDeclared)]
     [InlineData(OriginKind.DirectContribution, ContextSource.ContributorDeclared)]
@@ -244,8 +246,9 @@ public class PublishedEntryFactoryTests
             .ShouldAllBe(a => a.Fulfillment == Fulfillment.Unknown);
     }
 
-    [Fact(DisplayName = "INV:PUB-12 " + nameof(Scope_ByOrigin_IsRequiredForAWorkspacePublicationAndForAssessments))]
+    [Fact(DisplayName = "INV:PUB-12 INV:PUB-14 " + nameof(Scope_ByOrigin_IsRequiredForAWorkspacePublicationAndForAssessments))]
     [Trait("Invariant", "PUB-12")]
+    [Trait("Invariant", "PUB-14")]
     public void Scope_ByOrigin_IsRequiredForAWorkspacePublicationAndForAssessments()
     {
         var workspace = PublicationRequests.WorkspacePublication(Product.Id);

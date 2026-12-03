@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Net;
+using System.Text.Json;
 using API.ProcureAccess.Extensions;
 using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Directory;
@@ -117,6 +119,35 @@ public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
         (await directory.PublishedAssessments.CountAsync(Ct)).ShouldBeGreaterThan(0);
         (await directory.ExperienceReports.CountAsync(Ct))
             .ShouldBe(entries.Count(e => e.OriginKind == OriginKind.DirectContribution));
+    }
+
+    /// <summary>
+    /// What S41 needs (S7-27a): every seeded product has a page, and its statements can be projected —
+    /// the profiles, the release and the assessed criteria the seeder published are all found.
+    /// </summary>
+    [Fact]
+    public async Task Startup_E2E_EverySeededProductHasItsPageWithEveryStatement()
+    {
+        await using var factory = CreateApi(TestCatalogSeedExtensions.E2EEnvironmentName);
+        using var client = factory.CreateDefaultClient(IntegrationTest.BaseAddress);
+        await using var directory = CreateDirectoryContext();
+        var entriesOf = (await directory.PublishedEntries.AsNoTracking().ToListAsync(Ct)).ToLookup(e => e.SoftwareProductId);
+        entriesOf.Count.ShouldBe(TestDirectoryData.Products.Count);
+
+        foreach (var product in entriesOf)
+        {
+            using var header = await client.GetAsync($"/api/v1/directory/products/{product.Key}", Ct);
+            using var response = await client.GetAsync($"/api/v1/directory/products/{product.Key}/entries", Ct);
+            var body = await response.Content.ReadAsStringAsync(Ct);
+
+            header.StatusCode.ShouldBe(HttpStatusCode.OK);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
+            using var json = JsonDocument.Parse(body);
+            json.RootElement.GetProperty("entries").GetArrayLength()
+                .ShouldBe(product.Count(e => e.OriginKind != OriginKind.DirectContribution));
+            json.RootElement.GetProperty("experienceReports").GetArrayLength()
+                .ShouldBe(product.Count(e => e.OriginKind == OriginKind.DirectContribution));
+        }
     }
 
     /// <summary>Four profiles, one per kind, linked to no user (decision S7-24 3 (a)); the entries are published under them.</summary>

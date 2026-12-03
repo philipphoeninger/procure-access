@@ -76,6 +76,10 @@ public static class CatalogModule
         // The filters of the directory search: known keys and the exclusions of the active release (DIR-02, S7-25).
         services.AddScoped<ICatalogFilterCheck, CatalogFilterCheck>();
 
+        // What names the filter values and the criteria a published statement stored by key and revision (S7-27).
+        services.AddScoped<ICatalogValueNames, CatalogValueNamesReader>();
+        services.AddScoped<ICatalogCriterionTitles, CatalogCriterionTitles>();
+
         return services;
     }
 

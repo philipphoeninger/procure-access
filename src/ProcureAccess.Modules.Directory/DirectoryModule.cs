@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
@@ -25,8 +26,9 @@ namespace ProcureAccess.Modules.Directory;
 /// <see cref="PublishedEntryFactory"/>, since S7-23 <see cref="ProductIdentityResolver"/> and the
 /// projection across catalog releases, since S7-24 the test directory of the development and E2E
 /// stacks (<see cref="SeedTestEntriesAsync"/>), since S7-25 the public search
-/// <c>GET /api/v1/directory/products</c>; the write paths and the other endpoints follow with the
-/// next tasks of migration step 6.
+/// <c>GET /api/v1/directory/products</c>, since S7-27a the product page
+/// (<c>…/products/{id}</c> and <c>…/products/{id}/entries</c>); the entry detail, the comparison
+/// with a criteria list and the write paths follow with the next tasks of migration step 6.
 /// </summary>
 public static class DirectoryModule
 {
@@ -58,6 +60,10 @@ public static class DirectoryModule
 
         // The public product search (S40, DIR-01, DIR-02).
         services.AddScoped<DirectorySearch>();
+
+        // The product page with its statements (S41; SIG-01 – SIG-07, PUB-14); its 🔧 staleness threshold stops the start when unusable.
+        services.AddSingleton(DirectoryEntrySettings.From(configuration));
+        services.AddScoped<ProductPage>();
         return services;
     }
 
@@ -70,6 +76,7 @@ public static class DirectoryModule
         ArgumentNullException.ThrowIfNull(routes);
         var directory = routes.MapGroup("/directory").WithTags("Directory");
         DirectorySearchEndpoint.Map(directory);
+        ProductPageEndpoints.Map(directory);
         return routes;
     }
 
