@@ -100,7 +100,8 @@ jobs:
       - name: Invariant gate self-test
         run: node --test scripts/check-invariants.test.mjs
       # Only the self-test here: the check fails while a 🔧 placeholder is configured, so it runs
-      # before a production release, not on pull requests (SPEC R-SUG-01, owner S3-21 1a).
+      # before a production release, not on pull requests (SPEC R-SUG-01, owner S3-21 1a): the
+      # workflow release-check.yml, started by hand (S7-14).
       - name: Release check self-test
         run: node --test scripts/check-release-config.test.mjs
       # The shell scripts against fake PostgreSQL tools (S6-29); the real restore is the rehearsal
