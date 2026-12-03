@@ -119,13 +119,13 @@ MimeKit.Core 5.0.0
   Project: https://www.mimekit.net/
   Texts: [2]
 
-Npgsql 10.0.3
+Npgsql 10.0.4
   Licence: PostgreSQL
   Copyright: Copyright 2025 © The Npgsql Development Team
   Project: https://github.com/npgsql/npgsql
   Texts: [5]
 
-Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3
+Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4
   Licence: PostgreSQL
   Copyright: Copyright 2025 © The Npgsql Development Team
   Project: https://github.com/npgsql/efcore.pg
@@ -2829,7 +2829,7 @@ You are solely responsible for determining the appropriateness of using and dist
 
 
 [5] PostgreSQL licence of Npgsql
-    Applies to: Npgsql 10.0.3
+    Applies to: Npgsql 10.0.4
 
 Copyright (c) 2002-2025, Npgsql
 
@@ -2851,7 +2851,7 @@ OR MODIFICATIONS.
 
 
 [6] PostgreSQL licence of Npgsql.EntityFrameworkCore.PostgreSQL
-    Applies to: Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3
+    Applies to: Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4
 
 Copyright (c) 2002-2021, Npgsql
 
