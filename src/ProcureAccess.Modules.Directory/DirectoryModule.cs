@@ -5,9 +5,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
+using ProcureAccess.Modules.Directory.Seeding;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
 
 namespace ProcureAccess.Modules.Directory;
@@ -17,8 +19,9 @@ namespace ProcureAccess.Modules.Directory;
 /// entries and versions, experience reports and consent records. Since S7-21 it owns its tables
 /// (<see cref="DirectoryDbContext"/>, schema <c>directory</c>) and since S7-22 it has
 /// <see cref="PublishedEntryFactory"/>, since S7-23 <see cref="ProductIdentityResolver"/> and the
-/// projection across catalog releases; the write paths and the endpoints follow with the next
-/// tasks of migration step 6.
+/// projection across catalog releases, since S7-24 the test directory of the development and E2E
+/// stacks (<see cref="SeedTestEntriesAsync"/>); the write paths and the endpoints follow with the
+/// next tasks of migration step 6.
 /// </summary>
 public static class DirectoryModule
 {
@@ -48,5 +51,35 @@ public static class DirectoryModule
         services.AddSingleton(ProductIdentitySettings.From(configuration));
         services.AddScoped<ProductIdentityResolver>();
         return services;
+    }
+
+    /// <summary>
+    /// The test directory of the development and E2E stacks (TESTING §6.3; S7-24): publishes the
+    /// invented products and entries of both channels and all three origins on the catalog release
+    /// <paramref name="releaseVersion"/>, under the four contributor profiles the IdentityAccess
+    /// module seeded — through the identity resolver and <see cref="PublishedEntryFactory"/> only.
+    /// A second start stores nothing again; a release that is not stored seeds nothing. The host
+    /// calls it only in <c>Development</c> and <c>E2E</c>, after the test release is seeded
+    /// (SEC-06); nothing here checks the environment. Returns how many versions ended in each
+    /// outcome: on a second start every one is <see cref="PublicationOutcome.Replayed"/>.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<PublicationOutcome, int>> SeedTestEntriesAsync(
+        IServiceProvider services,
+        string releaseVersion,
+        (Guid Institution, Guid Individual, Guid Vendor, Guid Auditor) profiles,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        await using var scope = services.CreateAsyncScope();
+        return await ActivatorUtilities.CreateInstance<TestDirectorySeeder>(scope.ServiceProvider).SeedAsync(
+            releaseVersion,
+            new Dictionary<TestPublisher, Guid>
+            {
+                [TestPublisher.Institution] = profiles.Institution,
+                [TestPublisher.Individual] = profiles.Individual,
+                [TestPublisher.Vendor] = profiles.Vendor,
+                [TestPublisher.Auditor] = profiles.Auditor,
+            },
+            cancellationToken);
     }
 }

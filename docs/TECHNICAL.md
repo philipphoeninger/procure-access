@@ -70,6 +70,8 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 `docker-compose.dev.yml` adds Mailpit and activates the **test catalog release `T.1`** (§5.1) from `tests/ProcureAccess.Tests.Shared/Fixtures/Releases`. In `Development` the API **rebuilds the sample data at every start** (`RebuildDatabase` in `appsettings.Development.json`): it deletes the users and seeds `sample.user@example.org` with `SAMPLE_USER_PASSWORD`. That password must have at least 12 characters (`Account:Password:MinLength`), or the rebuild stops the start; leave it empty for no sample user. After a change to the `T.1` folder, `docker compose … down -v` drops the volume so it is seeded again.
 
+With `T.1` the API also seeds the **test directory** (S7-24): 25 invented products („Beispiel …“, „Muster …“, „Fiktiva …“, addresses under `.example`) with entries of both channels and all three origins, published through the factory under four contributor profiles that belong to no user („Fiktive Stadtverwaltung Beispielstadt“, „Fiktive Testperson Muster“, „Fiktive Anbieterseite Beispiel“, „Fiktive Prüfstelle Muster“). The entries carry fixed publication dates between June and November 2026. The rebuild does not touch them, and a second start writes nothing again. The log line `Test directory seeded on release T.1: … published, … stored before, … skipped` says what happened; „skipped“ above 0 means the seeded data changed since this database stored it — `down -v` seeds the current data. A start stops when a user's own contributor profile carries one of the four names: rename that profile or drop the volume. Like the test release, the test directory is seeded only in `Development` and `E2E`, never in Staging or Production (SEC-06).
+
 Without `docker-compose.dev.yml`, no release is active, mail goes to the real relay (and fails without SMTP credentials), and the client falls back to the legacy criteria filter.
 
 ### 2.3 Running API and client from the source
@@ -83,7 +85,7 @@ The session warning (`SessionWarningService`) works under `npm start` too since 
 The commands of every test level and of every CI check are in `CLAUDE.md §5` (everyday) and `CODEBASE §4` (complete); CI runs them on every pull request (`TESTING §8.2`). Three things a newcomer trips over:
 
 - **Integration tests need a running Docker**: Testcontainers starts `postgres:17-alpine`. The EF Core InMemory provider and SQLite are not used, on purpose (`TESTING §3.1`).
-- **The E2E stack** (`npm run stack:up` in `e2e/`) uses the same host ports as the development stack: stop one before starting the other. It runs an in-memory database with `T.1`, the E2E users and organisation, Mailpit and relaxed rate limits (`docker-compose.e2e.yml`).
+- **The E2E stack** (`npm run stack:up` in `e2e/`) uses the same host ports as the development stack: stop one before starting the other. It runs an in-memory database with `T.1`, the test directory (§2.2), the E2E users and organisation, Mailpit and relaxed rate limits (`docker-compose.e2e.yml`). E2E tests only read the seeded entries; a test that publishes builds its own.
 - **Chromium and Firefox run locally; WebKit and mobile Safari in CI** unless the host has WebKit's libraries. CI is the authority for E2E.
 
 ---

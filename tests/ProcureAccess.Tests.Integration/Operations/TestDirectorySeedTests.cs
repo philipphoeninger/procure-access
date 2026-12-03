@@ -1,0 +1,255 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+using API.ProcureAccess.Extensions;
+using Microsoft.EntityFrameworkCore;
+using ProcureAccess.Modules.Directory;
+using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Persistence;
+using ProcureAccess.Modules.Directory.Seeding;
+using ProcureAccess.Modules.IdentityAccess;
+using ProcureAccess.Modules.IdentityAccess.Domain;
+using ProcureAccess.Modules.IdentityAccess.Persistence;
+using ProcureAccess.Modules.Platform.Contracts.Tenancy;
+using ProcureAccess.Tests.Integration.Infrastructure;
+using ProcureAccess.Tests.Shared.Fixtures;
+using Shouldly;
+using Xunit;
+
+namespace ProcureAccess.Tests.Integration.Operations;
+
+/// <summary>
+/// The test directory (S7-24, TESTING §6.3) is seeded at startup with the test catalog release, only
+/// in <c>Development</c> and <c>E2E</c> (SEC-06), through the identity resolver and the factory, and
+/// a second start stores nothing again. Each test starts the API on a database of its own.
+/// </summary>
+public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
+{
+    private static readonly string TestReleasesPath = Path.GetDirectoryName(TestReleaseFolders.PathOf(MiniCatalog.T1Version))!;
+
+    private static readonly string[] ProfileNames =
+    [
+        TestDirectorySeedExtensions.InstitutionProfileName,
+        TestDirectorySeedExtensions.IndividualProfileName,
+        TestDirectorySeedExtensions.VendorProfileName,
+        TestDirectorySeedExtensions.AuditorProfileName,
+    ];
+
+    private readonly string _connectionString = api.ConnectionStringForNewDatabase();
+
+    [Theory(DisplayName = "INV:SEC-06 " + nameof(Startup_TestReleaseConfiguredOutsideDevelopmentAndE2E_SeedsNoDirectory))]
+    [Trait("Invariant", "SEC-06")]
+    [InlineData("Testing")]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public async Task Startup_TestReleaseConfiguredOutsideDevelopmentAndE2E_SeedsNoDirectory(string environment)
+    {
+        await StartApiAsync(environment);
+
+        await using var directory = CreateDirectoryContext();
+        (await directory.SoftwareProducts.CountAsync(Ct)).ShouldBe(0);
+        (await directory.PublishedEntryVersions.CountAsync(Ct)).ShouldBe(0);
+        await using var identity = CreateIdentityAccessContext();
+        (await identity.ContributorProfiles.CountAsync(Ct)).ShouldBe(0);
+    }
+
+    /// <summary>
+    /// Control for the theory above: the same settings do seed in Development and E2E, so the
+    /// theory cannot pass merely because the settings never reached the API.
+    /// </summary>
+    [Theory]
+    [InlineData("Development")]
+    [InlineData(TestCatalogSeedExtensions.E2EEnvironmentName)]
+    public async Task Startup_TestReleaseConfiguredInDevelopmentOrE2E_PublishesTheTestDirectory(string environment)
+    {
+        await StartApiAsync(environment);
+
+        await using var directory = CreateDirectoryContext();
+        (await directory.SoftwareProducts.CountAsync(Ct)).ShouldBe(TestDirectoryData.Products.Count);
+        (await directory.PublishedEntries.CountAsync(Ct)).ShouldBe(TestDirectoryData.Products.Sum(p => p.Entries.Count));
+        (await directory.PublishedEntryVersions.CountAsync(Ct))
+            .ShouldBe(TestDirectoryData.Products.SelectMany(p => p.Entries).Sum(e => e.Versions.Count));
+    }
+
+    [Fact]
+    public async Task Startup_WithoutTestRelease_SeedsNoDirectory()
+    {
+        await StartApiAsync("Development", withTestRelease: false);
+
+        await using var directory = CreateDirectoryContext();
+        (await directory.SoftwareProducts.CountAsync(Ct)).ShouldBe(0);
+    }
+
+    /// <summary>What S40 needs: both channels, all three origins, both test statuses, every evidence kind, on the test release.</summary>
+    [Fact]
+    public async Task Startup_E2E_EntriesOfBothChannelsAndAllOriginsOnTheTestRelease()
+    {
+        await StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName);
+
+        await using var directory = CreateDirectoryContext();
+        var entries = await directory.PublishedEntries.AsNoTracking().ToListAsync(Ct);
+        entries.Select(e => e.OriginKind).Distinct().Order().ShouldBe(Enum.GetValues<OriginKind>().Order());
+        entries.ShouldAllBe(e => (e.Channel == Channel.VendorOrAuditor) == (e.OriginKind == OriginKind.VendorPublication));
+        entries.ShouldAllBe(e => e.State == EntryState.Published && e.SourceCandidateProductId == null);
+
+        var versions = await directory.PublishedEntryVersions.AsNoTracking()
+            .Select(v => new { v.PublishedEntryId, v.VersionNumber, v.WasTested, v.CatalogReleaseVersion, v.PublishedAt })
+            .ToListAsync(Ct);
+        versions.ShouldAllBe(v => v.CatalogReleaseVersion == MiniCatalog.T1Version);
+        var originOf = entries.ToDictionary(e => e.Id, e => e.OriginKind);
+        versions.Where(v => originOf[v.PublishedEntryId] == OriginKind.DirectContribution).ShouldAllBe(v => v.WasTested == null);
+        versions.Where(v => originOf[v.PublishedEntryId] != OriginKind.DirectContribution)
+            .Select(v => v.WasTested).Distinct().Order().ShouldBe(new bool?[] { false, true });
+
+        // The fixed past dates of the data, not the start time (decision S7-24 2 (a)).
+        versions.Select(v => DateOnly.FromDateTime(v.PublishedAt.UtcDateTime)).Order()
+            .ShouldBe(TestDirectoryData.Products.SelectMany(p => p.Entries).SelectMany(e => e.Versions).Select(v => v.PublishedOn).Order());
+
+        // The republished entry shows its second version.
+        var republished = versions.Where(v => v.VersionNumber == 2).ShouldHaveSingleItem();
+        var current = entries.Single(e => e.Id == republished.PublishedEntryId).CurrentVersionId;
+        (await directory.PublishedEntryVersions.SingleAsync(v => v.Id == current, Ct)).VersionNumber.ShouldBe(2);
+
+        (await directory.PublishedTestEvidences.Select(e => e.TestKind).Distinct().ToListAsync(Ct)).Order()
+            .ShouldBe(Enum.GetValues<TestKind>().Order());
+        (await directory.PublishedAssessments.CountAsync(Ct)).ShouldBeGreaterThan(0);
+        (await directory.ExperienceReports.CountAsync(Ct))
+            .ShouldBe(entries.Count(e => e.OriginKind == OriginKind.DirectContribution));
+    }
+
+    /// <summary>Four profiles, one per kind, linked to no user (decision S7-24 3 (a)); the entries are published under them.</summary>
+    [Fact]
+    public async Task Startup_E2E_PublishesUnderFourProfilesWithoutUser()
+    {
+        await StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName);
+
+        await using var identity = CreateIdentityAccessContext();
+        var profiles = await identity.ContributorProfiles.AsNoTracking().ToListAsync(Ct);
+        profiles.Select(p => p.DisplayName).Order().ShouldBe(ProfileNames.Order());
+        profiles.Select(p => p.Kind).Order().ShouldBe(Enum.GetValues<ContributorKind>().Order());
+        (await identity.UserContributorLinks.CountAsync(Ct)).ShouldBe(0);
+
+        await using var directory = CreateDirectoryContext();
+        var kindOf = profiles.ToDictionary(p => p.Id, p => p.Kind);
+        var entries = await directory.PublishedEntries.AsNoTracking().ToListAsync(Ct);
+        entries.ShouldAllBe(e => kindOf.ContainsKey(e.ContributorProfileId));
+        foreach (var entry in entries)
+        {
+            var expected = entry.OriginKind switch
+            {
+                OriginKind.WorkspacePublication => [ContributorKind.Institution],
+                OriginKind.DirectContribution => [ContributorKind.Individual],
+                _ => new[] { ContributorKind.Vendor, ContributorKind.Auditor },
+            };
+            expected.ShouldContain(kindOf[entry.ContributorProfileId]);
+        }
+    }
+
+    /// <summary>A second start replays every version (PUB-06) and finds every product and profile again (TESTING §6.3: idempotent).</summary>
+    [Fact]
+    public async Task Startup_TestDirectoryStoredAlready_StoresNothingAgain()
+    {
+        await StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName);
+        var first = await SnapshotAsync();
+
+        await StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName);
+
+        var second = await SnapshotAsync();
+        second.Products.ShouldBe(first.Products);
+        second.Versions.ShouldBe(first.Versions);
+        second.Profiles.ShouldBe(first.Profiles);
+    }
+
+    /// <summary>
+    /// Storing nothing again could also be a conflict for every version (an unstable hash): the
+    /// seeder run once more on the started API answers every version as a replay.
+    /// </summary>
+    [Fact]
+    public async Task Seed_SecondRun_ReplaysEveryVersionWithoutConflict()
+    {
+        await using var factory = CreateApi(TestCatalogSeedExtensions.E2EEnvironmentName);
+        var profiles = await IdentityAccessModule.SeedTestContributorProfilesAsync(
+            factory.Services,
+            TestDirectorySeedExtensions.InstitutionProfileName,
+            TestDirectorySeedExtensions.IndividualProfileName,
+            TestDirectorySeedExtensions.VendorProfileName,
+            TestDirectorySeedExtensions.AuditorProfileName,
+            Ct);
+
+        var outcomes = await DirectoryModule.SeedTestEntriesAsync(factory.Services, MiniCatalog.T1Version, profiles, Ct);
+
+        outcomes.ShouldBe(new Dictionary<PublicationOutcome, int>
+        {
+            [PublicationOutcome.Replayed] = TestDirectoryData.Products.SelectMany(p => p.Entries).Sum(e => e.Versions.Count),
+        });
+    }
+
+    /// <summary>
+    /// A profile of a seeded name that belongs to a user is someone's pseudonym: the seeder does not
+    /// publish under it and the start stops.
+    /// </summary>
+    [Fact]
+    public async Task Startup_SeededProfileNameTakenByAUser_StopsTheStart()
+    {
+        await StartApiAsync("Testing"); // migrates the database, seeds nothing
+        await using (var identity = CreateIdentityAccessContext())
+        {
+            var user = TestAccounts.WithId("taken-profile-user");
+            identity.Users.Add(user);
+            var profile = ContributorProfile.Create(TestDirectorySeedExtensions.VendorProfileName, ContributorKind.Vendor, api.Clock.GetUtcNow());
+            identity.ContributorProfiles.Add(profile);
+            identity.UserContributorLinks.Add(UserContributorLink.Create(user.Id, profile));
+            await identity.SaveChangesAsync(Ct);
+        }
+
+        var start = () => StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName);
+
+        (await Should.ThrowAsync<InvalidOperationException>(start)).Message.ShouldContain(TestDirectorySeedExtensions.VendorProfileName);
+        await using var directory = CreateDirectoryContext();
+        (await directory.PublishedEntryVersions.CountAsync(Ct)).ShouldBe(0);
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private async Task<(List<Guid> Products, List<Guid> Versions, List<Guid> Profiles)> SnapshotAsync()
+    {
+        await using var directory = CreateDirectoryContext();
+        await using var identity = CreateIdentityAccessContext();
+        return (
+            await directory.SoftwareProducts.Select(p => p.Id).Order().ToListAsync(Ct),
+            await directory.PublishedEntryVersions.Select(v => v.Id).Order().ToListAsync(Ct),
+            await identity.ContributorProfiles.Select(p => p.Id).Order().ToListAsync(Ct));
+    }
+
+    /// <summary>Starts the API (Program.cs runs up to <c>app.Run()</c>) and stops it again.</summary>
+    private async Task StartApiAsync(string environment, bool withTestRelease = true)
+    {
+        await using var factory = CreateApi(environment, withTestRelease);
+        _ = factory.Services; // builds the host, which runs the startup code
+    }
+
+    private ProcureAccessApiFactory CreateApi(string environment, bool withTestRelease = true) => new(
+        _connectionString,
+        api.Clock,
+        environment,
+        new Dictionary<string, string?>
+        {
+            [TestCatalogSeedExtensions.PathKey] = withTestRelease ? TestReleasesPath : string.Empty,
+            [TestCatalogSeedExtensions.VersionKey] = withTestRelease ? MiniCatalog.T1Version : string.Empty,
+            ["RebuildDatabase"] = "false",
+        });
+
+    private DirectoryDbContext CreateDirectoryContext() =>
+        new(new DbContextOptionsBuilder<DirectoryDbContext>().UseNpgsql(_connectionString).Options);
+
+    private IdentityAccessDbContext CreateIdentityAccessContext() =>
+        new(new DbContextOptionsBuilder<IdentityAccessDbContext>().UseNpgsql(_connectionString).Options, FixedOrganizationContext.None);
+
+    public async ValueTask DisposeAsync()
+    {
+        await using var db = CreateDirectoryContext();
+        await db.Database.EnsureDeletedAsync();
+    }
+}
