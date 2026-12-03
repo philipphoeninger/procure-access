@@ -1,6 +1,6 @@
 # ProcureAccess — Tech-debt register
 
-> **Status:** v7 (2026-12-02) — the rest of M5 resolved in sprint 07 (owner request with S7-07): #420 (S7-07, PR #474) with the decision O-28, #414 (S7-05, PR #471), #429 with TD-91 (S7-06, PR #461) and #453 / TD-88 (S7-02, PR #462) are marked done in §1, §3, §5, §6, §7 and §9. With S7-12 (2026-12-02) #450 and TD-63 are marked done in §1 and §3 the same way. With S7-13 (2026-12-03) TD-89 / #454 is marked done in §3, §5, §8 and §9, and its key in the owner list of TD-79 (O-S7-8). Nothing else changed: every other row still shows the state at the end of sprint 06, and the next full version follows with the sprint-07 close-out. Replaces v6.
+> **Status:** v7 (2026-12-02) — the rest of M5 resolved in sprint 07 (owner request with S7-07): #420 (S7-07, PR #474) with the decision O-28, #414 (S7-05, PR #471), #429 with TD-91 (S7-06, PR #461) and #453 / TD-88 (S7-02, PR #462) are marked done in §1, §3, §5, §6, §7 and §9. With S7-12 (2026-12-02) #450 and TD-63 are marked done in §1 and §3 the same way. With S7-13 (2026-12-03) TD-89 / #454 is marked done in §3, §5, §8 and §9, and its key in the owner list of TD-79 (O-S7-8). With S7-19 (2026-12-03) TD-34 / #240 is marked done in §3, §6, §7 and §9 (O-S7-13). Nothing else changed: every other row still shows the state at the end of sprint 06, and the next full version follows with the sprint-07 close-out. Replaces v6.
 > **v6** (2026-11-24) — output of Phase 4, step 14 ("Manage tech debt continuously") of `ai_development_process.md`, at the end of sprint 06, made with the skill `Engineering/tech-debt` (inventory → categorise → score → plan). Replaces `TECH_DEBT_v5.md`.
 > **Sources:**
 > - open and closed GitHub issues, pull requests and milestones (2026-11-24);
@@ -139,7 +139,7 @@ Items re-scored against v5 are marked ↑ or ↓.
 |---|---|---|---:|---:|---:|---:|---|
 | TD-87 | **Lock and copy are not atomic.** Workspace checks the lock, and Configurator stores the copy in another context. An assessment saved between the two keeps its value, locks the new list and may belong to a criterion the new list lacks. The user then cannot see it and cannot unlock the list. Likewise, a rename landing between the copy and the project's version answers 409 although the copy was replaced (ARCHITECTURE O-31; S6-12a P1, S6-18 P1/R3, S6-20a R2). Options: a row lock on the project in both paths (raw SQL plus an allow-list entry), or a version bump of the project on every assessment. | Architecture | 1 | 3 | 3 | 12 | owner decision O-31, before G-P |
 | TD-70 ↑ | Client copies of server values, kept in step by hand:<br>- `passwordMinLength` ↔ `Account:Password:MinLength`;<br>- `lockout` ↔ `Account:Lockout:*`;<br>- `NOTE_MAX_LENGTH`, `LIST_NAME_MAX_LENGTH` ↔ SPEC §7.2;<br>- *(new)* `TEST_PROCEDURES`, the five procedure keys of „Art der Prüfung“ on S34a, because `GET /catalog/filter-options` answers 404 without an active release (S6-17 P1).<br>S5-22 showed the fix: the API serves the value. | Architecture | 1 | 2 | 2 | 12 | with the next settings change; the procedures with 2026.1 |
-| TD-34 (#240) | The dark values are generated and not reviewed, for example `on-surface-variant` ≈ `on-surface`. | Accessibility | 1 | 2 | 2 | 12 | O-S5 (Figma dark mode), GP.4 |
+| ~~TD-34 (#240)~~ | ~~The dark values are generated and not reviewed, for example `on-surface-variant` ≈ `on-surface`.~~ | Accessibility | 1 | 2 | 2 | 12 | **Resolved** in sprint 07 (S7-19, O-S7-13): the Dark mode of the Figma variables pinned for every role of Handoff §1.2, contrast pairs and axe in dark on every reflow page |
 | TD-31 (#238) | `Criterion.SupersededByKey` holds one key, so a split cannot be stored. The carry-over of S5-21a follows the same single key. | Architecture | 1 | 3 | 3 | 12 | owner decision before step 6 |
 | #299 | The short description is in the model and the export, but not in the criteria answer, the S11 card or the S11 search. | Code | 2 | 1 | 2 | 12 | with the 2026.x folder that brings short descriptions (K-1) |
 | TD-47 ↑ | The UTC day is used for the criteria export's file name and „Info“ date and for the account export's file name. Between midnight and 1:00 or 2:00 German time they show the previous day. **There are now two 🔧 time zones:** `ShareLinks:TimeZone` (S5-23) and `Workspace:TimeZone` (S6-15, the „not in the future“ check of the evidence date), both `Europe/Berlin`. | Code | 1 | 1 | 1 | 10 | owner decision before G-P (proposal: one 🔧 time zone for all) |
@@ -281,7 +281,7 @@ CLAUDE §6.6: Claude Code must not decide these. Decided in sprint 06 (see `SPRI
 | K5 menu on „Geprüft nach …“ cards: the Handoff says "priority B, deselectable", the code allows a level change | S4-14 P2 | any time | — |
 | **#299** does the S11 search include the short description | S4-24 P2 | with #299 | — |
 | **TD-31** splits (#238) | S3-14 P2 | before step 6 | — |
-| **TD-34** dark values (O-S5, #240) | S4-29 P3 | GP.4 | wait for the Figma dark mode |
+| ~~**TD-34** dark values (O-S5, #240)~~ | S4-29 P3 | GP.4 | *v7: done (S7-19)* |
 | 🔧 `RateLimits:Invitation`, UX-O11 registration limit behind one NAT address | S5-17a P3, S5-12a R7 | pilot | keep |
 | Project team: priorities, rationales and plain-language titles of 2026.1 (O-1, K-1, K-6); short descriptions; the criteria-suggestion channel (O-6) | S3-27, S4-11, S4-15b, S4-24 | M2.3; O-6 before G-P | — |
 
@@ -298,7 +298,7 @@ CLAUDE §6.6: Claude Code must not decide these. Decided in sprint 06 (see `SPRI
   - **Legacy removal (2026.1)** has #52 and #158; it starts when O-1/K-1 arrive.
   - **G-P** has 15 open issues, among them TD-28 (#236), #447 – #449, #451, #452 and #454 – #456.
 - **Follow-ups without an issue:** the protocols named S6-01 P2 "proposed issue", S6-27 P7 "an issue if it recurs" (it did), S6-21a P2 "proposed issue", S6-27 P1 "follow-up issue", S6-15 P5 "small follow-up issue" and S6-05 P2 "follow-up issue if wanted", but no issue was created. This register tracks them as TD-85 (a), TD-84, TD-90 (now O-29), TD-89, TD-88 and TD-94; all but TD-90 have an issue now (§8).
-- **#240** keeps only its dark part. The comment that the light part is done is on the issue (2026-11-11).
+- **#240** keeps only its dark part. The comment that the light part is done is on the issue (2026-11-11). *(v7: the dark part is done in S7-19; the pull request closes #240.)*
 - **#236** got a comment with points (11) – (15) of TD-28 (2026-11-24).
 - **CI:** three failed runs on `main` without a named cause, now #451 (TD-84) and #452 (TD-85). Runs 43098373045 and 43098373165 are still `queued` (TD-52).
 - **Open Dependabot PRs** for the weekly review: #439 – #444 (TD-102).
@@ -353,9 +353,9 @@ ROADMAP's preview for sprint 07: staging from CI (GP.1, after TD-28), dark theme
 | Release pipeline that runs `check-release-config.mjs`; the legal texts and the O-6 channel in it | TD-29 |
 | Export dates and one time zone, if the owner decides so | TD-47 |
 | Figma frames for the M3 – M5 screens | TD-80 |
-| The axe suppression list stays empty (TESTING §12.4) | any new entry |
+| The axe suppression list stays empty (TESTING §12.4) *(v7: one entry since S7-19 — the session warning at 400 % zoom, #502)* | any new entry |
 | A role revoke takes effect at once | #450 (step 7 at the latest) |
-| G-R: dark values reviewed and pinned with the Figma dark mode; a `SECURITY.md` for private vulnerability reports (S6-30 P6) | TD-34 |
+| G-R: dark values reviewed and pinned with the Figma dark mode *(v7: done, S7-19)*; a `SECURITY.md` for private vulnerability reports (S6-30 P6) | TD-34 |
 
 ### 9.3 M6 – M7 and the legacy removal
 
