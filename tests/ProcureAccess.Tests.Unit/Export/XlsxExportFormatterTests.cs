@@ -21,7 +21,10 @@ public class XlsxExportFormatterTests
 {
     private const string Release = "2026.1";
 
+    // 0:30 German time on 13 November: the document's day is the German one (S7-16, TD-47), the UTC day is the 12th.
     private static readonly DateTimeOffset GeneratedAt = new(2026, 11, 12, 23, 30, 0, TimeSpan.Zero);
+
+    private static readonly DateOnly GeneratedOn = new(2026, 11, 13);
 
     private static readonly string[] Headers =
     [
@@ -158,14 +161,14 @@ public class XlsxExportFormatterTests
             [new CatalogValueName("softwareTest", "BIT inklusiv Software-Test")],
             [RequirementA, RequirementInfo, TestedBy]);
 
-        using var workbook = Reopen(new ExportDocument(content, GeneratedAt));
+        using var workbook = Reopen(new ExportDocument(content, GeneratedAt, GeneratedOn));
 
         var info = InfoLines(workbook);
         info.ShouldBe(
         [
             ("Werkzeug", "ProcureAccess"),
             ("Adresse", "https://procureaccess.de/"),
-            ("Erstellt am", "12.11.2026"),
+            ("Erstellt am", "13.11.2026"),
             ("Katalogversion", Release),
             ("Verwendungszweck", "HR-Anwendung"),
             ("Anwendungstyp", "Website, Mobile Anwendung"),
@@ -224,5 +227,5 @@ public class XlsxExportFormatterTests
     }
 
     private static ExportDocument Document(params ExportRow[] rows) =>
-        new(new ExportContent(Release, null, [new CatalogValueName("web", "Website")], [new CatalogValueName("base", "Basisfunktionalität")], [], rows), GeneratedAt);
+        new(new ExportContent(Release, null, [new CatalogValueName("web", "Website")], [new CatalogValueName("base", "Basisfunktionalität")], [], rows), GeneratedAt, GeneratedOn);
 }

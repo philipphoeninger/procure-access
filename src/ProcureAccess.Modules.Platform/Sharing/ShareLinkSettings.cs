@@ -7,15 +7,14 @@ using Microsoft.Extensions.Configuration;
 namespace ProcureAccess.Modules.Platform.Sharing;
 
 /// <summary>
-/// 🔧 <c>ShareLinks:*</c> (SPEC SD15, SD23; ARCHITECTURE C81): how far ahead an expiry date may lie,
-/// the date S15 offers first, and the time zone whose calendar days the dates name (owner decisions
-/// S5-23 2a, S5-24 1a). Read once at the start; a missing or impossible value, or a time zone the
-/// system does not know, stops it.
+/// 🔧 <c>ShareLinks:*</c> (SPEC SD15, SD23; ARCHITECTURE C81): how far ahead an expiry date may lie
+/// and the date S15 offers first (owner decisions S5-23 2a, S5-24 1a). Read once at the start; a
+/// missing or impossible value stops it. The dates are days of 🔧 <c>App:TimeZone</c>
+/// (<c>AppTimeZone</c>, S7-16), which replaced <c>ShareLinks:TimeZone</c>.
 /// </summary>
 /// <param name="MaxExpiryMonths">The latest expiry date is today plus this many months (SD15: 12, one year).</param>
 /// <param name="DefaultExpiryDays">The date S15 offers is today plus this many days (SD15: 90).</param>
-/// <param name="TimeZone">The zone of „today“ and of the end of the chosen day.</param>
-internal sealed record ShareLinkSettings(int MaxExpiryMonths, int DefaultExpiryDays, TimeZoneInfo TimeZone)
+internal sealed record ShareLinkSettings(int MaxExpiryMonths, int DefaultExpiryDays)
 {
     public const string SectionName = "ShareLinks";
 
@@ -41,23 +40,6 @@ internal sealed record ShareLinkSettings(int MaxExpiryMonths, int DefaultExpiryD
                 $"{months.Value * ShortestMonthDays} days, so it lies within {nameof(MaxExpiryMonths)} (SPEC SD15: 90).");
         }
 
-        var zoneId = section.GetValue<string>(nameof(TimeZone));
-        if (string.IsNullOrWhiteSpace(zoneId))
-        {
-            throw new InvalidOperationException($"{SectionName}:{nameof(TimeZone)} is required (Europe/Berlin).");
-        }
-
-        TimeZoneInfo zone;
-        try
-        {
-            zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
-        }
-        catch (TimeZoneNotFoundException ex)
-        {
-            throw new InvalidOperationException(
-                $"{SectionName}:{nameof(TimeZone)} '{zoneId}' is not a time zone of this system (is tzdata installed?).", ex);
-        }
-
-        return new ShareLinkSettings(months.Value, defaultDays.Value, zone);
+        return new ShareLinkSettings(months.Value, defaultDays.Value);
     }
 }

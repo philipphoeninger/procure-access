@@ -23,7 +23,8 @@ namespace ProcureAccess.Modules.Export.Formatting;
 /// <para><b>Cells.</b> Numbers are numbers and texts are texts — a text that starts with <c>=</c> stays
 /// text in XLSX, so it needs no guard (unlike the CSV). A test-step link is also a hyperlink.</para>
 /// <para><b>Time.</b> ClosedXML stamps the document with the machine clock; the formatter sets created
-/// and modified to the generation time of the document (CLAUDE §7), and the author to the tool name.</para>
+/// and modified to the generation time of the document (CLAUDE §7), and the author to the tool name.
+/// The date on „Info“ is the document's day in 🔧 <c>App:TimeZone</c>, the day of the file name (S7-16).</para>
 /// </remarks>
 internal sealed class XlsxExportFormatter(ExportTexts texts, ExportToolUrl toolUrl) : IExportFormatter
 {
@@ -65,7 +66,7 @@ internal sealed class XlsxExportFormatter(ExportTexts texts, ExportToolUrl toolU
         workbook.Properties.LastModifiedBy = texts[ExportTextKeys.AppName];
 
         AddCriteriaSheet(workbook, document.Content);
-        AddInfoSheet(workbook, document.Content, generatedAt);
+        AddInfoSheet(workbook, document.Content, document.GeneratedOn);
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -110,7 +111,7 @@ internal sealed class XlsxExportFormatter(ExportTexts texts, ExportToolUrl toolU
         sheet.SheetView.FreezeRows(HeaderRow);
     }
 
-    private void AddInfoSheet(XLWorkbook workbook, ExportContent content, DateTime generatedAt)
+    private void AddInfoSheet(XLWorkbook workbook, ExportContent content, DateOnly generatedOn)
     {
         var sheet = workbook.Worksheets.Add(texts[ExportTextKeys.SheetInfo]);
         var row = 0;
@@ -132,7 +133,7 @@ internal sealed class XlsxExportFormatter(ExportTexts texts, ExportToolUrl toolU
         Line(texts[ExportTextKeys.InfoTool], texts[ExportTextKeys.AppName]);
         var url = Line(texts[ExportTextKeys.InfoUrl], toolUrl.Value.AbsoluteUri);
         url.SetHyperlink(new XLHyperlink(toolUrl.Value));
-        Line(texts[ExportTextKeys.InfoGenerated], generatedAt.Date).Style.DateFormat.Format = DateFormat;
+        Line(texts[ExportTextKeys.InfoGenerated], generatedOn.ToDateTime(TimeOnly.MinValue)).Style.DateFormat.Format = DateFormat;
         Line(texts[ExportTextKeys.InfoRelease], content.ReleaseVersion);
 
         Line(texts[ExportTextKeys.UseCase], content.UseCase?.Name ?? texts[ExportTextKeys.NoUseCase]);

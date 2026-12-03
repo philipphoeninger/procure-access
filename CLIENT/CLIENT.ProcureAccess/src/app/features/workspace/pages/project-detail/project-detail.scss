@@ -167,12 +167,6 @@ pa-notice p {
   overflow-wrap: anywhere;
 }
 
-// Text links (the list name, the product names) in the primary colour, underlined (Figma S32)
-.pa-project__facts dd a,
-.pa-project__product-name a {
-  color: var(--mat-sys-primary);
-}
-
 // „Abgleich“ (UX copy U54): a list, each value without a break inside it; one per line below 600 px,
 // running on with „·“ from 600 px. The separator ends its value, so a wrapped line starts with a value
 // (Figma: „Nicht anwendbar: 2 ·“ ↵); it is CSS only, with no text for screen readers.

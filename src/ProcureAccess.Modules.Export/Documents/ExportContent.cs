@@ -80,5 +80,9 @@ internal sealed record ExportRow(
     }
 }
 
-/// <summary>The content with the moment it was generated, which the formatters write into the file and its name.</summary>
-internal sealed record ExportDocument(ExportContent Content, DateTimeOffset GeneratedAt);
+/// <summary>
+/// The content with the moment it was generated and its day in 🔧 <c>App:TimeZone</c>: the formatters
+/// stamp the file with the moment and write the day on the „Info“ sheet; the file name carries the
+/// same day (S7-16, TD-47).
+/// </summary>
+internal sealed record ExportDocument(ExportContent Content, DateTimeOffset GeneratedAt, DateOnly GeneratedOn);

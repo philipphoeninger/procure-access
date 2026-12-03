@@ -51,7 +51,6 @@ public static class WorkspaceModule
 
         services.AddNpgsql<WorkspaceDbContext>(connectionString, options => options.EnableRetryOnFailure().CommandTimeout(60));
         services.AddScoped<IModuleDatabaseMigrator, WorkspaceDatabaseMigrator>();
-        services.AddSingleton(WorkspaceSettings.From(configuration));
         services.AddScoped<ProjectService>();
         services.AddScoped<CandidateService>();
 

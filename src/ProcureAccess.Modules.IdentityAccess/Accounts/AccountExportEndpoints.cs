@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Routing;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.IdentityAccess.Organizations;
+using ProcureAccess.Modules.Platform.Contracts.Time;
 
 namespace ProcureAccess.Modules.IdentityAccess.Accounts;
 
@@ -75,9 +76,15 @@ internal static class AccountExportEndpoints
         return routes;
     }
 
-    /// <summary>The file name of an export generated at <paramref name="generatedAt"/> (SPEC §8.4).</summary>
-    public static string FileNameOf(DateTimeOffset generatedAt) =>
-        $"ProcureAccess_Daten_{generatedAt.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.json";
+    /// <summary>
+    /// The file name of an export generated at <paramref name="generatedAt"/> (SPEC §8.4): the day in
+    /// 🔧 <c>App:TimeZone</c> (S7-16, TD-47), so an export at 0:30 German time names that day.
+    /// </summary>
+    public static string FileNameOf(DateTimeOffset generatedAt, AppTimeZone timeZone)
+    {
+        ArgumentNullException.ThrowIfNull(timeZone);
+        return $"ProcureAccess_Daten_{timeZone.DayOf(generatedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.json";
+    }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportAsync(
         ClaimsPrincipal principal,
@@ -87,6 +94,7 @@ internal static class AccountExportEndpoints
         ICriteriaListDataExport criteriaLists,
         IProjectDataExport projects,
         TimeProvider clock,
+        AppTimeZone timeZone,
         HttpContext context,
         CancellationToken cancellationToken)
     {
@@ -115,7 +123,7 @@ internal static class AccountExportEndpoints
             Contributions: [],
             new AccountExportCreatedByMe([.. lists.Select(ListOf)], [.. createdProjects.Select(ProjectOf)]));
 
-        return TypedResults.File(JsonSerializer.SerializeToUtf8Bytes(document, Json), ContentType, FileNameOf(generatedAt));
+        return TypedResults.File(JsonSerializer.SerializeToUtf8Bytes(document, Json), ContentType, FileNameOf(generatedAt, timeZone));
     }
 
     private static AccountExportCriteriaList ListOf(ExportedCriteriaList list) => new(
