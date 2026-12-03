@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+import { DirectoryFulfillmentCounts } from '@app/shared/components/signals/fulfillment-breakdown/fulfillment-breakdown';
+import { ContributorKind, SourceChannel, TestEvidenceSummary } from '@app/shared/components/signals/signals';
+
+import { DirectoryValueName } from './directory';
+
+// The answers of the product page S41 (SPEC §8.15, §8.16). Only the fields listed there exist:
+// no score, rating, percentage, total or overall status (SIG-02, SIG-07), no organisation,
+// account or profile id (PRV-03, PRV-04, PRV-08).
+
+/** Who published a statement (K3): the pseudonym and the self-declared kind, no id (PRV-04). */
+export interface DirectoryContributor {
+  displayName: string;
+  kind: ContributorKind;
+}
+
+/** Where the context of a version comes from (C32): Flow B, Flow E or Flow D. */
+export type EntryContextSource = 'projectSelection' | 'vendorDeclared' | 'contributorDeclared';
+
+/** The app types and use cases a version states, in catalog order (`directory.entry.context`). */
+export interface EntryContext {
+  source: EntryContextSource;
+  appTypes: DirectoryValueName[];
+  useCases: DirectoryValueName[];
+}
+
+/** The derived answer of one „Geprüft nach …“ criterion of a compared list; never counted (CAT-17). */
+export interface EntryProcedureAnswer {
+  criterionRevisionId: number;
+  testTypeId: string;
+  title: string;
+  answer: 'yes' | 'no' | 'notStated';
+}
+
+/**
+ * A test-result entry with its current version (Flow B or E). Signal 1 `documentation` and
+ * signal 2 `fulfillment` are separate branches (SIG-04); `wasTested` is always Ja or Nein (SIG-03).
+ */
+export interface DirectoryEntry {
+  id: string;
+  channel: SourceChannel;
+  originKind: 'vendorPublication' | 'workspacePublication';
+  contributor: DirectoryContributor;
+  version: number;
+  publishedAt: string;
+  catalogRelease: string;
+  wasTested: boolean;
+  ageInMonths: number;
+  isStale: boolean;
+  documentation: { testEvidences: TestEvidenceSummary[] };
+  /** Null only for a version published without criterion assessments (D2, PUB-14). */
+  fulfillment: DirectoryFulfillmentCounts | null;
+  context: EntryContext | null;
+  /** Only in the compared variant. */
+  procedureAnswers: EntryProcedureAnswer[] | null;
+}
+
+/** A level of the scale a report assessed; a report never lists `unknown`. */
+export type ReportAssessmentValue = 'fulfilled' | 'slightRestriction' | 'restriction' | 'barrier' | 'blockade' | 'notApplicable';
+
+/** One criterion an experience report assessed, named as the report's catalog release names it. */
+export interface ReportAssessment {
+  criterionRevisionId: number;
+  number: string | null;
+  title: string;
+  plainLanguageTitle: string | null;
+  value: ReportAssessmentValue;
+  note: string | null;
+}
+
+/**
+ * An experience report (Flow D, Kanal 2): one person's account. No test status, no documentation,
+ * no counts (SIG-12, SIG-14, C33). `narrative` is null once the consent was withdrawn (C56).
+ */
+export interface ExperienceReport {
+  id: string;
+  contributor: DirectoryContributor;
+  version: number;
+  publishedAt: string;
+  ageInMonths: number;
+  isStale: boolean;
+  assistiveTechnologyContext: string | null;
+  productVersionUsed: string | null;
+  narrative: string | null;
+  /** App types only (D5). */
+  context: EntryContext | null;
+  assessments: ReportAssessment[];
+}
+
+/** The criteria list of the compared variant, named beside the entries, never in `fulfillment` (SIG-07). */
+export interface DirectoryComparison {
+  configurationId: string;
+  name: string;
+  release: string;
+}
+
+/** Answer of `GET /api/v1/directory/products/{id}` (SPEC §8.15). */
+export interface DirectoryProduct {
+  id: string;
+  name: string;
+  vendor: string | null;
+  websiteUrl: string | null;
+  vendorEntryCount: number;
+  independentEntryCount: number;
+  reportCount: number;
+  lastPublishedAt: string;
+}
+
+/** Answer of `GET /api/v1/directory/products/{id}/entries` (SPEC §8.15, §8.16). */
+export interface ProductEntries {
+  product: { id: string; name: string; vendor: string | null };
+  /** Kanal 1 first, then newest first. */
+  entries: DirectoryEntry[];
+  /** Newest first. */
+  experienceReports: ExperienceReport[];
+  comparison: DirectoryComparison | null;
+}

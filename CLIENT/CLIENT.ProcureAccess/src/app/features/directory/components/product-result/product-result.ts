@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { injectPublishedDay } from '@app/shared/date/published-day';
 import { TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
 
 import { DirectoryProductSummary } from '../../models/directory';
@@ -42,8 +42,7 @@ export class ProductResult {
   /** The name of the filtered use case; null without a use-case filter. */
   readonly useCase = input<string | null>(null);
 
-  private readonly language = inject(DOCUMENT).documentElement.lang || 'de';
-  private readonly dateFormat = new Intl.DateTimeFormat(this.language, { dateStyle: 'medium' });
+  private readonly publishedDay = injectPublishedDay();
 
   /** The app types of the product's entries, in catalog order as the server lists them. */
   protected readonly appTypes = computed(() => this.product().appTypes.map((appType) => appType.name).join(', '));
@@ -54,5 +53,5 @@ export class ProductResult {
     return this.useCase() !== null && count !== null && count > 0 ? count : null;
   });
 
-  protected readonly published = computed(() => this.dateFormat.format(new Date(this.product().lastPublishedAt)));
+  protected readonly published = computed(() => this.publishedDay(this.product().lastPublishedAt));
 }

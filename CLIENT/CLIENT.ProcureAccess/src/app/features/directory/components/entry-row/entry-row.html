@@ -1,0 +1,58 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<div class="pa-entry-row__box">
+  <div class="pa-entry-row__source">
+    <h3 class="pa-entry-row__heading" [id]="sourceId">
+      <span class="pa-entry-row__channel">{{ channelKey() | translate }}</span>
+      <span class="cdk-visually-hidden">,&ngsp;</span>
+      <span class="pa-entry-row__by">{{ entry().contributor.displayName }} · {{ 'signals.source.kind.' + entry().contributor.kind | translate }}</span>
+    </h3>
+    <p class="pa-entry-row__meta">{{ published() }} · {{ 'common.catalogRelease' | translate: { release: entry().catalogRelease } }}</p>
+  </div>
+  <dl class="pa-entry-row__facts">
+    <div class="pa-entry-row__fact pa-entry-row__fact--tested">
+      <dt>{{ 'directory.entry.row.tested' | translate }}</dt>
+      <dd class="pa-entry-row__value">{{ (entry().wasTested ? 'common.yes' : 'common.no') | translate }}</dd>
+    </div>
+    <div class="pa-entry-row__fact pa-entry-row__fact--documentation">
+      <dt>{{ 'directory.entry.row.documentation' | translate }}</dt>
+      <dd>{{ 'signals.documentation.report.no' | translate }}</dd>
+    </div>
+    <div class="pa-entry-row__fact pa-entry-row__fact--matching">
+      <dt>
+        @if (comparisonName(); as name) {
+          {{ 'directory.entry.row.matching.config' | translate: { name: name } }}
+        } @else {
+          {{ 'directory.entry.row.matching.public' | translate }}
+        }
+      </dt>
+      <dd>
+        @if (entry().fulfillment; as counts) {
+          <ul class="pa-entry-row__counts">
+            @for (value of values; track value) {
+              <li>{{ 'directory.entry.row.' + value | translate: { count: counts[value] } }}</li>
+            }
+            <li class="pa-entry-row__not-covered">{{ 'directory.entry.row.notCovered' | translate: { count: counts.notCovered } }}</li>
+          </ul>
+        } @else {
+          {{ 'signals.fulfillment.none' | translate }}
+        }
+      </dd>
+    </div>
+  </dl>
+  <button
+    matButton
+    type="button"
+    class="pa-entry-row__toggle"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="cardId()"
+    [attr.aria-describedby]="sourceId"
+    (click)="toggle()"
+  >
+    {{ (expanded() ? 'directory.entry.row.hideDetails' : 'directory.entry.row.showDetails') | translate }}
+  </button>
+</div>

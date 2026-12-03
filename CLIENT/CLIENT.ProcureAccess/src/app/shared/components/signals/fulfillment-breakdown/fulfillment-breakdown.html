@@ -4,20 +4,35 @@ SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
 SPDX-License-Identifier: MIT
 -->
 
-<!-- No accessible name on the section: Firefox crashes axe on named regions (TESTING V229, S6-16 D5 (a)) -->
-<section class="pa-fulfillment">
+<section class="pa-fulfillment" [attr.aria-labelledby]="titleId">
   @if (headingLevel() === 4) {
-    <h4 class="pa-fulfillment__title">{{ 'candidate.overview.status.breakdownTitle' | translate: { list: listName() } }}</h4>
+    <h4 class="pa-fulfillment__title" [id]="titleId">{{ title().key | translate: title().params }}</h4>
   } @else {
-    <h3 class="pa-fulfillment__title">{{ 'candidate.overview.status.breakdownTitle' | translate: { list: listName() } }}</h3>
+    <h3 class="pa-fulfillment__title" [id]="titleId">{{ title().key | translate: title().params }}</h3>
   }
-  <p class="pa-fulfillment__intro">{{ 'candidate.overview.status.breakdownIntro' | translate }}</p>
-  <dl class="pa-fulfillment__list">
-    @for (value of rows; track value) {
-      <div class="pa-fulfillment__row">
-        <dt>{{ 'assessment.value.' + value | translate }}</dt>
-        <dd>{{ 'signals.fulfillment.count' | translatePlural: counts()[value] }}</dd>
-      </div>
+  @if (counts(); as counts) {
+    <p class="pa-fulfillment__intro">{{ introKey() | translate }}</p>
+    <dl class="pa-fulfillment__list">
+      @for (value of rows; track value) {
+        <div class="pa-fulfillment__row">
+          <dt>{{ 'assessment.value.' + value | translate }}</dt>
+          <dd>{{ 'signals.fulfillment.count' | translatePlural: counts[value] }}</dd>
+        </div>
+      }
+      @if (inDirectory()) {
+        <div class="pa-fulfillment__row pa-fulfillment__row--not-covered">
+          <dt>{{ 'signals.fulfillment.notCovered.term' | translate }}</dt>
+          <dd>{{ 'signals.fulfillment.count' | translatePlural: notCovered() }}</dd>
+          @if (notCovered() > 0) {
+            <dd class="pa-fulfillment__explain">{{ 'signals.fulfillment.notCovered.explain' | translate }}</dd>
+          }
+        </div>
+      }
+    </dl>
+    @if (releases(); as releases) {
+      <p class="pa-fulfillment__release">{{ 'signals.fulfillment.release' | translate: releases }}</p>
     }
-  </dl>
+  } @else {
+    <p class="pa-fulfillment__none">{{ 'signals.fulfillment.none' | translate }}</p>
+  }
 </section>

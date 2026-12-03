@@ -1,0 +1,51 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// K3 (Figma `2010:348`, Handoff §4.3): Narrow — label (title-small), publisher (body-medium,
+// on-surface-variant) and the text button stacked; Wide from 840 px of container width — one
+// wrapping row. Both channels share every style (PRD §7).
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.pa-source-label__line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pa-space-xxs);
+
+  @container (min-width: 52.5em) {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: var(--pa-space-md);
+  }
+}
+
+.pa-source-label__label {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  overflow-wrap: anywhere;
+}
+
+.pa-source-label__by {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.pa-source-label__explain {
+  margin: var(--pa-space-xs) 0 0;
+  padding: var(--pa-space-sm) var(--pa-space-md);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-low);
+  font: var(--mat-sys-body-medium);
+
+  &[hidden] {
+    display: none;
+  }
+}

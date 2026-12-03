@@ -1,0 +1,19 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<p class="pa-tested-status__value">
+  {{ 'signals.tested.label' | translate }}:&ngsp;<strong>{{ (tested() ? 'signals.tested.yes' : 'signals.tested.no') | translate }}</strong>
+</p>
+@if (lines().length > 0) {
+  <ul class="pa-tested-status__evidences">
+    @for (line of lines(); track $index) {
+      <li>{{ line }}</li>
+    }
+  </ul>
+}
+@if (!tested()) {
+  <p class="pa-tested-status__explain">{{ 'signals.tested.no.explain' | translate }}</p>
+}

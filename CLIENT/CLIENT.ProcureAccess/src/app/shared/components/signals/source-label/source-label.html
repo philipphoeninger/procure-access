@@ -1,0 +1,34 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<div class="pa-source-label__line">
+  @switch (headingLevel()) {
+    @case (3) {
+      <h3 class="pa-source-label__label" [id]="labelId()">{{ labelKey() | translate }}</h3>
+    }
+    @case (4) {
+      <h4 class="pa-source-label__label" [id]="labelId()">{{ labelKey() | translate }}</h4>
+    }
+    @default {
+      <p class="pa-source-label__label" [id]="labelId()">{{ labelKey() | translate }}</p>
+    }
+  }
+  <p class="pa-source-label__by" [id]="byId">
+    {{ 'signals.source.by' | translate: { displayName: displayName() } }} · {{ 'signals.source.kind.' + kind() | translate }}
+  </p>
+  <button
+    matButton
+    type="button"
+    class="pa-source-label__toggle"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="panelId"
+    [attr.aria-describedby]="byId"
+    (click)="toggle()"
+  >
+    {{ 'signals.source.info' | translate }}
+  </button>
+</div>
+<p class="pa-source-label__explain" [id]="panelId" [hidden]="!expanded()">{{ explainKey() | translate }}</p>
