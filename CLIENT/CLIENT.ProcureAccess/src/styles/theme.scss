@@ -77,8 +77,7 @@ html {
     ),
     density: 0,
   ));
-  // After mat.theme, so these declarations win. The legacy .contrast-more (on html, higher
-  // specificity) still replaces them.
+  // After mat.theme, so these declarations win.
   @include mat.theme-overrides(_light-only($figma-light));
   // 3 px ring in --mat-sys-secondary on :focus-visible (Handoff §1.6, WCAG 2.4.7)
   @include mat.strong-focus-indicators((border-style: solid, border-width: 3px));
@@ -94,11 +93,10 @@ html.theme-dark {
   color-scheme: dark;
 }
 
-// More contrast (on html, AppearanceService): follows prefers-contrast: more (owner decision S5-25 3 (i)).
-// The colours are the legacy ones; the high-contrast design is still open (Handoff §1.1, H2).
-.contrast-more {
-  @include custom-colors.high-contrast-overrides(color-scheme);
-}
+// More contrast: AppearanceService sets the class contrast-more on html while the system asks for
+// it (owner decision S5-25 3 (i)). Until the high-contrast design H2 is reviewed (R-SET-04) it
+// shows the reviewed standard theme: no rule here, and the legacy, unreviewed colours are gone
+// (owner decision O-S7-9, S7-16, TD-69). e2e/shell/appearance.spec.ts checks the colours and axe.
 
 // Reduced motion (Handoff §1.7; on html, AppearanceService): the system setting or the user's
 // choice. Material components created from then on start without animation (provideAppearance);

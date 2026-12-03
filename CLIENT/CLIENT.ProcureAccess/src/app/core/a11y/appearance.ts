@@ -33,8 +33,9 @@ export type Appearance = 'light' | 'dark';
  *   {@link provideAppearance} turns off the animations of every Material component created from
  *   then on.
  * - Contrast: the class `contrast-more` while the system asks for more contrast
- *   (`prefers-contrast: more`) or the explicit choice is high contrast; its colours are still the
- *   legacy ones until the high-contrast design H2 (owner decision S5-25 3 (i)).
+ *   (`prefers-contrast: more`) or the explicit choice is high contrast; until the high-contrast
+ *   design H2 it shows the reviewed standard theme (owner decision O-S7-9, S7-16): no stylesheet
+ *   rule reads the class yet.
  *
  * @spec docs/SPEC_v2.md §7.5, R-SET-01, R-SET-02
  */

@@ -6,6 +6,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Platform.Contracts.Sharing;
+using ProcureAccess.Modules.Platform.Contracts.Time;
 using ProcureAccess.Modules.Platform.Persistence;
 
 namespace ProcureAccess.Modules.Platform.Sharing;
@@ -24,6 +25,7 @@ internal sealed class ShareLinkService(
     PlatformDbContext db,
     IEnumerable<IShareableResourceProvider> providers,
     ShareLinkSettings settings,
+    AppTimeZone timeZone,
     TimeProvider clock) : IShareLinks
 {
     /// <summary>Bytes of a token: as the account and invitation tokens (SEC-11).</summary>
@@ -51,7 +53,7 @@ internal sealed class ShareLinkService(
 
     public ShareLinkExpiryWindow ExpiryWindow()
     {
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), settings.TimeZone).DateTime);
+        var today = timeZone.DayOf(clock.GetUtcNow());
         return new ShareLinkExpiryWindow(
             today.AddDays(1), today.AddDays(settings.DefaultExpiryDays), today.AddMonths(settings.MaxExpiryMonths));
     }
@@ -148,17 +150,11 @@ internal sealed class ShareLinkService(
         };
     }
 
-    /// <summary>The last day a link ending at <paramref name="expiresAt"/> works: the day before that midnight in the configured zone.</summary>
-    private DateOnly LastDayOf(DateTimeOffset expiresAt) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(expiresAt, settings.TimeZone).DateTime).AddDays(-1);
+    /// <summary>The last day a link ending at <paramref name="expiresAt"/> works: the day before that midnight in the application's zone.</summary>
+    private DateOnly LastDayOf(DateTimeOffset expiresAt) => timeZone.DayOf(expiresAt).AddDays(-1);
 
-    /// <summary>The end of <paramref name="day"/> in the configured zone: the start of the next day, in UTC.</summary>
-    private DateTimeOffset EndOf(DateOnly day)
-    {
-        // Midnight is never skipped or repeated in the zones of the DACH region (their clocks change at 2 and 3 a.m.).
-        var nextMidnight = day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(nextMidnight, settings.TimeZone), TimeSpan.Zero);
-    }
+    /// <summary>The end of <paramref name="day"/> in the application's zone: the start of the next day, in UTC.</summary>
+    private DateTimeOffset EndOf(DateOnly day) => timeZone.StartOf(day.AddDays(1));
 
     /// <summary>The hash of a token in the link's form; false for anything that is not one.</summary>
     private static bool TryHash(string? token, out byte[] hash)

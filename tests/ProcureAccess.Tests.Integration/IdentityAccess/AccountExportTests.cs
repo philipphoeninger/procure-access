@@ -16,6 +16,7 @@ using ProcureAccess.Tests.Integration.Export;
 using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Auth;
 using ProcureAccess.Tests.Shared.Fixtures;
+using ProcureAccess.Tests.Shared.Time;
 using Shouldly;
 using Xunit;
 
@@ -435,10 +436,26 @@ public sealed class AccountExportTests(ApiFixture api) : IntegrationTest(api), I
         response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/json");
         var disposition = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
         disposition.DispositionType.ShouldBe("attachment");
-        var day = Clock.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var day = GermanTime.DayOf(Clock.GetUtcNow()).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         disposition.FileName.ShouldBe($"ProcureAccess_Daten_{day}.json");
-        AccountExportEndpoints.FileNameOf(Clock.GetUtcNow()).ShouldBe($"ProcureAccess_Daten_{day}.json");
+        AccountExportEndpoints.FileNameOf(Clock.GetUtcNow(), GermanTime.Zone).ShouldBe($"ProcureAccess_Daten_{day}.json");
         response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Export_AtHalfPastMidnightGermanTime_NamesTheGermanDay()
+    {
+        using var client = CreateClient(TestUsers.EditorA);
+        var halfPastMidnight = GermanTime.HalfPastMidnightAfter(Clock.GetUtcNow());
+        Clock.SetUtcNow(halfPastMidnight);
+        var germanDay = GermanTime.DayOf(halfPastMidnight);
+        germanDay.ShouldBe(DateOnly.FromDateTime(halfPastMidnight.UtcDateTime).AddDays(1));
+
+        using var response = await client.GetAsync(Export, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentDisposition.ShouldNotBeNull().FileName
+            .ShouldBe($"ProcureAccess_Daten_{germanDay:yyyy-MM-dd}.json");
     }
 
     [Fact]

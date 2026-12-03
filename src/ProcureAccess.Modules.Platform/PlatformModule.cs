@@ -19,14 +19,16 @@ using ProcureAccess.Modules.Platform.Logging;
 using ProcureAccess.Modules.Platform.Persistence;
 using ProcureAccess.Modules.Platform.RateLimiting;
 using ProcureAccess.Modules.Platform.Sharing;
+using ProcureAccess.Modules.Platform.Time;
 
 namespace ProcureAccess.Modules.Platform;
 
 /// <summary>
 /// Registration of the Platform module (ARCHITECTURE §4.3): the technical services every module
 /// may use through <c>Platform.Contracts</c>. Since S2-07 it holds the platform code built ahead
-/// in sprint 01: time, logging with retention, usage events and the health endpoints, with their
-/// own database context (ADR-014); since S2-10 Problem Details for every error response; since
+/// in sprint 01: time (since S7-16 with the one time zone <c>AppTimeZone</c>), logging with
+/// retention, usage events and the health endpoints, with their own database context (ADR-014);
+/// since S2-10 Problem Details for every error response; since
 /// S4-21a the client address behind the proxies and rate limiting; since S5-11 e-mail sending
 /// (<see cref="AddPlatformEmail"/>); since S5-23 share links (<c>IShareLinks</c>, the anonymous read).
 /// File storage, i18n and caching follow with their steps.
@@ -50,6 +52,10 @@ public static class PlatformModule
         // The application reads time only through TimeProvider (CLAUDE.md §7); tests replace it
         // with FakeTimeProvider.
         services.AddSingleton(TimeProvider.System);
+
+        // The one time zone of every calendar day (🔧 App:TimeZone, O-S7-9): read here, so a missing
+        // or unknown zone, or a replaced setting still set, stops the start.
+        services.AddSingleton(AppTimeZoneSetting.From(configuration));
 
         // Console + PostgreSQL sink in the logging schema (ARCHITECTURE §9.5)
         services.AddPlatformLogging(configuration);
@@ -86,9 +92,9 @@ public static class PlatformModule
         // Errors as RFC 9457 Problem Details with the problem types of SPEC §8.6 (API-01)
         services.AddPlatformProblemDetails(configuration);
 
-        // Share links (ARCHITECTURE §5.3, C59): read once here, so an impossible 🔧 maximum or an
-        // unknown time zone stops the start (SPEC SD15, SD23). The providers come from the modules
-        // that own the shared resources.
+        // Share links (ARCHITECTURE §5.3, C59): read once here, so an impossible 🔧 maximum stops
+        // the start (SPEC SD15, SD23); their days are days of App:TimeZone. The providers come
+        // from the modules that own the shared resources.
         services.AddSingleton(ShareLinkSettings.From(configuration));
         services.AddScoped<ShareLinkService>();
         services.AddScoped<IShareLinks>(provider => provider.GetRequiredService<ShareLinkService>());

@@ -16,6 +16,7 @@ using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Auth;
 using ProcureAccess.Tests.Shared.Export;
 using ProcureAccess.Tests.Shared.Fixtures;
+using ProcureAccess.Tests.Shared.Time;
 using Shouldly;
 using Xunit;
 using static ProcureAccess.Tests.Integration.Export.ExportTestCatalog;
@@ -194,7 +195,7 @@ public sealed class SavedExportEndpointTests(ApiFixture api) : IntegrationTest(a
         exitCode.ShouldBe(0, error.ToString());
     }
 
-    private string Day() => Clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private string Day() => GermanTime.DayOf(Clock.GetUtcNow()).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string InfoRelease(XLWorkbook workbook) =>
         workbook.Worksheet("Info").RowsUsed().Single(row => row.Cell(1).GetString() == "Katalogversion").Cell(2).GetString();

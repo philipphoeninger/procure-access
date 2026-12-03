@@ -30,7 +30,7 @@ SPDX-License-Identifier: MIT
       <span [id]="explanationId()">{{ text }}</span>&ngsp;
     }
     @if (link(); as target) {
-      <a class="pa-filter-option__link" [href]="target.url" target="_blank" rel="noopener noreferrer"
+      <a [href]="target.url" target="_blank" rel="noopener noreferrer"
         >{{ 'testType.link' | translate: { domain: target.domain } }}&ngsp;<span class="cdk-visually-hidden">{{
           'common.newTab' | translate
         }}</span></a

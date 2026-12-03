@@ -24,7 +24,7 @@ SPDX-License-Identifier: MIT
   @if (appTypesWithoutCriteria(); as appTypes) {
     <pa-notice kind="info">
       {{ 'criteria.list.noCriteriaFor' | translate: { appTypes } }}
-      <a class="pa-criteria-list__link" [routerLink]="configuratorPath" [state]="appTypeStepState">{{
+      <a [routerLink]="configuratorPath" [state]="appTypeStepState">{{
         'criteria.list.changeSelection' | translate
       }}</a>
     </pa-notice>
@@ -88,7 +88,7 @@ SPDX-License-Identifier: MIT
   }
 
   <p class="pa-criteria-list__suggest">
-    <a class="pa-criteria-list__link" [href]="suggest.href()"
+    <a [href]="suggest.href()"
       >{{ 'criteria.list.suggest' | translate }}
       <span class="cdk-visually-hidden">
         @if (suggest.channel.kind === 'mail') {

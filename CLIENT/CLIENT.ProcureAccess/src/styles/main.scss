@@ -22,6 +22,15 @@
 /* .cdk-visually-hidden: text only for screen readers, e.g. the prefix of pa-notice */
 @include cdk.a11y-visually-hidden();
 
+/* Content links (Handoff §1.2 „Links“: --mat-sys-primary; §6.1: the underline stays, no colour change
+   on hover; TD-67, S7-16): every link of the content in the primary colour of the appearance, also
+   once visited, instead of the browser's link colours. :where() keeps the rule without specificity,
+   so a link styled as something else keeps its own colour: Material buttons and menu items, the
+   skip link, the header's brand, the error summary. The footer sets the same colour itself. */
+:where(a) {
+  color: var(--mat-sys-primary);
+}
+
 /* Focus ring of own components and plain elements (Handoff §1.6). Material components draw
    theirs through mat.strong-focus-indicators (theme.scss), on the element itself or on a child
    span.mat-focus-indicator, so they are left out here: no second ring. */

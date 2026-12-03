@@ -175,5 +175,5 @@ public class CsvExportFormatterTests
     private static int Column(string header) => Array.IndexOf(Headers, header);
 
     private static ExportDocument Document(params ExportRow[] rows) =>
-        new(new ExportContent(Release, null, [], [], [], rows), new DateTimeOffset(2026, 11, 12, 9, 0, 0, TimeSpan.Zero));
+        new(new ExportContent(Release, null, [], [], [], rows), new DateTimeOffset(2026, 11, 12, 9, 0, 0, TimeSpan.Zero), new DateOnly(2026, 11, 12));
 }

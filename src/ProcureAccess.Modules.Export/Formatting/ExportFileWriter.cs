@@ -5,6 +5,7 @@
 using System.Globalization;
 using System.Text;
 using ProcureAccess.Modules.Export.Documents;
+using ProcureAccess.Modules.Platform.Contracts.Time;
 
 namespace ProcureAccess.Modules.Export.Formatting;
 
@@ -16,9 +17,10 @@ internal sealed record ExportFile(byte[] Content, string ContentType, string Fil
 /// renders it with the formatter of the format and names it as SPEC §8.3 says,
 /// <c>ProcureAccess_Kriterien_&lt;release&gt;_&lt;YYYY-MM-DD&gt;.&lt;extension&gt;</c>; the file of a saved
 /// list carries the slug of its name after „Kriterien“ (<see cref="SlugOf"/>, S5-21a). The date is
-/// the UTC day, as for the usage events.
+/// the day in 🔧 <c>App:TimeZone</c> (<see cref="AppTimeZone"/>, S7-16, TD-47), the same as on the
+/// „Info“ sheet: an export at 0:30 German time carries that day, not the UTC day before.
 /// </summary>
-internal sealed class ExportFileWriter(IEnumerable<IExportFormatter> formatters, TimeProvider time)
+internal sealed class ExportFileWriter(IEnumerable<IExportFormatter> formatters, AppTimeZone timeZone, TimeProvider time)
 {
     /// <summary>Longest slug of a list name in a file name.</summary>
     public const int SlugMaxLength = 50;
@@ -32,8 +34,9 @@ internal sealed class ExportFileWriter(IEnumerable<IExportFormatter> formatters,
             ? found
             : throw new InvalidOperationException($"No formatter is registered for {format}.");
 
-        var document = new ExportDocument(content, time.GetUtcNow());
-        var day = document.GeneratedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var now = time.GetUtcNow();
+        var document = new ExportDocument(content, now, timeZone.DayOf(now));
+        var day = document.GeneratedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var slug = listName is null ? string.Empty : SlugOf(listName);
         var label = slug.Length == 0 ? string.Empty : slug + "_";
         return new ExportFile(

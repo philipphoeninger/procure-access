@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
         <strong>{{ part.text }}</strong>
       }
       @case ('link') {
-        <a class="pa-catalog-text__link" [href]="part.url" target="_blank" rel="noopener noreferrer"
+        <a [href]="part.url" target="_blank" rel="noopener noreferrer"
           >{{ part.text }}&ngsp;<span class="cdk-visually-hidden">{{
             'common.newTab' | translate
           }}</span></a

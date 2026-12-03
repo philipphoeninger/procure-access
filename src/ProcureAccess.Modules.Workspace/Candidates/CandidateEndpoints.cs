@@ -12,6 +12,7 @@ using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Organizations;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
+using ProcureAccess.Modules.Platform.Contracts.Time;
 using ProcureAccess.Modules.Workspace.Domain;
 using ProcureAccess.Modules.Workspace.Projects;
 
@@ -319,7 +320,7 @@ internal static class CandidateEndpoints
         IAuthorizationService authorization,
         CandidateService candidates,
         ICatalogTestTypes testTypes,
-        WorkspaceSettings settings,
+        AppTimeZone timeZone,
         TimeProvider clock,
         HttpResponse response,
         CancellationToken cancellationToken)
@@ -331,7 +332,7 @@ internal static class CandidateEndpoints
         }
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var input = CheckEvidence(body, await testTypes.GetKeysAsync(cancellationToken), settings.Today(clock.GetUtcNow()), errors);
+        var input = CheckEvidence(body, await testTypes.GetKeysAsync(cancellationToken), timeZone.DayOf(clock.GetUtcNow()), errors);
         if (input is null)
         {
             return TypedResults.ValidationProblem(errors, type: ProblemTypes.Validation);
@@ -355,7 +356,7 @@ internal static class CandidateEndpoints
         IAuthorizationService authorization,
         CandidateService candidates,
         ICatalogTestTypes testTypes,
-        WorkspaceSettings settings,
+        AppTimeZone timeZone,
         TimeProvider clock,
         IUserDirectory users,
         HttpResponse response,
@@ -373,7 +374,7 @@ internal static class CandidateEndpoints
         }
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        var input = CheckEvidence(body, await testTypes.GetKeysAsync(cancellationToken), settings.Today(clock.GetUtcNow()), errors);
+        var input = CheckEvidence(body, await testTypes.GetKeysAsync(cancellationToken), timeZone.DayOf(clock.GetUtcNow()), errors);
         if (input is null)
         {
             return TypedResults.ValidationProblem(errors, type: ProblemTypes.Validation);

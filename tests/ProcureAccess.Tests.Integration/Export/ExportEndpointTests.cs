@@ -17,6 +17,7 @@ using ProcureAccess.Tests.Integration.Api;
 using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Export;
 using ProcureAccess.Tests.Shared.Fixtures;
+using ProcureAccess.Tests.Shared.Time;
 using Shouldly;
 using Xunit;
 using static ProcureAccess.Tests.Integration.Export.ExportTestCatalog;
@@ -52,8 +53,29 @@ public sealed class ExportEndpointTests(ApiFixture api) : IntegrationTest(api), 
         response.Content.Headers.ContentType!.MediaType.ShouldBe(mediaType);
         var disposition = response.Content.Headers.ContentDisposition.ShouldNotBeNull();
         disposition.DispositionType.ShouldBe("attachment");
-        var day = Clock.GetUtcNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var day = GermanTime.DayOf(Clock.GetUtcNow()).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         disposition.FileNameStar.ShouldBe($"ProcureAccess_Kriterien_T.1_{day}.{format}");
+    }
+
+    [Fact]
+    public async Task Export_AtHalfPastMidnightGermanTime_NamesTheGermanDayInTheFileNameAndOnInfo()
+    {
+        await ImportBothAndActivateAsync(Api.Factory.Services, Clock, MiniCatalog.T1Version, Cancellation);
+        using var client = CreateClient();
+        var criteria = await CriteriaAsync(client, MiniCatalog.T1Version, WebSelection, Cancellation);
+        var halfPastMidnight = GermanTime.HalfPastMidnightAfter(Clock.GetUtcNow());
+        Clock.SetUtcNow(halfPastMidnight);
+        var germanDay = GermanTime.DayOf(halfPastMidnight);
+        germanDay.ShouldBe(DateOnly.FromDateTime(halfPastMidnight.UtcDateTime).AddDays(1));
+
+        using var response = await PostAsync(client, Body("xlsx", MiniCatalog.T1Version, WebSelection, criteria));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Cancellation));
+        response.Content.Headers.ContentDisposition.ShouldNotBeNull().FileNameStar
+            .ShouldBe($"ProcureAccess_Kriterien_T.1_{germanDay:yyyy-MM-dd}.xlsx");
+        using var workbook = new XLWorkbook(new MemoryStream(await response.Content.ReadAsByteArrayAsync(Cancellation)));
+        var generated = workbook.Worksheet("Info").RowsUsed().Single(row => row.Cell(1).GetString() == "Erstellt am").Cell(2);
+        DateOnly.FromDateTime(generated.GetDateTime()).ShouldBe(germanDay);
     }
 
     [Fact(DisplayName = "INV:EXP-03 " + nameof(Export_Csv_ListsTheIncludedCriteriaWithTheReleaseAndTheUsersDecisions))]

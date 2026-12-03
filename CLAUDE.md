@@ -191,7 +191,7 @@ A new .NET project under `DAL/`, `SERVICES/` or `src/` needs its own `COPY` line
 - **Tenant isolation** through EF global query filters on `OrganizationId`; `IgnoreQueryFilters()` only at allow-listed call sites (TEN-01, TEN-02). Resolve the organisation from the resource, never from a client header. Foreign resources → 404, not 403. As built (S5-15, ADR-007): the filter is bound to `IOrganizationContext` (`Platform.Contracts`), the memberships of the signed-in user loaded once per request by IdentityAccess; a new scoped entity gets `HasQueryFilter(e => _organizations.OrganizationIds.Contains(e.OrganizationId))` in its module context and a sample in `OrganizationIsolationTests`; a new bypass goes into the allow-list of `IgnoreQueryFiltersAllowListTests` with its reason; a role check is `OrganizationRoleRequirement` on the resource, answered through `OrganizationAccess.StatusOf` (404 non-member, 403 lesser role); raw SQL bypasses the filter too and is allow-listed like `IgnoreQueryFilters()` (S5-16a).
 - **Generic CRUD controllers** (`BaseCrudController`) only for catalog administration; workspace and directory endpoints are hand-written with their invariants (D11).
 - **Errors** are RFC 9457 Problem Details with a field-keyed `errors` map and the problem types of `SPEC §8.6`.
-- **Time** only through `TimeProvider`; never `DateTime.Now`/`UtcNow`.
+- **Time** only through `TimeProvider`; never `DateTime.Now`/`UtcNow`. A calendar day the API names or checks is a day of 🔧 `App:TimeZone`, only through `AppTimeZone` (S7-16).
 
 ## 8. Product rules that must never break
 
