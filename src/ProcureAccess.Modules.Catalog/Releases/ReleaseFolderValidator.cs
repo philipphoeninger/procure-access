@@ -295,10 +295,9 @@ internal sealed partial class ReleaseFolderValidator
     {
         var result = new List<CriterionDefinition>();
         var keys = CriterionFiles().Select(KeyOf).ToHashSet(StringComparer.Ordinal);
-        var successors = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var file in CriterionFiles())
         {
-            var criterion = ValidateCriterion(file, KeyOf(file), keys, successors, procedures, mappingIsValid);
+            var criterion = ValidateCriterion(file, KeyOf(file), keys, procedures, mappingIsValid);
             if (criterion is not null)
             {
                 result.Add(criterion);
@@ -315,7 +314,6 @@ internal sealed partial class ReleaseFolderValidator
         string file,
         string key,
         HashSet<string> releaseKeys,
-        Dictionary<string, string> successors,
         List<ProcedureMappingDefinition> procedures,
         bool mappingIsValid)
     {
@@ -337,7 +335,7 @@ internal sealed partial class ReleaseFolderValidator
         var kind = Kind(file, json);
         var testType = ValidateTestType(file, key, kind, json);
         var category = OptionalText(file, "$.category", json.Category, Criterion.CategoryMaxLength);
-        var supersedes = ValidateSupersedes(file, key, json.Supersedes, releaseKeys, successors);
+        var supersedes = ValidateSupersedes(file, json.Supersedes, releaseKeys);
         var title = RequiredText(file, "$.titleDe", json.TitleDe, maxLength: null);
         var plainLanguage = OptionalText(file, "$.plainLanguageDe", json.PlainLanguageDe, maxLength: null);
         var shortDescription = OptionalText(file, "$.shortDescriptionDe", json.ShortDescriptionDe, maxLength: null);
@@ -423,15 +421,10 @@ internal sealed partial class ReleaseFolderValidator
     }
 
     /// <summary>
-    /// Owner, S3-15 decision 3a: the new criterion names the ones it replaces. One old key has one
-    /// successor (<c>Criterion.SupersededByKey</c>), so a split is refused until S3-14 P2 is decided.
+    /// Owner, S3-15 decision 3a: the new criterion names the ones it replaces. Several criteria of
+    /// the release may name the same old key: that is a split (owner decision O-S7-10).
     /// </summary>
-    private List<string> ValidateSupersedes(
-        string file,
-        string key,
-        List<string?>? supersedes,
-        HashSet<string> releaseKeys,
-        Dictionary<string, string> successors)
+    private List<string> ValidateSupersedes(string file, List<string?>? supersedes, HashSet<string> releaseKeys)
     {
         var result = new List<string>();
         if (supersedes is null)
@@ -456,18 +449,12 @@ internal sealed partial class ReleaseFolderValidator
             {
                 Error(file, path, $"'{old}' is a criterion of this release; a criterion can only replace one that the release no longer contains.");
             }
-            else if (successors.TryGetValue(old, out var other))
+            else if (result.Contains(old))
             {
-                Error(
-                    file,
-                    path,
-                    other == key
-                        ? $"'{old}' is listed twice."
-                        : $"'{old}' is already replaced by '{other}'; a criterion has one successor (a split cannot be stored yet).");
+                Error(file, path, $"'{old}' is listed twice.");
             }
             else
             {
-                successors[old] = key;
                 result.Add(old);
             }
         }

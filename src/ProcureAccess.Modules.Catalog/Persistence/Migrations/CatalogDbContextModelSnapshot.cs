@@ -279,10 +279,6 @@ namespace ProcureAccess.Modules.Catalog.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<string>("SupersededByKey")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
                     b.Property<int?>("TestTypeId")
                         .HasColumnType("integer");
 
@@ -459,6 +455,20 @@ namespace ProcureAccess.Modules.Catalog.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CriterionRevisions", "catalog");
+                });
+
+            modelBuilder.Entity("ProcureAccess.Modules.Catalog.Domain.CriterionSuccessor", b =>
+                {
+                    b.Property<int>("CriterionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SuccessorKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("CriterionId", "SuccessorKey");
+
+                    b.ToTable("CriterionSuccessors", "catalog");
                 });
 
             modelBuilder.Entity("ProcureAccess.Modules.Catalog.Domain.FilterExclusion", b =>
@@ -1071,6 +1081,17 @@ namespace ProcureAccess.Modules.Catalog.Persistence.Migrations
                     b.Navigation("Criterion");
                 });
 
+            modelBuilder.Entity("ProcureAccess.Modules.Catalog.Domain.CriterionSuccessor", b =>
+                {
+                    b.HasOne("ProcureAccess.Modules.Catalog.Domain.Criterion", "Criterion")
+                        .WithMany("Successors")
+                        .HasForeignKey("CriterionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Criterion");
+                });
+
             modelBuilder.Entity("ProcureAccess.Modules.Catalog.Domain.FilterExclusion", b =>
                 {
                     b.HasOne("ProcureAccess.Modules.Catalog.Domain.AppType", "SourceAppType")
@@ -1148,6 +1169,11 @@ namespace ProcureAccess.Modules.Catalog.Persistence.Migrations
                     b.Navigation("Exclusions");
 
                     b.Navigation("Procedures");
+                });
+
+            modelBuilder.Entity("ProcureAccess.Modules.Catalog.Domain.Criterion", b =>
+                {
+                    b.Navigation("Successors");
                 });
 
             modelBuilder.Entity("ProcureAccess.Modules.Catalog.Domain.CriterionRevision", b =>

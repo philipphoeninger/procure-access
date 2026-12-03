@@ -21,7 +21,8 @@ internal sealed record ReleaseDefinition(
 
 /// <summary>
 /// One criterion with the content of its revision. <see cref="Supersedes"/> names the criteria of an
-/// earlier release that this one replaces (owner, S3-15 decision 3a); a merge names several.
+/// earlier release that this one replaces (owner, S3-15 decision 3a); a merge names several, and the
+/// parts of a split name the same one (O-S7-10).
 /// </summary>
 internal sealed record CriterionDefinition(
     string Key,

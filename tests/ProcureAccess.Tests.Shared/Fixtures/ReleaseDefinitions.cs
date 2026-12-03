@@ -18,15 +18,15 @@ internal static class ReleaseDefinitions
 
     /// <summary>
     /// The definition a folder of <paramref name="release"/> must give. A criterion of the release
-    /// supersedes the criteria of <paramref name="previous"/> whose <c>SupersededByKey</c> names it.
+    /// supersedes the criteria of <paramref name="previous"/> that name it as a successor.
     /// The release needs its revisions with everything they hold, and its rules with their values.
     /// </summary>
     public static ReleaseDefinition Of(CatalogRelease release, CatalogRelease? previous)
     {
         ArgumentNullException.ThrowIfNull(release);
         var predecessors = (previous?.Criteria ?? []).Select(c => c.Revision.Criterion)
-            .Where(c => c.SupersededByKey is not null)
-            .ToLookup(c => c.SupersededByKey!, c => c.Key);
+            .SelectMany(c => c.SuccessorKeys.Select(successor => (Successor: successor, c.Key)))
+            .ToLookup(c => c.Successor, c => c.Key);
         var criteria = release.Criteria.Select(c => c.Revision)
             .OrderBy(r => r.Criterion.Key, StringComparer.Ordinal)
             .Select(r => new CriterionDefinition(

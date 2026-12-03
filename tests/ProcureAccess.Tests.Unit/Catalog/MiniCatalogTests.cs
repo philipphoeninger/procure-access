@@ -20,26 +20,26 @@ public class MiniCatalogTests
     private readonly MiniCatalog _catalog = MiniCatalog.Build(MiniCatalogValues.InMemory());
 
     [Fact]
-    public void Build_TwoPublishedInactiveReleases_WithFifteenAndFourteenCriteria()
+    public void Build_TwoPublishedInactiveReleases_WithSixteenCriteriaEach()
     {
         _catalog.T1.Version.ShouldBe(MiniCatalog.T1Version);
         _catalog.T2.Version.ShouldBe(MiniCatalog.T2Version);
         _catalog.Releases.ShouldAllBe(r => r.IsPublished && !r.IsActive);
         _catalog.T1.PublishedAt.ShouldBe(MiniCatalog.T1PublishedAt);
         _catalog.T2.PublishedAt.ShouldBe(MiniCatalog.T2PublishedAt);
-        _catalog.T1.Criteria.Count.ShouldBe(15);
-        _catalog.T2.Criteria.Count.ShouldBe(14);
+        _catalog.T1.Criteria.Count.ShouldBe(16);
+        _catalog.T2.Criteria.Count.ShouldBe(16);
         _catalog.Releases.SelectMany(r => r.Criteria).ShouldAllBe(c => c.Revision.IsSealed);
     }
 
     [Fact]
-    public void Releases_DifferByOneChangedAddedRemovedRenamedAndMergedCriterion()
+    public void Releases_DifferByOneChangedAddedRemovedRenamedMergedAndSplitCriterion()
     {
         var t1Keys = KeysOf(_catalog.T1);
         var t2Keys = KeysOf(_catalog.T2);
 
-        t1Keys.Except(t2Keys).ShouldBe([Keys.Removed, Keys.RenamedOld, Keys.MergedA, Keys.MergedB], ignoreOrder: true);
-        t2Keys.Except(t1Keys).ShouldBe([Keys.Added, Keys.RenamedNew, Keys.Merged], ignoreOrder: true);
+        t1Keys.Except(t2Keys).ShouldBe([Keys.Removed, Keys.RenamedOld, Keys.MergedA, Keys.MergedB, Keys.SplitOld], ignoreOrder: true);
+        t2Keys.Except(t1Keys).ShouldBe([Keys.Added, Keys.RenamedNew, Keys.Merged, Keys.SplitA, Keys.SplitB], ignoreOrder: true);
 
         var changedV1 = MiniCatalog.RevisionOf(_catalog.T1, Keys.Changed);
         var changedV2 = MiniCatalog.RevisionOf(_catalog.T2, Keys.Changed);
@@ -50,7 +50,7 @@ public class MiniCatalogTests
     }
 
     [Fact]
-    public void Releases_ShareTheUnchangedRevisions_SoT2HasFourNewOnes()
+    public void Releases_ShareTheUnchangedRevisions_SoT2HasSixNewOnes()
     {
         var t1Revisions = _catalog.T1.Criteria.Select(c => c.Revision).ToList();
         var t2Revisions = _catalog.T2.Criteria.Select(c => c.Revision).ToList();
@@ -60,20 +60,31 @@ public class MiniCatalogTests
             [Keys.PriorityAllLevels, Keys.PriorityAppTypes, Keys.DefaultOnly, Keys.AudioOnly, Keys.VideoOnly,
              Keys.ProcedureSoftwareTest, Keys.ProcedureAppTest, Keys.ProcedurePdfTest, Keys.ProcedureBikWeb, Keys.ProcedureBikApp],
             ignoreOrder: true);
-        t2Revisions.Count(r => !t1Revisions.Contains(r)).ShouldBe(4);
+        t2Revisions.Count(r => !t1Revisions.Contains(r)).ShouldBe(6);
     }
 
     [Fact]
-    public void SupersededByKey_RenameIsOneToOne_MergeIsNot()
+    public void Successors_RenameIsOneToOne_MergeAndSplitAreNot()
     {
-        var predecessors = _catalog.T1.Criteria.Select(c => c.Revision.Criterion)
-            .Where(c => c.SupersededByKey is not null)
-            .ToLookup(c => c.SupersededByKey!, c => c.Key);
+        var old = _catalog.T1.Criteria.Select(c => c.Revision.Criterion).Where(c => c.Successors.Count > 0).ToList();
+        var predecessors = old
+            .SelectMany(c => c.SuccessorKeys.Select(successor => (Successor: successor, c.Key)))
+            .ToLookup(c => c.Successor, c => c.Key);
 
+        // 1:1 means one successor that has one predecessor (what CAT-03 compares, TESTING §4.2).
+        old.Single(c => c.Key == Keys.RenamedOld).SuccessorKeys.ShouldBe([Keys.RenamedNew]);
         predecessors[Keys.RenamedNew].ShouldBe([Keys.RenamedOld]);
+
+        // A merge: one successor each, but it has two predecessors.
         predecessors[Keys.Merged].ShouldBe([Keys.MergedA, Keys.MergedB], ignoreOrder: true);
-        predecessors.Count.ShouldBe(2);
-        _catalog.T2.Criteria.ShouldAllBe(c => c.Revision.Criterion.SupersededByKey == null);
+
+        // A split: two successors, each with one predecessor.
+        old.Single(c => c.Key == Keys.SplitOld).SuccessorKeys.ShouldBe([Keys.SplitA, Keys.SplitB]);
+        predecessors[Keys.SplitA].ShouldBe([Keys.SplitOld]);
+        predecessors[Keys.SplitB].ShouldBe([Keys.SplitOld]);
+
+        old.Count.ShouldBe(4);
+        _catalog.T2.Criteria.ShouldAllBe(c => c.Revision.Criterion.Successors.Count == 0);
     }
 
     [Fact]
