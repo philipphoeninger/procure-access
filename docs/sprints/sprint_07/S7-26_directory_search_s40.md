@@ -68,6 +68,7 @@
 | R7 | Each toggle in an open multi-select applies at once and adds a history entry, so back steps through each chosen app type | **Won't fix** — „filters apply immediately“ and „back button works“ (R-DIR-02, R-DIR-03) as specified; the typed text replaces its entry, so typing does not fill the history |
 | R8 | A failed read of the filter options keeps a link's filters; an excluded combination then answers 400 and the page shows S80 | **Won't fix** — needs a failing catalog read and a crafted link; the server stays authoritative |
 | R9 | A page beyond the last with no result at all (`?q=Quarkwerk&page=3`) keeps its `page` in the URL and shows the empty state | **Won't fix** — correct result, nothing to page to |
+| R11 | Two E2E tests of the shell still expected „Produkte“ to lead to `/products`; the unit specs had been updated, `e2e/` was not searched for the old target. Found by CI (check 9) | **Fixed** — both point to `/produkte`; `e2e/smoke/stack.spec.ts` opens the legacy list by address on purpose and stays until sprint 08 |
 | R10 | The count line is not a live region itself; the count is announced through `A11yAnnouncerService` (CLAUDE §9) with a throttle, the paginator's range through its own region | By design |
 
 No correctness or security finding is open; one review round.
@@ -84,6 +85,7 @@ No correctness or security finding is open; one review round.
 | 6 | `node scripts/check-invariants.mjs` (reads `TESTING_v130.md`), `check-figma-links` (14 checked, `pa-product-result` and S40 among them), `check-i18n`, `check-icons` | ✅ all four |
 | 7 | REUSE: `reuse lint-file` (Docker) on the 23 new files — in a worktree the full `reuse lint` cannot read `.gitignore`; CI runs it on a normal checkout | ✅ compliant |
 | 8 | Backend (`dotnet`) | not run: no backend file changed |
+| 9 | CI, first run (3f852eaa) | ❌ E2E only, in all five browsers: the new S40 spec and the S40 reflow case passed, but two older tests still expected the legacy target of „Produkte“ — `shell/shell.spec.ts` (current page in the main navigation, opened `/products`) and `shell/start-and-error-pages.spec.ts` (the start-page card, URL `/products`). Both now use `/produkte` (R11); every other stage green |
 
 ## 5. Open points
 
