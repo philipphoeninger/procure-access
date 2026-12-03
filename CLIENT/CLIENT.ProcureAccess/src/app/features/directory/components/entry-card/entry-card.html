@@ -1,0 +1,39 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<article class="pa-entry-card__box" [id]="cardId()" [attr.aria-labelledby]="sourceId">
+  <pa-source-label
+    [channel]="entry().channel"
+    [displayName]="entry().contributor.displayName"
+    [kind]="entry().contributor.kind"
+    [labelId]="sourceId"
+  />
+  <p class="pa-entry-card__meta">
+    {{ 'common.date.published' | translate: { date: published() } }} · {{ 'common.catalogRelease' | translate: { release: entry().catalogRelease } }}
+  </p>
+  @if (context(); as context) {
+    <p class="pa-entry-card__meta">{{ context }}</p>
+  }
+  @if (entry().isStale) {
+    <pa-notice kind="info">{{ 'directory.entry.stale' | translate: { months: entry().ageInMonths } }}</pa-notice>
+  }
+  <pa-tested-status [tested]="entry().wasTested" [testEvidences]="entry().documentation.testEvidences" />
+  <div class="pa-entry-card__signals">
+    <pa-documentation-signal [testEvidences]="entry().documentation.testEvidences" [headingLevel]="4" />
+    @if (comparison(); as comparison) {
+      <pa-fulfillment-breakdown
+        scope="configuration"
+        [counts]="entry().fulfillment"
+        [listName]="comparison.name"
+        [entryRelease]="entry().catalogRelease"
+        [configurationRelease]="comparison.release"
+        [headingLevel]="4"
+      />
+    } @else {
+      <pa-fulfillment-breakdown scope="public" [counts]="entry().fulfillment" [headingLevel]="4" />
+    }
+  </div>
+</article>

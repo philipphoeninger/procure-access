@@ -1,0 +1,39 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// K4 (Figma `2009:103`, Handoff §4.4): a block on surface-container, corner-small, padding sm/md;
+// label in body-medium, the value in title-small, the evidences below in body-small. „Ja“ and
+// „Nein“ look the same apart from their text: no colour, no icon.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xxs);
+  padding: var(--pa-space-sm) var(--pa-space-md);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container);
+}
+
+.pa-tested-status__value {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+
+  strong {
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.pa-tested-status__evidences {
+  margin: 0;
+  padding-inline-start: var(--pa-space-md);
+  font: var(--mat-sys-body-small);
+  overflow-wrap: anywhere;
+}
+
+.pa-tested-status__explain {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

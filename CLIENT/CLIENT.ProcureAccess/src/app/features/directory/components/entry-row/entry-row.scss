@@ -1,0 +1,146 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// pa-entry-row (Figma `2033:616`, Handoff §4.7): a box on surface-container-lowest with an
+// outline, corner-medium, padding md. Narrow (base): one column, the facts separated by top
+// borders, the counts one per line, the toggle at the bottom. Wide from 840 px of container width:
+// source 230 px (14.375rem) with the toggle below it, Geprüft 80 px (5rem), Nachweise 170 px
+// (10.625rem), the matching filling the rest; Nachweise and matching get a left border; the seven
+// counts form two columns read row by row, then the tag. No colour or weight per count, no „·“
+// between the counts (U54, critique 2 U30).
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.pa-entry-row__box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+
+  @container (min-width: 52.5em) {
+    display: grid;
+    grid-template-columns: 14.375rem 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--pa-space-lg);
+    row-gap: var(--pa-space-xs);
+  }
+}
+
+.pa-entry-row__heading {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.pa-entry-row__channel {
+  font: var(--mat-sys-title-small);
+}
+
+.pa-entry-row__by,
+.pa-entry-row__meta {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pa-entry-row__meta {
+  margin: var(--pa-space-xxs) 0 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-entry-row__facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+
+  @container (min-width: 52.5em) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-columns: 5rem 10.625rem 1fr;
+    column-gap: var(--pa-space-lg);
+  }
+}
+
+.pa-entry-row__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xxs);
+  padding-block: var(--pa-space-sm);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  @container (min-width: 52.5em) {
+    padding-block: 0;
+    border-top: 0;
+
+    &--documentation,
+    &--matching {
+      padding-inline-start: var(--pa-space-lg);
+      border-inline-start: 1px solid var(--mat-sys-outline-variant);
+    }
+  }
+
+  dt {
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .pa-entry-row__value {
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.pa-entry-row__counts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem; // 2 px between the counts (Handoff §4.7)
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    white-space: nowrap;
+  }
+
+  @container (min-width: 52.5em) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--pa-space-md);
+  }
+}
+
+// „Damals nicht im Katalog: N“ — a tag of its own, always shown (U54), on its own line.
+.pa-entry-row__not-covered {
+  justify-self: start;
+  align-self: flex-start;
+  grid-column: 1 / -1;
+  margin-block-start: var(--pa-space-xxs);
+  padding: 0 var(--pa-space-xs);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container);
+}
+
+.pa-entry-row__toggle {
+  align-self: flex-start;
+
+  @container (min-width: 52.5em) {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    justify-self: start;
+  }
+}

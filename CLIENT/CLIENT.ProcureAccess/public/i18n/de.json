@@ -1063,7 +1063,43 @@
       "unknown.explain": "Zu diesen Kriterien hat die veröffentlichende Stelle keine Einschätzung abgegeben. Das heißt nicht, dass das Produkt sie nicht erfüllt.",
       "details": "Einschätzung je Kriterium anzeigen",
       "release": "Eingeschätzt nach Katalogversion {{entryRelease}}. Ihre Liste nutzt Version {{configRelease}}.",
-      "none": "Keine Einschätzungen einzelner Kriterien veröffentlicht."
+      "none": "Keine Einschätzungen einzelner Kriterien veröffentlicht.",
+      "notCovered.term": "Damals nicht im Katalog"
+    },
+    "source": {
+      "vendor": "Angaben der Anbieterseite",
+      "independent": "Unabhängige Angaben",
+      "by": "veröffentlicht von {{displayName}}",
+      "kind": {
+        "vendor": "Anbieter",
+        "auditor": "Prüfstelle im Auftrag",
+        "institution": "Organisation",
+        "individual": "Einzelperson"
+      },
+      "info": "Was bedeutet das?",
+      "vendor.explain": "Diese Angaben stammen vom Anbieter selbst oder von einer Prüfstelle, die er beauftragt hat. Anbieter veröffentlichen freiwillig – meist dann, wenn das Ergebnis gut ausfällt. Nutzen Sie diese Angaben als Hinweis, nicht als unabhängiges Urteil.",
+      "independent.explain": "Diese Angaben stammen von Organisationen oder Personen, die die Software selbst beschaffen oder nutzen. Der Anbieter hat sie nicht freigegeben. Sie können auch kritische Erfahrungen enthalten."
+    },
+    "tested": {
+      "label": "Auf Barrierefreiheit geprüft",
+      "yes": "Ja",
+      "no": "Nein",
+      "evidence": {
+        "item": "{{testType}} – {{testedBy}}, {{date}}"
+      },
+      "no.explain": "Zu diesem Eintrag wurde keine Prüfung angegeben."
+    },
+    "documentation": {
+      "title": "Welche Nachweise gibt es?",
+      "report": {
+        "yes": "Konformitätsbericht vorhanden: {{format}} vom {{date}}",
+        "no": "Kein Konformitätsbericht angegeben",
+        "open": "Konformitätsbericht öffnen (Datei, {{size}})"
+      },
+      "age": "{{months}} Monate alt",
+      "testType": "Art der Prüfung: {{testTypes}}",
+      "explain.toggle": "Was sagt ein Konformitätsbericht aus?",
+      "explain": "Ein Konformitätsbericht (VPAT oder ACR) ist eine strukturierte Selbstauskunft des Anbieters, welche Anforderungen das Produkt erfüllt. Er sagt etwas darüber, wie gut ein Produkt dokumentiert ist – nicht darüber, wie gut es Ihre Anforderungen erfüllt."
     }
   },
   "directory": {
@@ -1075,8 +1111,42 @@
         "barrier": "Barriere: {{count}}",
         "blockade": "Blockade: {{count}}",
         "notApplicable": "Nicht anwendbar: {{count}}",
-        "unknown": "Nicht eingeschätzt: {{count}}"
-      }
+        "unknown": "Nicht eingeschätzt: {{count}}",
+        "tested": "Geprüft",
+        "documentation": "Nachweise",
+        "matching": {
+          "config": "Abgleich mit „{{name}}“",
+          "public": "Eingeschätzte Kriterien"
+        },
+        "notCovered": "Damals nicht im Katalog: {{count}}",
+        "showDetails": "Details anzeigen",
+        "hideDetails": "Details ausblenden"
+      },
+      "context": "Anwendungstyp: {{appTypes}} · Verwendungszweck: {{useCases}}",
+      "context.vendorDeclared": "(vom Anbieter angegeben)",
+      "context.project": "(aus der Kriterienliste des Beschaffungsprojekts)",
+      "context.contributorDeclared": "(von der beitragenden Person angegeben)",
+      "stale": "Dieser Eintrag ist {{months}} Monate alt. Die Software kann sich seitdem verändert haben.",
+      "title": "Eintrag von {{displayName}} zu {{product}}",
+      "breadcrumb": "Eintrag von {{displayName}}",
+      "assessments": {
+        "title": "Einschätzung je Kriterium",
+        "intro": "Eingeschätzt nach Katalogversion {{release}}. Die Begründungen stammen von der veröffentlichenden Stelle.",
+        "filter": "Anzeigen",
+        "filter.all": "Alle Einschätzungen",
+        "col": {
+          "criterion": "Kriterium",
+          "assessment": "Einschätzung",
+          "rationale": "Begründung"
+        }
+      },
+      "notCovered": {
+        "rationale": "Das Kriterium kam nach der Veröffentlichung in den Katalog. Das ist kein Mangel des Produkts."
+      },
+      "previousVersion": "Frühere Fassung vom {{date}} ansehen",
+      "olderVersion": "Sie sehen eine frühere Fassung vom {{date}}. Die aktuelle Fassung ist vom {{currentDate}}.",
+      "olderVersion.current": "Aktuelle Fassung ansehen",
+      "view": "Eintrag ansehen"
     },
     "title": "Produktverzeichnis",
     "intro": "Hier finden Sie Angaben zur Barrierefreiheit von Produkten – veröffentlicht von Anbietern und Prüfstellen sowie von Organisationen und Menschen, die die Produkte nutzen. ProcureAccess selbst bewertet keine Produkte.",
@@ -1130,7 +1200,15 @@
     "empty.werteit": "Sie brauchen Unterstützung bei der Produktauswahl? Das Projekt WERTE.IT berät Sie.",
     "product": {
       "vendor": "Anbieter: {{vendor}}",
-      "vendor.empty": "Die Anbieterseite hat zu diesem Produkt noch keine Angaben veröffentlicht."
+      "vendor.empty": "Die Anbieterseite hat zu diesem Produkt noch keine Angaben veröffentlicht.",
+      "reports": {
+        "title": "Erfahrungsberichte",
+        "note": "Jeder Bericht gibt die Erfahrung einer einzelnen Person wieder. Die Berichte werden nicht zusammengefasst.",
+        "assessment": "Eingeschätzte Kriterien anzeigen ({{count}})",
+        "assessment.list": "{{criterion}}: {{value}}",
+        "at": "Genutzte Hilfsmittel: {{value}}",
+        "version": "genutzte Version {{version}}"
+      }
     }
   },
   "conflict": {
@@ -1141,5 +1219,10 @@
     "reload.hint": "Wenn Sie „Neue Fassung laden“ wählen, gehen Ihre Änderungen verloren. Kopieren Sie sie vorher, wenn Sie sie behalten möchten.",
     "copy": "Meine Änderungen kopieren",
     "copied": "Ihre Änderungen wurden kopiert."
+  },
+  "contribute": {
+    "report": {
+      "typeNote": "Erfahrungsbericht – beschreibt die eigene Nutzung, keine Prüfung auf Barrierefreiheit."
+    }
   }
 }

@@ -1,0 +1,57 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<article class="pa-report-card__box" [attr.aria-labelledby]="sourceId">
+  <pa-source-label
+    channel="independent"
+    [displayName]="report().contributor.displayName"
+    [kind]="report().contributor.kind"
+    [headingLevel]="headingLevel()"
+    [labelId]="sourceId"
+  />
+  <p class="pa-report-card__note">{{ 'contribute.report.typeNote' | translate }}</p>
+  <p class="pa-report-card__meta">
+    {{ 'common.date.published' | translate: { date: published() } }}
+    @if (report().productVersionUsed; as version) {
+      &ngsp;·&ngsp;{{ 'directory.product.reports.version' | translate: { version: version } }}
+    }
+  </p>
+  @if (context(); as context) {
+    <p class="pa-report-card__meta">{{ context }}</p>
+  }
+  @if (report().isStale) {
+    <pa-notice kind="info">{{ 'directory.entry.stale' | translate: { months: report().ageInMonths } }}</pa-notice>
+  }
+  @if (report().assistiveTechnologyContext; as at) {
+    <p class="pa-report-card__at">{{ 'directory.product.reports.at' | translate: { value: at } }}</p>
+  }
+  @if (report().narrative; as narrative) {
+    <p class="pa-report-card__narrative">{{ narrative }}</p>
+  }
+  @if (report().assessments.length > 0) {
+    <button
+      matButton
+      type="button"
+      class="pa-report-card__toggle"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="panelId"
+      (click)="toggle()"
+    >
+      {{ 'directory.product.reports.assessment' | translate: { count: report().assessments.length } }}
+    </button>
+    <dl class="pa-report-card__assessments" [id]="panelId" [hidden]="!expanded()">
+      @for (assessment of report().assessments; track assessment.criterionRevisionId) {
+        <div class="pa-report-card__assessment">
+          <dt>{{ assessment.plainLanguageTitle ?? assessment.title }}</dt>
+          <dd>{{ 'assessment.value.' + assessment.value | translate }}</dd>
+          @if (assessment.note; as note) {
+            <dd class="pa-report-card__assessment-note">{{ note }}</dd>
+          }
+        </div>
+      }
+    </dl>
+  }
+</article>

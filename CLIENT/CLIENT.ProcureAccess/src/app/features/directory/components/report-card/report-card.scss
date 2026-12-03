@@ -1,0 +1,85 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// The report card of S41 (Figma `2025:676`, `2039:2139`): a box like the entry card —
+// surface-container-lowest, outline, corner-large, padding md (lg from 840 px of container width);
+// type note and dates in body-small, the assistive technology in title-small, the narrative in
+// body-medium with its line breaks kept.
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.pa-report-card__box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pa-space-sm);
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-surface-container-lowest);
+
+  @container (min-width: 52.5em) {
+    padding: var(--pa-space-lg);
+  }
+}
+
+.pa-report-card__note,
+.pa-report-card__meta {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.pa-report-card__at {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  overflow-wrap: anywhere;
+}
+
+.pa-report-card__narrative {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pa-report-card__toggle {
+  align-self: flex-start;
+}
+
+.pa-report-card__assessments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: var(--pa-space-md);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-low);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.pa-report-card__assessment {
+  dt {
+    font: var(--mat-sys-label-large);
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+  }
+
+  .pa-report-card__assessment-note {
+    color: var(--mat-sys-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+}

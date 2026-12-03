@@ -6,7 +6,12 @@ import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
-import { FulfillmentBreakdown, WorkspaceFulfillmentCounts } from './fulfillment-breakdown';
+import {
+  DirectoryFulfillmentCounts,
+  FulfillmentBreakdown,
+  FulfillmentScope,
+  WorkspaceFulfillmentCounts,
+} from './fulfillment-breakdown';
 
 const COUNTS: WorkspaceFulfillmentCounts = {
   fulfilled: 22,
@@ -18,68 +23,144 @@ const COUNTS: WorkspaceFulfillmentCounts = {
   unknown: 10,
 };
 
-describe('FulfillmentBreakdown (K1 pa-fulfillment-breakdown, scope workspace, Handoff §4.1)', () => {
-  async function setUp(counts: WorkspaceFulfillmentCounts, headingLevel?: 3 | 4) {
-    const rendered = await render(FulfillmentBreakdown, {
-      inputs: { counts, listName: 'HR-Software 2027', ...(headingLevel ? { headingLevel } : {}) },
-      providers: [provideTestTranslations()],
+const DIRECTORY_COUNTS: DirectoryFulfillmentCounts = { ...COUNTS, notCovered: 0 };
+
+const SEVEN_TERMS = ['Erfüllt', 'Leichte Einschränkung', 'Einschränkung', 'Barriere', 'Blockade', 'Nicht anwendbar', 'Nicht eingeschätzt'];
+
+interface Inputs {
+  counts: WorkspaceFulfillmentCounts | DirectoryFulfillmentCounts | null;
+  scope?: FulfillmentScope;
+  listName?: string;
+  entryRelease?: string | null;
+  configurationRelease?: string | null;
+  headingLevel?: 3 | 4;
+}
+
+async function setUp(inputs: Inputs) {
+  const rendered = await render(FulfillmentBreakdown, {
+    inputs: { listName: 'HR-Software 2027', ...inputs },
+    providers: [provideTestTranslations()],
+  });
+  await rendered.fixture.whenStable();
+  return rendered;
+}
+
+const rows = (container: Element) =>
+  [...container.querySelectorAll('dl > div')].map((row) => [
+    row.querySelector('dt')?.textContent?.trim(),
+    row.querySelector('dd')?.textContent?.trim(),
+  ]);
+
+const noVerdict = (container: Element) => {
+  expect(container.textContent).not.toMatch(/%|gesamt|Summe|konform/i);
+  expect(container.querySelector('progress, meter, [role="progressbar"], [role="meter"], svg, canvas, img')).toBeNull();
+};
+
+describe('FulfillmentBreakdown (K1 pa-fulfillment-breakdown, Handoff §4.1)', () => {
+  describe('scope workspace (S34)', () => {
+    it('INV:SIG-13 shows exactly seven rows in the fixed order of the scale, zero and singular included (SIG-08, tagged with step 6)', async () => {
+      const { container } = await setUp({ counts: COUNTS });
+
+      expect(rows(container)).toEqual([
+        ['Erfüllt', '22 Kriterien'],
+        ['Leichte Einschränkung', '3 Kriterien'],
+        ['Einschränkung', '6 Kriterien'],
+        ['Barriere', '2 Kriterien'],
+        ['Blockade', '1 Kriterium'],
+        ['Nicht anwendbar', '0 Kriterien'],
+        ['Nicht eingeschätzt', '10 Kriterien'],
+      ]);
+      // No eighth row in the workspace: the assessment is pinned to the list's release (SIG-13)
+      expect(container.textContent).not.toContain('Damals nicht im Katalog');
+      await expectNoAxeViolations();
     });
-    await rendered.fixture.whenStable();
-    return rendered;
-  }
 
-  const rows = (container: Element) =>
-    [...container.querySelectorAll('dl > div')].map((row) => [
-      row.querySelector('dt')?.textContent?.trim(),
-      row.querySelector('dd')?.textContent?.trim(),
-    ]);
+    it('keeps the order when the values would sort differently, and shows no total or share (SIG-08)', async () => {
+      const { container } = await setUp({ counts: { ...COUNTS, fulfilled: 0, unknown: 46 } });
 
-  it('INV:SIG-13 shows exactly seven rows in the fixed order of the scale, zero and singular included (SIG-08, tagged with step 6)', async () => {
-    const { container } = await setUp(COUNTS);
+      expect(rows(container).map(([term]) => term)).toEqual(SEVEN_TERMS);
+      noVerdict(container);
+    });
 
-    expect(rows(container)).toEqual([
-      ['Erfüllt', '22 Kriterien'],
-      ['Leichte Einschränkung', '3 Kriterien'],
-      ['Einschränkung', '6 Kriterien'],
-      ['Barriere', '2 Kriterien'],
-      ['Blockade', '1 Kriterium'],
-      ['Nicht anwendbar', '0 Kriterien'],
-      ['Nicht eingeschätzt', '10 Kriterien'],
-    ]);
-    // No eighth row in the workspace: the assessment is pinned to the list's release (SIG-13)
-    expect(container.textContent).not.toContain('Damals nicht im Katalog');
-    await expectNoAxeViolations();
+    it('is a region named by its title, the list, introduced as the organisation’s own assessment; the title fits under an H3', async () => {
+      await setUp({ counts: COUNTS, headingLevel: 4 });
+
+      expect(screen.getByRole('region', { name: 'Ihre Einschätzung nach „HR-Software 2027“' })).toBeTruthy();
+      expect(screen.getByRole('heading', { level: 4, name: 'Ihre Einschätzung nach „HR-Software 2027“' })).toBeTruthy();
+      expect(screen.getByText('So haben Sie die Kriterien Ihrer Liste bisher eingeschätzt:').tagName).toBe('P');
+    });
   });
 
-  it('keeps the order when the values would sort differently, and shows no total or share (SIG-08)', async () => {
-    const { container } = await setUp({ ...COUNTS, fulfilled: 0, unknown: 46 });
+  describe('scopes public and configuration (directory)', () => {
+    it('INV:SIG-08 shows all eight rows in fixed order, „Damals nicht im Katalog“ last and also at 0, with no total, share or grouping', async () => {
+      const { container } = await setUp({ counts: DIRECTORY_COUNTS, scope: 'public' });
 
-    expect(rows(container).map(([term]) => term)).toEqual([
-      'Erfüllt',
-      'Leichte Einschränkung',
-      'Einschränkung',
-      'Barriere',
-      'Blockade',
-      'Nicht anwendbar',
-      'Nicht eingeschätzt',
-    ]);
-    expect(container.textContent).not.toMatch(/%|gesamt|Summe/i);
-    expect(container.querySelector('progress, meter, [role="progressbar"], [role="meter"], svg, canvas')).toBeNull();
-  });
+      expect(rows(container)).toEqual([
+        ['Erfüllt', '22 Kriterien'],
+        ['Leichte Einschränkung', '3 Kriterien'],
+        ['Einschränkung', '6 Kriterien'],
+        ['Barriere', '2 Kriterien'],
+        ['Blockade', '1 Kriterium'],
+        ['Nicht anwendbar', '0 Kriterien'],
+        ['Nicht eingeschätzt', '10 Kriterien'],
+        ['Damals nicht im Katalog', '0 Kriterien'],
+      ]);
+      // The explanation only when the value is above 0 (Handoff §4.1)
+      expect(container.textContent).not.toContain('Das ist kein Mangel des Produkts.');
+      noVerdict(container);
+      await expectNoAxeViolations();
+    });
 
-  it('is titled by the list and introduced as the organisation’s own assessment; the title fits under an H3', async () => {
-    await setUp(COUNTS, 4);
+    it('INV:SIG-08 keeps the order whatever the values, and explains „Damals nicht im Katalog“ in its own block when above 0 (CAT-04)', async () => {
+      const { container } = await setUp({
+        counts: { ...DIRECTORY_COUNTS, fulfilled: 0, unknown: 0, notCovered: 40 },
+        scope: 'configuration',
+        entryRelease: '2026.1',
+        configurationRelease: '2026.2',
+      });
 
-    expect(screen.getByRole('heading', { level: 4, name: 'Ihre Einschätzung nach „HR-Software 2027“' })).toBeTruthy();
-    expect(screen.getByText('So haben Sie die Kriterien Ihrer Liste bisher eingeschätzt:').tagName).toBe('P');
-  });
+      expect(rows(container).map(([term]) => term)).toEqual([...SEVEN_TERMS, 'Damals nicht im Katalog']);
+      const notCovered = container.querySelector('.pa-fulfillment__row--not-covered');
+      expect(notCovered?.querySelector('dt')?.textContent?.trim()).toBe('Damals nicht im Katalog');
+      expect(notCovered?.textContent).toContain('Diese Kriterien gab es noch nicht, als der Eintrag veröffentlicht wurde.');
+      noVerdict(container);
+    });
 
-  it('has an H3 title by default and no named region (TESTING V229)', async () => {
-    const { container } = await setUp(COUNTS);
+    it('INV:SIG-09 is a region named by its title „Eingeschätzte Kriterien“ in the public scope', async () => {
+      await setUp({ counts: DIRECTORY_COUNTS, scope: 'public', headingLevel: 4 });
+      expect(screen.getByRole('region', { name: 'Eingeschätzte Kriterien' })).toBeTruthy();
+      expect(screen.getByText('So wurden die Kriterien in diesem Eintrag eingeschätzt:')).toBeTruthy();
+    });
 
-    expect(screen.getByRole('heading', { level: 3 })).toBeTruthy();
-    const section = container.querySelector('section');
-    expect(section?.hasAttribute('aria-labelledby')).toBe(false);
-    expect(section?.hasAttribute('aria-label')).toBe(false);
+    it('INV:SIG-09 is a region named after the compared list in the configuration scope', async () => {
+      await setUp({ counts: DIRECTORY_COUNTS, scope: 'configuration', headingLevel: 4 });
+      expect(screen.getByRole('region', { name: 'Abgleich mit Ihrer Kriterienliste „HR-Software 2027“' })).toBeTruthy();
+      expect(screen.getByRole('heading', { level: 4 })).toBeTruthy();
+      expect(screen.getByText('So wurden die Kriterien Ihrer Liste in diesem Eintrag eingeschätzt:')).toBeTruthy();
+    });
+
+    it('names both releases when the entry’s and the list’s differ', async () => {
+      await setUp({ counts: DIRECTORY_COUNTS, scope: 'configuration', entryRelease: '2026.1', configurationRelease: '2026.2' });
+      expect(screen.getByText('Eingeschätzt nach Katalogversion 2026.1. Ihre Liste nutzt Version 2026.2.')).toBeTruthy();
+    });
+
+    it('names no release when both are the same', async () => {
+      const { container } = await setUp({ counts: DIRECTORY_COUNTS, scope: 'configuration', entryRelease: '2026.2', configurationRelease: '2026.2' });
+      expect(container.textContent).not.toContain('Eingeschätzt nach Katalogversion');
+    });
+
+    it('names no release without a list', async () => {
+      const { container } = await setUp({ counts: DIRECTORY_COUNTS, scope: 'public', entryRelease: '2026.1', configurationRelease: '2026.2' });
+      expect(container.textContent).not.toContain('Eingeschätzt nach Katalogversion');
+    });
+
+    it('INV:PUB-14 keeps region and heading and says „Keine Einschätzungen …“ instead of the counts for an entry without assessments (D2)', async () => {
+      const { container } = await setUp({ counts: null, scope: 'public' });
+
+      expect(screen.getByRole('region', { name: 'Eingeschätzte Kriterien' })).toBeTruthy();
+      expect(screen.getByText('Keine Einschätzungen einzelner Kriterien veröffentlicht.')).toBeTruthy();
+      expect(container.querySelector('dl')).toBeNull();
+      await expectNoAxeViolations();
+    });
   });
 });

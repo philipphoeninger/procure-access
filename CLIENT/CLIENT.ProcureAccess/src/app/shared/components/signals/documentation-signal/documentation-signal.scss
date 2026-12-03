@@ -1,0 +1,65 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// K2 (Figma `2013:233`, Handoff §4.2): a card like K1 — surface-container-lowest, outline,
+// corner-medium, padding md — so the two signals sit side by side as two cards, never one (SIG-09).
+// The disclosure is a button that looks like a link and wraps like text (Handoff §4).
+:host {
+  display: block;
+}
+
+.pa-documentation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pa-space-sm);
+  block-size: 100%;
+  box-sizing: border-box;
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.pa-documentation__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.pa-documentation__line {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+
+// A link look on a button: underlined primary text that wraps; the hit area is 48 px high
+// (CLAUDE §9) without moving the text.
+.pa-documentation__toggle {
+  min-block-size: 3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-medium);
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.pa-documentation__explain {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+
+  &[hidden] {
+    display: none;
+  }
+}
