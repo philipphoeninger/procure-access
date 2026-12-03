@@ -68,7 +68,7 @@ O-S6-8 (2026.1 as a G-P criterion) needs no prompt.
 - **S7-01 first:** it runs alone on the local E2E stack. Free disk space before parallel sessions (TD-74).
 - **Directory line (one session, in order):** S7-21 → S7-22 → S7-23 → S7-25 → S7-27. The Directory module allows one open migration branch at a time; these tasks carry the two-signal and privacy invariants.
 - **Deployment line (in order, same files):** S7-09 → S7-10 → S7-11. S7-10 and the staging rehearsal of S7-11 need the owner at the server.
-- **Gated tasks:** S7-18 only after the tester's pass, S7-19 only after O-S5, S7-30 and S7-31 only after O-1/K-1. If their input does not arrive, they move to sprint 08.
+- **Gated tasks:** S7-18 only after the tester's pass, S7-19 only after O-S5, S7-30 and S7-31 only after O-1/K-1. If their input does not arrive, they move to sprint 08 — except S7-18, which is bound to no sprint (O-S7-14): it keeps this prompt and its ID, runs in the next free window once the findings arrive, and is done before the G-P gate.
 - **EF migrations:** one open branch per context — Directory (S7-21, S7-23, S7-25, S7-27), Catalog (S7-20), Workspace/Configurator (S7-08).
 - **Files in common:** `docker-compose.yml` and `TECHNICAL.md` (S7-09 → S7-10 → S7-11), the workflows (S7-10 before S7-14, or rebase), `package-lock.json` (S7-03 alone, one PR at a time), S32 and the breadcrumb (S7-06 before S7-07), the main navigation (S7-26 before S7-31).
 - **TESTING versions:** almost every M6 task flips an invariant; the later PR rebases and renumbers.
@@ -574,7 +574,7 @@ Finish with a short report for my control chat: PR link, protocol path, owner de
 Task S7-18 from docs/sprints/sprint_07/SPRINT_07.md — Fixes after the tester's pass
 Issues: #311 and the issues the pass creates
 Requirements / invariants: A11Y-01 – A11Y-09
-Depends on: the tester's pass is done
+Depends on: the tester's pass is done. Bound to no sprint (O-S7-14, `S7-18_deferral.md`): if it runs after sprint 07, keep the ID, the branch name and the protocol path below, and count its points in the sprint that does it
 
 Read first: CLAUDE.md and the CODEBASE §2 sections of the areas this task touches; in SPRINT_07.md the row of S7-18 plus the sections Dependencies, Owner decisions, Risks and Definition of done; the issues named above (gh issue view 311) and their entries in TECH_DEBT_v6.md; always the highest version of each document in docs/ (document names below carry no version on purpose).
 Also read: the issues labelled a11y created by the pass; TESTING §7.2, §12.4 (the suppression list stays empty); TECH_DEBT §3.1 (TD-41, TD-66); UX copy §4 (announcements)

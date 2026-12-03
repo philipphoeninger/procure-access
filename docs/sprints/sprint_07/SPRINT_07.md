@@ -87,7 +87,7 @@ Points use the roadmap scale; task estimates add up to the package estimates of 
 | S7-15 | Licence notices for the base images (TD-44): the OS packages of `aspnet:10.0`, nginx and PostgreSQL in the notices or in a documented statement per CLAUDE §10; the BIT inklusiv permission for the export's source line recorded once the owner has it (TD-53) | 1 | The notices check covers the images; TD-44 closed; TD-53 recorded or still named as the owner's |
 | S7-16 | Pre-pilot polish per **O-S7-9**: one 🔧 time zone for the export file names and dates, the share links and the workspace (TD-47); what `.contrast-more` shows until H2 (TD-69); a shared content-link style (TD-67) | 1 | Dates show the German day at 0:30 (fake clock); `.contrast-more` as decided, axe green with forced `prefers-contrast`; one time-zone setting left |
 | S7-17 | Guide for the manual accessibility pass (GP.5, TD-49, #311): per screen of M2 – M5 what to check with keyboard and screen reader (TESTING §7.2), the exported XLSX, the announcements of TD-41, #102; how findings become issues (`a11y`, `blocker`); German, for the tester | 1 | The guide is in `docs/` and covers every screen TD-49 lists; the owner has sent it with a staging or local address |
-| S7-18 | **Gated — after the tester's pass:** fix the findings (GP.5), blockers first; the announcement class TD-41 and the organisation-switch announcement TD-66 with the owner's keys | 4 | No open issue labelled `a11y` + `blocker`; each fix with a regression test where one is possible; #311 closed |
+| S7-18 | **Gated — after the tester's pass; bound to no sprint (O-S7-14):** fix the findings (GP.5), blockers first; the announcement class TD-41 and the organisation-switch announcement TD-66 with the owner's keys | 4 | No open issue labelled `a11y` + `blocker`; each fix with a regression test where one is possible; #311 closed |
 | S7-19 | **Gated — after O-S5:** dark theme release (GP.4): the reviewed dark values from the Figma variable modes pinned as tokens (#240, TD-34), the development switch removed, axe and the contrast checks in dark on every page | 3 | R-SET-03 released; **A11Y-08** complete; #240 closed |
 
 #### M6 start — 30 points
@@ -150,7 +150,7 @@ Stretch items are pulled in order; if one is started but not finished, it goes b
 | S7-16 | **O-S7-9** | Philipp |
 | S7-03 | **O-S7-11** | Philipp |
 | S7-17 | nothing; sending it needs staging (S7-10) or a local address | internal / Philipp |
-| S7-18 | the tester's pass (TD-49) | tester |
+| S7-18 | the tester's pass (TD-49); runs whenever it arrives, in any sprint, before the G-P gate (O-S7-14) | tester |
 | S7-19 | **O-S5**: the Figma dark mode and its accessibility review (#240) | Philipp, tester |
 | S7-20 | **O-S7-10** (#238) | Philipp |
 | S7-21 | nothing (first of the Directory line) | internal |
@@ -185,6 +185,7 @@ Stretch items are pulled in order; if one is started but not finished, it goes b
 | O-S7-11 | TD-51: require up-to-date branches before merging; #444 Serilog.AspNetCore 11 | S7-03 | Turn the setting on; take Serilog 11 only if it targets .NET 10, otherwise ignore the major |
 | O-S7-12 | TD-101: split `CODEBASE_v1.md` into one file per area | S7-04 | Yes, `docs/codebase/<area>.md` with a short index |
 | O-S7-13 | O-S5 (#240, TD-34): what counts as „the Figma dark mode and its review“; (1) how many axe runs `reflow.spec.ts` gets; (2) a finding of axe at 320 px that is not about contrast | S7-19 | **Decided 2026-12-03 (asked in S7-19):** (b) the Dark mode of the M3 library's variables in the design file is the Figma dark mode (no screen frame is drawn in dark); the review is the contrast table of the protocol, axe in both appearances on every reflow page and the owner's look at the app, confirmed by the tester in A11Y-07; owner confirmed the review. (1) (b) one axe run per test, on its richest state. (2) report it in the protocol and as a proposed issue; a central suppression with its reason only if it would otherwise block CI |
+| O-S7-14 | S7-18 waits for the tester, who needs more time: defer it to a later sprint, or to the end of all tasks before the pilot | S7-18, the close-out | **Decided 2026-12-03 (owner question; protocol `S7-18_deferral.md`):** S7-18 is bound to no sprint. It keeps its ID, row and prompt here and runs when the tester's findings arrive, in the next free window of whatever sprint is running; each close-out carries it with its 4 points not counted until it is done. It remains a G-P gate condition (no open issue labelled `a11y` + `blocker`), so it is the last item before the pilot, never after it. No other task is deferred by this decision |
 | O-S6-8 | "Release 2026.1 active" as a G-P gate criterion (carried) | gate check at the sprint review | Yes |
 | — | The other rows of TECH_DEBT_v6 §6: O-27/TD-62, O-29/TD-90, O-32, TD-93, TD-98, TD-79, TD-80, TD-77, TD-82, TD-81, #377, S6-16 P3 | when their task or the legal review needs them | see TECH_DEBT_v6 §6 |
 | — | Priorities, rationales, titles of 2026.1 (O-1, K-1, K-6); O-14, O-16; the criteria-suggestion channel (O-6); legal texts — project team, WERTE.IT | G-P; O-6 before G-R | — |
@@ -236,7 +237,7 @@ Stretch items are pulled in order; if one is started but not finished, it goes b
 | Points done (P0 / stretch) | |
 | Development days used | |
 | Velocity for forecasting | |
-| Carried over to sprint 08 (with reason) | |
+| Carried over to sprint 08 (with reason) | **S7-18** (4 points, not counted in sprint 07): the tester needs more time for the pass; bound to no sprint, runs when the findings arrive, last item before the G-P gate (O-S7-14, `S7-18_deferral.md`) |
 | Issues created / closed | |
 | Changes needed in roadmap or documents | |
 
