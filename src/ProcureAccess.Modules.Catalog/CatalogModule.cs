@@ -66,6 +66,9 @@ public static class CatalogModule
         // A saved selection carried over to the active release, for „Neue Liste mit derselben Auswahl“ (CAT-22, S5-21a).
         services.AddScoped<ICatalogReleaseCarryOver, CatalogReleaseCarryOver>();
 
+        // Which criterion of one release is compared with which of another, for the directory (CAT-03, S7-23).
+        services.AddScoped<ICatalogReleaseMatching, CatalogReleaseMatching>();
+
         // The keys of the test procedures, for the test evidences of the workspace (S6-15).
         services.AddScoped<ICatalogTestTypes, CatalogTestTypes>();
 

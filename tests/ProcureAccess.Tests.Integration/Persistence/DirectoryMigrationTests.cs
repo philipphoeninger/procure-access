@@ -177,6 +177,67 @@ public sealed class DirectoryMigrationTests(ApiFixture api) : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// What the identity resolver needs from the schema (S7-23, PUB-07): the extension
+    /// <c>pg_trgm</c> and the GIN trigram index on the product name, which PostgreSQL uses for the
+    /// resolver's <c>%</c> comparison.
+    /// </summary>
+    [Fact(DisplayName = "INV:OPS-03 " + nameof(SoftwareProducts_Schema_HasTheTrigramExtensionAndIndexTheResolverUses))]
+    [Trait("Invariant", "OPS-03")]
+    public async Task SoftwareProducts_Schema_HasTheTrigramExtensionAndIndexTheResolverUses()
+    {
+        var connectionString = await MigratedDatabaseAsync();
+
+        (await ScalarAsync(connectionString, $"""
+            SELECT count(*) FROM pg_extension WHERE extname = '{SoftwareProductConfiguration.TrigramExtension}'
+            """)).ShouldBe(1);
+        (await ScalarAsync(connectionString, $"""
+            SELECT count(*) FROM pg_indexes
+            WHERE schemaname = 'directory' AND tablename = 'SoftwareProducts'
+              AND indexname = '{SoftwareProductConfiguration.NameTrigramIndex}'
+              AND indexdef LIKE '%USING gin ("Name" %gin_trgm_ops)'
+            """)).ShouldBe(1);
+
+        // With sequential scans off, the plan shows whether the index can answer the comparison at all.
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(
+            """
+            SET enable_seqscan = off;
+            EXPLAIN SELECT "Id" FROM directory."SoftwareProducts" WHERE "Name" % 'Beispiel Office';
+            """,
+            connection);
+        var plan = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            plan.Add(reader.GetString(0));
+        }
+
+        string.Join('\n', plan).ShouldContain(SoftwareProductConfiguration.NameTrigramIndex);
+    }
+
+    /// <summary>
+    /// A server where an administrator created the extension before the first start (a database
+    /// user who may not create it, docs/TECHNICAL.md §4.3): the migration leaves it as it is.
+    /// </summary>
+    [Fact]
+    public async Task Migrate_ExtensionCreatedBefore_AppliesWithoutError()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var connectionString = NewDatabase();
+        await using (var legacy = Legacy(connectionString))
+        {
+            await legacy.Database.MigrateAsync(cancellationToken);
+        }
+
+        await ExecuteAsync(connectionString, "CREATE EXTENSION pg_trgm");
+        await using var directory = Directory(connectionString);
+        await directory.Database.MigrateAsync(cancellationToken);
+
+        (await directory.Database.GetAppliedMigrationsAsync(cancellationToken)).ShouldBe(directory.Database.GetMigrations());
+    }
+
     public async ValueTask DisposeAsync()
     {
         NpgsqlConnection.ClearAllPools();

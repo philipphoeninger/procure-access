@@ -2,7 +2,7 @@
 
 > **Sprint:** 07 · **Task:** S7-19 (3 points, gated on O-S5) · **Issues:** #240 (TECH_DEBT_v7 TD-34)
 > **Requirements / invariants:** R-SET-03 released (SPEC §7.5, v2.75-1); **A11Y-08** complete for the release (stays `active`), A11Y-01 gains the axe runs of the reflow list; no invariant changes status
-> **Status:** done — pull request #501 open (2026-12-03); main merged in on 2026-12-03 (§6: renumbered to TESTING v126 / V453 – V455, CODEBASE §2.134)
+> **Status:** done — pull request #501 open (2026-12-03); main merged in twice on 2026-12-03 (§6: renumbered to ARCHITECTURE v121 / C209, TESTING v127 / V459 – V461, CODEBASE §2.135)
 > **Scope:** exactly the row of S7-19: the dark values of the Figma variable modes pinned as tokens, what marked dark as „development“ removed, axe and the contrast checks in dark on every page of `reflow.spec.ts`. No EF migration, no new dependency or project, no endpoint, no problem type, no UI string, no Figma write.
 > **Owner decisions:** **O-S7-13** (2026-12-03, asked at the start of this task): **(b)** the Dark mode of the M3 library's variables in the design file is the Figma dark mode — no screen frame is drawn in dark; the review is the contrast table below, axe in both appearances on every reflow page and the owner's look at the app, and the tester confirms it in the manual pass (A11Y-07). The owner confirmed the review. **(1) (b)** one axe run per test of `reflow.spec.ts`, on the state that adds most to what the other tests check. **(2)** a finding of axe at 320 px that is not about contrast is reported here and as a proposed issue; a central suppression with its reason only if it would otherwise block CI.
 
@@ -25,11 +25,11 @@
 | `e2e/shell/appearance.spec.ts` | `handoffColours()` reads both columns; „uses the Figma values of Handoff §1.2 in both appearances“ replaces the light-only test; new „INV:A11Y-08 the colour pairs of Handoff §1.2 meet the contrast rules of SPEC §7.5 in both appearances“ (33 pairs, `CONTRAST_PAIRS`, WCAG formula on the resolved colours, every failing pair named with its ratio); the more-contrast test reads `.light` | Row: the contrast checks; report a failing pair instead of adjusting a value |
 | `e2e/shell/reflow.spec.ts` | Describe tagged `INV:A11Y-01 INV:A11Y-08`; each of the 35 tests runs `expectNoAxeViolations` (both appearances) once, on the state in the table below | Row: axe in dark on every page of the reflow list; O-S7-13 (1) (b) |
 | `docs/SPEC_v2.md` | v2.75: change row v2.75-1; §7.5 „Done“ note; §13 O-S5 decided; header versions | O-S7-13 |
-| `docs/ARCHITECTURE_v120.md` (v118 deleted) | C208; §16.5 O-21 decided | Mirror of O-S5 |
-| `docs/TESTING_v126.md` (v124 deleted) | V453 – V455; the A11Y-08 row names what v126 adds | CLAUDE §6.4 |
+| `docs/ARCHITECTURE_v121.md` (v119 deleted) | C209; §16.5 O-21 decided | Mirror of O-S5 |
+| `docs/TESTING_v127.md` (v125 deleted) | V459 – V461; the A11Y-08 row names what v127 adds | CLAUDE §6.4 |
 | `docs/TECH_DEBT_v7.md` | TD-34 / #240 marked done in §3, §6, §7, §9 and the status line (as S7-13 did for TD-89) | TD-34 resolved |
 | `docs/sprints/sprint_07/SPRINT_07.md` | Row O-S7-13 | The owner's answers |
-| `docs/CODEBASE_v1.md` | §2.0 entry, §2.12 pointers, new §2.134, §1 history entry; §3 unchanged (no new file) | CODEBASE rule |
+| `docs/CODEBASE_v1.md` | §2.0 entry, §2.12 pointers, new §2.135, §1 history entry; §3 unchanged (no new file) | CODEBASE rule |
 | `CLAUDE.md` | §3 E2E: a rebuilt screen joins `reflow.spec.ts` **with one axe run** (S7-19) | A convention for every later screen |
 
 **Values: compiled before → after, measured from `sass` output of `theme.scss` (the dark half of each `light-dark()` pair).** Light values are unchanged; roles §1.2 does not list keep their generated values in both appearances (the compiled CSS differs only in the 18 rows marked „changed“).
@@ -133,7 +133,7 @@ Checklist: security — no secret, no request, no new input; correctness — the
 | Client `npx ng test` | 109 files, 1190 tests passed |
 | `e2e`: `npm run typecheck`, `npm run lint` | clean |
 | Parser and contrast function of `appearance.spec.ts` on the Handoff (node, no browser) | 22 roles per column, 33 pairs, no failure in either appearance; tightest: light `primary` on `surface-container-high` 5.26 : 1 (needs 4.5) |
-| `node scripts/check-invariants.mjs` | gate passed (TESTING v126, after the merge of main) |
+| `node scripts/check-invariants.mjs` | gate passed (TESTING v127, after the second merge of main) |
 | `node scripts/check-figma-links.mjs` | 12 checked, 14 not built yet, 0 pending |
 | `node scripts/check-i18n.mjs`, `check-icons.mjs` | 0 errors |
 | REUSE | `fsfe/reuse lint-file` on `theme.scss`, both specs, the two new document versions and this protocol: exit 0. The full `reuse lint` scans build output in a worktree, so CI runs it |
@@ -155,3 +155,5 @@ Checklist: security — no secret, no request, no new input; correctness — the
 ## 6. Merge of main (2026-12-03)
 
 S7-17 (#499) merged first and took TESTING v125 (V452) and CODEBASE §2.133. This task is renumbered to **TESTING v126 / V453 – V455** (v124 deleted) and **CODEBASE §2.134**; SPEC v2.75, ARCHITECTURE v120 / C208 and Handoff 1.50 are unchanged. The checks of §4 that read these documents were run again after the merge.
+
+Second merge (2026-12-03): S7-23 (#500) merged next and took ARCHITECTURE v120 / C208, TESTING v126 / V453 – V458 and CODEBASE §2.134. This task is renumbered again to **ARCHITECTURE v121 / C209** (v119 deleted), **TESTING v127 / V459 – V461** (v125 deleted) and **CODEBASE §2.135**; SPEC stays v2.75 (main is at v2.74), Handoff 1.50. The first merge's numbers above are history.

@@ -5,6 +5,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
@@ -15,8 +16,9 @@ namespace ProcureAccess.Modules.Directory;
 /// Registration of the Directory module (ARCHITECTURE §4.3): software product identities, published
 /// entries and versions, experience reports and consent records. Since S7-21 it owns its tables
 /// (<see cref="DirectoryDbContext"/>, schema <c>directory</c>) and since S7-22 it has
-/// <see cref="PublishedEntryFactory"/>; the identity resolver, the write paths and the endpoints
-/// follow with the next tasks of migration step 6.
+/// <see cref="PublishedEntryFactory"/>, since S7-23 <see cref="ProductIdentityResolver"/> and the
+/// projection across catalog releases; the write paths and the endpoints follow with the next
+/// tasks of migration step 6.
 /// </summary>
 public static class DirectoryModule
 {
@@ -41,6 +43,10 @@ public static class DirectoryModule
 
         // The one way to create an entry or a version (PUB-01); the write paths of step 6 call it.
         services.AddScoped<PublishedEntryFactory>();
+
+        // The one resolver of product identities for every path (PUB-07); its 🔧 settings stop the start when unusable.
+        services.AddSingleton(ProductIdentitySettings.From(configuration));
+        services.AddScoped<ProductIdentityResolver>();
         return services;
     }
 }

@@ -83,6 +83,11 @@ internal sealed class DirectoryDbContext(DbContextOptions<DirectoryDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+
+        // The trigram functions and the index of the identity resolver (S7-23). The extension is
+        // created in the database's default schema (public), where every context finds it; what
+        // the database user needs for it: docs/TECHNICAL.md §4.3.
+        modelBuilder.HasPostgresExtension(SoftwareProductConfiguration.TrigramExtension);
         modelBuilder.ApplyConfiguration(new SoftwareProductConfiguration());
         modelBuilder.ApplyConfiguration(new PublishedEntryConfiguration());
         modelBuilder.ApplyConfiguration(new PublishedEntryVersionConfiguration());

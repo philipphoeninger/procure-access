@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.75):** `ARCHITECTURE_v120.md`, `TESTING_v126.md`, `ux_copy_procureaccess_v50.md`, `design_handoff_procureaccess_v1.md` (1.50), `figma_code_mapping_procureaccess_v1.md` (1.37), `CLAUDE.md`, `CODEBASE_v1.md`.
+> **Current versions of the related documents (v2.75):** `ARCHITECTURE_v121.md`, `TESTING_v127.md`, `ux_copy_procureaccess_v50.md`, `design_handoff_procureaccess_v1.md` (1.50), `figma_code_mapping_procureaccess_v1.md` (1.37), `CLAUDE.md`, `CODEBASE_v1.md`.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -191,7 +191,7 @@ Recorded in this file like v2.1 – v2.15; SPEC_v3 stays the P1 version. Source:
 
 #### Changes in v2.75 (2026-12-03)
 
-Recorded in this file like v2.1 – v2.74; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-19 (`docs/sprints/sprint_07/S7-19_dark_theme_release.md`; issue #240; owner decision O-S7-13 of 2026-12-03; TD-34; `ARCHITECTURE` C208; TESTING V453 – V455). No acceptance criterion changes its wording.
+Recorded in this file like v2.1 – v2.74; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-19 (`docs/sprints/sprint_07/S7-19_dark_theme_release.md`; issue #240; owner decision O-S7-13 of 2026-12-03; TD-34; `ARCHITECTURE` C209; TESTING V459 – V461). No acceptance criterion changes its wording.
 
 | # | Change | Source |
 |---|---|---|
