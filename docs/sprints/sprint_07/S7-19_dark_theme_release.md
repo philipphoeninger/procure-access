@@ -2,7 +2,7 @@
 
 > **Sprint:** 07 · **Task:** S7-19 (3 points, gated on O-S5) · **Issues:** #240 (TECH_DEBT_v7 TD-34)
 > **Requirements / invariants:** R-SET-03 released (SPEC §7.5, v2.75-1); **A11Y-08** complete for the release (stays `active`), A11Y-01 gains the axe runs of the reflow list; no invariant changes status
-> **Status:** done — pull request open (2026-12-03)
+> **Status:** done — pull request #501 open (2026-12-03); main merged in on 2026-12-03 (§6: renumbered to TESTING v126 / V453 – V455, CODEBASE §2.134)
 > **Scope:** exactly the row of S7-19: the dark values of the Figma variable modes pinned as tokens, what marked dark as „development“ removed, axe and the contrast checks in dark on every page of `reflow.spec.ts`. No EF migration, no new dependency or project, no endpoint, no problem type, no UI string, no Figma write.
 > **Owner decisions:** **O-S7-13** (2026-12-03, asked at the start of this task): **(b)** the Dark mode of the M3 library's variables in the design file is the Figma dark mode — no screen frame is drawn in dark; the review is the contrast table below, axe in both appearances on every reflow page and the owner's look at the app, and the tester confirms it in the manual pass (A11Y-07). The owner confirmed the review. **(1) (b)** one axe run per test of `reflow.spec.ts`, on the state that adds most to what the other tests check. **(2)** a finding of axe at 320 px that is not about contrast is reported here and as a proposed issue; a central suppression with its reason only if it would otherwise block CI.
 
