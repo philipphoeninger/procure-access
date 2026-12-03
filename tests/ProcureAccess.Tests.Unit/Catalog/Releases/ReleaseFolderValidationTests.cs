@@ -352,13 +352,22 @@ public class ReleaseFolderValidationTests
     }
 
     [Fact]
-    public void Supersedes_ASplit_IsRefused()
+    public void Supersedes_ASplit_IsRead()
     {
-        // 99.9 replaces 99.8 too; criteria are read in key order, so 99.11 comes first. One old key
-        // has one successor (S3-14 P2).
+        // 99.9 replaces 99.8 too: two criteria that name the same old key split it (O-S7-10, S7-20).
         var result = Validate(T2, files => Edit(files, "criteria/99.11.json", json => json["supersedes"] = new JsonArray("99.8")));
 
-        ShouldFailWith(result, "criteria/99.9.json", "$.supersedes[0]", "'99.8' is already replaced by '99.11'");
+        result.Errors.ShouldBeEmpty();
+        result.Release.ShouldNotBeNull().Criteria.Where(c => c.Supersedes.Contains("99.8")).Select(c => c.Key)
+            .ShouldBe(["99.11", "99.9"]);
+    }
+
+    [Fact]
+    public void Supersedes_TheSameKeyTwiceInOneCriterion_IsRefused()
+    {
+        var result = Validate(T2, files => Edit(files, "criteria/99.9.json", json => json["supersedes"] = new JsonArray("99.8", "99.8")));
+
+        ShouldFailWith(result, "criteria/99.9.json", "$.supersedes[1]", "'99.8' is listed twice.");
     }
 
     [Fact]

@@ -10,8 +10,9 @@ using static ProcureAccess.Tests.Shared.Builders.Catalog.CatalogData;
 namespace ProcureAccess.Tests.Unit.Catalog;
 
 /// <summary>
-/// <see cref="Criterion.MarkSupersededBy"/> (owner, S3-16 decision 4): the import sets the successor
-/// of a stored criterion once; another successor afterwards is a change of published data (CAT-05).
+/// <see cref="Criterion.MarkSupersededBy"/> (owner, S3-16 decision 4; several successors since
+/// O-S7-10, S7-20): the import sets the successors of a stored criterion once and all together;
+/// other successors afterwards are a change of published data (CAT-05).
 /// </summary>
 public class CriterionSuccessorTests
 {
@@ -20,10 +21,22 @@ public class CriterionSuccessorTests
     {
         var criterion = ACriterion().WithKey("99.8").Build();
 
-        criterion.MarkSupersededBy("99.9");
-        criterion.MarkSupersededBy("99.9");
+        criterion.MarkSupersededBy(["99.9"]);
+        criterion.MarkSupersededBy(["99.9"]);
 
-        criterion.SupersededByKey.ShouldBe("99.9");
+        criterion.SuccessorKeys.ShouldBe(["99.9"]);
+        criterion.Successors.ShouldAllBe(s => s.Criterion == criterion);
+    }
+
+    [Fact]
+    public void MarkSupersededBy_SeveralSuccessors_StoresTheSplit()
+    {
+        var criterion = ACriterion().WithKey("99.12").Build();
+
+        criterion.MarkSupersededBy(["99.12b", "99.12a", "99.12b"]);
+        criterion.MarkSupersededBy(["99.12a", "99.12b"]);
+
+        criterion.SuccessorKeys.ShouldBe(["99.12a", "99.12b"]);
     }
 
     [Fact(DisplayName = "INV:CAT-05 " + nameof(MarkSupersededBy_OtherSuccessor_ThrowsPublishedCatalogChange))]
@@ -32,9 +45,23 @@ public class CriterionSuccessorTests
     {
         var criterion = ACriterion().WithKey("99.8").SupersededBy("99.9").Build();
 
-        Should.Throw<PublishedCatalogChangeException>(() => criterion.MarkSupersededBy("99.10"));
+        Should.Throw<PublishedCatalogChangeException>(() => criterion.MarkSupersededBy(["99.10"]));
 
-        criterion.SupersededByKey.ShouldBe("99.9");
+        criterion.SuccessorKeys.ShouldBe(["99.9"]);
+    }
+
+    [Theory(DisplayName = "INV:CAT-05 " + nameof(MarkSupersededBy_AnotherSetOfSuccessors_ThrowsPublishedCatalogChange))]
+    [Trait("Invariant", "CAT-05")]
+    [InlineData("99.9", "99.10")] // one more: a later import cannot turn a rename into a split
+    [InlineData("99.12a")] // one fewer
+    public void MarkSupersededBy_AnotherSetOfSuccessors_ThrowsPublishedCatalogChange(params string[] later)
+    {
+        var stored = later.Length == 1 ? new[] { "99.12a", "99.12b" } : ["99.9"];
+        var criterion = ACriterion().WithKey("99.8").SupersededBy(stored).Build();
+
+        Should.Throw<PublishedCatalogChangeException>(() => criterion.MarkSupersededBy(later));
+
+        criterion.SuccessorKeys.ShouldBe(stored);
     }
 
     [Fact]
@@ -42,8 +69,9 @@ public class CriterionSuccessorTests
     {
         var criterion = ACriterion().WithKey("99.8").Build();
 
-        Should.Throw<ArgumentException>(() => criterion.MarkSupersededBy("99.8"));
+        Should.Throw<ArgumentException>(() => criterion.MarkSupersededBy(["99.9", "99.8"]));
+        Should.Throw<ArgumentException>(() => criterion.MarkSupersededBy([]));
 
-        criterion.SupersededByKey.ShouldBeNull();
+        criterion.Successors.ShouldBeEmpty();
     }
 }

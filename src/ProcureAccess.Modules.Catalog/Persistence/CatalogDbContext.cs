@@ -27,6 +27,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<CatalogRelease> Releases => Set<CatalogRelease>();
     public DbSet<Criterion> Criteria => Set<Criterion>();
+    public DbSet<CriterionSuccessor> CriterionSuccessors => Set<CriterionSuccessor>();
     public DbSet<CriterionRevision> CriterionRevisions => Set<CriterionRevision>();
     public DbSet<StandardReference> StandardReferences => Set<StandardReference>();
     public DbSet<UseCaseTemplate> UseCaseTemplates => Set<UseCaseTemplate>();
@@ -63,6 +64,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         modelBuilder.ApplyConfiguration(new CatalogReleaseConfiguration());
         modelBuilder.ApplyConfiguration(new CatalogReleaseCriterionConfiguration());
         modelBuilder.ApplyConfiguration(new CriterionConfiguration());
+        modelBuilder.ApplyConfiguration(new CriterionSuccessorConfiguration());
         modelBuilder.ApplyConfiguration(new CriterionRevisionConfiguration());
         modelBuilder.ApplyConfiguration(new StandardReferenceConfiguration());
         modelBuilder.ApplyConfiguration(new UseCaseTemplateConfiguration());
