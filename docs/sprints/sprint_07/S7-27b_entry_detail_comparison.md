@@ -1,7 +1,7 @@
 # S7-27b — Read projections: entry detail and comparison with a criteria list
 
 > **Sprint:** 07 · **Task:** S7-27, part b (the row has 5 points; ROADMAP M6.6 server, M6.9) · **Issues:** none
-> **Requirements / invariants:** SPEC R-ENT-04, R-ENT-09 (server part), §8.16 (new), §8.15 (two fields); ARCHITECTURE §4.4 Flow C, §5.1, §5.5, §7.2, §7.3, ADR-003; **TEN-03** and **CAT-17** (directory part) flipped to `active`; **SIG-02, SIG-03, SIG-04, SIG-07, SIG-14, PUB-14, CAT-04, PRV-01, PRV-03, PRV-08, TEN-04, TEN-05, API-06** gain the entry detail and the compared variant. New versions `TESTING_v131.md` (V479 – V484; v129 deleted), `ARCHITECTURE_v125.md` (C213; v123 deleted), SPEC v2.78, CODEBASE §2.139.
+> **Requirements / invariants:** SPEC R-ENT-04, R-ENT-09 (server part), §8.16 (new), §8.15 (two fields); ARCHITECTURE §4.4 Flow C, §5.1, §5.5, §7.2, §7.3, ADR-003; **TEN-03** and **CAT-17** (directory part) flipped to `active`; **SIG-02, SIG-03, SIG-04, SIG-07, SIG-14, PUB-14, CAT-04, PRV-01, PRV-03, PRV-08, TEN-04, TEN-05, API-06** gain the entry detail and the compared variant. New versions `TESTING_v132.md` (V482 – V487; v130 deleted), `ARCHITECTURE_v126.md` (C214; v124 deleted), SPEC v2.78, CODEBASE §2.140 — renumbered after S7-26 (#508) merged first with TESTING v131, ARCHITECTURE v125 and CODEBASE §2.139.
 > **Status:** done — pull request open (2026-12-03)
 > **Scope:** the rest of the row of S7-27 after part a (`S7-27a_read_projections.md`, open point 1): the entry detail `GET /api/v1/directory/entries/{id}` with the table per criterion and earlier versions, and the comparison with a criteria list of the caller's organisation on it and on the entries of a product. No screen (S7-28, S7-29), no write path, no UX key, no EF migration, no new package or project.
 > **Owner decisions (2026-12-03, on the plan: „1a 2a 3a“):** **1 (a)** the compared list is named in a top-level `comparison { configurationId, name, release }`; `fulfillment` stays the eight counts in both variants — ARCHITECTURE §7.3 had the list's id and release inside `fulfillment`, against its own contract test and SIG-07 · **2 (a)** the entry detail answers test-result entries only; a report's id is 404 · **3 (a)** an earlier version can be compared like the current one. Applied without objection, as stated in the plan: compared are the *included requirement* criteria of the list, and any list the caller can read may be compared (Reader role is enough).
@@ -51,7 +51,7 @@
 - `Tenancy/AuthorizationMatrixTests`: the actions `compare-product-entries` and `compare-entry` (twelve rows, also in the `no-store` theory).
 - `ProductPageTests`: the two new `null` fields; the case „signed in with `configurationId` → 400“ removed.
 
-**Documents:** TESTING v131, ARCHITECTURE v125 (C213; §4.3, §5.5, §7.2, §7.3), SPEC v2.78 (§8.16, §8.15, R-ENT-04, R-ENT-09), CODEBASE §2.0, §2.139, §3, CLAUDE.md (the state line names the task; no new rule).
+**Documents:** TESTING v132, ARCHITECTURE v126 (C214; §4.3, §5.5, §7.2, §7.3), SPEC v2.78 (§8.16, §8.15, R-ENT-04, R-ENT-09), CODEBASE §2.0, §2.140, §3, CLAUDE.md (the state line names the task; no new rule).
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
@@ -75,8 +75,8 @@ Own pass over the diff plus one independent review of the server code (cache pat
 |---|---|
 | `dotnet build ProcureAccess.sln -warnaserror …` | green |
 | `dotnet format ProcureAccess.sln --verify-no-changes` | green |
-| `dotnet test --solution ProcureAccess.sln` | green: 2,735 tests, 0 failed |
-| `node scripts/check-invariants.mjs` | passed with TESTING v131 |
+| `dotnet test --solution ProcureAccess.sln` | green: 2,735 tests, 0 failed — before and after the merge of `main` (S7-26) |
+| `node scripts/check-invariants.mjs` | passed with TESTING v132 |
 | `check-figma-links`, `check-i18n`, `check-icons`, `check-api-notices`, `check-base-images` | green (none touched) |
 | `reuse lint` | compliant |
 | Client tests, E2E | not run: no client or E2E file changed; CI runs them |
