@@ -6,4 +6,8 @@ SPDX-License-Identifier: MIT
 
 <!-- Public contracts of the Directory module: interfaces and DTOs other modules may use (ARCHITECTURE §4.3). -->
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No project reference on purpose (S7-22): Moderation references these contracts and may not depend on Catalog
+       (ARCHITECTURE §4.3, ARC-03), so the scope of a PublicationRequest names its allowed ratings as Fulfillment values. -->
+
 </Project>

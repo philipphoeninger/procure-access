@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
+using ProcureAccess.Modules.Directory.Contracts;
+
 namespace ProcureAccess.Modules.Directory.Domain;
 
 /// <summary>

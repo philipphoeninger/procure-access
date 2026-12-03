@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-namespace ProcureAccess.Modules.Directory.Domain;
+namespace ProcureAccess.Modules.Directory.Contracts;
 
 /// <summary>The kind of a published test evidence (ARCHITECTURE C46, C67). Stored by name.</summary>
-internal enum TestKind
+public enum TestKind
 {
     /// <summary>One of the catalog's test procedures, named by its key.</summary>
     Procedure,

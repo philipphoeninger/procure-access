@@ -2,7 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Reflection;
 using System.Text.RegularExpressions;
+using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Publication;
 using ProcureAccess.Tests.Architecture.Modules;
 using Shouldly;
 using Xunit;
@@ -10,12 +13,11 @@ using Xunit;
 namespace ProcureAccess.Tests.Architecture.PublishedDirectory;
 
 /// <summary>
-/// ARC-07, construction part (ARCHITECTURE §4.3, §5.5; S7-21, owner decision 1 (a)): a published
-/// entry or version is constructed only at the call sites listed in
-/// <see cref="ConstructionAllowList"/>. The list is empty until <c>PublishedEntryFactory</c> exists
-/// (S7-22) and then holds the factory alone; the second half of ARC-07 — exactly three services
-/// call the factory, exactly two call <c>IProductIdentityResolver.Create</c> — follows with the
-/// factory, the resolver and the write paths.
+/// PUB-01 and ARC-07, construction part (ARCHITECTURE §4.3, §5.5; S7-21, owner decision 1 (a);
+/// S7-22): a published entry or version is constructed only at the call sites listed in
+/// <see cref="ConstructionAllowList"/>, which holds <c>PublishedEntryFactory</c> alone. The second
+/// half of ARC-07 — exactly three services call the factory, exactly two call
+/// <c>IProductIdentityResolver.Create</c> — follows with the resolver and the write paths.
 /// </summary>
 /// <remarks>
 /// <para>A source scan, as TEN-02: a type-level rule cannot tell "constructs" from "uses", and
@@ -34,12 +36,15 @@ public partial class PublishedEntryConstructionTests
 
     private const string DirectoryModuleFolder = "src/ProcureAccess.Modules.Directory";
 
+    private const string Factory = DirectoryModuleFolder + "/Publication/PublishedEntryFactory.cs";
+
     /// <summary>
     /// Allowed call sites: repository-relative path → expected number of constructions in that
-    /// file. S7-22 adds <c>PublishedEntryFactory</c> with its reason; nothing else belongs here.
+    /// file. The factory builds the entry once and the version once (<c>Build</c>); nothing else
+    /// belongs here.
     /// </summary>
     private static readonly IReadOnlyDictionary<string, int> ConstructionAllowList =
-        new Dictionary<string, int>(StringComparer.Ordinal);
+        new Dictionary<string, int>(StringComparer.Ordinal) { [Factory] = 2 };
 
     [Fact(DisplayName = "INV:ARC-07 " + nameof(PublishedEntryAndVersion_ProductionSources_AreConstructedOnlyAtAllowListedCallSites))]
     [Trait("Invariant", "ARC-07")]
@@ -53,6 +58,28 @@ public partial class PublishedEntryConstructionTests
         found.ShouldBe(ConstructionAllowList, ignoreOrder: true,
             "Only PublishedEntryFactory constructs a PublishedEntry or a PublishedEntryVersion (PUB-01, ARC-07): " +
             $"list a call site with its reason in {nameof(ConstructionAllowList)}.");
+    }
+
+    /// <summary>
+    /// PUB-01: the constructors are not public, so <c>new</c> compiles only inside the entities, and
+    /// the one caller of their <c>Create</c> methods is the factory — the scan above with the name
+    /// of the only file it may find.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-01 " + nameof(PublishedEntryAndVersion_Construction_IsTheFactoryAlone))]
+    [Trait("Invariant", "PUB-01")]
+    public void PublishedEntryAndVersion_Construction_IsTheFactoryAlone()
+    {
+        foreach (var entity in new[] { typeof(PublishedEntry), typeof(PublishedEntryVersion) })
+        {
+            entity.GetConstructors(BindingFlags.Public | BindingFlags.Instance).ShouldBeEmpty($"{entity.Name} has a public constructor.");
+            entity.IsPublic.ShouldBeFalse();
+        }
+
+        typeof(PublishedEntryFactory).IsPublic.ShouldBeFalse("only the write paths inside the module and the gateway reach the factory");
+        ProductionSources(ProductionFolders)
+            .Where(file => CountMatches(file.FullPath, Construction()) > 0)
+            .Select(file => file.Path)
+            .ShouldBe([Factory]);
     }
 
     [Fact(DisplayName = "INV:ARC-07 " + nameof(ConstructionScan_KnownCalls_AreFound))]
