@@ -1,7 +1,7 @@
 # S7-26 — Directory search S40
 
 > **Sprint:** 07 · **Task:** S7-26 (4 points; ROADMAP M6.5) · **Issues:** #170 (L2, product list), #82 (Z1)
-> **Requirements / invariants:** SPEC R-DIR-01 – R-DIR-07 (client part; the server part is S7-25); **A11Y-01** and **A11Y-09** gain S40 (both already `active`); DIR-01 and DIR-02 stay server invariants (the client sends only values the catalog offers). No invariant changes status. New versions `TESTING_v130.md` (V471 – V473; v128 deleted), `ARCHITECTURE_v124.md` (C212; v122 deleted), `ux_copy_procureaccess_v51.md` (U195, U196; v49 deleted), Handoff 1.51, Figma mapping 1.38
+> **Requirements / invariants:** SPEC R-DIR-01 – R-DIR-07 (client part; the server part is S7-25); **A11Y-01** and **A11Y-09** gain S40 (both already `active`); DIR-01 and DIR-02 stay server invariants (the client sends only values the catalog offers). No invariant changes status. New versions `TESTING_v131.md` (V479 – V481; v129 deleted), `ARCHITECTURE_v125.md` (C213; v123 deleted) — renumbered after the merge of S7-27a (#509), which took v130 / V471 – V478 and v124 / C212, `ux_copy_procureaccess_v51.md` (U195, U196; v49 deleted), Handoff 1.51, Figma mapping 1.38
 > **Status:** done — pull request #508 open (2026-12-03); what is left is recorded on #170 and #82
 > **Scope:** exactly the row of S7-26: the slice `withDirectory()`, S40 at `/produkte` with search field (300 ms, previous request cancelled), filters in layer order with the exclusions of S10, filters, sort and page in the URL query, the count shown and announced, the notice, `pa-product-result`, `mat-paginator` above 20, the empty state; „Produkte“ in the header (and on the start page) leads to S40, the legacy list is no longer linked but its code stays (sprint 08, M6.6d). No backend change, no EF migration, no new package or project.
 > **Owner decisions (2026-12-03, on the plan; all as recommended):** **1 (a)** the product name of a result is text without a link until S41 exists — the legacy detail `/product/:id` cannot show a directory product (numeric legacy ids, directory GUIDs) · **2 (a)** „Produkt vorschlagen“ is hidden until S52 · **3 (a)** new keys `common.paginator.first|previous|next|last|range` with the proposed wording, the page size fixed and hidden (UX copy v51 U195) · **4 (a)** „Filter und Sortierung ({{count}} aktiv)“ counts the filters only — use case, app types, procedures, one channel — never the sort.
@@ -43,11 +43,11 @@
 | `e2e/directory/s40-search.spec.ts`, `e2e/support/directory.ts` | New: keyboard spec with axe in both appearances; the seeded facts (25 products, „Quarkwerk“, „Beispiel Office“, „HR-Anwendung“) named after `TestDirectoryData.cs` (S7-24 open point 6) |
 | `e2e/shell/reflow.spec.ts` | S40 at 320 px: open disclosure with two app types, results, paginator; one axe run |
 | `docs/ux_copy_procureaccess_v51.md` | U195 (paginator keys), U196 (suggest hidden until S52); v49 deleted |
-| `docs/TESTING_v130.md` | V471 – V473; v128 deleted |
-| `docs/ARCHITECTURE_v124.md` | C212, §8.1 `withDirectory()` as built; v122 deleted |
+| `docs/TESTING_v131.md` | V479 – V481; v129 deleted |
+| `docs/ARCHITECTURE_v125.md` | C213, §8.1 `withDirectory()` as built; v123 deleted |
 | `docs/design_handoff_procureaccess_v1.md` | 1.51: §5.3 „S40 as built“ |
 | `docs/figma_code_mapping_procureaccess_v1.md` | 1.38: S40 and `pa-product-result` built, the differences kept |
-| `docs/CODEBASE_v1.md` | §2.0 entry, new §2.138, §3 layout |
+| `docs/CODEBASE_v1.md` | §2.0 entry, new §2.139, §3 layout |
 
 `TECHNICAL.md`: nothing for an operator (no setting, no endpoint). `CLAUDE.md`: unchanged (no rule, command or convention across the codebase; see F7). SPEC: unchanged — the decisions are recorded in the UX copy, the Handoff and here.
 
@@ -82,15 +82,16 @@ No correctness or security finding is open; one review round.
 | 3 | Vitest (`ng test`), whole client | ✅ 115 files, 1244 tests (52 of them in `features/directory`, 2 in `shared/paginator`) |
 | 4 | `e2e`: `npm run typecheck`, `npm run lint` | ✅ |
 | 5 | E2E (Playwright) | **not run locally** — another session used the local E2E stack (owner instruction); a run of the new specs against the private preview was also refused by the session's permission rules. **CI is the first run** of `e2e/directory/s40-search.spec.ts` and the S40 case of `reflow.spec.ts` |
-| 6 | `node scripts/check-invariants.mjs` (reads `TESTING_v130.md`), `check-figma-links` (14 checked, `pa-product-result` and S40 among them), `check-i18n`, `check-icons` | ✅ all four |
+| 6 | `node scripts/check-invariants.mjs` (reads `TESTING_v131.md`), `check-figma-links` (14 checked, `pa-product-result` and S40 among them), `check-i18n`, `check-icons` | ✅ all four |
 | 7 | REUSE: `reuse lint-file` (Docker) on the 23 new files — in a worktree the full `reuse lint` cannot read `.gitignore`; CI runs it on a normal checkout | ✅ compliant |
 | 8 | Backend (`dotnet`) | not run: no backend file changed |
 | 9 | CI, first run (3f852eaa) | ❌ E2E only, in all five browsers: the new S40 spec and the S40 reflow case passed, but two older tests still expected the legacy target of „Produkte“ — `shell/shell.spec.ts` (current page in the main navigation, opened `/products`) and `shell/start-and-error-pages.spec.ts` (the start-page card, URL `/products`). Both now use `/produkte` (R11); every other stage green |
+| 10 | Merge of `main` (S7-27a, #509), which had taken `ARCHITECTURE_v124.md` / C212, `TESTING_v130.md` / V471 – V478 and CODEBASE §2.138: this task's versions are renumbered to `ARCHITECTURE_v125.md` / C213, `TESTING_v131.md` / V479 – V481 and §2.139; no code conflict (S7-27a changed the server only). The pull request had no CI run while it conflicted | ✅ invariant gate, Figma links, i18n, client build and the directory specs run again |
 
 ## 5. Open points
 
 1. **E2E only in CI** (check 5). If CI finds a timing issue in the new spec, the helpers of `e2e/support/keyboard.ts` and `combobox.ts` are already used; the spec only reads the seeded directory.
-2. **`CLAUDE.md` is 40 087 characters** on `main` (F7), above its own limit. The next task that touches it should move a paragraph to CODEBASE (e.g. the long „Rules of the built code“ items of §3 that describe one area).
+2. **`CLAUDE.md` is 40 234 characters** on `main` after S7-27a (40 087 at the start of this task, F7), above its own limit. The next task that touches it should move a paragraph to CODEBASE (e.g. the long „Rules of the built code“ items of §3 that describe one area).
 3. **No text for „no use case matches“ in S40.** The combobox shows an empty list and announces „0 Treffer“ (`criteria.select.step1.matches`, reused from S10); S10's `criteria.select.step1.noMatch` names „Keiner davon passt“, which S40 does not have. Proposed key `directory.filter.useCase.noMatch` „Kein Verwendungszweck passt zu „{{query}}“.“ — an owner decision (UX copy).
 4. **The name becomes a link with S41** (S7-28), and „Produkt vorschlagen“ appears with S52 (sprint 08).
 5. **Legacy product screens** (`/products`, `/product/:id`, `withProducts()`, `withFavorites()`) stay until sprint 08 (M6.6d, risk R8). The root store still reads the legacy products at every app start (`init()` → `loadProducts()`); that read goes with them.

@@ -28,6 +28,7 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
     private bool _wasTested = true;
     private bool _defaultAssessments = true;
     private (string[] AppTypes, string[] UseCases)? _context;
+    private bool _withoutContext;
     private List<PublishedTestEvidenceFacts>? _evidences;
 
     /// <summary>The product the entry is about; a new one unless set. Store it once when several entries share it.</summary>
@@ -91,6 +92,13 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
     /// Replaces the default procedure evidence of a tested entry by an evidence of
     /// <paramref name="testTypeKey"/>; call it more than once for several (one per procedure).
     /// </summary>
+    /// <summary>A version that states no context: no app type, no use case and no context source (C32).</summary>
+    public PublishedEntryBuilder WithoutContext()
+    {
+        _withoutContext = true;
+        return this;
+    }
+
     public PublishedEntryBuilder WithProcedureEvidence(string testTypeKey) =>
         WithEvidence(new PublishedTestEvidenceFacts(TestKind.Procedure, TestTypeKey: testTypeKey));
 
@@ -100,7 +108,8 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
             ? new PublishedTestEvidenceFacts(TestKind.Other, OtherTestTypeName: "Prüfung nach Hausstandard")
             : new PublishedTestEvidenceFacts(kind));
 
-    private PublishedEntryBuilder WithEvidence(PublishedTestEvidenceFacts facts)
+    /// <summary>Adds an evidence with every fact a test wants to read back; replaces the default evidence.</summary>
+    public PublishedEntryBuilder WithEvidence(PublishedTestEvidenceFacts facts)
     {
         _evidences ??= [];
         _evidences.Add(facts);
@@ -144,15 +153,21 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
 
         switch (originKind)
         {
-            case OriginKind.WorkspacePublication:
+            case OriginKind.WorkspacePublication when !_withoutContext:
                 version.StateContext(ContextSource.ProjectSelection, _context?.AppTypes ?? ["web"], _context?.UseCases ?? ["hr"]);
+                break;
+            case OriginKind.WorkspacePublication:
                 break;
             case OriginKind.VendorPublication:
                 version.StateContext(ContextSource.VendorDeclared, _context?.AppTypes ?? ["web", "mobile"], _context?.UseCases ?? []);
                 version.AttachConsent("Erika Beispiel", "Beispiel GmbH", publishedAt, "per E-Mail");
                 break;
             default:
-                version.StateContext(ContextSource.ContributorDeclared, _context?.AppTypes ?? ["web"], _context?.UseCases ?? []);
+                if (!_withoutContext)
+                {
+                    version.StateContext(ContextSource.ContributorDeclared, _context?.AppTypes ?? ["web"], _context?.UseCases ?? []);
+                }
+
                 version.AttachExperienceReport(
                     "Mit dem Screenreader gut bedienbar.", "Screenreader", "Version 12", publishedAt, "2026-1");
                 break;

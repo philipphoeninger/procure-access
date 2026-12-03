@@ -14,6 +14,8 @@ using ProcureAccess.Modules.IdentityAccess.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Auth;
 using ProcureAccess.Modules.IdentityAccess.Commands;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
+using ProcureAccess.Modules.IdentityAccess.Contracts.Contributors;
+using ProcureAccess.Modules.IdentityAccess.Contributors;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Organizations;
 using ProcureAccess.Modules.IdentityAccess.DataProtection;
 using ProcureAccess.Modules.IdentityAccess.Domain;
@@ -77,6 +79,9 @@ public static class IdentityAccessModule
         // lockout rules and the e-mail confirmation gate (SEC-10, SEC-11).
         services.AddIdentityAccessIdentity(configuration);
         services.AddScoped<IUserDirectory, UserDirectory>();
+
+        // The pseudonym and kind of a contributor profile for the directory; never its user (PRV-04, S7-27).
+        services.AddScoped<IContributorProfiles, ContributorProfiles>();
         services.AddScoped<SeedUsers>();
 
         // Password-reset e-mails go out in the background, so a known address answers as fast as an
