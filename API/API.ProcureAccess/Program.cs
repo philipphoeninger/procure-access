@@ -132,6 +132,7 @@ try
        .MapConfiguratorEndpoints()
        .MapExportEndpoints()
        .MapWorkspaceEndpoints()
+       .MapDirectoryEndpoints()
        .MapIdentityAccessEndpoints();
 
     app.ConfigureSwaggerExplorer();

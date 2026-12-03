@@ -127,7 +127,7 @@ internal static class CriteriaSelectionReader
             errors);
     }
 
-    private static string? ReadUseCase(CatalogFilterValues values, IReadOnlyList<string?>? useCases, Dictionary<string, string[]> errors)
+    internal static string? ReadUseCase(CatalogFilterValues values, IReadOnlyList<string?>? useCases, Dictionary<string, string[]> errors)
     {
         var sent = (useCases ?? []).Where(u => !string.IsNullOrEmpty(u)).Select(u => u!).Distinct(StringComparer.Ordinal).ToList();
         if (sent.Count > 1)
@@ -150,7 +150,7 @@ internal static class CriteriaSelectionReader
         return null;
     }
 
-    private static void CheckExcluded(
+    internal static void CheckExcluded(
         List<SentKey> keys,
         FilterLayer layer,
         string field,

@@ -14,6 +14,7 @@ using ProcureAccess.Modules.Catalog.FilterOptions;
 using ProcureAccess.Modules.Catalog.Persistence;
 using ProcureAccess.Modules.Catalog.Reading;
 using ProcureAccess.Modules.Catalog.Releases;
+using ProcureAccess.Modules.Catalog.Selection;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
 
 namespace ProcureAccess.Modules.Catalog;
@@ -71,6 +72,9 @@ public static class CatalogModule
 
         // The keys of the test procedures, for the test evidences of the workspace (S6-15).
         services.AddScoped<ICatalogTestTypes, CatalogTestTypes>();
+
+        // The filters of the directory search: known keys and the exclusions of the active release (DIR-02, S7-25).
+        services.AddScoped<ICatalogFilterCheck, CatalogFilterCheck>();
 
         return services;
     }

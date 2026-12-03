@@ -535,17 +535,20 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
     }
 
     // Owner decision S5-29 3a: an answer that renews the session cookie is never stored, so a
-    // signed-in user reads the catalog uncached; an anonymous one keeps the catalog's own header.
-    [Fact]
-    public async Task Catalog_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl()
+    // signed-in user reads the catalog and the directory uncached; an anonymous one keeps the
+    // endpoint's own public header (ARCHITECTURE §9.6; the directory search since S7-25).
+    [Theory(DisplayName = "INV:TEN-04 " + nameof(PublicRead_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl))]
+    [Trait("Invariant", "TEN-04")]
+    [InlineData("/api/v1/catalog/criteria?release=T.1&useCase=hr&appTypeIds[]=web&productPartIds[]=base")]
+    [InlineData("/api/v1/directory/products?appTypeIds[]=web")]
+    public async Task PublicRead_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl(string path)
     {
         await ImportBothAndActivateAsync(Host.Services, _clock, MiniCatalog.T1Version, Cancellation);
-        const string criteria = "/api/v1/catalog/criteria?release=T.1&useCase=hr&appTypeIds[]=web&productPartIds[]=base";
         using var client = CreateClient(Host);
 
-        using var anonymous = await client.GetAsync(criteria, Cancellation);
+        using var anonymous = await client.GetAsync(path, Cancellation);
         await LoginAsync(client);
-        using var signedIn = await client.GetAsync(criteria, Cancellation);
+        using var signedIn = await client.GetAsync(path, Cancellation);
 
         anonymous.StatusCode.ShouldBe(HttpStatusCode.OK);
         anonymous.Headers.CacheControl.ShouldNotBeNull().Public.ShouldBeTrue();

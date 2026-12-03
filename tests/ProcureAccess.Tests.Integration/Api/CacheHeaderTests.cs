@@ -22,7 +22,7 @@ namespace ProcureAccess.Tests.Integration.Api;
 
 /// <summary>
 /// TEN-04 as ARCHITECTURE §9.6 says (catalog, export and, since S5-22, workspace parts; the
-/// directory part follows in step 6): both catalog endpoints answer with an <c>ETag</c>,
+/// directory part since S7-25 in <c>DirectorySearchTests</c>): both catalog endpoints answer with an <c>ETag</c>,
 /// <c>public, max-age=3600, must-revalidate</c> for a named release and <c>public, no-cache</c>
 /// for the active one; every answer of the export carries <c>no-store</c>, and so does every other
 /// answer below <c>/api/v1</c> (the platform default). The workspace endpoints with every user and
@@ -31,6 +31,13 @@ namespace ProcureAccess.Tests.Integration.Api;
 public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
 {
     private const string Selection = "useCase=hr&appTypeIds[]=web&productPartIds[]=base";
+
+    /// <summary>
+    /// The public directory endpoints, which set their own public header (ARCHITECTURE §9.6; checked
+    /// in <c>DirectorySearchTests</c> and, signed in, in <c>CookieSessionTests</c>). Only these and the
+    /// catalog are left out of the sweep below; a new public endpoint joins the list on purpose.
+    /// </summary>
+    private static readonly string[] PublicDirectoryPaths = ["/api/v1/directory/products"];
 
     public async ValueTask InitializeAsync()
     {
@@ -105,7 +112,7 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
     }
 
     /// <summary>
-    /// The default covers every GET below <c>/api/v1</c> except the catalog, signed in and anonymous,
+    /// The default covers every GET below <c>/api/v1</c> except the catalog and the public directory, signed in and anonymous,
     /// whatever the status, with a random id in each route parameter. State-changing endpoints are
     /// not swept blindly (one would sign the client out); the matrix covers the workspace ones.
     /// </summary>
@@ -122,6 +129,7 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
             .Where(p => p.TrimStart('/').StartsWith("api/v{version", StringComparison.Ordinal))
             .Where(p => !p.Contains("/catalog/", StringComparison.Ordinal))
             .Select(ToPath)
+            .Where(p => !PublicDirectoryPaths.Contains(p, StringComparer.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .ToList();
         paths.ShouldContain("/api/v1/configurations");
