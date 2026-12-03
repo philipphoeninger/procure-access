@@ -18,6 +18,7 @@ using ProcureAccess.Modules.Workspace.Domain;
 using ProcureAccess.Tests.Integration.Export;
 using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Auth;
+using ProcureAccess.Tests.Shared.Builders.PublishedDirectory;
 using ProcureAccess.Tests.Shared.Fixtures;
 using Shouldly;
 using Xunit;
@@ -152,6 +153,15 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
 
     /// <summary><c>PUT /candidates/{id}/assessments/{criterionRevisionId}</c> of a candidate of A (S6-18): Editor and Owner.</summary>
     private const string SetAssessment = "set-assessment";
+
+    /// <summary>
+    /// <c>GET /directory/products/{id}/entries?configurationId=</c> with a list of A (S7-27b, TEN-03):
+    /// every member of A; for everybody else the list does not exist.
+    /// </summary>
+    private const string CompareProductEntries = "compare-product-entries";
+
+    /// <summary><c>GET /directory/entries/{id}?configurationId=</c> with a list of A (S7-27b, TEN-03): every member of A.</summary>
+    private const string CompareEntry = "compare-entry";
 
     /// <summary>The revision of the one criterion of <see cref="_listOfA"/>; the domain needs no catalog for it.</summary>
     private const int RevisionOfListOfA = 1;
@@ -387,6 +397,18 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
         { TestUsers.OwnerB.Name, SetAssessment, HttpStatusCode.NotFound },
         { TestUsers.Member.Name, SetAssessment, HttpStatusCode.NotFound },
         { Anonymous, SetAssessment, HttpStatusCode.Unauthorized },
+        { TestUsers.OwnerA.Name, CompareProductEntries, HttpStatusCode.OK },
+        { TestUsers.EditorA.Name, CompareProductEntries, HttpStatusCode.OK },
+        { TestUsers.ReaderA.Name, CompareProductEntries, HttpStatusCode.OK },
+        { TestUsers.OwnerB.Name, CompareProductEntries, HttpStatusCode.NotFound },
+        { TestUsers.Member.Name, CompareProductEntries, HttpStatusCode.NotFound },
+        { Anonymous, CompareProductEntries, HttpStatusCode.Unauthorized },
+        { TestUsers.OwnerA.Name, CompareEntry, HttpStatusCode.OK },
+        { TestUsers.EditorA.Name, CompareEntry, HttpStatusCode.OK },
+        { TestUsers.ReaderA.Name, CompareEntry, HttpStatusCode.OK },
+        { TestUsers.OwnerB.Name, CompareEntry, HttpStatusCode.NotFound },
+        { TestUsers.Member.Name, CompareEntry, HttpStatusCode.NotFound },
+        { Anonymous, CompareEntry, HttpStatusCode.Unauthorized },
     };
 
     public async ValueTask InitializeAsync()
@@ -590,6 +612,21 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
         return id;
     }
 
+    /// <summary>
+    /// A public directory entry and a list of A the catalog resolves, as the address of the comparison
+    /// (S7-27b): the product's entries or the entry detail with <c>configurationId</c>.
+    /// </summary>
+    private async Task<string> ComparisonPathAsync(bool entryDetail)
+    {
+        var listId = await SavedListOfAAsync(MiniCatalog.T1Version);
+        var profile = ContributorProfile.Create("Prüfstelle Matrix", ContributorKind.Auditor, Clock.GetUtcNow());
+        var published = DirectoryData.AVendorPublication().PublishedBy(profile.Id).InContext(["web"], []).WithoutAssessments().Build();
+        await StoreAsync([profile, .. published.Rows]);
+        return entryDetail
+            ? $"/api/v1/directory/entries/{published.Entry.Id}?configurationId={listId}"
+            : $"/api/v1/directory/products/{published.Product.Id}/entries?configurationId={listId}";
+    }
+
     /// <summary>The body of a selection change of a <c>T.1</c> list: the web selection without a test type.</summary>
     private static JsonObject ChangeSelectionBody() => new()
     {
@@ -643,6 +680,8 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
             RemoveEvidence => await client.SendWithTagAsync(HttpMethod.Delete, EvidenceOfAPath, IfMatchRequests.FirstTag, Cancellation),
             RemoveCandidate => await client.SendWithTagAsync(HttpMethod.Delete, CandidateOfAPath, IfMatchRequests.FirstTag, Cancellation),
             ReadAssessments => await client.GetAsync($"{CandidateOfAPath}/assessments", Cancellation),
+            CompareProductEntries => await client.GetAsync(await ComparisonPathAsync(entryDetail: false), Cancellation),
+            CompareEntry => await client.GetAsync(await ComparisonPathAsync(entryDetail: true), Cancellation),
             SetAssessment => await client.PutAsJsonAsync(
                 $"{CandidateOfAPath}/assessments/{RevisionOfListOfA}", new { value = "fulfilled" }, Cancellation),
             _ => await SendOrganizationRequestAsync(client, action, user),

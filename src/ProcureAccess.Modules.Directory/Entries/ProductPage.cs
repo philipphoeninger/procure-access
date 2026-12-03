@@ -15,9 +15,11 @@ using ProcureAccess.Modules.Platform.Contracts.Time;
 namespace ProcureAccess.Modules.Directory.Entries;
 
 /// <summary>
-/// The read projections of the product page S41 (Flow C, ARCHITECTURE §4.4, §7.3; SPEC R-ENT-01 –
-/// R-ENT-08; S7-27a): the header and the visible statements about one product, projected against
-/// each entry's own criterion scope (the public variant).
+/// The read projections of the product page S41 and the entry detail S42 (Flow C, ARCHITECTURE
+/// §4.4, §7.3; SPEC R-ENT-01 – R-ENT-09; S7-27a, S7-27b): the header and the visible statements
+/// about one product, and one entry in full — projected against each entry's own criterion scope
+/// (the public variant) or onto a criteria list of the caller's organisation (the compared
+/// variant, <see cref="ComparisonList"/>).
 /// </summary>
 /// <remarks>
 /// <para><b>Which product has a page</b> (owner decision S7-27 5 (a)): one that is not merged into
@@ -33,6 +35,7 @@ internal sealed class ProductPage(
     ICatalogValueNames valueNames,
     ICatalogCriterionTitles criterionTitles,
     IContributorProfiles contributors,
+    ComparisonLoader comparisons,
     DirectoryEntrySettings settings,
     AppTimeZone timeZone,
     TimeProvider clock)
@@ -65,8 +68,12 @@ internal sealed class ProductPage(
             entries.Max(e => e.PublishedAt));
     }
 
-    /// <summary>The visible statements about the product, or <c>null</c> when the product has no page.</summary>
-    public async Task<ProductEntriesResponse?> FindEntriesAsync(Guid productId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The visible statements about the product, or <c>null</c> when the product has no page. With
+    /// <paramref name="list"/> the test-result entries are projected onto that list; the experience
+    /// reports are the same in both variants (C33).
+    /// </summary>
+    public async Task<ProductEntriesResponse?> FindEntriesAsync(Guid productId, ComparisonList? list, CancellationToken cancellationToken)
     {
         var product = await FindListedProductAsync(productId, cancellationToken);
         if (product is null)
@@ -82,15 +89,7 @@ internal sealed class ProductPage(
 
         // The current versions with what a statement shows. The consent record is never loaded (PRV-08).
         var versionIds = entries.Select(e => e.CurrentVersionId!.Value).ToList();
-        var versions = await db.PublishedEntryVersions.AsNoTracking()
-            .Where(v => versionIds.Contains(v.Id))
-            .Include(v => v.AppTypes)
-            .Include(v => v.UseCases)
-            .Include(v => v.Assessments)
-            .Include(v => v.TestEvidences)
-            .Include(v => v.ExperienceReport)
-            .AsSplitQuery()
-            .ToDictionaryAsync(v => v.Id, cancellationToken);
+        var versions = await LoadVersionsAsync(versionIds, cancellationToken);
 
         var names = await valueNames.GetAsync(cancellationToken);
         var profiles = await contributors.GetAsync([.. entries.Select(e => e.ContributorProfileId).Distinct()], cancellationToken);
@@ -113,15 +112,140 @@ internal sealed class ProductPage(
                 ?? throw new InvalidOperationException($"A published version is pinned to the catalog release {release}, which is not stored.");
         }
 
+        var testResults = statements
+            .Where(s => s.Entry.OriginKind != OriginKind.DirectContribution)
+            .OrderBy(s => s.Entry.Channel == Channel.VendorOrAuditor ? 0 : 1)
+            .ToList();
+        var compared = new Dictionary<Guid, IReadOnlyList<ComparedCriterion>?>();
+        foreach (var statement in testResults)
+        {
+            compared[statement.Version.Id] = await ComparedRowsAsync(statement.Version, list, cancellationToken);
+        }
+
         return new ProductEntriesResponse(
             new ProductReference(product.Id, product.Name, product.VendorName),
-            [.. statements
-                .Where(s => s.Entry.OriginKind != OriginKind.DirectContribution)
-                .OrderBy(s => s.Entry.Channel == Channel.VendorOrAuditor ? 0 : 1)
-                .Select(s => ToEntry(s, names, today))],
+            [.. testResults.Select(s => ToEntry(s, names, today, list, compared[s.Version.Id]))],
             [.. statements
                 .Where(s => s.Entry.OriginKind == OriginKind.DirectContribution)
-                .Select(s => ToReport(s, names, titles, today))]);
+                .Select(s => ToReport(s, names, titles, today))],
+            ComparisonOf(list));
+    }
+
+    /// <summary>
+    /// One test-result entry in full (S42), or <c>null</c> when it has no page: unknown, hidden
+    /// (<see cref="EntryVisibility"/>), about a merged product, an experience report (owner decision
+    /// S7-27b 2 (a)), or without the version <paramref name="versionNumber"/>. Without a number the
+    /// current version is shown; an earlier version of a visible entry stays readable (R-ENT-09) and
+    /// is projected like the current one (decision 3 (a)).
+    /// </summary>
+    public async Task<EntryDetailResponse?> FindEntryAsync(
+        Guid entryId, int? versionNumber, ComparisonList? list, CancellationToken cancellationToken)
+    {
+        var entry = await db.PublishedEntries.AsNoTracking()
+            .Where(e => e.Id == entryId)
+            .Where(EntryVisibility.IsVisible)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (entry is null || entry.OriginKind == OriginKind.DirectContribution)
+        {
+            return null;
+        }
+
+        var product = await FindListedProductAsync(entry.SoftwareProductId, cancellationToken);
+        if (product is null)
+        {
+            return null;
+        }
+
+        var all = await db.PublishedEntryVersions.AsNoTracking()
+            .Where(v => v.PublishedEntryId == entry.Id)
+            .OrderByDescending(v => v.VersionNumber)
+            .Select(v => new { v.Id, v.VersionNumber, v.PublishedAt })
+            .ToListAsync(cancellationToken);
+        var shown = versionNumber is { } number
+            ? all.SingleOrDefault(v => v.VersionNumber == number)
+            : all.SingleOrDefault(v => v.Id == entry.CurrentVersionId);
+        if (shown is null)
+        {
+            return null;
+        }
+
+        var version = (await LoadVersionsAsync([shown.Id], cancellationToken))[shown.Id];
+        var names = await valueNames.GetAsync(cancellationToken);
+        var profiles = await contributors.GetAsync([entry.ContributorProfileId], cancellationToken);
+        var statement = new Statement(entry, version, ContributorOf(entry, profiles));
+        var compared = await ComparedRowsAsync(version, list, cancellationToken);
+
+        return new EntryDetailResponse(
+            new ProductReference(product.Id, product.Name, product.VendorName),
+            ToEntry(statement, names, timeZone.DayOf(clock.GetUtcNow()), list, compared),
+            shown.Id == entry.CurrentVersionId,
+            [.. all.Select(v => new EntryVersionReference(v.VersionNumber, v.PublishedAt, v.Id == entry.CurrentVersionId))],
+            list is null ? await OwnScopeTableAsync(version, cancellationToken) : TableOf(compared),
+            ComparisonOf(list));
+    }
+
+    /// <summary>The versions with what a statement shows. The consent record is never loaded (PRV-08).</summary>
+    private Task<Dictionary<Guid, PublishedEntryVersion>> LoadVersionsAsync(List<Guid> versionIds, CancellationToken cancellationToken) =>
+        db.PublishedEntryVersions.AsNoTracking()
+            .Where(v => versionIds.Contains(v.Id))
+            .Include(v => v.AppTypes)
+            .Include(v => v.UseCases)
+            .Include(v => v.Assessments)
+            .Include(v => v.TestEvidences)
+            .Include(v => v.ExperienceReport)
+            .AsSplitQuery()
+            .ToDictionaryAsync(v => v.Id, cancellationToken);
+
+    /// <summary>
+    /// The list's requirement criteria with the version's statements; <c>null</c> in the public
+    /// variant and for a version without assessments, which has nothing to compare (PUB-14).
+    /// </summary>
+    private async Task<IReadOnlyList<ComparedCriterion>?> ComparedRowsAsync(
+        PublishedEntryVersion version, ComparisonList? list, CancellationToken cancellationToken) =>
+        list is null || version.Assessments.Count == 0
+            ? null
+            : Comparison.Rows(list, await comparisons.MatchAsync(version.CatalogReleaseVersion, list, cancellationToken), version);
+
+    private static ComparisonResponse? ComparisonOf(ComparisonList? list) =>
+        list is null ? null : new ComparisonResponse(list.Id, list.Name, list.Release);
+
+    private static List<EntryAssessmentResponse>? TableOf(IReadOnlyList<ComparedCriterion>? compared) =>
+        compared is null
+            ? null
+            : [.. compared.Select(row => new EntryAssessmentResponse(
+                row.Criterion.RevisionId,
+                row.Criterion.Number,
+                row.Criterion.Title,
+                row.Criterion.PlainLanguageTitle,
+                EntryWireNames.Of(row.Value),
+                row.Note))];
+
+    /// <summary>The version's own scope in the order of its catalog release; <c>null</c> without assessments.</summary>
+    private async Task<List<EntryAssessmentResponse>?> OwnScopeTableAsync(PublishedEntryVersion version, CancellationToken cancellationToken)
+    {
+        if (version.Assessments.Count == 0)
+        {
+            return null;
+        }
+
+        var release = await criterionTitles.GetAsync(version.CatalogReleaseVersion, cancellationToken)
+            ?? throw new InvalidOperationException(
+                $"A published version is pinned to the catalog release {version.CatalogReleaseVersion}, which is not stored.");
+        var assessed = version.Assessments.ToDictionary(a => a.CriterionRevisionId);
+        var rows = release
+            .Where(criterion => assessed.ContainsKey(criterion.RevisionId))
+            .Select(criterion => new EntryAssessmentResponse(
+                criterion.RevisionId,
+                criterion.Number,
+                criterion.Title,
+                criterion.PlainLanguageTitle,
+                EntryWireNames.Of(assessed[criterion.RevisionId].Fulfillment),
+                assessed[criterion.RevisionId].EvidenceNote))
+            .ToList();
+        return rows.Count == assessed.Count
+            ? rows
+            : throw new InvalidOperationException(
+                $"The version {version.Id} assesses a criterion that is not part of its catalog release {version.CatalogReleaseVersion}.");
     }
 
     private Task<SoftwareProduct?> FindListedProductAsync(Guid productId, CancellationToken cancellationToken) =>
@@ -138,7 +262,12 @@ internal sealed class ProductPage(
                 version => (Guid?)version.Id,
                 (entry, version) => new VisibleEntry { Entry = entry, Version = version });
 
-    private EntryResponse ToEntry(Statement statement, CatalogValueNames names, DateOnly today)
+    private EntryResponse ToEntry(
+        Statement statement,
+        CatalogValueNames names,
+        DateOnly today,
+        ComparisonList? list,
+        IReadOnlyList<ComparedCriterion>? compared)
     {
         var (entry, version, contributor) = statement;
         var published = timeZone.DayOf(version.PublishedAt);
@@ -154,8 +283,10 @@ internal sealed class ProductPage(
             EntryAge.Months(published, today),
             EntryAge.IsStale(published, today, settings.StaleAfterMonths),
             new DocumentationResponse(EvidencesOf(version, names)),
-            OwnScopeCounts(version),
-            ContextOf(version, names));
+            // Eight counts in both variants, of the own scope or of the list's criteria; nothing else (SIG-07).
+            list is null ? OwnScopeCounts(version) : compared is null ? null : FulfillmentCounts.Of(compared.Select(row => row.Value)),
+            ContextOf(version, names),
+            list is null ? null : Comparison.ProcedureAnswers(list, version));
     }
 
     private ExperienceReportResponse ToReport(

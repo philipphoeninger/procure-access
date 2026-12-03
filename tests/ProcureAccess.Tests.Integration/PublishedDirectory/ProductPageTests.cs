@@ -45,7 +45,7 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
     private static readonly string[] EntryFields =
     [
         "id", "channel", "originKind", "contributor", "version", "publishedAt", "catalogRelease", "wasTested",
-        "ageInMonths", "isStale", "documentation", "fulfillment", "context",
+        "ageInMonths", "isStale", "documentation", "fulfillment", "context", "procedureAnswers",
     ];
 
     private static readonly string[] ReportFields =
@@ -205,7 +205,8 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
         using var json = await EntriesJsonAsync(product.Id);
         var typed = await EntriesAsync(product.Id);
 
-        Names(json.RootElement).ShouldBe(["product", "entries", "experienceReports"]);
+        Names(json.RootElement).ShouldBe(["product", "entries", "experienceReports", "comparison"]);
+        json.RootElement.GetProperty("comparison").ValueKind.ShouldBe(JsonValueKind.Null, "the public variant names no list");
         Names(json.RootElement.GetProperty("product")).ShouldBe(["id", "name", "vendor"]);
         typed.Entries.ShouldBeEmpty();
         typed.ExperienceReports.Select(r => r.Id).ShouldBe([newer.Entry.Id, older.Entry.Id]);
@@ -593,33 +594,6 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
         revalidated.StatusCode.ShouldBe(HttpStatusCode.NotModified);
         changed.StatusCode.ShouldBe(HttpStatusCode.OK);
         changed.Headers.ETag.ShouldNotBeNull().ShouldNotBe(etag);
-    }
-
-    [Fact]
-    public async Task Entries_WithAConfigurationId_AreNeverThePublicCachedAnswer()
-    {
-        // Owner decision S7-27 6 (a), ARCHITECTURE §7.2: a request that names a criteria list is the
-        // authenticated comparison. The variant itself and TEN-03 come with S7-27b.
-        var product = await AProductAsync();
-        await StoreAsync(Workspace().About(product).Build().RowsWithoutProduct);
-        var path = $"{ProductsPath}/{product.Id}/entries?configurationId={Guid.NewGuid()}";
-        using var anonymous = CreateClient();
-        using var signedIn = CreateClient(TestUsers.OwnerA);
-
-        using var refused = await anonymous.GetAsync(path, Cancellation);
-        using var empty = await anonymous.GetAsync($"{ProductsPath}/{product.Id}/entries?configurationId=", Cancellation);
-        using var notYet = await signedIn.GetAsync(path, Cancellation);
-
-        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        empty.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        notYet.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        foreach (var response in new[] { refused, empty, notYet })
-        {
-            response.Headers.CacheControl.ShouldNotBeNull().ShouldSatisfyAllConditions(
-                c => c.NoStore.ShouldBeTrue(),
-                c => c.Public.ShouldBeFalse());
-            response.Headers.ETag.ShouldBeNull();
-        }
     }
 
     [Theory(DisplayName = "INV:API-06 " + nameof(ProductPage_AnyAcceptLanguage_AnswersInGermanAndVariesByIt))]

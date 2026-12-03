@@ -64,6 +64,8 @@ public static class DirectoryModule
         // The product page with its statements (S41; SIG-01 – SIG-07, PUB-14); its 🔧 staleness threshold stops the start when unusable.
         services.AddSingleton(DirectoryEntrySettings.From(configuration));
         services.AddScoped<ProductPage>();
+        // The criteria list of a comparison, read through the caller's organisation filter (TEN-03).
+        services.AddScoped<ComparisonLoader>();
         return services;
     }
 

@@ -4,6 +4,7 @@
 
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Projection;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Contributors;
 
 namespace ProcureAccess.Modules.Directory.Entries;
@@ -67,4 +68,25 @@ internal static class EntryWireNames
         Fulfillment.NotApplicable => "notApplicable",
         _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Unknown fulfilment level."),
     };
+
+    /// <summary>A projected value: a level, or <c>notCovered</c> („Damals nicht im Katalog“), which is no level (CAT-04).</summary>
+    public static string Of(ProjectedFulfillment value) => value switch
+    {
+        ProjectedFulfillment.Unknown => "unknown",
+        ProjectedFulfillment.Fulfilled => "fulfilled",
+        ProjectedFulfillment.SlightRestriction => "slightRestriction",
+        ProjectedFulfillment.Restriction => "restriction",
+        ProjectedFulfillment.Barrier => "barrier",
+        ProjectedFulfillment.Blockade => "blockade",
+        ProjectedFulfillment.NotApplicable => "notApplicable",
+        ProjectedFulfillment.NotCoveredByThisRelease => "notCovered",
+        _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown projected value."),
+    };
+
+    /// <summary>The derived answers of a procedure criterion (C67), as the workspace names them.</summary>
+    public const string AnswerYes = "yes";
+
+    public const string AnswerNo = "no";
+
+    public const string AnswerNotStated = "notStated";
 }

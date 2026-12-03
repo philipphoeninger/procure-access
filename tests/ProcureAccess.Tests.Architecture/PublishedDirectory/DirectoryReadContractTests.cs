@@ -28,7 +28,7 @@ public partial class DirectoryReadContractTests
 
     /// <summary>The answers of the directory endpoints; a new endpoint adds its answer type here.</summary>
     private static readonly Type[] Answers =
-        [typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse)];
+        [typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse)];
 
     private static readonly string[] CountNames =
     [
@@ -47,6 +47,9 @@ public partial class DirectoryReadContractTests
         read.ShouldContain(typeof(ExperienceReportResponse));
         read.ShouldContain(typeof(FulfillmentCounts));
         read.ShouldContain(typeof(DirectoryProductSummary));
+        read.ShouldContain(typeof(EntryAssessmentResponse));
+        read.ShouldContain(typeof(ComparisonResponse));
+        read.ShouldContain(typeof(EntryProcedureAnswerResponse));
         PropertyNames(read).Where(name => Verdict().IsMatch(name)).ShouldBeEmpty(
             "No directory answer has a place for an overall verdict (SIG-02).");
     }
@@ -65,9 +68,15 @@ public partial class DirectoryReadContractTests
         ReadTypes()
             .Where(type => type.GetProperties(AllInstance).Any(p => Unwrapped(p.PropertyType) == typeof(FulfillmentCounts)))
             .ShouldBe([typeof(EntryResponse)]);
+        // The compared list is named beside the entries and holds no number (owner decision S7-27b 1 (a)).
+        typeof(ComparisonResponse).GetProperties(AllInstance).Where(p => p.Name != "EqualityContract")
+            .Select(p => (p.Name, p.PropertyType))
+            .ShouldBe([("ConfigurationId", typeof(Guid)), ("Name", typeof(string)), ("Release", typeof(string))]);
+        Reachable(typeof(EntryResponse)).ShouldNotContain(typeof(ComparisonResponse));
         var reportSide = Reachable(typeof(ExperienceReportResponse));
         reportSide.ShouldNotContain(typeof(FulfillmentCounts));
         reportSide.ShouldNotContain(typeof(DocumentationResponse));
+        reportSide.ShouldNotContain(typeof(EntryProcedureAnswerResponse));
         typeof(ExperienceReportResponse).GetProperty("WasTested", AllInstance).ShouldBeNull("SIG-12");
     }
 

@@ -1,6 +1,6 @@
 # ProcureAccess — Feature Specification
 
-> **Status:** v2.77 (2026-12-03; v2.76 of 2026-12-03, v2.75 of 2026-12-03, v2.74 of 2026-12-03, v2.73 of 2026-12-03, v2.72 of 2026-11-30, v2.71 of 2026-11-26, v2.70 of 2026-11-26, v2.69 of 2026-11-24, v2.68 of 2026-11-23, v2.67 of 2026-11-19, v2.66 of 2026-11-19, v2.65 of 2026-11-19, v2.64 of 2026-11-19, v2.63 of 2026-11-19, v2.62 of 2026-11-19, v2.61 of 2026-11-19, v2.60 of 2026-11-18, v2.59 of 2026-11-18, v2.58 of 2026-11-18, v2.57 of 2026-11-18, v2.56 of 2026-11-18, v2.55 of 2026-11-18, v2.54 of 2026-11-18, v2.53 of 2026-11-18, v2.52 of 2026-11-18, v2.51 of 2026-11-18, v2.50 of 2026-11-18, v2.49 of 2026-11-18, v2.48 of 2026-11-17, v2.47 of 2026-11-17, v2.46 of 2026-11-17, v2.45 of 2026-11-17, v2.44 of 2026-11-17, v2.43 of 2026-11-17, v2.42 of 2026-11-16, v2.41 of 2026-11-16, v2.40 of 2026-11-16, v2.39 of 2026-11-16, v2.38 of 2026-11-16, v2.37 of 2026-11-16, v2.36 of 2026-11-16, v2.35 of 2026-11-16, v2.34 of 2026-11-16, v2.33 of 2026-11-16, v2.32 of 2026-11-16, v2.31 of 2026-11-16, v2.30 of 2026-11-15, v2.29 of 2026-11-15, v2.28 of 2026-11-15, v2.27 of 2026-11-15, v2.26 of 2026-11-15, v2.25 of 2026-11-15, v2.24 of 2026-11-14, v2.23 of 2026-11-14, v2.22 of 2026-11-14, v2.21 of 2026-11-14, v2.20 of 2026-11-14, v2.19 of 2026-11-14, v2.18 of 2026-11-13, v2.17 of 2026-11-13, v2.16 of 2026-11-13, v2.15 of 2026-11-12, v2.14 of 2026-11-12, v2.13 of 2026-11-12, v2.12 of 2026-11-12, v2.11 of 2026-11-12, v2.10 of 2026-11-11, v2.9 of 2026-11-11, v2.8 of 2026-11-10, v2.7 of 2026-11-10, v2.6 of 2026-11-09, v2.5 of 2026-11-09, v2.4 of 2026-11-09, v2.3 of 2026-11-05, v2.2 of 2026-11-02, v2.1 of 2026-10-29, v2 of 2026-10-19) — output of Phase 3, step 8 ("Write the feature spec") of `ai_development_process.md`. Supersedes v1 (2026-10-15). v2 records the owner's confirmation of the proposals O-S1–O-S4 and O-S6 (decisions SD19–SD23); behaviour and acceptance criteria are otherwise unchanged. The detailed P1 specification therefore moves to SPEC_v3. **v2.1** (2026-10-29, owner): change row in this file instead of a new version (see "Versioning of this document"), so that SPEC_v3 stays the P1 version. **v2.2** (2026-11-02, owner decision O-S2-3, sprint 02 task S2-12): UX-O9 closed in the same way (SD25). **v2.3** (2026-11-05, sprint 03 task S3-05, issue #180): `email-unconfirmed` in §8.6 and the open footer targets in §13, recorded in the same way. **v2.4** (2026-11-09, owner decisions before sprint 03 task S3-20): the details of §8.2 and the use of `selection-excluded` in §8.6, recorded in the same way. **v2.5** (2026-11-09, owner decisions before sprint 03 task S3-21): where the suggestion channel is configured and what fails on its placeholder (R-SUG-01), recorded in the same way. **v2.6** (2026-11-09, sprint 03 task S3-27): §13 O-1 names the gap list of release 2026.1, recorded in the same way. **v2.7** (2026-11-10, sprint 04 task S4-07, issue #243): R-SHL-10, R-SET-03 and §11 name the invariants that check them, and the header names the current versions, recorded in the same way. **v2.8** (2026-11-10, sprint 04 task S4-02, issue #181): §8.6 names the UX key of each problem type (UX copy v17 §6.3), recorded in the same way; the owner approved the keys with UX copy v17 on 2026-11-11 (O-S4-4). **v2.9** (2026-11-11, sprint 04 task S4-15b, owner decision O-S4-29 (a)): §8.2 adds `appliesTo[]` to each criterion of the criteria answer, recorded in the same way. **v2.10** (2026-11-11, sprint 04 task S4-18b, owner decisions O-S4-48, O-S4-55, O-S4-56): §8.7 adds the contract of the usage event `CriteriaListShown` and §7.3 its rate limit, recorded in the same way. **v2.11** (2026-11-12, sprint 04 task S4-20a, owner decisions O-S4-6, O-S4-62 – O-S4-67): §8.3 names the text keys and the cell content of the export files, the Excel table and the CSV formula guard, recorded in the same way. **v2.12** (2026-11-12, sprint 04 task S4-21a, owner decisions O-S4-69, O-S4-70): §7.3 says how the client IP is found behind the proxies and adds the limit of `/health/ready`, recorded in the same way. **v2.13** (2026-11-12, sprint 04 task S4-22, owner decision O-S4-77 (a)): §11 lists A11Y-02 (J1) among the invariants of step 2, as TESTING §9 does, recorded in the same way. **v2.14** (2026-11-12, sprint 04 task S4-23, API-06): §8 says how the catalog answers name their language, recorded in the same way. **v2.15** (2026-11-12, sprint 04 task S4-24, owner decisions O-S4-6, O-S4-78 – O-S4-80): §8.3 fills the column „Kurzbeschreibung“ from the new catalog field, and §13 O-1 names the current gap list, recorded in the same way.
+> **Status:** v2.78 (2026-12-03; v2.77 of 2026-12-03, v2.76 of 2026-12-03, v2.75 of 2026-12-03, v2.74 of 2026-12-03, v2.73 of 2026-12-03, v2.72 of 2026-11-30, v2.71 of 2026-11-26, v2.70 of 2026-11-26, v2.69 of 2026-11-24, v2.68 of 2026-11-23, v2.67 of 2026-11-19, v2.66 of 2026-11-19, v2.65 of 2026-11-19, v2.64 of 2026-11-19, v2.63 of 2026-11-19, v2.62 of 2026-11-19, v2.61 of 2026-11-19, v2.60 of 2026-11-18, v2.59 of 2026-11-18, v2.58 of 2026-11-18, v2.57 of 2026-11-18, v2.56 of 2026-11-18, v2.55 of 2026-11-18, v2.54 of 2026-11-18, v2.53 of 2026-11-18, v2.52 of 2026-11-18, v2.51 of 2026-11-18, v2.50 of 2026-11-18, v2.49 of 2026-11-18, v2.48 of 2026-11-17, v2.47 of 2026-11-17, v2.46 of 2026-11-17, v2.45 of 2026-11-17, v2.44 of 2026-11-17, v2.43 of 2026-11-17, v2.42 of 2026-11-16, v2.41 of 2026-11-16, v2.40 of 2026-11-16, v2.39 of 2026-11-16, v2.38 of 2026-11-16, v2.37 of 2026-11-16, v2.36 of 2026-11-16, v2.35 of 2026-11-16, v2.34 of 2026-11-16, v2.33 of 2026-11-16, v2.32 of 2026-11-16, v2.31 of 2026-11-16, v2.30 of 2026-11-15, v2.29 of 2026-11-15, v2.28 of 2026-11-15, v2.27 of 2026-11-15, v2.26 of 2026-11-15, v2.25 of 2026-11-15, v2.24 of 2026-11-14, v2.23 of 2026-11-14, v2.22 of 2026-11-14, v2.21 of 2026-11-14, v2.20 of 2026-11-14, v2.19 of 2026-11-14, v2.18 of 2026-11-13, v2.17 of 2026-11-13, v2.16 of 2026-11-13, v2.15 of 2026-11-12, v2.14 of 2026-11-12, v2.13 of 2026-11-12, v2.12 of 2026-11-12, v2.11 of 2026-11-12, v2.10 of 2026-11-11, v2.9 of 2026-11-11, v2.8 of 2026-11-10, v2.7 of 2026-11-10, v2.6 of 2026-11-09, v2.5 of 2026-11-09, v2.4 of 2026-11-09, v2.3 of 2026-11-05, v2.2 of 2026-11-02, v2.1 of 2026-10-29, v2 of 2026-10-19) — output of Phase 3, step 8 ("Write the feature spec") of `ai_development_process.md`. Supersedes v1 (2026-10-15). v2 records the owner's confirmation of the proposals O-S1–O-S4 and O-S6 (decisions SD19–SD23); behaviour and acceptance criteria are otherwise unchanged. The detailed P1 specification therefore moves to SPEC_v3. **v2.1** (2026-10-29, owner): change row in this file instead of a new version (see "Versioning of this document"), so that SPEC_v3 stays the P1 version. **v2.2** (2026-11-02, owner decision O-S2-3, sprint 02 task S2-12): UX-O9 closed in the same way (SD25). **v2.3** (2026-11-05, sprint 03 task S3-05, issue #180): `email-unconfirmed` in §8.6 and the open footer targets in §13, recorded in the same way. **v2.4** (2026-11-09, owner decisions before sprint 03 task S3-20): the details of §8.2 and the use of `selection-excluded` in §8.6, recorded in the same way. **v2.5** (2026-11-09, owner decisions before sprint 03 task S3-21): where the suggestion channel is configured and what fails on its placeholder (R-SUG-01), recorded in the same way. **v2.6** (2026-11-09, sprint 03 task S3-27): §13 O-1 names the gap list of release 2026.1, recorded in the same way. **v2.7** (2026-11-10, sprint 04 task S4-07, issue #243): R-SHL-10, R-SET-03 and §11 name the invariants that check them, and the header names the current versions, recorded in the same way. **v2.8** (2026-11-10, sprint 04 task S4-02, issue #181): §8.6 names the UX key of each problem type (UX copy v17 §6.3), recorded in the same way; the owner approved the keys with UX copy v17 on 2026-11-11 (O-S4-4). **v2.9** (2026-11-11, sprint 04 task S4-15b, owner decision O-S4-29 (a)): §8.2 adds `appliesTo[]` to each criterion of the criteria answer, recorded in the same way. **v2.10** (2026-11-11, sprint 04 task S4-18b, owner decisions O-S4-48, O-S4-55, O-S4-56): §8.7 adds the contract of the usage event `CriteriaListShown` and §7.3 its rate limit, recorded in the same way. **v2.11** (2026-11-12, sprint 04 task S4-20a, owner decisions O-S4-6, O-S4-62 – O-S4-67): §8.3 names the text keys and the cell content of the export files, the Excel table and the CSV formula guard, recorded in the same way. **v2.12** (2026-11-12, sprint 04 task S4-21a, owner decisions O-S4-69, O-S4-70): §7.3 says how the client IP is found behind the proxies and adds the limit of `/health/ready`, recorded in the same way. **v2.13** (2026-11-12, sprint 04 task S4-22, owner decision O-S4-77 (a)): §11 lists A11Y-02 (J1) among the invariants of step 2, as TESTING §9 does, recorded in the same way. **v2.14** (2026-11-12, sprint 04 task S4-23, API-06): §8 says how the catalog answers name their language, recorded in the same way. **v2.15** (2026-11-12, sprint 04 task S4-24, owner decisions O-S4-6, O-S4-78 – O-S4-80): §8.3 fills the column „Kurzbeschreibung“ from the new catalog field, and §13 O-1 names the current gap list, recorded in the same way.
 > **Combines** (the inputs of v1; the current versions are in the line „Current versions“ below):
 > - `prd_procureaccess_werteit_v5.md` — product scope, personas, P0/P1/P2 (authoritative for *what* and *why*)
 > - `ARCHITECTURE_v10.md` — modules, flows A–E, domain model, API (authoritative for *how it is built*)
@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.77):** `ARCHITECTURE_v124.md`, `TESTING_v130.md`, `ux_copy_procureaccess_v50.md`, `design_handoff_procureaccess_v1.md` (1.50), `figma_code_mapping_procureaccess_v1.md` (1.37), `CLAUDE.md`, `CODEBASE_v1.md`.
+> **Current versions of the related documents (v2.78):** `ARCHITECTURE_v126.md`, `TESTING_v132.md`, `ux_copy_procureaccess_v50.md`, `design_handoff_procureaccess_v1.md` (1.50), `figma_code_mapping_procureaccess_v1.md` (1.37), `CLAUDE.md`, `CODEBASE_v1.md`.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -188,6 +188,17 @@ Recorded in this file like v2.1 – v2.15; SPEC_v3 stays the P1 version. Source:
 |---|---|---|
 | v2.16-1 | New §8.8 „Session probe, sign-in and sign-out“: `GET /auth/session` (always 200, never renews), `POST /auth/login` (204; every refused sign-in 400 `validation` keyed `$`, never 401), `POST /auth/logout` (204), and the antiforgery rule with its exemptions | S5-07, Q2 (a) |
 | v2.16-2 | §7.3 client IP: the API also takes the scheme from `X-Forwarded-Proto` of a trusted proxy, because the Secure cookies of §8.8 need an HTTPS request behind the TLS-terminating proxy | S5-07 |
+
+#### Changes in v2.78 (2026-12-03)
+
+Recorded in this file like v2.1 – v2.77; SPEC_v3 stays the P1 version. Source: sprint 07 task S7-27b (`docs/sprints/sprint_07/S7-27b_entry_detail_comparison.md`; owner decisions S7-27b 1 (a), 2 (a), 3 (a) of 2026-12-03; `ARCHITECTURE` C214; TESTING V482 – V487). R-ENT-04 and R-ENT-09 get their server part; the screens follow with S7-28 and S7-29.
+
+| # | Change | Source |
+|---|---|---|
+| v2.78-1 | §8.16 (new): the contract of the entry detail `GET /api/v1/directory/entries/{id}` and of the comparison with a criteria list (`configurationId`) on it and on the entries of a product | S7-27b |
+| v2.78-2 | §8.15: an entry also carries `procedureAnswers` and the answer `comparison`, both `null` in the public variant | S7-27b |
+| v2.78-3 | R-ENT-04: compared are the **included requirement criteria** of the list; every member of the list's organisation may compare (Reader too), with any list of the organisation; another organisation's list answers 404. The list is named beside the entries (`comparison`), the counts stay the eight | S7-27b, decision 1 (a) |
+| v2.78-4 | R-ENT-09: the entry detail exists for test-result entries; an experience report has none (404). An earlier version (`version`) can be compared like the current one; `versions[]` lists all with their dates | S7-27b, decisions 2 (a), 3 (a) |
 
 #### Changes in v2.77 (2026-12-03)
 
@@ -1166,12 +1177,12 @@ Flow C, `ARCH §4.4` (two signals), §7.3; Handoff S41, S42, K1–K4, `pa-entry-
 | R-ENT-01 | P0 | Product page S41: header facts, `directory.product.noVerdict`, two channel sections (H2) that never merge and never disappear | SIG-04, SIG-09 ☐ empty section keeps its H2 with the empty text ☐ a product that is merged or has no visible entry has no page (404; v2.77-4) |
 | R-ENT-02 | P0 | Entry rows and expandable cards; K4 always for test-result entries; K2 and K1 in separate regions; K2 with the test evidences only until `ConformanceReport` exists (O-33; v2.77-2) | SIG-03, SIG-07, SIG-08, SIG-09, SIG-11, CAT-04 ☐ notCovered tag always shown, also at 0 |
 | R-ENT-03 | P0 | Vendor entry without assessments shows `signals.fulfillment.none` in row and card | PUB-14 |
-| R-ENT-04 | P0 | Compare select (signed in with organisation): „Keine“ plus the organisation's saved lists and the project copies of its active projects; project copies labelled with the project name (new key, §14) | TEN-03 ☐ changing it reloads entries with `configurationId`, keeps focus, announces `directory.product.compare.updated` / `.off` ☐ anonymous users see `directory.product.compare.login`; signed-in users without organisation see nothing |
+| R-ENT-04 | P0 | Compare select (signed in with organisation): „Keine“ plus the organisation's saved lists and the project copies of its active projects; project copies labelled with the project name (new key, §14) | TEN-03 ☐ compared are the included requirement criteria of the list; every member of the organisation may compare; a list of another organisation is 404 (v2.78-3) ☐ changing it reloads entries with `configurationId`, keeps focus, announces `directory.product.compare.updated` / `.off` ☐ anonymous users see `directory.product.compare.login`; signed-in users without organisation see nothing |
 | R-ENT-05 | P0 | Sort of entries: last published (default), name, number — never by matching | DIR-02 rule applied to entries ☐ `directory.sort.updated` |
 | R-ENT-06 | P0 | Experience reports only under „Erfahrungsberichte“: report card with `contribute.report.typeNote`, context line (app types only), optional list of assessed criteria — no K1, no K4, no counts | SIG-06, SIG-12, SIG-14 |
 | R-ENT-07 | P0 | Staleness note `directory.entry.stale` for entries whose current version is older than **18 months** 🔧 (SD7) | ☐ measured from `PublishedAt` of the current version, in days of the application's time zone; the API sends `ageInMonths` and `isStale` (v2.77-3) |
 | R-ENT-08 | P0 | Context line `directory.entry.context` with source suffix | PUB-11 |
-| R-ENT-09 | P0 | Entry detail S42: full card, table „Einschätzung je Kriterium“ in catalog order with filter, rating legend, previous versions | ☐ public view: projection against the entry's own scope ☐ with a comparison list: table limited to the list's criteria plus „Damals nicht im Katalog“ rows ☐ without assessments (D2): section omitted ☐ previous versions at `/eintraege/:id?fassung=<n>` with a notice that a newer version exists (new key, §14) |
+| R-ENT-09 | P0 | Entry detail S42: full card, table „Einschätzung je Kriterium“ in catalog order with filter, rating legend, previous versions | ☐ test-result entries only; an experience report has no detail page (v2.78-4) ☐ public view: projection against the entry's own scope ☐ with a comparison list: table limited to the list's criteria plus „Damals nicht im Katalog“ rows ☐ without assessments (D2): section omitted ☐ previous versions at `/eintraege/:id?fassung=<n>` with a notice that a newer version exists (new key, §14) |
 | R-ENT-10 | P0 | „Teilen“ of a product = the public product URL; the page offers a copy-link button (new key, §14) | ☐ no account needed to open the link |
 | R-ENT-11 | P0 | „Merken“ of a product = add to a project (FA-09 R-CAN-01); offered on S41 as „Zu einem Projekt hinzufügen“ for Editors/Owners (new key, §14) | ☐ project chooser lists active projects of the active organisation |
 
@@ -1613,7 +1624,8 @@ Server part built in S5-28a (ARCHITECTURE C163; R-AUTH-10; owner decisions S5-28
         "notApplicable": 4, "unknown": 6, "notCovered": 0 },   // null for an entry without assessments
       "context": { "source": "vendorDeclared",          // projectSelection | vendorDeclared | contributorDeclared
                    "appTypes": [ { "id": "web", "name": "Website oder Webanwendung" } ],
-                   "useCases": [] } }       // null when the entry states none
+                   "useCases": [] },        // null when the entry states none
+      "procedureAnswers": null }            // only in the comparison (§8.16)
   ],
   "experienceReports": [                    // newest first; no wasTested, no documentation, no counts
     { "id": "…", "contributor": { "displayName": "Nutzerin 42", "kind": "individual" },
@@ -1622,7 +1634,8 @@ Server part built in S5-28a (ARCHITECTURE C163; R-AUTH-10; owner decisions S5-28
       "context": { "source": "contributorDeclared", "appTypes": [ … ], "useCases": [] },
       "assessments": [ { "criterionRevisionId": 17, "number": "9.1.1.1", "title": "…", "plainLanguageTitle": null,
                          "value": "barrier", "note": "…" } ] }
-  ]
+  ],
+  "comparison": null                        // only in the comparison (§8.16)
 }
 ```
 
@@ -1632,7 +1645,44 @@ Server part built in S5-28a (ARCHITECTURE C163; R-AUTH-10; owner decisions S5-28
 - `ageInMonths` counts full calendar months since the current version was published; `isStale` is true from the day after 🔧 `Directory:Entries:StaleAfterMonths` (18, SD7) months, both in days of the application's time zone.
 - `value` of a report's assessment is a level of the scale (`fulfilled`, `slightRestriction`, `restriction`, `barrier`, `blockade`, `notApplicable`); a report lists only what it assessed.
 - Public and cached like the search (§8.14): `ETag`, `public, max-age=3600, must-revalidate`, `Content-Language: de`, `Vary: Accept-Language` (TEN-04, API-06).
-- With `configurationId` the entries request is the comparison with a criteria list of the caller's organisation (R-ENT-04): authenticated and never cached; anonymous it is 401. Its contract follows with S7-27b.
+- With `configurationId` the entries request is the comparison with a criteria list of the caller's organisation (R-ENT-04): authenticated and never cached; anonymous it is 401 (§8.16).
+
+### 8.16 Entry detail and comparison with a criteria list (v2.78)
+
+```jsonc
+// GET /api/v1/directory/entries/{id}                 (public, no account; ?version=1 for an earlier version)
+{
+  "product": { "id": "…", "name": "Beispiel Office", "vendor": "Beispiel GmbH" },
+  "entry": { … },                           // the entry of §8.15, with the version that is shown
+  "isCurrentVersion": true,
+  "versions": [ { "version": 2, "publishedAt": "2026-03-11T09:00:00+00:00", "isCurrent": true },
+                { "version": 1, "publishedAt": "2025-11-02T10:00:00+00:00", "isCurrent": false } ],
+  "assessments": [                          // „Einschätzung je Kriterium“; null for an entry without assessments
+    { "criterionRevisionId": 17, "number": "9.1.1.1", "title": "…", "plainLanguageTitle": null,
+      "value": "restriction", "note": "…" } ],
+  "comparison": null
+}
+
+// GET /api/v1/directory/entries/{id}?configurationId={list}             (signed in, member of the list's organisation)
+// GET /api/v1/directory/products/{id}/entries?configurationId={list}
+{
+  …,
+  "entry": { …,                             // in the entries answer: every item of "entries"
+    "fulfillment": { "fulfilled": 51, "slightRestriction": 3, "restriction": 12, "barrier": 5, "blockade": 9,
+                     "notApplicable": 4, "unknown": 6, "notCovered": 2 },   // the list's criteria; still exactly eight counts
+    "procedureAnswers": [ { "criterionRevisionId": 90, "testTypeId": "softwareTest",
+                            "title": "Geprüft nach BIT inklusiv Software-Test", "answer": "yes" } ] },   // yes | no | notStated
+  "assessments": [ …, { "criterionRevisionId": 31, "number": "9.4.1.3", "title": "…", "plainLanguageTitle": null,
+                        "value": "notCovered", "note": null } ],
+  "comparison": { "configurationId": "…", "name": "Liste HR-Software", "release": "2026.2" }
+}
+```
+
+- The entry detail exists for a visible test-result entry of a product that is not merged; an unknown or hidden entry and an experience report answer 404. `version` is a whole number from 1 (else 400); a version the entry does not have is 404. Public and cached like the product page.
+- **Comparison.** With `configurationId` both requests are answered only for a signed-in member of the organisation the list belongs to (any role): anonymous 401; a list of another organisation or one that does not exist 404 — the same answer for both, never 403; a value that is not one id 400. The answer is never cached (`no-store`). A request that carries the parameter never gets the public answer.
+- Compared are the included requirement criteria of the list, in the order of its catalog release: the level the entry states for the criterion (after a 1:1 rename, the level stated under the old criterion), `unknown` where the entry's catalog release had the criterion but the entry has no value, `notCovered` where that release did not have it — which is neither „Nicht eingeschätzt“ nor a barrier (CAT-04). `fulfillment` counts these values; an entry without assessments keeps `fulfillment: null` and `assessments: null`.
+- `procedureAnswers` covers the included procedure criteria of the list: `yes` when the entry has an evidence of that procedure, `no` when it was not tested, else `notStated`. They are never counted (CAT-17).
+- `comparison` names the list beside the entries; `fulfillment` holds the eight counts and nothing else in both variants (SIG-07). Experience reports are the same in both variants.
 
 ## 9. Success metrics and usage events (SD5)
 
