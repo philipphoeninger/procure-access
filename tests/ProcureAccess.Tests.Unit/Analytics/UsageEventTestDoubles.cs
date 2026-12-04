@@ -94,15 +94,22 @@ internal sealed class FakeUsageEventStore(TimeProvider clock, params UsageEventW
     public async Task<UsageEventWriteResult> WriteAsync(IReadOnlyCollection<UsageEvent> events, CancellationToken cancellationToken)
     {
         var call = Interlocked.Increment(ref _callCount);
-        _calls.Writer.TryWrite(new StoreCall([.. events], clock.GetUtcNow()));
+        var record = new StoreCall([.. events], clock.GetUtcNow());
 
+        // A call is announced to NextCallAsync only when its effect on this fake is complete, so a
+        // test that wakes up there reads Stored at once. Announced earlier, a call started by an
+        // Enqueue (on a pool thread) could still be filling Stored while the test asserted (#498, S8-01).
         if (call == 1 && FirstCallThrows is { } exception)
         {
+            _calls.Writer.TryWrite(record);
             throw exception;
         }
 
         if (NeverAnswers)
         {
+            _calls.Writer.TryWrite(record);
+
+            // Ends only by cancellation, which throws.
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }
 
@@ -113,14 +120,18 @@ internal sealed class FakeUsageEventStore(TimeProvider clock, params UsageEventW
             {
                 Stored.Enqueue(usageEvent);
             }
-
-            return new UsageEventWriteResult(outcome);
         }
 
-        return new UsageEventWriteResult(outcome, new InvalidOperationException($"store answered {outcome}"));
+        _calls.Writer.TryWrite(record);
+        return outcome == UsageEventWriteOutcome.Written
+            ? new UsageEventWriteResult(outcome)
+            : new UsageEventWriteResult(outcome, new InvalidOperationException($"store answered {outcome}"));
     }
 
-    /// <summary>Waits for the next call of <see cref="WriteAsync"/>.</summary>
+    /// <summary>
+    /// Waits for the next call of <see cref="WriteAsync"/>; when it returns, that call throws, hangs,
+    /// or has filled <see cref="Stored"/>. What the caller does after the call is not awaited.
+    /// </summary>
     public async Task<StoreCall> NextCallAsync()
     {
         using var patience = new CancellationTokenSource(UsageEventTestDoubles.Patience);
