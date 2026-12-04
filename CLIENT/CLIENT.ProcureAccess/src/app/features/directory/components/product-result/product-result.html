@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
 SPDX-License-Identifier: MIT
 -->
 
-<h2 class="pa-product-result__name">{{ product().name }}</h2>
+<h2 class="pa-product-result__name"><a [routerLink]="path()">{{ product().name }}</a></h2>
 @if (product().vendor; as vendor) {
   <p class="pa-product-result__line">
     @if (appTypes()) {

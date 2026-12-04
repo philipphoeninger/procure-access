@@ -7,6 +7,7 @@ import { expectNoAxeViolations } from '../support/axe';
 import { SessionClock } from '../support/clock';
 import { chooseFirstOption } from '../support/combobox';
 import { expireSessionOnce, signInThroughApi } from '../support/session';
+import { OFFICE_PRODUCT } from '../support/directory';
 import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASSWORD } from '../support/users';
 
 /**
@@ -25,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1164,6 +1165,24 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(page.getByRole('button', { name: 'Nächste Seite' })).toBeVisible();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S40 with results and the paginator at 320 px');
+  });
+
+  test('S41 with an open entry card and the experience reports needs no horizontal scrolling (#170 L3)', async ({ page }, testInfo) => {
+    await page.goto(`/produkte?q=${encodeURIComponent(OFFICE_PRODUCT.name)}`);
+    await page
+      .getByRole('main')
+      .getByRole('listitem')
+      .filter({ hasText: OFFICE_PRODUCT.vendor })
+      .getByRole('link', { name: OFFICE_PRODUCT.name, exact: true })
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { level: 1, name: OFFICE_PRODUCT.name })).toBeVisible();
+    const vendor = page.getByRole('region', { name: 'Angaben der Anbieterseite' });
+    await vendor.getByRole('button', { name: 'Details anzeigen' }).click();
+    await expect(vendor.getByRole('article')).toBeVisible();
+    await expect(page.locator('pa-report-card')).toHaveCount(OFFICE_PRODUCT.reports);
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S41 with an open card at 320 px');
   });
 
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {

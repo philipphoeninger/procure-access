@@ -22,6 +22,16 @@
   margin: 0 0 var(--pa-space-xs);
   font: var(--mat-sys-title-medium);
   color: var(--mat-sys-primary);
+  overflow-wrap: anywhere;
+
+  // The link to S41 (S7-28b): 48 px high to touch (CLAUDE §9) without moving the text
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 3rem;
+    margin-block: calc((1.5rem - 3rem) / 2);
+    color: inherit;
+  }
 }
 
 .pa-product-result__line,

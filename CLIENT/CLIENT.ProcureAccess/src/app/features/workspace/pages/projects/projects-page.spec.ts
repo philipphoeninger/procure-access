@@ -21,12 +21,12 @@ const A: OrganizationSummary = { id: 'org-a', name: 'Stadt Musterhausen', type: 
 const B: OrganizationSummary = { id: 'org-b', name: 'Verein Beispiel', type: 'association', role: 'reader' };
 
 const PROJECTS_A: ProjectSummary[] = [
-  { id: 'p-1', name: 'Zeiterfassung', status: 'open', productCount: 3, modifiedAt: '2026-11-15T09:00:00Z' },
-  { id: 'p-2', name: 'Ärztliche Software', status: 'done', productCount: 1, modifiedAt: '2026-11-14T09:00:00Z' },
-  { id: 'p-3', name: 'Bürgerportal', status: 'archived', productCount: 0, modifiedAt: '2026-11-16T09:00:00Z' },
+  { id: 'p-1', name: 'Zeiterfassung', status: 'open', productCount: 3, modifiedAt: '2026-11-15T09:00:00Z', criteriaListId: null },
+  { id: 'p-2', name: 'Ärztliche Software', status: 'done', productCount: 1, modifiedAt: '2026-11-14T09:00:00Z', criteriaListId: null },
+  { id: 'p-3', name: 'Bürgerportal', status: 'archived', productCount: 0, modifiedAt: '2026-11-16T09:00:00Z', criteriaListId: null },
 ];
 const PROJECTS_B: ProjectSummary[] = [
-  { id: 'p-9', name: 'Projekt von B', status: 'open', productCount: 0, modifiedAt: '2026-11-15T09:00:00Z' },
+  { id: 'p-9', name: 'Projekt von B', status: 'open', productCount: 0, modifiedAt: '2026-11-15T09:00:00Z', criteriaListId: null },
 ];
 
 describe('ProjectsPage (S30, R-PRJ-01)', () => {

@@ -1,0 +1,291 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { distinctUntilChanged, skip, Subscription } from 'rxjs';
+
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
+import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { ProcureAccessStore } from '@app/core/state/app.store';
+import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
+import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
+import { ErrorPage } from '@app/pages/error/error-page';
+import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
+import { Notice } from '@app/shared/components/notice/notice';
+import { RatingLegend } from '@app/shared/components/rating-legend/rating-legend';
+import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
+
+import { EntryCard } from '../../components/entry-card/entry-card';
+import { EntryRow } from '../../components/entry-row/entry-row';
+import { ReportCard } from '../../components/report-card/report-card';
+import { DIRECTORY_PATH, productPath } from '../../models/directory';
+import { ProductEntries } from '../../models/product-page';
+import { DirectoryApiService } from '../../services/api/directory-api.service';
+import { ProductPageLoad, ProductPageView } from './product-page-load';
+import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, ProductSort, sortStatements } from './product-page-rules';
+
+/**
+ * S41 · Produktseite at `/produkte/:id` (R-ENT-01 – R-ENT-08, R-ENT-10; Handoff §5.2 S41; Figma
+ * desktop `2025:676`, 320 px `2039:2139`; S7-28b). Public; the results of S40 link here.
+ *
+ * - Above the H1 the path „Produkte › {{product}}“ (`pa-breadcrumb`). Header facts: „Anbieter: …“
+ *   with „Webseite des Anbieters“ (same tab), the entry counts as on S40 (`directory.result.*`,
+ *   reports only from 1, joined by „, “; UX copy U89), „Link zur Produktseite kopieren“ (R-ENT-10;
+ *   announces `directory.product.linkCopied`, or shows `criteria.share.copyFailed` with the address
+ *   when the browser refuses the clipboard), then the notice `directory.product.noVerdict`.
+ * - Compare select (R-ENT-04) only signed in with an organisation: „Keine“, the organisation's saved
+ *   lists, then the copies of its running projects (`directory.product.compare.projectCopy`; owner
+ *   decision S7-28 2 (a)(i)). A choice reads the entries with `configurationId`, cancels a read
+ *   still running, keeps the focus on the select and announces `directory.product.compare.updated`
+ *   or `.off`; a failed read keeps the previous choice and entries (the error interceptor shows the
+ *   failure). Anonymous: `directory.product.compare.login`; signed in without organisation: nothing.
+ *   Another organisation in the header, or the sign-out, turns the comparison off.
+ * - Sort select (R-ENT-05; owner decision 3 (a)): „Zuletzt veröffentlicht“ (default) and „Name“ of
+ *   the publisher, applied inside each section to entries and reports alike; announces
+ *   `directory.sort.updated`. Never by matching or a count (D3).
+ * - `pa-rating-legend` once, below the selects, collapsed (Handoff §4.11).
+ * - Two sections with an H2 that never merge and never disappear (R-ENT-01, PRD §7): „Angaben der
+ *   Anbieterseite“ and „Unabhängige Angaben“, each a `<ul>` of `pa-entry-row` with its `pa-entry-card`
+ *   right after it in the same `<li>`, hidden until the row's toggle opens it (the row's
+ *   `aria-controls` names it, so it stays in the DOM). An empty section keeps its H2 and shows its
+ *   empty text; the independent one only when it has neither entries nor reports.
+ * - Experience reports only under the H3 „Erfahrungsberichte“ with `directory.product.reports.note`,
+ *   as `pa-report-card`s (E13, SIG-12, SIG-14).
+ * - Not here: „Zu einem Projekt hinzufügen“ (R-ENT-11, sprint 08), „Erfahrungsbericht schreiben“
+ *   (S51; owner decision 6 (a)).
+ * - A product without a page shows „Seite nicht gefunden“ in place, a failed read the S80 text.
+ *
+ * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2025-676
+ * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2039-2139 (320 px)
+ * @spec docs/SPEC_v2.md R-ENT-01 – R-ENT-08, R-ENT-10; docs/design_handoff_procureaccess_v1.md §5.2 (S41)
+ * @invariants SIG-04, SIG-09, SIG-11, SIG-12, SIG-14, TEN-03, A11Y-01, A11Y-09
+ */
+@Component({
+  selector: 'pa-product-detail',
+  imports: [
+    Breadcrumb,
+    EntryCard,
+    EntryRow,
+    ErrorPage,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    Notice,
+    RatingLegend,
+    ReportCard,
+    TranslatePipe,
+  ],
+  templateUrl: './product-detail.html',
+  styleUrl: './product-detail.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ProductDetailPage {
+  private readonly load = inject(ProductPageLoad);
+  private readonly pageTitle = inject(PageTitleStrategy);
+  private readonly store = inject(ProcureAccessStore);
+  private readonly announcer = inject(A11yAnnouncerService);
+  private readonly translate = inject(TranslateService);
+  private readonly directoryApi = inject(DirectoryApiService);
+  private readonly configuratorApi = inject(ConfiguratorApiService);
+  private readonly projectsApi = inject(ProjectsApiService);
+  private readonly document = inject(DOCUMENT);
+  private readonly collator = new Intl.Collator('de');
+
+  protected readonly view = signal<ProductPageView>(this.load.view);
+  /** The entries shown: the public variant, or the comparison with the chosen list. */
+  protected readonly entries = signal<ProductEntries | null>(this.entriesOf(this.load.view));
+  protected readonly sort = signal<ProductSort>(DEFAULT_PRODUCT_SORT);
+  /** The ids of the entries whose card is open. */
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  protected readonly copyFailed = signal(false);
+
+  /** The lists the compare select offers after „Keine“ (R-ENT-04). */
+  protected readonly options = signal<readonly CompareOption[]>([]);
+  /** The chosen list; null for „Keine“. */
+  protected readonly compared = signal<string | null>(null);
+  private comparing: Subscription | null = null;
+
+  protected readonly sorts = PRODUCT_SORTS;
+
+  protected readonly product = computed(() => {
+    const view = this.view();
+    return view.kind === 'product' ? view.product : null;
+  });
+
+  /** Signed in with an organisation: the compare select; anonymous: its hint; else nothing. */
+  protected readonly compareState = computed<'select' | 'login' | 'none'>(() => {
+    if (!this.store.signedIn()) return 'login';
+    return this.store.activeOrganization() === null ? 'none' : 'select';
+  });
+
+  protected readonly vendorEntries = computed(() =>
+    sortStatements(this.entries()?.entries.filter((entry) => entry.channel === 'vendorOrAuditor') ?? [], this.sort(), this.collator),
+  );
+  protected readonly independentEntries = computed(() =>
+    sortStatements(this.entries()?.entries.filter((entry) => entry.channel === 'independent') ?? [], this.sort(), this.collator),
+  );
+  protected readonly reports = computed(() => sortStatements(this.entries()?.experienceReports ?? [], this.sort(), this.collator));
+
+  protected readonly breadcrumb = computed<BreadcrumbItem[]>(() => [
+    { label: this.translate.instant('shell.nav.directory') as string, link: `/${DIRECTORY_PATH}` },
+    { label: this.product()?.name ?? '' },
+  ]);
+
+  /**
+   * „1 Eintrag der Anbieterseite, 2 unabhängige Einträge, 1 Erfahrungsbericht“: the counts of S40,
+   * one key each with its plural forms, reports only from 1, joined by „, “ (UX copy U88, U89).
+   */
+  protected readonly counts = computed(() => {
+    const product = this.product();
+    if (product === null) return '';
+    const count = (key: string, value: number) => this.translate.instant(pluralKey(this.translate, key, value), { count: value }) as string;
+    return [
+      count('directory.result.vendorEntries', product.vendorEntryCount),
+      count('directory.result.independentEntries', product.independentEntryCount),
+      ...(product.reportCount > 0 ? [count('directory.result.reports', product.reportCount)] : []),
+    ].join(', ');
+  });
+
+  /** The public address of the product (R-ENT-10). */
+  protected readonly address = computed(() => {
+    const product = this.product();
+    return product === null ? '' : `${this.document.location.origin}${productPath(product.id)}`;
+  });
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.comparing?.unsubscribe());
+
+    // Angular keeps the page when only the id changes: take the view the resolver loaded again.
+    inject(ActivatedRoute)
+      .paramMap.pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.reset());
+
+    // The compare select belongs to the active organisation: another one (or none) offers its own
+    // lists and turns a comparison with the previous one's list off.
+    toObservable(computed(() => (this.compareState() === 'select' ? (this.store.activeOrganization()?.id ?? null) : null)))
+      .pipe(distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((organizationId) => {
+        if (this.compared() !== null) this.choose(null, false);
+        this.options.set([]);
+        if (organizationId !== null) void this.loadOptions(organizationId);
+      });
+
+    // The route change clears the title state; the name is known from the resolver.
+    effect(() => {
+      const product = this.product();
+      if (product !== null) this.pageTitle.setPageTitleState({ params: { product: product.name } });
+    });
+  }
+
+  protected sortKey(sort: ProductSort): string {
+    return `directory.sort.${sort}`;
+  }
+
+  protected cardId(entryId: string): string {
+    return `pa-entry-card-${entryId}`;
+  }
+
+  protected isExpanded(entryId: string): boolean {
+    return this.expanded().has(entryId);
+  }
+
+  protected setExpanded(entryId: string, expanded: boolean): void {
+    const next = new Set(this.expanded());
+    if (expanded) next.add(entryId);
+    else next.delete(entryId);
+    this.expanded.set(next);
+  }
+
+  protected chooseSort(sort: ProductSort): void {
+    if (sort === this.sort()) return;
+    this.sort.set(sort);
+    void this.announcer.announce('directory.sort.updated', { sort: this.translate.instant(this.sortKey(sort)) as string });
+  }
+
+  protected optionLabel(option: CompareOption): string {
+    return option.kind === 'projectCopy'
+      ? (this.translate.instant('directory.product.compare.projectCopy', { project: option.name }) as string)
+      : option.name;
+  }
+
+  /**
+   * A choice of the compare select: reads the entries for it (cancelling a read still running), and
+   * announces the result. The select keeps the focus (Material returns it on close).
+   */
+  protected choose(configurationId: string | null, announce = true): void {
+    const product = this.product();
+    if (product === null) return;
+    const previous = this.compared();
+    this.compared.set(configurationId);
+    this.comparing?.unsubscribe();
+    this.store.incrementLoadingCount();
+    let done = false;
+    const finish = () => {
+      if (!done) this.store.decrementLoadingCount();
+      done = true;
+    };
+    this.comparing = this.directoryApi.entries(product.id, configurationId).subscribe({
+      next: (entries) => {
+        finish();
+        this.entries.set(entries);
+        if (!announce) return;
+        void (entries.comparison === null
+          ? this.announcer.announce('directory.product.compare.off')
+          : this.announcer.announce('directory.product.compare.updated', { name: entries.comparison.name }));
+      },
+      // The error interceptor shows the failure; the previous choice and its entries stay.
+      error: () => {
+        finish();
+        this.compared.set(previous);
+      },
+      complete: finish,
+    });
+    this.comparing.add(finish);
+  }
+
+  /** „Link zur Produktseite kopieren“ (R-ENT-10): the clipboard, or the address shown to copy by hand. */
+  protected async copyLink(): Promise<void> {
+    try {
+      // Without a clipboard (an insecure origin, an old browser) the address is shown instead.
+      const clipboard = this.document.defaultView?.navigator.clipboard;
+      if (clipboard === undefined) throw new Error('No clipboard');
+      await clipboard.writeText(this.address());
+      this.copyFailed.set(false);
+      void this.announcer.announce('directory.product.linkCopied');
+    } catch {
+      this.copyFailed.set(true);
+    }
+  }
+
+  private async loadOptions(organizationId: string): Promise<void> {
+    try {
+      const [lists, projects] = await Promise.all([this.configuratorApi.list(organizationId), this.projectsApi.list(organizationId)]);
+      // The organisation may have changed meanwhile
+      if (this.store.activeOrganization()?.id === organizationId) this.options.set(compareOptions(lists, projects, this.collator));
+    } catch {
+      // The error interceptor shows the failure; the select offers „Keine“ only.
+    }
+  }
+
+  private reset(): void {
+    this.comparing?.unsubscribe();
+    this.view.set(this.load.view);
+    this.entries.set(this.entriesOf(this.load.view));
+    this.compared.set(null);
+    this.expanded.set(new Set());
+    this.copyFailed.set(false);
+  }
+
+  private entriesOf(view: ProductPageView): ProductEntries | null {
+    return view.kind === 'product' ? view.entries : null;
+  }
+}

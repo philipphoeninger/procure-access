@@ -1,0 +1,124 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let shown = view();
+@let current = entries();
+@if (shown.kind === 'product' && current !== null) {
+  @let product = shown.product;
+  <pa-breadcrumb [items]="breadcrumb()" />
+  <h1 class="pa-product__title">{{ product.name }}</h1>
+
+  @if (product.vendor || product.websiteUrl) {
+    <p class="pa-product__vendor">
+      @if (product.vendor; as vendor) {
+        <span>{{ 'directory.product.vendor' | translate: { vendor: vendor } }}</span>
+      }
+      @if (product.websiteUrl; as website) {
+        <a class="pa-product__website" [href]="website">{{ 'directory.product.website' | translate }}</a>
+      }
+    </p>
+  }
+  <p class="pa-product__counts">{{ counts() }}</p>
+  <div class="pa-product__share">
+    <button matButton type="button" (click)="copyLink()">{{ 'directory.product.copyLink' | translate }}</button>
+    @if (copyFailed()) {
+      <pa-notice kind="attention">
+        <p class="pa-product__copy-failed">{{ 'criteria.share.copyFailed' | translate }}</p>
+        <p class="pa-product__address">{{ address() }}</p>
+      </pa-notice>
+    }
+  </div>
+
+  <pa-notice kind="info">{{ 'directory.product.noVerdict' | translate }}</pa-notice>
+
+  <div class="pa-product__controls">
+    @switch (compareState()) {
+      @case ('select') {
+        <mat-form-field class="pa-product__compare" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'directory.product.compare.label' | translate }}</mat-label>
+          <mat-select [value]="compared()" [canSelectNullableOptions]="true" (selectionChange)="choose($event.value)">
+            <mat-option [value]="null">{{ 'directory.product.compare.none' | translate }}</mat-option>
+            @for (option of options(); track option.configurationId) {
+              <mat-option [value]="option.configurationId">{{ optionLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @case ('login') {
+        <p class="pa-product__compare-login">{{ 'directory.product.compare.login' | translate }}</p>
+      }
+    }
+    <mat-form-field class="pa-product__sort" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'directory.sort.label' | translate }}</mat-label>
+      <mat-select [value]="sort()" (selectionChange)="chooseSort($event.value)">
+        @for (option of sorts; track option) {
+          <mat-option [value]="option">{{ sortKey(option) | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <pa-rating-legend />
+
+  <section class="pa-product__section" aria-labelledby="pa-product-vendor">
+    <h2 id="pa-product-vendor" class="pa-product__section-title">{{ 'directory.product.tabs.vendor' | translate }}</h2>
+    @if (vendorEntries().length > 0) {
+      <ul class="pa-product__entries">
+        @for (entry of vendorEntries(); track entry.id) {
+          <li class="pa-product__entry">
+            <pa-entry-row
+              [entry]="entry"
+              [comparisonName]="current.comparison?.name ?? null"
+              [cardId]="cardId(entry.id)"
+              [expanded]="isExpanded(entry.id)"
+              (expandedChange)="setExpanded(entry.id, $event)"
+            />
+            <div class="pa-product__card" [hidden]="!isExpanded(entry.id)">
+              <pa-entry-card [entry]="entry" [comparison]="current.comparison" [cardId]="cardId(entry.id)" />
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="pa-product__empty">{{ 'directory.product.vendor.empty' | translate }}</p>
+    }
+  </section>
+
+  <section class="pa-product__section" aria-labelledby="pa-product-independent">
+    <h2 id="pa-product-independent" class="pa-product__section-title">{{ 'directory.product.tabs.independent' | translate }}</h2>
+    @if (independentEntries().length > 0) {
+      <ul class="pa-product__entries">
+        @for (entry of independentEntries(); track entry.id) {
+          <li class="pa-product__entry">
+            <pa-entry-row
+              [entry]="entry"
+              [comparisonName]="current.comparison?.name ?? null"
+              [cardId]="cardId(entry.id)"
+              [expanded]="isExpanded(entry.id)"
+              (expandedChange)="setExpanded(entry.id, $event)"
+            />
+            <div class="pa-product__card" [hidden]="!isExpanded(entry.id)">
+              <pa-entry-card [entry]="entry" [comparison]="current.comparison" [cardId]="cardId(entry.id)" />
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (reports().length === 0) {
+      <p class="pa-product__empty">{{ 'directory.product.independent.empty' | translate }}</p>
+    }
+    @if (reports().length > 0) {
+      <h3 class="pa-product__reports-title">{{ 'directory.product.reports.title' | translate }}</h3>
+      <p class="pa-product__reports-note">{{ 'directory.product.reports.note' | translate }}</p>
+      <ul class="pa-product__entries">
+        @for (report of reports(); track report.id) {
+          <li class="pa-product__entry"><pa-report-card [report]="report" /></li>
+        }
+      </ul>
+    }
+  </section>
+} @else if (shown.kind !== 'product') {
+  <pa-error-page [kind]="shown.kind" />
+}

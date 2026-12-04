@@ -267,7 +267,7 @@ export const withWorkspace = () =>
           const projects = store.workspace.projects();
           if (projects.organizationId === organizationId && projects.status === 'loaded') {
             const { id, status, productCount, modifiedAt } = project;
-            patchProjects({ items: [{ id, name: project.name, status, productCount, modifiedAt }, ...projects.items] });
+            patchProjects({ items: [{ id, name: project.name, status, productCount, modifiedAt, criteriaListId: null }, ...projects.items] });
           }
           return project;
         },
@@ -284,7 +284,7 @@ export const withWorkspace = () =>
           if (projects.organizationId === project.organizationId && projects.status === 'loaded') {
             const { name, status, productCount, modifiedAt } = project;
             patchProjects({
-              items: projects.items.map((item) => (item.id === id ? { id, name, status, productCount, modifiedAt } : item)),
+              items: projects.items.map((item) => (item.id === id ? { ...item, name, status, productCount, modifiedAt } : item)),
             });
           }
           return project;

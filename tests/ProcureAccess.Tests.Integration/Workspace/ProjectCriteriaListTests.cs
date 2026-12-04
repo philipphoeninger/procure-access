@@ -134,6 +134,35 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
     }
 
     /// <summary>
+    /// The project list names each project's copy (S7-28b, owner decision S7-28 2 (a)): the compare
+    /// select of S41 offers the copies of the running projects; a project without a list has none,
+    /// and a member of A never sees a copy of B (TEN-01).
+    /// </summary>
+    [Fact(DisplayName = "INV:TEN-01 " + nameof(List_ProjectsWithAndWithoutCopy_NameTheIdOfTheCurrentCopyOnly))]
+    [Trait("Invariant", "TEN-01")]
+    public async Task List_ProjectsWithAndWithoutCopy_NameTheIdOfTheCurrentCopyOnly()
+    {
+        var (first, _) = await SaveListAsync("Erste Liste");
+        var (second, _) = await SaveListAsync("Zweite Liste");
+        var withCopy = await StoreProjectAsync("Mit Liste");
+        var withoutCopy = await StoreProjectAsync("Ohne Liste");
+        using var client = CreateClient(TestUsers.OwnerA);
+        await AssignAsync(client, withCopy.Id, first);
+        var current = await AssignAsync(client, withCopy.Id, second);
+
+        var projects = await client.GetFromJsonAsync<List<ProjectSummaryResponse>>(
+            $"/api/v1/organizations/{Fixture.A.Id}/projects", Cancellation);
+        using var ofB = CreateClient(TestUsers.OwnerB);
+        var projectsOfB = await ofB.GetFromJsonAsync<List<ProjectSummaryResponse>>(
+            $"/api/v1/organizations/{Fixture.B.Id}/projects", Cancellation);
+
+        var byId = projects.ShouldNotBeNull().ToDictionary(p => p.Id);
+        byId[withCopy.Id].CriteriaListId.ShouldBe(current.Id);
+        byId[withoutCopy.Id].CriteriaListId.ShouldBeNull();
+        projectsOfB.ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// O-28 (owner decision O-S7-3, S7-07): assigning or replacing the list moves the project's last
     /// change, which S30 shows and sorts by; a refused assignment does not.
     /// </summary>
@@ -688,6 +717,10 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
 
         public Task<ProjectCriteriaList?> FindOfProjectAsync(Guid projectId, CancellationToken cancellationToken) =>
             inner.FindOfProjectAsync(projectId, cancellationToken);
+
+        public Task<IReadOnlyDictionary<Guid, ProjectCriteriaList>> FindOfProjectsAsync(
+            IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken) =>
+            inner.FindOfProjectsAsync(projectIds, cancellationToken);
     }
 
     private sealed class HeldLock(NpgsqlConnection connection, NpgsqlTransaction transaction) : IAsyncDisposable

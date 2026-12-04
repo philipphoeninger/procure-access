@@ -6,7 +6,8 @@
 
 // pa-entry-card (Figma `2015:378`, Handoff §4.8): a box on surface-container-lowest with an
 // outline, corner-large, padding md (lg from 840 px of container width). Narrow (base): everything
-// stacked, K2 above K1, each full width. Wide: K2 and K1 side by side, two cards of equal height.
+// stacked, K2 above K1, each full width. Wide: K2 and K1 side by side, each as high as its content
+// (Figma `2015:378`).
 :host {
   display: block;
   container-type: inline-size;
@@ -41,6 +42,7 @@
   @container (min-width: 52.5em) {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    align-items: start;
     gap: var(--pa-space-lg);
   }
 }

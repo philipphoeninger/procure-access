@@ -26,7 +26,7 @@ const PRODUCT: DirectoryProductSummary = {
 };
 
 async function renderResult(product: DirectoryProductSummary, useCase: string | null = null) {
-  return render(ProductResult, { inputs: { product, useCase }, providers: [provideTestTranslations()] });
+  return render(ProductResult, { inputs: { product, useCase }, routes: [], providers: [provideTestTranslations()] });
 }
 
 /** The heading and the lines, each as a screen reader reads it, in order. */
@@ -45,10 +45,13 @@ describe('ProductResult (pa-product-result, R-DIR-05)', () => {
     await expectNoAxeViolations();
   });
 
-  it('is not a link until the product page exists (owner decision S7-26 1 (a)) and never a clickable card', async () => {
+  it('links the name to the product page S41 (S7-28b) and is never a clickable card', async () => {
     await renderResult(PRODUCT);
 
-    expect(screen.queryByRole('link')).toBeNull();
+    const link = screen.getByRole('link', { name: 'BewerberPro' });
+    expect(link.getAttribute('href')).toBe('/produkte/p-1');
+    expect(link.closest('h2')).not.toBeNull();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByRole('button')).toBeNull();
   });
 

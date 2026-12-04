@@ -47,6 +47,8 @@ export interface ProjectSummary {
   /** The number of candidate products; 0 until they exist (S6-15). */
   productCount: number;
   modifiedAt: string;
+  /** The id of the project's copy of a list, null while it has none; S41 compares with it (R-ENT-04, S7-28b). */
+  criteriaListId: string | null;
 }
 
 /**
@@ -86,7 +88,8 @@ export interface ProjectCandidate {
 }
 
 /** A project (`GET /api/v1/projects/{id}` and the answers of creating and changing it). The creator is not served (S6-11 4 (a)). */
-export interface Project extends ProjectSummary {
+/** A project as `GET /projects/{id}` answers it; its copy is `criteriaList`, not the summary's `criteriaListId`. */
+export interface Project extends Omit<ProjectSummary, 'criteriaListId'> {
   organizationId: string;
   /** The `ETag` of the answer, sent back in `If-Match` with a change (API-03, S6-20); not a member of the body. */
   etag: string;

@@ -18,7 +18,7 @@ import { withWorkspace } from './with-workspace';
 
 const WorkspaceTestStore = signalStore(withLoading(), withWorkspace());
 
-const SUMMARY: ProjectSummary = { id: 'p1', name: 'Alt', status: 'open', productCount: 2, modifiedAt: '2026-11-01T09:00:00Z' };
+const SUMMARY: ProjectSummary = { id: 'p1', name: 'Alt', status: 'open', productCount: 2, modifiedAt: '2026-11-01T09:00:00Z', criteriaListId: null };
 const CREATED: Project = {
   id: 'p2',
   organizationId: 'o1',
@@ -97,7 +97,7 @@ describe('withWorkspace', () => {
 
     await expect(created).resolves.toEqual(CREATED);
     expect(store.workspace.projects().items).toEqual([
-      { id: 'p2', name: 'Neu', status: 'open', productCount: 0, modifiedAt: '2026-11-18T09:00:00Z' },
+      { id: 'p2', name: 'Neu', status: 'open', productCount: 0, modifiedAt: '2026-11-18T09:00:00Z', criteriaListId: null },
       SUMMARY,
     ]);
   });
@@ -129,7 +129,7 @@ describe('withWorkspace', () => {
 
     await expect(changed).resolves.toEqual(answer);
     expect(store.workspace.projects().items).toEqual([
-      { id: 'p1', name: 'Umbenannt', status: 'done', productCount: 2, modifiedAt: '2026-11-18T10:00:00Z' },
+      { id: 'p1', name: 'Umbenannt', status: 'done', productCount: 2, modifiedAt: '2026-11-18T10:00:00Z', criteriaListId: null },
       { ...SUMMARY, id: 'p3', name: 'Andere' },
     ]);
   });

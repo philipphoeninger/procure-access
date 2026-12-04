@@ -1208,7 +1208,30 @@
         "assessment.list": "{{criterion}}: {{value}}",
         "at": "Genutzte Hilfsmittel: {{value}}",
         "version": "genutzte Version {{version}}"
-      }
+      },
+      "website": "Webseite des Anbieters",
+      "copyLink": "Link zur Produktseite kopieren",
+      "linkCopied": "Link kopiert.",
+      "addToProject": "Zu einem Projekt hinzufügen",
+      "addToProject.title": "Zu welchem Projekt hinzufügen?",
+      "addToProject.done": "„{{product}}“ wurde zum Projekt „{{project}}“ hinzugefügt.",
+      "compare": {
+        "projectCopy": "Kriterienliste des Projekts „{{project}}“",
+        "label": "Mit welcher Kriterienliste vergleichen?",
+        "none": "Keine – Angaben so anzeigen, wie sie veröffentlicht wurden",
+        "updated": "Abgleich aktualisiert: {{name}}.",
+        "off": "Abgleich ausgeschaltet.",
+        "login": "Melden Sie sich an, um die Einträge mit Ihrer eigenen Kriterienliste abzugleichen."
+      },
+      "noVerdict": "Die Einträge zeigen, was Anbieter, Prüfstellen und Nutzende veröffentlicht haben. Ein Gesamturteil gibt es bewusst nicht: Ob ein Produkt für Sie geeignet ist, hängt von Ihren Kriterien ab.",
+      "tabs": {
+        "vendor": "Angaben der Anbieterseite",
+        "independent": "Unabhängige Angaben"
+      },
+      "independent": {
+        "empty": "Zu diesem Produkt gibt es noch keine unabhängigen Angaben. Nutzen Sie es selbst? Schreiben Sie einen Erfahrungsbericht."
+      },
+      "writeReport": "Erfahrungsbericht schreiben"
     }
   },
   "conflict": {
