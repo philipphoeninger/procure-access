@@ -298,7 +298,7 @@ public sealed class OrganizationEndpointsTests(ApiFixture api) : IntegrationTest
 
         var demoteSecond = PatchRoleAsync(first, TestUsers.EditorA, "editor");
         var demoteFirst = PatchRoleAsync(second, TestUsers.OwnerA, "editor");
-        await WaitForLockWaitersAsync(expected: 2);
+        await WaitForLockWaitersAsync(2, "the role changes did not wait for the organisation's lock");
         await transaction.RollbackAsync(Cancellation);
         var demotions = await Task.WhenAll(demoteSecond, demoteFirst);
 
@@ -431,25 +431,6 @@ public sealed class OrganizationEndpointsTests(ApiFixture api) : IntegrationTest
                        .Where(m => m.OrganizationId == organizationId && m.Role == OrganizationRole.Owner)
                        .Select(m => m.UserId)
                        .ToListAsync(Cancellation);
-    }
-
-    /// <summary>
-    /// Waits until <paramref name="expected"/> sessions of the database wait for a lock. On a
-    /// connection of its own: inside a transaction PostgreSQL keeps the first view of
-    /// <c>pg_stat_activity</c>, so the lock holder would never see the waiters arrive.
-    /// </summary>
-    private async Task WaitForLockWaitersAsync(int expected)
-    {
-        await using var connection = new NpgsqlConnection(Api.ConnectionString);
-        await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand(
-            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        while ((long)(await command.ExecuteScalarAsync(Cancellation))! < expected)
-        {
-            DateTime.UtcNow.ShouldBeLessThan(deadline, "the role changes did not wait for the organisation's lock");
-            await Task.Delay(50, Cancellation);
-        }
     }
 
     private async Task<int> CountOrganizationsAsync()
