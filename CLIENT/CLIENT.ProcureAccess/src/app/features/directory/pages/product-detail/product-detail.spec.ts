@@ -13,6 +13,7 @@ import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { DirectoryProduct, ProductEntries } from '../../models/product-page';
@@ -78,6 +79,7 @@ describe('ProductDetailPage (S41)', () => {
       routes: [{ path: 'produkte', children: [] }],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProductPageLoad, useValue: load },
         { provide: PageTitleStrategy, useValue: { setPageTitleState } },

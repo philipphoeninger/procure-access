@@ -12,6 +12,7 @@ import { render, screen, within } from '@testing-library/angular';
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { ShareLinksResponse } from '../../models/share-links';
@@ -59,6 +60,7 @@ describe('S15 Freigabelink erstellen (R-SAV-04, SD15)', () => {
     const rendered = await render(Opener, {
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ConfiguratorApiService, useValue: { shareLinks, createShareLink, revokeShareLink } },
         { provide: A11yAnnouncerService, useValue: { announce } },

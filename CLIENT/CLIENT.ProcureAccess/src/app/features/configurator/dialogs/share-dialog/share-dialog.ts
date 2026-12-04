@@ -32,6 +32,7 @@ import { problemTypeName } from '@app/core/errors/problem-details';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
+import { injectServerDay } from '@app/shared/date/server-day';
 
 import { ActiveShareLink, sharedListUrl, ShareLinkExpiry } from '../../models/share-links';
 import { ConfiguratorApiService } from '../../services/api/configurator-api.service';
@@ -120,7 +121,8 @@ export class ShareDialog {
   private readonly language = this.document.documentElement.lang || 'de';
   /** A calendar day `yyyy-MM-dd` as the date it names, wherever the browser is. */
   private readonly dayFormat = new Intl.DateTimeFormat(this.language, { dateStyle: 'medium', timeZone: 'UTC' });
-  private readonly instantFormat = new Intl.DateTimeFormat(this.language, { dateStyle: 'medium' });
+  /** The day of a moment as the server counts it (🔧 `App:TimeZone`, S8-07). */
+  private readonly serverDay = injectServerDay();
 
   private readonly expiryInput = viewChild<ElementRef<HTMLInputElement>>('expiryInput');
   private readonly linkInput = viewChild<ElementRef<HTMLInputElement>>('linkInput');
@@ -180,7 +182,7 @@ export class ShareDialog {
 
   /** „Erstellt am {{created}}, gültig bis {{expires}}“ of one link. */
   protected itemParams(link: ActiveShareLink): Record<string, string> {
-    return { created: this.instantFormat.format(new Date(link.createdAt)), expires: this.formatDay(link.expiresOn) };
+    return { created: this.serverDay(link.createdAt), expires: this.formatDay(link.expiresOn) };
   }
 
   protected async create(event: Event): Promise<void> {
