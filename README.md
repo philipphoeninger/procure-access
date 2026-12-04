@@ -46,7 +46,7 @@ ASP.NET Core 10 (C#, EF Core) as a modular monolith · PostgreSQL 17 · Angular 
 | How the code is built and why | `docs/ARCHITECTURE_v*.md` |
 | What the tool must do (requirements, acceptance criteria) | `docs/SPEC_v*.md` |
 | What the tests guarantee | `docs/TESTING_v*.md` |
-| What exists in the code, area by area, and every command | `docs/CODEBASE_v*.md` |
+| What exists in the code, area by area, and every command | `docs/codebase/` (index `README.md`) |
 | Rules for changing the code (for people and for AI assistants) | [`CLAUDE.md`](CLAUDE.md) |
 | Product scope and UI texts (German) | `docs/prd_procureaccess_werteit_v*.md`, `docs/ux_copy_procureaccess_v*.md` |
 

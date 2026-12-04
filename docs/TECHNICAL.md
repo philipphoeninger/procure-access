@@ -26,8 +26,8 @@ ProcureAccess is a **modular monolith**: one ASP.NET Core API, one Angular singl
 
 | Part | Where | What to read |
 |---|---|---|
-| API host | `API/API.ProcureAccess/` — `Program.cs`, the command modes (`catalog …`, `roles …`), the seeders of the local stacks, the legacy controllers | `CODEBASE §3` |
-| Modules | `src/ProcureAccess.Modules.<Name>/` and `.Contracts/`: Platform, Catalog, IdentityAccess, Configurator, Workspace, Export; Directory and Moderation are still empty | `ARCHITECTURE §4.3` (responsibilities and allowed references); `CODEBASE §2` (what each task built) |
+| API host | `API/API.ProcureAccess/` — `Program.cs`, the command modes (`catalog …`, `roles …`), the seeders of the local stacks, the legacy controllers | `docs/codebase/layout.md` |
+| Modules | `src/ProcureAccess.Modules.<Name>/` and `.Contracts/`: Platform, Catalog, IdentityAccess, Configurator, Workspace, Export, Directory (since S7-21); Moderation is still empty | `ARCHITECTURE §4.3` (responsibilities and allowed references); `docs/codebase/` (what each task built) |
 | Legacy projects | `DAL/`, `SERVICES/`, `API/…/Controllers` | Retired step by step along `ARCHITECTURE §12` |
 | Client | `CLIENT/CLIENT.ProcureAccess/` — Angular, zoneless, NgRx Signals, Angular Material | `ARCHITECTURE §8`; `design_handoff_procureaccess_v1.md` |
 | Database | PostgreSQL 17; one schema per module (`platform`, `logging`, `analytics`, `catalog`, `identity`, `configurator`, `workspace`, `directory`) plus the legacy tables in `public` | `ARCHITECTURE §5` (domain model), `§10.5` (one context and migration history per module, ADR-014) |
@@ -76,13 +76,13 @@ Without `docker-compose.dev.yml`, no release is active, mail goes to the real re
 
 ### 2.3 Running API and client from the source
 
-For debugging, run the database (and Mailpit) in Docker and the rest from the source: the API from `API/API.ProcureAccess` with `dotnet run`, the client from `CLIENT/CLIENT.ProcureAccess` with `npm install && npm start` (http://localhost:4200, its dev server forwards `/api` to `localhost:5000`). The exact commands, the environment variables `dotnet run` needs (connection string, Mailpit) and the manual API checks with `curl` are in `CLAUDE.md §5` and `CODEBASE §4`.
+For debugging, run the database (and Mailpit) in Docker and the rest from the source: the API from `API/API.ProcureAccess` with `dotnet run`, the client from `CLIENT/CLIENT.ProcureAccess` with `npm install && npm start` (http://localhost:4200, its dev server forwards `/api` to `localhost:5000`). The exact commands, the environment variables `dotnet run` needs (connection string, Mailpit) and the manual API checks with `curl` are in `CLAUDE.md §5` and `docs/codebase/commands.md`.
 
 The session warning (`SessionWarningService`) works under `npm start` too since S6-02 (TD-64); to see it without waiting 25 minutes, shorten `Session:IdleTimeout` for the API you run.
 
 ### 2.4 Tests and checks
 
-The commands of every test level and of every CI check are in `CLAUDE.md §5` (everyday) and `CODEBASE §4` (complete); CI runs them on every pull request (`TESTING §8.2`). Three things a newcomer trips over:
+The commands of every test level and of every CI check are in `CLAUDE.md §5` (everyday) and `docs/codebase/commands.md` (complete); CI runs them on every pull request (`TESTING §8.2`). Three things a newcomer trips over:
 
 - **Integration tests need a running Docker**: Testcontainers starts `postgres:17-alpine`. The EF Core InMemory provider and SQLite are not used, on purpose (`TESTING §3.1`).
 - **The E2E stack** (`npm run stack:up` in `e2e/`) uses the same host ports as the development stack: stop one before starting the other. It runs an in-memory database with `T.1`, the test directory (§2.2), the E2E users and organisation, Mailpit and relaxed rate limits (`docker-compose.e2e.yml`). E2E tests only read the seeded entries; a test that publishes builds its own.
@@ -208,7 +208,7 @@ Both are command modes of the API host: the same binary, started with arguments 
 
 ### 5.1 Catalog releases
 
-A catalog release is a reviewed folder `catalog/releases/<version>/` (JSON; format in `SPEC` SD20 and `CODEBASE §2` S3-15). Stored releases never change; saved lists and workspace data are pinned to the release they were made with (`ARCHITECTURE` ADR-002).
+A catalog release is a reviewed folder `catalog/releases/<version>/` (JSON; format in `SPEC` SD20 and `docs/codebase/catalog.md`, S3-15). Stored releases never change; saved lists and workspace data are pinned to the release they were made with (`ARCHITECTURE` ADR-002).
 
 ```bash
 docker compose run --rm api catalog import <version>     # validates the folder and stores it, inactive
@@ -575,7 +575,7 @@ A criterion is counted by its stable key (`Criterion.Key`), so lists of differen
 | What exactly it must do | `docs/SPEC_v*.md` — requirements `R-<AREA>-nn`, limits, rate limits, open questions §13 |
 | How it is built, and why | `docs/ARCHITECTURE_v*.md` — modules §4, domain §5, API §7, client §8, cross-cutting §9, operations §10, migration steps §12, ADRs |
 | What the tests guarantee | `docs/TESTING_v*.md` — invariant catalogue §4, levels and tooling §2, §3, CI stages §8.2 |
-| What each task built, and every command | `docs/CODEBASE_v*.md` — §2 by area, §3 repository layout, §4 commands |
+| What each task built, and every command | `docs/codebase/` — `README.md` (index), one file per area, `layout.md` (repository layout), `commands.md` |
 | The rules for changing code (also for AI assistants) | `CLAUDE.md` |
 | Known debt and when it is paid | `docs/TECH_DEBT_v*.md` |
 | What was decided in a task | `docs/sprints/sprint_NN/` — the sprint plan and one protocol per task |
