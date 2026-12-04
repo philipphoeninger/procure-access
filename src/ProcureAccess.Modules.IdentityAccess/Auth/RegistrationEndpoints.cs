@@ -9,11 +9,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Domain;
+using ProcureAccess.Modules.IdentityAccess.Persistence;
 using ProcureAccess.Modules.Platform.Contracts.Email;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Modules.Platform.Contracts.RateLimiting;
@@ -95,6 +97,7 @@ internal static class RegistrationEndpoints
     private static async Task<Results<NoContent, ValidationProblem>> RegisterAsync(
         RegisterRequestBody body,
         UserManager<User> users,
+        IdentityAccessDbContext db,
         IPasswordHasher<User> passwordHasher,
         IOptions<IdentityOptions> identityOptions,
         IAccountTokens tokens,
@@ -120,9 +123,8 @@ internal static class RegistrationEndpoints
             return TypedResults.NoContent();
         }
 
-        var user = new User { Email = address, UserName = address };
-        var created = await users.CreateAsync(user, password);
-        if (!created.Succeeded)
+        var (created, issued) = await CreateWithTokenAsync(users, db, tokens, address, password, cancellationToken);
+        if (issued is null)
         {
             // The address is taken after all (a registration in between, or a user name without
             // the same e-mail): answer as for a known address, never with Identity's "taken" text.
@@ -140,13 +142,48 @@ internal static class RegistrationEndpoints
             return TypedResults.ValidationProblem(ErrorsOf(created), type: ProblemTypes.Validation);
         }
 
-        var issued = await tokens.IssueAsync(user.Id, AccountTokenPurpose.EmailConfirmation, cancellationToken);
         await TrySendAsync(
             emails,
             new AddressConfirmationEmail(address, ConfirmationLink(configuration, issued), issued.ValidHours),
             logger,
             cancellationToken);
         return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Creates the account and issues its confirmation token in one transaction (TD-96, S8-02): both
+    /// are stored, or neither — a failed token never leaves an account whose next registration would
+    /// get the „already registered“ e-mail instead of a link. Identity's stores and the token service
+    /// share the request's <see cref="IdentityAccessDbContext"/>. The context retries on transient
+    /// failures, so the transaction runs inside its execution strategy, and a retry starts again from
+    /// the database. The token is <c>null</c> when Identity refused the account (nothing stored).
+    /// </summary>
+    private static async Task<(IdentityResult Created, IssuedAccountToken? Issued)> CreateWithTokenAsync(
+        UserManager<User> users,
+        IdentityAccessDbContext db,
+        IAccountTokens tokens,
+        string address,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                var user = new User { Email = address, UserName = address };
+                var created = await users.CreateAsync(user, password);
+                if (!created.Succeeded)
+                {
+                    return (created, (IssuedAccountToken?)null);
+                }
+
+                var issued = await tokens.IssueAsync(user.Id, AccountTokenPurpose.EmailConfirmation, ct);
+                await transaction.CommitAsync(ct);
+                return (created, issued);
+            },
+            cancellationToken);
     }
 
     private static async Task<Results<NoContent, ValidationProblem>> ConfirmEmailAsync(
