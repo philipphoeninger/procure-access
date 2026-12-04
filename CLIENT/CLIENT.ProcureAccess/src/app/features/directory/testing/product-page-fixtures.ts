@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { DirectoryComparison, DirectoryEntry, ExperienceReport } from '../models/product-page';
+import { DirectoryComparison, DirectoryEntry, EntryAssessment, EntryDetail, ExperienceReport } from '../models/product-page';
 
-// Test data of the product page in the shape of SPEC §8.15, after the S41 frame (`2025:676`).
+// Test data of the product page and the entry detail in the shape of SPEC §8.15, §8.16, after the
+// S41 frame (`2025:676`) and the S42 frame (`2054:2542`).
 
 /** A Kanal-1 entry of an auditor, tested, with assessments, as the first entry of the frame. */
 export function vendorEntry(overrides: Partial<DirectoryEntry> = {}): DirectoryEntry {
@@ -93,6 +94,66 @@ export function experienceReport(overrides: Partial<ExperienceReport> = {}): Exp
         note: 'Der Terminplaner geht nur mit der Maus.',
       },
     ],
+    ...overrides,
+  };
+}
+
+/** The five rows of the S42 frame, in catalog order. */
+export const ASSESSMENTS: EntryAssessment[] = [
+  {
+    criterionRevisionId: 11,
+    number: '9.2.1.1',
+    title: 'Tastatur',
+    plainLanguageTitle: 'Formulare lassen sich vollständig mit der Tastatur bedienen',
+    value: 'fulfilled',
+    note: 'Alle Formularfelder im Bewerbungsablauf sind per Tabulatortaste erreichbar; geprüft mit NVDA 2025.1.',
+  },
+  {
+    criterionRevisionId: 12,
+    number: '9.1.4.4',
+    title: 'Inhalte bleiben bei 200 % Vergrößerung vollständig nutzbar',
+    plainLanguageTitle: null,
+    value: 'restriction',
+    note: 'Der Terminkalender erfordert bei 200 % waagerechtes Scrollen.',
+  },
+  {
+    criterionRevisionId: 13,
+    number: '9.3.3.1',
+    title: 'Fehlermeldungen werden dem betroffenen Eingabefeld zugeordnet und vorgelesen',
+    plainLanguageTitle: null,
+    value: 'blockade',
+    note: 'Fehler erscheinen nur als rote Umrandung ohne Text.',
+  },
+  {
+    criterionRevisionId: 14,
+    number: '9.1.2.2',
+    title: 'Videos haben Untertitel',
+    plainLanguageTitle: null,
+    value: 'notApplicable',
+    note: 'Das Produkt enthält keine Videos.',
+  },
+  {
+    criterionRevisionId: 15,
+    number: '10.2.1',
+    title: 'Dokumente zum Herunterladen sind barrierefreie PDF-Dateien',
+    plainLanguageTitle: null,
+    value: 'unknown',
+    note: null,
+  },
+];
+
+/** The entry of the S42 frame: version 2 of `vendorEntry()`, the current one, with version 1 before it. */
+export function entryDetail(overrides: Partial<EntryDetail> = {}): EntryDetail {
+  return {
+    product: { id: 'p-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH' },
+    entry: vendorEntry(),
+    isCurrentVersion: true,
+    versions: [
+      { version: 2, publishedAt: '2026-05-14T09:00:00+00:00', isCurrent: true },
+      { version: 1, publishedAt: '2026-02-02T09:00:00+00:00', isCurrent: false },
+    ],
+    assessments: ASSESSMENTS,
+    comparison: null,
     ...overrides,
   };
 }

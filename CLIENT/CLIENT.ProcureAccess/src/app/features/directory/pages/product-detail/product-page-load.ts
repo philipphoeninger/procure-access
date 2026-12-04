@@ -22,14 +22,33 @@ export class ProductPageLoad {
 }
 
 /**
- * Reads the header facts and the public entries side by side. A product without a page — unknown,
- * merged, without a visible entry (404, SPEC v2.77-4), or a malformed id (404 by the route
- * constraint) — is „not found“, any other failure the server's.
+ * Reads the header facts and the entries side by side — compared with the list S41 compared with
+ * last (owner decision S7-29 D1 (a)), else public. When the comparison fails (the list was deleted,
+ * the session ended) the public entries follow, and the list is forgotten if they arrive. A product
+ * without a page — unknown, merged, without a visible entry (404, SPEC v2.77-4), or a malformed id
+ * (404 by the route constraint) — is „not found“, any other failure the server's.
  */
-export async function loadProductPage(api: DirectoryApiService, productId: string): Promise<ProductPageView> {
+export async function loadProductPage(
+  api: DirectoryApiService,
+  productId: string,
+  configurationId: string | null = null,
+  forgetComparison: () => void = () => undefined,
+): Promise<ProductPageView> {
+  const entries = async () => {
+    if (configurationId !== null) {
+      try {
+        return await firstValueFrom(api.entries(productId, configurationId, true));
+      } catch {
+        const publicEntries = await firstValueFrom(api.entries(productId, null, true));
+        forgetComparison();
+        return publicEntries;
+      }
+    }
+    return firstValueFrom(api.entries(productId, null, true));
+  };
   try {
-    const [product, entries] = await Promise.all([api.product(productId), firstValueFrom(api.entries(productId, null, true))]);
-    return { kind: 'product', product, entries };
+    const [product, read] = await Promise.all([api.product(productId), entries()]);
+    return { kind: 'product', product, entries: read };
   } catch (error: unknown) {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
     return status === 404 || status === 400 ? { kind: 'notFound' } : { kind: 'server' };

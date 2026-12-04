@@ -9,11 +9,13 @@ import { PAGE_TITLE_KEY } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 
 import { DirectoryApiService } from '../../services/api/directory-api.service';
+import { comparedList } from '../../state/compared-list';
 import { ProductDetailPage } from './product-detail';
 import { loadProductPage, ProductPageLoad } from './product-page-load';
 
 /**
- * Loads the product and its public entries before S41 shows, so the route change titles, focuses
+ * Loads the product and its entries before S41 shows — compared with the list chosen last in this
+ * tab (S7-29 D1 (a)), else public —, so the route change titles, focuses
  * and announces „{{product}} – Produktverzeichnis“ with the name already known (A11Y-03). A product
  * without a page shows „Seite nicht gefunden“ in place, any other failure the S80 server text. The
  * loading bar shows meanwhile.
@@ -24,7 +26,7 @@ export const productPageResolver: ResolveFn<string> = async (route) => {
   const api = inject(DirectoryApiService);
   store.incrementLoadingCount();
   try {
-    load.view = await loadProductPage(api, route.paramMap.get('id') ?? '');
+    load.view = await loadProductPage(api, route.paramMap.get('id') ?? '', comparedList(store), () => store.forgetComparison());
   } finally {
     store.decrementLoadingCount();
   }

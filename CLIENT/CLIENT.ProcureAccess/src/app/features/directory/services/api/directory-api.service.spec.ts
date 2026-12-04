@@ -99,4 +99,20 @@ describe('DirectoryApiService', () => {
     expect(compared.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
     compared.flush({});
   });
+
+  it('reads an entry of S42, an earlier version with `version`, the comparison with `configurationId` (SPEC §8.16)', async () => {
+    const current = api.entry('e 1');
+    const first = backend.expectOne((r) => r.url === '/api/v1/directory/entries/e%201');
+    expect(first.request.params.keys()).toEqual([]);
+    expect(first.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    first.flush({ isCurrentVersion: true });
+    await expect(current).resolves.toEqual({ isCurrentVersion: true });
+
+    void api.entry('e-1', 2, 'list-1', false);
+    const compared = backend.expectOne((r) => r.url === '/api/v1/directory/entries/e-1');
+    expect(compared.request.params.get('version')).toBe('2');
+    expect(compared.request.params.get('configurationId')).toBe('list-1');
+    expect(compared.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
+    compared.flush({});
+  });
 });

@@ -35,7 +35,20 @@ export interface DirectoryOptionsSelection {
   appTypeIds: readonly string[];
 }
 
+/** The criteria list S41 compares with, and the organisation it belongs to (R-ENT-04). */
+export interface DirectoryComparisonChoice {
+  organizationId: string;
+  configurationId: string;
+}
+
 export interface DirectoryState {
+  /**
+   * The list chosen in S41's compare select, so that S42 and S41 opened again compare with it
+   * while the tab is open (owner decision S7-29 D1 (a)). In memory only — never in the address,
+   * where a private id could be shared, and never in browser storage (R-SET-02). The sign-out and
+   * another account clear it (`forgetComparison`).
+   */
+  comparison: DirectoryComparisonChoice | null;
   query: DirectoryQuery | null;
   status: DirectorySearchStatus;
   result: DirectorySearchResponse | null;
@@ -46,6 +59,7 @@ export interface DirectoryState {
 }
 
 export const initialDirectoryState: DirectoryState = {
+  comparison: null,
   query: null,
   status: 'idle',
   result: null,
@@ -61,8 +75,13 @@ export function optionsKeyOf(selection: DirectoryOptionsSelection): string {
 
 /**
  * The directory slice of the root store (ARCHITECTURE §8.1; S7-26): the search of S40 and the
- * filter options it offers. Public data, in memory only; a sign-out keeps it.
+ * filter options it offers — public data, in memory only, which a sign-out keeps — and the list
+ * S41 compares with (S7-29), which a sign-out clears.
  *
+ * - `rememberComparison` keeps the list of S41's compare select, null for „Keine“;
+ *   `comparedListIn(organizationId)` answers it only for the organisation it belongs to, so another
+ *   organisation in the header, or none, compares with nothing. `forgetComparison` clears it (the
+ *   root store's `clearUserData`).
  * - `searchDirectory` sends a search and **cancels the one still running** (R-DIR-01): its request
  *   is unsubscribed, so an older answer can never replace a newer one. It resolves with the answer,
  *   or with `null` when a newer search replaced it or it failed. The results of the previous search
@@ -87,6 +106,19 @@ export const withDirectory = () =>
         patchState(store, (state) => ({ directory: { ...state.directory, ...changes } }));
 
       return {
+        rememberComparison(choice: DirectoryComparisonChoice | null): void {
+          patchDirectory({ comparison: choice === null ? null : { ...choice } });
+        },
+
+        comparedListIn(organizationId: string | null): string | null {
+          const choice = store.directory().comparison;
+          return organizationId !== null && choice?.organizationId === organizationId ? choice.configurationId : null;
+        },
+
+        forgetComparison(): void {
+          patchDirectory({ comparison: null });
+        },
+
         searchDirectory(query: DirectoryQuery): Promise<DirectorySearchResponse | null> {
           running?.cancel();
           patchDirectory({ query, status: 'loading' });

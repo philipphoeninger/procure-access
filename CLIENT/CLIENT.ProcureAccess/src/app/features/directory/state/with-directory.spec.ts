@@ -13,6 +13,7 @@ import { withLoading } from '@app/shared/state/with-loading';
 
 import { DirectoryQuery, DirectorySearchResponse, EMPTY_DIRECTORY_QUERY } from '../models/directory';
 import { DirectoryApiService } from '../services/api/directory-api.service';
+import { comparedList } from './compared-list';
 import { optionsKeyOf, withDirectory } from './with-directory';
 
 const DirectoryTestStore = signalStore(withLoading(), withDirectory());
@@ -139,5 +140,37 @@ describe('withDirectory', () => {
     await earlier;
 
     expect(store.directory.optionsKey()).toBe(optionsKeyOf({ useCase: 'school', appTypeIds: [] }));
+  });
+
+  describe('the compared list (S7-29 D1 (a))', () => {
+    it('answers the remembered list only for its organisation, and forgets it', () => {
+      expect(store.comparedListIn('org-1')).toBeNull();
+
+      store.rememberComparison({ organizationId: 'org-1', configurationId: 'list-1' });
+      expect(store.comparedListIn('org-1')).toBe('list-1');
+      expect(store.comparedListIn('org-2')).toBeNull();
+      expect(store.comparedListIn(null)).toBeNull();
+
+      store.forgetComparison();
+      expect(store.comparedListIn('org-1')).toBeNull();
+    });
+
+    it('forgets it for „Keine“', () => {
+      store.rememberComparison({ organizationId: 'org-1', configurationId: 'list-1' });
+      store.rememberComparison(null);
+      expect(store.directory().comparison).toBeNull();
+    });
+
+    it('compares only while signed in (comparedList)', () => {
+      store.rememberComparison({ organizationId: 'org-1', configurationId: 'list-1' });
+      const session = (signedIn: boolean) => ({
+        signedIn: () => signedIn,
+        activeOrganization: () => ({ id: 'org-1' }),
+        comparedListIn: (id: string | null) => store.comparedListIn(id),
+      });
+
+      expect(comparedList(session(true))).toBe('list-1');
+      expect(comparedList(session(false))).toBeNull();
+    });
   });
 });

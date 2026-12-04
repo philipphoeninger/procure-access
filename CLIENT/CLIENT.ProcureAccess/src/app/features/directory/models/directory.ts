@@ -13,6 +13,20 @@ export function productPath(productId: string): string {
   return `/${DIRECTORY_PATH}/${productId}`;
 }
 
+/** S42 „Eintrag – Detail“ (R-ENT-09): the public address of a test-result entry. */
+export const ENTRY_PATH = 'eintraege';
+
+/** The query parameter of an earlier version of an entry, `/eintraege/:id?fassung=<n>` (R-ENT-09). */
+export const ENTRY_VERSION_PARAM = 'fassung';
+
+/** The fragment of the section „Einschätzung je Kriterium“ on S42, the target of `signals.fulfillment.details`. */
+export const ENTRY_ASSESSMENTS_FRAGMENT = 'einschaetzung-je-kriterium';
+
+/** The address of S42 for an entry, without a version: the current one. */
+export function entryPath(entryId: string): string {
+  return `/${ENTRY_PATH}/${entryId}`;
+}
+
 /** The three orders of R-DIR-04, nothing else (D3, DIR-02); `name` is the default. */
 export type DirectorySort = 'name' | 'recent' | 'entries';
 export const DIRECTORY_SORTS: readonly DirectorySort[] = ['name', 'recent', 'entries'];

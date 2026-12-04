@@ -1,0 +1,44 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// S42 (Figma 360 px `2132:3382`, desktop `2054:2542`; Handoff §5.2): one column; H1 headline-small
+// below 600 px and headline-medium from it, as S41; the version links a list without bullets. The
+// page fills the content column, so the card gets its wide layout (K2 | K1) from 840 px as the frame.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  inline-size: 100%;
+}
+
+.pa-entry-detail__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 37.5em) {
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.pa-entry-detail__older {
+  margin: 0;
+}
+
+// A link of its own line: 48 px high to touch (CLAUDE §9)
+.pa-entry-detail__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+}
+
+.pa-entry-detail__versions {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

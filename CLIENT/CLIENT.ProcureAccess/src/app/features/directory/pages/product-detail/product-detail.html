@@ -77,7 +77,7 @@ SPDX-License-Identifier: MIT
               (expandedChange)="setExpanded(entry.id, $event)"
             />
             <div class="pa-product__card" [hidden]="!isExpanded(entry.id)">
-              <pa-entry-card [entry]="entry" [comparison]="current.comparison" [cardId]="cardId(entry.id)" />
+              <pa-entry-card [entry]="entry" [comparison]="current.comparison" [cardId]="cardId(entry.id)" [linked]="true" />
             </div>
           </li>
         }
@@ -101,7 +101,7 @@ SPDX-License-Identifier: MIT
               (expandedChange)="setExpanded(entry.id, $event)"
             />
             <div class="pa-product__card" [hidden]="!isExpanded(entry.id)">
-              <pa-entry-card [entry]="entry" [comparison]="current.comparison" [cardId]="cardId(entry.id)" />
+              <pa-entry-card [entry]="entry" [comparison]="current.comparison" [cardId]="cardId(entry.id)" [linked]="true" />
             </div>
           </li>
         }

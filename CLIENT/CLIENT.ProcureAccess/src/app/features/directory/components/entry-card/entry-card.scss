@@ -46,3 +46,12 @@
     gap: var(--pa-space-lg);
   }
 }
+
+// „Eintrag ansehen“ (S41): a link of its own line, 48 px high to touch (CLAUDE §9)
+.pa-entry-card__view {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-block-size: 3rem;
+  font: var(--mat-sys-body-medium);
+}

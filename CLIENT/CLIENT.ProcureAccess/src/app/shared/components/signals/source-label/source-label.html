@@ -6,6 +6,9 @@ SPDX-License-Identifier: MIT
 
 <div class="pa-source-label__line">
   @switch (headingLevel()) {
+    @case (2) {
+      <h2 class="pa-source-label__label" [id]="labelId()">{{ labelKey() | translate }}</h2>
+    }
     @case (3) {
       <h3 class="pa-source-label__label" [id]="labelId()">{{ labelKey() | translate }}</h3>
     }
@@ -16,7 +19,7 @@ SPDX-License-Identifier: MIT
       <p class="pa-source-label__label" [id]="labelId()">{{ labelKey() | translate }}</p>
     }
   }
-  <p class="pa-source-label__by" [id]="byId">
+  <p class="pa-source-label__by" [id]="byId()">
     {{ 'signals.source.by' | translate: { displayName: displayName() } }} · {{ 'signals.source.kind.' + kind() | translate }}
   </p>
   <button
@@ -25,7 +28,7 @@ SPDX-License-Identifier: MIT
     class="pa-source-label__toggle"
     [attr.aria-expanded]="expanded()"
     [attr.aria-controls]="panelId"
-    [attr.aria-describedby]="byId"
+    [attr.aria-describedby]="byId()"
     (click)="toggle()"
   >
     {{ 'signals.source.info' | translate }}

@@ -1,0 +1,105 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// S42 „Einschätzung je Kriterium“ (Figma `2054:2542`, 360 px `2132:3382`; Handoff §2.6): H2
+// headline-small; below 600 px a list of cards (surface-container-lowest, outline-variant,
+// corner-medium), from 600 px a table in an outlined box with a tinted header row.
+:host {
+  display: block;
+}
+
+.pa-entry-assessments {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pa-space-md);
+}
+
+.pa-entry-assessments__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  scroll-margin-block-start: var(--pa-space-xl);
+}
+
+.pa-entry-assessments__intro,
+.pa-entry-assessments__compared,
+.pa-entry-assessments__empty {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-entry-assessments__compared {
+  font: var(--mat-sys-title-small);
+}
+
+.pa-entry-assessments__filter {
+  @media (min-width: 37.5em) {
+    max-inline-size: 22rem;
+  }
+}
+
+.pa-entry-assessments__table {
+  inline-size: 100%;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+
+  th {
+    background: var(--mat-sys-surface-container);
+    font: var(--mat-sys-title-small);
+  }
+
+  td {
+    vertical-align: top;
+    padding-block: var(--pa-space-sm);
+    font: var(--mat-sys-body-medium);
+    overflow-wrap: anywhere;
+  }
+
+  tr:last-child td {
+    border-block-end: none;
+  }
+}
+
+.pa-entry-assessments__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-entry-assessments__item {
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.pa-entry-assessments__criterion {
+  margin: 0 0 var(--pa-space-xs);
+  font: var(--mat-sys-title-medium);
+  overflow-wrap: anywhere;
+}
+
+// Term above value (Handoff §2.6): „Einschätzung“, „Begründung“ in label-medium
+.pa-entry-assessments__facts {
+  margin: 0;
+
+  dt {
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0 0 var(--pa-space-xs);
+    font: var(--mat-sys-body-medium);
+    overflow-wrap: anywhere;
+  }
+}

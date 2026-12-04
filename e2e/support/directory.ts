@@ -28,3 +28,9 @@ export const OFFICE_PRODUCT = { name: 'Beispiel Office', vendor: 'Beispiel GmbH'
 
 /** „Zeiterfassung Kontor“: one independent entry, no Kanal-1 entry — its vendor section is empty. */
 export const KONTOR_PRODUCT = { name: 'Zeiterfassung Kontor' } as const;
+
+/**
+ * The Kanal-1 entry of {@link OFFICE_PRODUCT} (`beispiel-office/vendor`): republished, so S42 offers
+ * its first version; both days as the seeder publishes them (09:00 UTC).
+ */
+export const OFFICE_VENDOR_ENTRY = { earlier: '15.06.2026', current: '01.10.2026' } as const;
