@@ -9,6 +9,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { provideLayout } from '@app/testing/shell-test-doubles';
 
@@ -48,6 +49,7 @@ describe('ProjectsPage (S30, R-PRJ-01)', () => {
       ],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         provideLayout(wide),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProjectsApiService, useValue: { list } },

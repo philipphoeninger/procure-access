@@ -6,6 +6,8 @@ import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { restoreBrowserTimeZone, useBrowserTimeZone } from '@app/testing/browser-time-zone';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { DirectoryComparison, DirectoryEntry } from '../../models/product-page';
@@ -19,7 +21,7 @@ async function renderCard(
 ) {
   const rendered = await render(EntryCard, {
     inputs: { entry, comparison, cardId: 'card-1', ...more },
-    providers: [provideTestTranslations(), provideRouter([])],
+    providers: [provideTestTranslations(), provideServerTimeZone(), provideRouter([])],
   });
   await rendered.fixture.whenStable();
   return rendered;
@@ -82,6 +84,19 @@ describe('EntryCard (pa-entry-card, Handoff §4.8)', () => {
   it('notes the age of a stale entry above the signals (R-ENT-07)', async () => {
     await renderCard(vendorEntry({ isStale: true, ageInMonths: 20 }));
     expect(screen.getByRole('note').textContent).toContain('Dieser Eintrag ist 20 Monate alt. Die Software kann sich seitdem verändert haben.');
+  });
+
+  it('shows the day the server counted the age from, with its staleness note, also with the browser in Los Angeles (R-ENT-07, S8-07)', async () => {
+    useBrowserTimeZone('America/Los_Angeles');
+    try {
+      // 00:30 on 14.11.2024 in Berlin, where the server counts the months (App:TimeZone); 13.11. in Los Angeles
+      const { container } = await renderCard(vendorEntry({ publishedAt: '2024-11-13T23:30:00+00:00', isStale: true, ageInMonths: 24 }));
+
+      expect(texts(container, '.pa-entry-card__meta')[0]).toMatch(/^Veröffentlicht am 14\.11\.2024 · /);
+      expect(screen.getByRole('note').textContent).toContain('Dieser Eintrag ist 24 Monate alt.');
+    } finally {
+      restoreBrowserTimeZone();
+    }
   });
 
   it('compares with the list: K1 named after it, with both releases when they differ', async () => {

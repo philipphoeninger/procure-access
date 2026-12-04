@@ -11,7 +11,7 @@ import { DocumentationSignal } from '@app/shared/components/signals/documentatio
 import { FulfillmentBreakdown, FulfillmentDetailsLink } from '@app/shared/components/signals/fulfillment-breakdown/fulfillment-breakdown';
 import { SourceLabel } from '@app/shared/components/signals/source-label/source-label';
 import { TestedStatus } from '@app/shared/components/signals/tested-status/tested-status';
-import { injectPublishedDay } from '@app/shared/date/published-day';
+import { injectServerDay } from '@app/shared/date/server-day';
 
 import { ENTRY_ASSESSMENTS_FRAGMENT, entryPath } from '../../models/directory';
 import { DirectoryComparison, DirectoryEntry } from '../../models/product-page';
@@ -64,7 +64,7 @@ export class EntryCard {
   readonly linked = input(false);
 
   private readonly translate = inject(TranslateService);
-  private readonly publishedDay = injectPublishedDay();
+  private readonly publishedDay = injectServerDay();
 
   protected readonly sourceId = `pa-entry-card-${nextId}-source`;
   protected readonly metaId = `pa-entry-card-${nextId++}-meta`;

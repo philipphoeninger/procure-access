@@ -5,6 +5,7 @@
 import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { ExperienceReport } from '../../models/product-page';
@@ -12,7 +13,7 @@ import { experienceReport } from '../../testing/product-page-fixtures';
 import { ReportCard } from './report-card';
 
 async function renderCard(report: ExperienceReport) {
-  const rendered = await render(ReportCard, { inputs: { report }, providers: [provideTestTranslations()] });
+  const rendered = await render(ReportCard, { inputs: { report }, providers: [provideTestTranslations(), provideServerTimeZone()] });
   await rendered.fixture.whenStable();
   return rendered;
 }

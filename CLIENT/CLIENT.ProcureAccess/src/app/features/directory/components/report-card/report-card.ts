@@ -8,7 +8,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { Notice } from '@app/shared/components/notice/notice';
 import { SourceLabel } from '@app/shared/components/signals/source-label/source-label';
-import { injectPublishedDay } from '@app/shared/date/published-day';
+import { injectServerDay } from '@app/shared/date/server-day';
 
 import { ExperienceReport } from '../../models/product-page';
 import { contextLine } from '../entry-context';
@@ -49,7 +49,7 @@ export class ReportCard {
   readonly headingLevel = input<3 | 4>(4);
 
   private readonly translate = inject(TranslateService);
-  private readonly publishedDay = injectPublishedDay();
+  private readonly publishedDay = injectServerDay();
 
   protected readonly expanded = signal(false);
   protected readonly sourceId = `pa-report-card-${nextId}-source`;

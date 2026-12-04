@@ -536,11 +536,13 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
 
     // Owner decision S5-29 3a: an answer that renews the session cookie is never stored, so a
     // signed-in user reads the catalog and the directory uncached; an anonymous one keeps the
-    // endpoint's own public header (ARCHITECTURE §9.6; the directory search since S7-25).
+    // endpoint's own public header (ARCHITECTURE §9.6; the directory search since S7-25, the
+    // application's settings since S8-07).
     [Theory(DisplayName = "INV:TEN-04 " + nameof(PublicRead_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl))]
     [Trait("Invariant", "TEN-04")]
     [InlineData("/api/v1/catalog/criteria?release=T.1&useCase=hr&appTypeIds[]=web&productPartIds[]=base")]
     [InlineData("/api/v1/directory/products?appTypeIds[]=web")]
+    [InlineData("/api/v1/settings")]
     public async Task PublicRead_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl(string path)
     {
         await ImportBothAndActivateAsync(Host.Services, _clock, MiniCatalog.T1Version, Cancellation);
