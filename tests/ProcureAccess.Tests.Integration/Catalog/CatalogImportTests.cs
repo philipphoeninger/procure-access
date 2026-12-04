@@ -5,6 +5,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using ProcureAccess.Modules.Catalog;
 using ProcureAccess.Modules.Catalog.Domain;
 using ProcureAccess.Modules.Catalog.Persistence;
@@ -188,6 +189,44 @@ public sealed class CatalogImportTests(ApiFixture api) : IntegrationTest(api), I
         again.Errors.ShouldHaveSingleItem().ShouldBe(new ReleaseFolderError(
             "release.json", "$.version", "Release T.1 is already imported; a release never changes."));
         (await CountCatalogRowsAsync()).ShouldBe(before);
+    }
+
+    [Fact(DisplayName = "INV:CAT-23 " + nameof(Import_TwoAtTheSameMoment_RunOneAfterTheOther))]
+    [Trait("Invariant", "CAT-23")]
+    public async Task Import_TwoAtTheSameMoment_RunOneAfterTheOther()
+    {
+        // The test holds the importer's advisory lock, as an import that has not committed yet
+        // (S8-02, TD-104). Both imports of T.1 wait for it; once it is free, one stores the release
+        // and the other reads it and is refused. Without the lock neither would wait, both would
+        // pass the version check, and the second would fail on the unique version instead.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var before = await CountCatalogRowsAsync();
+        Task<CatalogImportResult>[] imports;
+
+        await using (var holder = new NpgsqlConnection(Api.ConnectionString))
+        {
+            await holder.OpenAsync(cancellationToken);
+            await using var transaction = await holder.BeginTransactionAsync(cancellationToken);
+            await using (var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(@key)", holder, transaction))
+            {
+                command.Parameters.AddWithValue("key", CatalogReleaseImporter.ImportLockKey);
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            imports = [ImportAsync(TestReleasesPath, MiniCatalog.T1Version), ImportAsync(TestReleasesPath, MiniCatalog.T1Version)];
+            await WaitForLockWaitersAsync(2, "both imports should wait for the import lock");
+
+            imports.ShouldAllBe(import => !import.IsCompleted);
+            (await CountCatalogRowsAsync()).ShouldBe(before);
+            await transaction.RollbackAsync(cancellationToken);
+        }
+
+        var results = await Task.WhenAll(imports);
+
+        results.Count(r => r.Succeeded).ShouldBe(1);
+        results.Single(r => !r.Succeeded).Errors.ShouldHaveSingleItem().ShouldBe(new ReleaseFolderError(
+            "release.json", "$.version", "Release T.1 is already imported; a release never changes."));
+        (await CountCatalogRowsAsync())["CatalogReleases"].ShouldBe(before["CatalogReleases"] + 1);
     }
 
     [Fact(DisplayName = "INV:CAT-23 " + nameof(Import_StoredCriterionWithOtherCategory_IsRefused))]

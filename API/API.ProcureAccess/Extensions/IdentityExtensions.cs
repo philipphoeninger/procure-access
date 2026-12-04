@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
+using Microsoft.AspNetCore.Identity;
+
 namespace API.ProcureAccess.Extensions;
 
 public static class IdentityExtensions

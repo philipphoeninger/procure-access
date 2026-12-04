@@ -5,7 +5,9 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 using ProcureAccess.Tests.Shared.Auth;
+using Shouldly;
 using Xunit;
 
 namespace ProcureAccess.Tests.Integration.Infrastructure;
@@ -46,6 +48,29 @@ public abstract class IntegrationTest(ApiFixture api) : IClassFixture<DatabaseRe
 
     /// <inheritdoc cref="ApiFixture.StoreAsync"/>
     protected Task StoreAsync(params object[] entities) => Api.StoreAsync(entities);
+
+    /// <summary>
+    /// Waits until <paramref name="expected"/> sessions of the database wait for a lock — a row lock
+    /// or an advisory lock the test holds —, at most 15 seconds, then fails with
+    /// <paramref name="because"/>. On a connection of its own: inside a transaction PostgreSQL keeps
+    /// its first view of <c>pg_stat_activity</c>, so the lock holder would never see the waiters
+    /// arrive. PostgreSQL serves the waiters of a lock in the order they arrived, so a test decides
+    /// the order by starting one request, waiting for it here and then starting the next (S7-08, S8-02).
+    /// </summary>
+    protected async Task WaitForLockWaitersAsync(int expected, string because)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = new NpgsqlConnection(Api.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while ((long)(await command.ExecuteScalarAsync(cancellationToken))! < expected)
+        {
+            DateTime.UtcNow.ShouldBeLessThan(deadline, because);
+            await Task.Delay(50, cancellationToken);
+        }
+    }
 }
 
 /// <summary>Class fixture that empties the database once per test class.</summary>
