@@ -47,7 +47,9 @@ import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, Pro
  *   still running, keeps the focus on the select and announces `directory.product.compare.updated`
  *   or `.off`; a failed read keeps the previous choice and entries (the error interceptor shows the
  *   failure). Anonymous: `directory.product.compare.login`; signed in without organisation: nothing.
- *   Another organisation in the header, or the sign-out, turns the comparison off.
+ *   Another organisation in the header, or the sign-out, turns the comparison off. The choice is
+ *   remembered in memory for S42 and for S41 opened again in this tab, never in the address (owner
+ *   decision S7-29 D1 (a)); the resolver compares with it.
  * - Sort select (R-ENT-05; owner decision 3 (a)): „Zuletzt veröffentlicht“ (default) and „Name“ of
  *   the publisher, applied inside each section to entries and reports alike; announces
  *   `directory.sort.updated`. Never by matching or a count (D3).
@@ -59,6 +61,7 @@ import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, Pro
  *   empty text; the independent one only when it has neither entries nor reports.
  * - Experience reports only under the H3 „Erfahrungsberichte“ with `directory.product.reports.note`,
  *   as `pa-report-card`s (E13, SIG-12, SIG-14).
+ * - Each card links to S42: „Eintrag ansehen“ and K1's „Einschätzung je Kriterium anzeigen“ (S7-29).
  * - Not here: „Zu einem Projekt hinzufügen“ (R-ENT-11, sprint 08), „Erfahrungsbericht schreiben“
  *   (S51; owner decision 6 (a)).
  * - A product without a page shows „Seite nicht gefunden“ in place, a failed read the S80 text.
@@ -109,8 +112,10 @@ export class ProductDetailPage {
 
   /** The lists the compare select offers after „Keine“ (R-ENT-04). */
   protected readonly options = signal<readonly CompareOption[]>([]);
-  /** The chosen list; null for „Keine“. */
-  protected readonly compared = signal<string | null>(null);
+  /** The chosen list; null for „Keine“. The resolver may have compared with the remembered one. */
+  protected readonly compared = signal<string | null>(this.comparedOf(this.load.view));
+  /** The organisation the shown comparison belongs to. */
+  private comparedIn: string | null = this.compared() === null ? null : (this.store.activeOrganization()?.id ?? null);
   private comparing: Subscription | null = null;
 
   protected readonly sorts = PRODUCT_SORTS;
@@ -174,7 +179,10 @@ export class ProductDetailPage {
     toObservable(computed(() => (this.compareState() === 'select' ? (this.store.activeOrganization()?.id ?? null) : null)))
       .pipe(distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((organizationId) => {
-        if (this.compared() !== null) this.choose(null, false);
+        if (this.compared() !== null && organizationId !== this.comparedIn) {
+          this.store.forgetComparison();
+          this.choose(null, false);
+        }
         this.options.set([]);
         if (organizationId !== null) void this.loadOptions(organizationId);
       });
@@ -225,6 +233,7 @@ export class ProductDetailPage {
     const product = this.product();
     if (product === null) return;
     const previous = this.compared();
+    const organizationId = this.store.activeOrganization()?.id ?? null;
     this.compared.set(configurationId);
     this.comparing?.unsubscribe();
     this.store.incrementLoadingCount();
@@ -237,6 +246,11 @@ export class ProductDetailPage {
       next: (entries) => {
         finish();
         this.entries.set(entries);
+        // Remembered for S42 and for S41 opened again in this tab (owner decision S7-29 D1 (a))
+        this.comparedIn = entries.comparison === null ? null : organizationId;
+        this.store.rememberComparison(
+          entries.comparison === null || organizationId === null ? null : { organizationId, configurationId: entries.comparison.configurationId },
+        );
         if (!announce) return;
         void (entries.comparison === null
           ? this.announcer.announce('directory.product.compare.off')
@@ -280,12 +294,17 @@ export class ProductDetailPage {
     this.comparing?.unsubscribe();
     this.view.set(this.load.view);
     this.entries.set(this.entriesOf(this.load.view));
-    this.compared.set(null);
+    this.compared.set(this.comparedOf(this.load.view));
+    this.comparedIn = this.compared() === null ? null : (this.store.activeOrganization()?.id ?? null);
     this.expanded.set(new Set());
     this.copyFailed.set(false);
   }
 
   private entriesOf(view: ProductPageView): ProductEntries | null {
     return view.kind === 'product' ? view.entries : null;
+  }
+
+  private comparedOf(view: ProductPageView): string | null {
+    return view.kind === 'product' ? (view.entries.comparison?.configurationId ?? null) : null;
   }
 }

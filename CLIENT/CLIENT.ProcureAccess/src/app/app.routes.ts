@@ -16,7 +16,7 @@ import { SHARED_PATH } from './features/configurator/models/share-links';
 import { ACCOUNT_PATH } from './features/identity/models/account';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
-import { DIRECTORY_PATH } from './features/directory/models/directory';
+import { DIRECTORY_PATH, ENTRY_PATH } from './features/directory/models/directory';
 
 // `data[PAGE_TITLE_KEY]` names the page title (R-SHL-04, UX copy §5.16). Legacy screens without a
 // matching key keep the app name as title until their screen is rebuilt (S2-16).
@@ -155,6 +155,12 @@ export const routes: Routes = [
   {
     path: `${DIRECTORY_PATH}/:id`,
     loadChildren: () => import('./features/directory/pages/product-detail/product-detail.routing').then((m) => m.PRODUCT_DETAIL_ROUTES),
+  },
+  // S42 „Eintrag – Detail“ (R-ENT-09, S7-29): a test-result entry with its table per criterion,
+  // public; `?fassung=<n>` shows an earlier version. The resolver names the page title.
+  {
+    path: `${ENTRY_PATH}/:id`,
+    loadChildren: () => import('./features/directory/pages/entry-detail/entry-detail.routing').then((m) => m.ENTRY_DETAIL_ROUTES),
   },
   {
     path: SETTINGS_PATH,

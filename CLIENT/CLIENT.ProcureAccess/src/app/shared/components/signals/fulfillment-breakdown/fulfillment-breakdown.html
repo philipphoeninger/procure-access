@@ -32,6 +32,11 @@ SPDX-License-Identifier: MIT
     @if (releases(); as releases) {
       <p class="pa-fulfillment__release">{{ 'signals.fulfillment.release' | translate: releases }}</p>
     }
+    @if (inDirectory() && details(); as details) {
+      <a class="pa-fulfillment__details" [routerLink]="details.path" [fragment]="details.fragment" [attr.aria-describedby]="details.describedBy">
+        {{ 'signals.fulfillment.details' | translate }}
+      </a>
+    }
   } @else {
     <p class="pa-fulfillment__none">{{ 'signals.fulfillment.none' | translate }}</p>
   }

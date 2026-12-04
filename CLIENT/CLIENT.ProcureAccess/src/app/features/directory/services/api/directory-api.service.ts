@@ -9,11 +9,11 @@ import { CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 import { firstValueFrom, Observable } from 'rxjs';
 
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse } from '../../models/directory';
-import { DirectoryProduct, ProductEntries } from '../../models/product-page';
+import { DirectoryProduct, EntryDetail, ProductEntries } from '../../models/product-page';
 
 /**
  * Client of the directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the search of
- * S40 (SPEC §8.14) and the product page S41 (§8.15, §8.16). The search and the entries answer an
+ * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16) and the entry detail S42 (§8.16). The search and the entries answer an
  * Observable, so a newer request can cancel the one still running (R-DIR-01, R-ENT-04). Failures
  * are the error interceptor's (offline, S80), except where the caller handles them.
  */
@@ -51,6 +51,27 @@ export class DirectoryApiService {
       params,
       context: new HttpContext().set(CALLER_SHOWS_FAILURES, callerShowsFailures),
     });
+  }
+
+  /**
+   * `GET /api/v1/directory/entries/{id}` (S42, SPEC §8.16): the entry with the given version (the
+   * current one for null), its versions and the table per criterion; with `configurationId` the
+   * comparison with a criteria list of the user's organisation (signed in, never cached). 404 for an
+   * unknown or hidden entry, an experience report, a version the entry does not have and — in the
+   * comparison — a list the user cannot read. `callerShowsFailures` for the read of the page, which
+   * shows a failure in place; a later read (the public view after another organisation was chosen)
+   * leaves it to the error interceptor.
+   */
+  entry(entryId: string, version: number | null = null, configurationId: string | null = null, callerShowsFailures = true): Promise<EntryDetail> {
+    let params = new HttpParams();
+    if (version !== null) params = params.set('version', String(version));
+    if (configurationId !== null) params = params.set('configurationId', configurationId);
+    return firstValueFrom(
+      this.http.get<EntryDetail>(`${this.apiUrl}/v1/directory/entries/${encodeURIComponent(entryId)}`, {
+        params,
+        context: new HttpContext().set(CALLER_SHOWS_FAILURES, callerShowsFailures),
+      }),
+    );
   }
 }
 

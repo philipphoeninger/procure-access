@@ -2,12 +2,13 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { AssessmentValue } from '@app/shared/components/rating-legend/rating-legend';
 import { DirectoryFulfillmentCounts } from '@app/shared/components/signals/fulfillment-breakdown/fulfillment-breakdown';
 import { ContributorKind, SourceChannel, TestEvidenceSummary } from '@app/shared/components/signals/signals';
 
 import { DirectoryValueName } from './directory';
 
-// The answers of the product page S41 (SPEC §8.15, §8.16). Only the fields listed there exist:
+// The answers of the product page S41 and the entry detail S42 (SPEC §8.15, §8.16). Only the fields listed there exist:
 // no score, rating, percentage, total or overall status (SIG-02, SIG-07), no organisation,
 // account or profile id (PRV-03, PRV-04, PRV-08).
 
@@ -95,6 +96,44 @@ export interface DirectoryComparison {
   configurationId: string;
   name: string;
   release: string;
+}
+
+/**
+ * The value of a row of „Einschätzung je Kriterium“: a level of the scale, `unknown` („Nicht
+ * eingeschätzt“) or — only with a compared list — `notCovered` („Damals nicht im Katalog“), which is
+ * neither (CAT-04).
+ */
+export type EntryAssessmentValue = AssessmentValue | 'notCovered';
+
+/** One row of „Einschätzung je Kriterium“ (SPEC §8.16), named as the release of the table names it. */
+export interface EntryAssessment {
+  criterionRevisionId: number;
+  number: string | null;
+  title: string;
+  plainLanguageTitle: string | null;
+  value: EntryAssessmentValue;
+  /** The publisher's rationale; null for none and always for `notCovered`. */
+  note: string | null;
+}
+
+/** A version of an entry by number and publication time; `isCurrent` marks the one the directory shows. */
+export interface EntryVersionReference {
+  version: number;
+  publishedAt: string;
+  isCurrent: boolean;
+}
+
+/** Answer of `GET /api/v1/directory/entries/{id}` (SPEC §8.16): S42. */
+export interface EntryDetail {
+  product: { id: string; name: string; vendor: string | null };
+  /** The entry with the version that is shown. */
+  entry: DirectoryEntry;
+  isCurrentVersion: boolean;
+  /** All versions, the highest number first. */
+  versions: EntryVersionReference[];
+  /** In catalog order; null for a version without assessments (D2): S42 leaves the section out. */
+  assessments: EntryAssessment[] | null;
+  comparison: DirectoryComparison | null;
 }
 
 /** Answer of `GET /api/v1/directory/products/{id}` (SPEC §8.15). */

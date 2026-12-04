@@ -10,7 +10,7 @@ import { loadProductPage } from './product-page-load';
 
 const ENTRIES = { product: { id: 'p-1', name: 'BewerberPro', vendor: null }, entries: [], experienceReports: [], comparison: null };
 
-function api(product: ReturnType<typeof vi.fn>, entries: () => unknown = () => of(ENTRIES)) {
+function api(product: ReturnType<typeof vi.fn>, entries: (productId: string, list: string | null) => unknown = () => of(ENTRIES)) {
   const entriesSpy = vi.fn().mockImplementation(entries);
   return { service: { product, entries: entriesSpy } as unknown as DirectoryApiService, entriesSpy };
 }
@@ -23,6 +23,27 @@ describe('loadProductPage (S41 resolver)', () => {
 
     expect(view).toEqual({ kind: 'product', product: { id: 'p-1', name: 'BewerberPro' }, entries: ENTRIES });
     expect(entriesSpy).toHaveBeenCalledWith('p-1', null, true);
+  });
+
+  it('compares with the remembered list (S7-29 D1 (a))', async () => {
+    const compared = { ...ENTRIES, comparison: { configurationId: 'list-1', name: 'HR', release: 'T.1' } };
+    const { service, entriesSpy } = api(vi.fn().mockResolvedValue({ id: 'p-1' }), () => of(compared));
+    const forget = vi.fn();
+
+    await expect(loadProductPage(service, 'p-1', 'list-1', forget)).resolves.toEqual({ kind: 'product', product: { id: 'p-1' }, entries: compared });
+    expect(entriesSpy).toHaveBeenCalledWith('p-1', 'list-1', true);
+    expect(forget).not.toHaveBeenCalled();
+  });
+
+  it('shows the public entries and forgets the list when the comparison fails (list deleted, session ended)', async () => {
+    const { service, entriesSpy } = api(vi.fn().mockResolvedValue({ id: 'p-1' }), (_: string, list: string | null) =>
+      list === null ? of(ENTRIES) : throwError(() => new HttpErrorResponse({ status: 404 })),
+    );
+    const forget = vi.fn();
+
+    await expect(loadProductPage(service, 'p-1', 'list-1', forget)).resolves.toEqual({ kind: 'product', product: { id: 'p-1' }, entries: ENTRIES });
+    expect(entriesSpy).toHaveBeenLastCalledWith('p-1', null, true);
+    expect(forget).toHaveBeenCalledOnce();
   });
 
   it('is „not found“ for a product without a page (404) and a malformed id (400)', async () => {

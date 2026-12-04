@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
@@ -9,6 +10,7 @@ import { provideTestTranslations } from '@app/testing/provide-test-translations'
 import {
   DirectoryFulfillmentCounts,
   FulfillmentBreakdown,
+  FulfillmentDetailsLink,
   FulfillmentScope,
   WorkspaceFulfillmentCounts,
 } from './fulfillment-breakdown';
@@ -34,12 +36,13 @@ interface Inputs {
   entryRelease?: string | null;
   configurationRelease?: string | null;
   headingLevel?: 3 | 4;
+  details?: FulfillmentDetailsLink | null;
 }
 
 async function setUp(inputs: Inputs) {
   const rendered = await render(FulfillmentBreakdown, {
     inputs: { listName: 'HR-Software 2027', ...inputs },
-    providers: [provideTestTranslations()],
+    providers: [provideTestTranslations(), provideRouter([])],
   });
   await rendered.fixture.whenStable();
   return rendered;
@@ -161,6 +164,36 @@ describe('FulfillmentBreakdown (K1 pa-fulfillment-breakdown, Handoff §4.1)', ()
       expect(screen.getByText('Keine Einschätzungen einzelner Kriterien veröffentlicht.')).toBeTruthy();
       expect(container.querySelector('dl')).toBeNull();
       await expectNoAxeViolations();
+    });
+
+    const DETAILS: FulfillmentDetailsLink = { path: '/eintraege/e-1', fragment: 'einschaetzung-je-kriterium', describedBy: 'card-by' };
+
+    it('links „Einschätzung je Kriterium anzeigen“ to the table on S42 when the card asks for it (R-ENT-09, U200)', async () => {
+      await setUp({ counts: DIRECTORY_COUNTS, scope: 'public', details: DETAILS });
+
+      const link = screen.getByRole('link', { name: 'Einschätzung je Kriterium anzeigen' });
+      expect(link.getAttribute('href')).toBe('/eintraege/e-1#einschaetzung-je-kriterium');
+      expect(link.getAttribute('aria-describedby')).toBe('card-by');
+    });
+
+    it('links to the table in the configuration scope too', async () => {
+      await setUp({ counts: DIRECTORY_COUNTS, scope: 'configuration', details: DETAILS });
+      expect(screen.getByRole('link', { name: 'Einschätzung je Kriterium anzeigen' })).toBeTruthy();
+    });
+
+    it('offers no link to the table without counts (D2)', async () => {
+      await setUp({ counts: null, scope: 'public', details: DETAILS });
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('offers no link without the card asking for one', async () => {
+      await setUp({ counts: DIRECTORY_COUNTS, scope: 'public' });
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('offers no link in the workspace', async () => {
+      await setUp({ counts: COUNTS, scope: 'workspace', details: DETAILS });
+      expect(screen.queryByRole('link')).toBeNull();
     });
   });
 });

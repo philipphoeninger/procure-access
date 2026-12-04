@@ -73,6 +73,7 @@ export const ProcureAccessStore = signalStore(
             clearUserData(): void {
                 state.resetConfigurator();
                 state.resetWorkspace();
+                state.forgetComparison();
                 patchState(state, { productSaves: [], filterSets: [] });
             },
 

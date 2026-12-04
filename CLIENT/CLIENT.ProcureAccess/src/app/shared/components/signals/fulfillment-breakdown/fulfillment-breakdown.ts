@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { ASSESSMENT_VALUES } from '@app/shared/components/rating-legend/rating-legend';
@@ -39,6 +40,13 @@ export interface DirectoryFulfillmentCounts extends WorkspaceFulfillmentCounts {
  */
 export type FulfillmentScope = 'workspace' | 'public' | 'configuration';
 
+/** Where „Einschätzung je Kriterium anzeigen“ leads, and the ids that describe the link. */
+export interface FulfillmentDetailsLink {
+  path: string;
+  fragment: string;
+  describedBy: string;
+}
+
 let nextId = 0;
 
 /**
@@ -61,8 +69,10 @@ let nextId = 0;
  *   „configuration“ `signals.fulfillment.release` when the entry's and the list's releases differ.
  * - `counts` null (an entry published without criterion assessments, D2, PUB-14): the region and
  *   its heading stay, `signals.fulfillment.none` replaces intro and rows.
- * - „Einschätzung je Kriterium anzeigen“ (`signals.fulfillment.details`) comes with S42 (S7-29;
- *   owner decision S7-28 6 (a), UX copy U200).
+ * - `details` (directory scopes, with counts): the link „Einschätzung je Kriterium anzeigen“
+ *   (`signals.fulfillment.details`) after the rows, to the section of S42 with that table (the
+ *   address and its fragment come from the card; S7-29, UX copy U200), described by
+ *   `details.describedBy` (the card's publisher and date), so the links of several cards differ.
  * - Forbidden by type: sum, percentage, bar, chart, stars, traffic light, a colour per level,
  *   sorting by value, a „konform / nicht konform“ grouping — no input can produce one.
  *
@@ -72,7 +82,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'pa-fulfillment-breakdown',
-  imports: [TranslatePipe, TranslatePluralPipe],
+  imports: [RouterLink, TranslatePipe, TranslatePluralPipe],
   templateUrl: './fulfillment-breakdown.html',
   styleUrl: './fulfillment-breakdown.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +98,8 @@ export class FulfillmentBreakdown {
   readonly configurationRelease = input<string | null>(null);
   /** The level of the title: 3 by default (Handoff §4.1), 4 below an H3. */
   readonly headingLevel = input<3 | 4>(3);
+  /** The link to the table per criterion on S42; null: no link (S42 itself, the workspace). */
+  readonly details = input<FulfillmentDetailsLink | null>(null);
 
   /** The rows in the fixed order of the scale (SIG-08); never sorted by value. */
   protected readonly rows = ASSESSMENT_VALUES;

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
@@ -11,8 +12,15 @@ import { DirectoryComparison, DirectoryEntry } from '../../models/product-page';
 import { COMPARISON, independentEntry, vendorEntry } from '../../testing/product-page-fixtures';
 import { EntryCard } from './entry-card';
 
-async function renderCard(entry: DirectoryEntry, comparison: DirectoryComparison | null = null) {
-  const rendered = await render(EntryCard, { inputs: { entry, comparison, cardId: 'card-1' }, providers: [provideTestTranslations()] });
+async function renderCard(
+  entry: DirectoryEntry,
+  comparison: DirectoryComparison | null = null,
+  more: { placement?: 'row' | 'page'; linked?: boolean } = {},
+) {
+  const rendered = await render(EntryCard, {
+    inputs: { entry, comparison, cardId: 'card-1', ...more },
+    providers: [provideTestTranslations(), provideRouter([])],
+  });
   await rendered.fixture.whenStable();
   return rendered;
 }
@@ -57,7 +65,7 @@ describe('EntryCard (pa-entry-card, Handoff §4.8)', () => {
       'Veröffentlicht am 02.09.2026 · Katalogversion 2026.2',
       'Anwendungstyp: Website oder Webanwendung · Verwendungszweck: Personalverwaltung (aus der Kriterienliste des Beschaffungsprojekts)',
     ]);
-    expect(screen.queryByRole('link')).toBeNull(); // „Eintrag ansehen“ comes with S42 (owner decision S7-28 6 (a))
+    expect(screen.queryByRole('link')).toBeNull(); // the links to S42 only where the page asks for them (S41)
   });
 
   it('INV:PUB-11 names where the context comes from and leaves out a part without values', async () => {
@@ -89,5 +97,44 @@ describe('EntryCard (pa-entry-card, Handoff §4.8)', () => {
     expect(screen.getByRole('region', { name: 'Eingeschätzte Kriterien' }).textContent).toContain(
       'Keine Einschätzungen einzelner Kriterien veröffentlicht.',
     );
+  });
+
+  const describedText = (element: HTMLElement) =>
+    (element.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim())
+      .join(' ');
+
+  it('links to S42 when linked (S41): „Eintrag ansehen“ last and K1’s link to the table, both described by publisher and date (R-ENT-09; S7-29 D4 (a))', async () => {
+    const { container } = await renderCard(vendorEntry(), null, { linked: true });
+
+    const view = screen.getByRole('link', { name: 'Eintrag ansehen' });
+    expect(view.getAttribute('href')).toBe('/eintraege/e-1');
+    expect(describedText(view)).toBe('veröffentlicht von Prüfhaus Nord · Prüfstelle im Auftrag Veröffentlicht am 14.05.2026 · Katalogversion 2026.1');
+    expect(container.querySelector('article')?.lastElementChild).toBe(view);
+    const details = screen.getByRole('link', { name: 'Einschätzung je Kriterium anzeigen' });
+    expect(details.getAttribute('href')).toBe('/eintraege/e-1#einschaetzung-je-kriterium');
+    expect(describedText(details)).toBe(describedText(view));
+    await expectNoAxeViolations();
+  });
+
+  it('links an entry without assessments to S42, but not to a table it does not have (D2)', async () => {
+    await renderCard(vendorEntry({ fulfillment: null }), null, { linked: true });
+
+    expect(screen.getByRole('link', { name: 'Eintrag ansehen' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Einschätzung je Kriterium anzeigen' })).toBeNull();
+  });
+
+  it('on S42 (placement „page“) heads the card with K3 as H2 and the two signals as H3, without links', async () => {
+    await renderCard(vendorEntry(), null, { placement: 'page' });
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Angaben der Anbieterseite' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent?.trim())).toEqual([
+      'Welche Nachweise gibt es?',
+      'Eingeschätzte Kriterien',
+    ]);
+    expect(screen.getByRole('article', { name: 'Angaben der Anbieterseite' })).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+    await expectNoAxeViolations();
   });
 });

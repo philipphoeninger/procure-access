@@ -54,11 +54,15 @@ describe('ProductDetailPage (S41)', () => {
   let activeOrganization: WritableSignal<{ id: string } | null>;
   let listLists: ReturnType<typeof vi.fn>;
   let listProjects: ReturnType<typeof vi.fn>;
+  let rememberComparison: ReturnType<typeof vi.fn>;
+  let forgetComparison: ReturnType<typeof vi.fn>;
 
   async function openPage(view: ProductPageView, session: 'anonymous' | 'noOrganization' | 'organization' = 'anonymous') {
     announce = vi.fn().mockResolvedValue(undefined);
     setPageTitleState = vi.fn();
     entriesCalls = [];
+    rememberComparison = vi.fn();
+    forgetComparison = vi.fn();
     signedIn = signal(session !== 'anonymous');
     activeOrganization = signal(session === 'organization' ? { id: 'org-1' } : null);
     listLists = vi.fn().mockResolvedValue([
@@ -92,7 +96,14 @@ describe('ProductDetailPage (S41)', () => {
         { provide: ProjectsApiService, useValue: { list: listProjects } },
         {
           provide: ProcureAccessStore,
-          useValue: { signedIn, activeOrganization, incrementLoadingCount: vi.fn(), decrementLoadingCount: vi.fn() },
+          useValue: {
+            signedIn,
+            activeOrganization,
+            rememberComparison,
+            forgetComparison,
+            incrementLoadingCount: vi.fn(),
+            decrementLoadingCount: vi.fn(),
+          },
         },
       ],
     });
@@ -292,6 +303,47 @@ describe('ProductDetailPage (S41)', () => {
 
     expect(entriesCalls.at(-1)?.configurationId).toBeNull();
     expect(listLists).toHaveBeenLastCalledWith('org-2');
+  });
+
+  it('remembers the compared list with its organisation for S42, and forgets it with „Keine“ (S7-29 D1 (a))', async () => {
+    const { fixture } = await openPage(page(), 'organization');
+
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'HR-Software 2027');
+    expect(rememberComparison).not.toHaveBeenCalled(); // only once the comparison arrives
+    entriesCalls[0].answer.next({ ...ENTRIES, comparison: { ...COMPARISON, configurationId: 'list-1' } });
+    await fixture.whenStable();
+    expect(rememberComparison).toHaveBeenLastCalledWith({ organizationId: 'org-1', configurationId: 'list-1' });
+
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'Keine – Angaben so anzeigen, wie sie veröffentlicht wurden');
+    entriesCalls[1].answer.next(ENTRIES);
+    await fixture.whenStable();
+    expect(rememberComparison).toHaveBeenLastCalledWith(null);
+  });
+
+  it('opens with the comparison the resolver read for the remembered list and keeps it (S7-29 D1 (a))', async () => {
+    const { fixture } = await openPage(page({ ...ENTRIES, comparison: { ...COMPARISON, configurationId: 'list-1' } }), 'organization');
+    await fixture.whenStable();
+
+    expect(screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).textContent).toContain('HR-Software 2027');
+    expect(entriesCalls).toHaveLength(0);
+    expect(screen.getAllByText('Abgleich mit „HR-Software 2027“').length).toBe(3);
+
+    activeOrganization.set({ id: 'org-2' });
+    await fixture.whenStable();
+    expect(forgetComparison).toHaveBeenCalled();
+    expect(entriesCalls.at(-1)?.configurationId).toBeNull();
+  });
+
+  it('links each card to its entry on S42 (R-ENT-09, U200)', async () => {
+    const { fixture } = await openPage(page());
+    within(section('Angaben der Anbieterseite')).getByRole('button', { name: 'Details anzeigen' }).click();
+    await fixture.whenStable();
+
+    const card = screen.getByRole('article', { name: 'Angaben der Anbieterseite' });
+    expect(within(card).getByRole('link', { name: 'Eintrag ansehen' }).getAttribute('href')).toBe('/eintraege/e-1');
+    expect(within(card).getByRole('link', { name: 'Einschätzung je Kriterium anzeigen' }).getAttribute('href')).toBe(
+      '/eintraege/e-1#einschaetzung-je-kriterium',
+    );
   });
 
   it('copies the public address of the product and announces it (R-ENT-10)', async () => {

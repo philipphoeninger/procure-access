@@ -1,0 +1,67 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<section class="pa-entry-assessments" [attr.aria-labelledby]="headingId">
+  <h2 class="pa-entry-assessments__title" [id]="headingId">{{ 'directory.entry.assessments.title' | translate }}</h2>
+  <p class="pa-entry-assessments__intro" [id]="introId">{{ 'directory.entry.assessments.intro' | translate: { release: release() } }}</p>
+  @if (comparison(); as comparison) {
+    <p class="pa-entry-assessments__compared" [id]="comparedId">{{ 'signals.fulfillment.title.config' | translate: { name: comparison.name } }}</p>
+  }
+
+  <pa-rating-legend />
+
+  <mat-form-field class="pa-entry-assessments__filter" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'directory.entry.assessments.filter' | translate }}</mat-label>
+    <mat-select [value]="filter()" (selectionChange)="chooseFilter($event.value)">
+      @for (option of filters(); track option) {
+        <mat-option [value]="option">{{ valueKey(option) | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (shown().length === 0) {
+    <p class="pa-entry-assessments__empty">{{ 'criteria.list.emptyFilter' | translate }}</p>
+  } @else if (wide()) {
+    <table
+      mat-table
+      class="pa-entry-assessments__table"
+      [dataSource]="shown()"
+      [attr.aria-labelledby]="headingId"
+      [attr.aria-describedby]="describedBy()"
+    >
+      <ng-container matColumnDef="criterion">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'directory.entry.assessments.col.criterion' | translate }}</th>
+        <td mat-cell *matCellDef="let row">{{ criterionTitle(row) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="assessment">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'directory.entry.assessments.col.assessment' | translate }}</th>
+        <td mat-cell *matCellDef="let row">{{ valueKey(row.value) | translate }}</td>
+      </ng-container>
+      <ng-container matColumnDef="rationale">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'directory.entry.assessments.col.rationale' | translate }}</th>
+        <td mat-cell *matCellDef="let row">{{ rationale(row) }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  } @else {
+    <ul class="pa-entry-assessments__list" [attr.aria-labelledby]="headingId">
+      @for (row of shown(); track row.criterionRevisionId) {
+        <li class="pa-entry-assessments__item">
+          <h3 class="pa-entry-assessments__criterion">{{ criterionTitle(row) }}</h3>
+          <dl class="pa-entry-assessments__facts">
+            <dt>{{ 'directory.entry.assessments.col.assessment' | translate }}</dt>
+            <dd>{{ valueKey(row.value) | translate }}</dd>
+            @if (rationale(row); as rationale) {
+              <dt>{{ 'directory.entry.assessments.col.rationale' | translate }}</dt>
+              <dd>{{ rationale }}</dd>
+            }
+          </dl>
+        </li>
+      }
+    </ul>
+  }
+</section>

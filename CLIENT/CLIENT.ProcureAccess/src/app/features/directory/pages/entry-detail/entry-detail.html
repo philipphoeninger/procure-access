@@ -1,0 +1,39 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let shown = view();
+@if (shown.kind === 'entry') {
+  @let detail = shown.detail;
+  <pa-breadcrumb [items]="breadcrumb()" />
+  <h1 class="pa-entry-detail__title">
+    {{ 'directory.entry.title' | translate: { displayName: detail.entry.contributor.displayName, product: detail.product.name } }}
+  </h1>
+
+  @if (olderVersion(); as older) {
+    <pa-notice kind="info">
+      <p class="pa-entry-detail__older">{{ 'directory.entry.olderVersion' | translate: older }}</p>
+      <a class="pa-entry-detail__link" [routerLink]="path()">{{ 'directory.entry.olderVersion.current' | translate }}</a>
+    </pa-notice>
+  }
+
+  <pa-entry-card [entry]="detail.entry" [comparison]="detail.comparison" placement="page" />
+
+  @if (detail.assessments; as assessments) {
+    <pa-entry-assessments [assessments]="assessments" [release]="detail.entry.catalogRelease" [comparison]="detail.comparison" />
+  }
+
+  @if (otherVersions().length > 0) {
+    <ul class="pa-entry-detail__versions">
+      @for (version of otherVersions(); track version.version) {
+        <li>
+          <a class="pa-entry-detail__link" [routerLink]="path()" [queryParams]="versionQuery(version)">{{ previousVersionLabel(version) }}</a>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <pa-error-page [kind]="shown.kind" />
+}

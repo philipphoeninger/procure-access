@@ -10,8 +10,9 @@ SPDX-License-Identifier: MIT
     [displayName]="entry().contributor.displayName"
     [kind]="entry().contributor.kind"
     [labelId]="sourceId"
+    [headingLevel]="onPage() ? 2 : null"
   />
-  <p class="pa-entry-card__meta">
+  <p class="pa-entry-card__meta" [id]="metaId">
     {{ 'common.date.published' | translate: { date: published() } }} · {{ 'common.catalogRelease' | translate: { release: entry().catalogRelease } }}
   </p>
   @if (context(); as context) {
@@ -22,7 +23,7 @@ SPDX-License-Identifier: MIT
   }
   <pa-tested-status [tested]="entry().wasTested" [testEvidences]="entry().documentation.testEvidences" />
   <div class="pa-entry-card__signals">
-    <pa-documentation-signal [testEvidences]="entry().documentation.testEvidences" [headingLevel]="4" />
+    <pa-documentation-signal [testEvidences]="entry().documentation.testEvidences" [headingLevel]="signalHeadingLevel()" />
     @if (comparison(); as comparison) {
       <pa-fulfillment-breakdown
         scope="configuration"
@@ -30,10 +31,14 @@ SPDX-License-Identifier: MIT
         [listName]="comparison.name"
         [entryRelease]="entry().catalogRelease"
         [configurationRelease]="comparison.release"
-        [headingLevel]="4"
+        [headingLevel]="signalHeadingLevel()"
+        [details]="details()"
       />
     } @else {
-      <pa-fulfillment-breakdown scope="public" [counts]="entry().fulfillment" [headingLevel]="4" />
+      <pa-fulfillment-breakdown scope="public" [counts]="entry().fulfillment" [headingLevel]="signalHeadingLevel()" [details]="details()" />
     }
   </div>
+  @if (linked()) {
+    <a class="pa-entry-card__view" [routerLink]="path()" [attr.aria-describedby]="describedBy">{{ 'directory.entry.view' | translate }}</a>
+  }
 </article>
