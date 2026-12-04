@@ -39,6 +39,12 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
     /// </summary>
     private static readonly string[] PublicDirectoryPaths = ["/api/v1/directory/products"];
 
+    /// <summary>
+    /// The public, cacheable Platform endpoint (S8-07): the application's settings, checked in
+    /// <c>AppSettingsEndpointTests</c> and, signed in, in <c>CookieSessionTests</c>.
+    /// </summary>
+    private static readonly string[] PublicPlatformPaths = ["/api/v1/settings"];
+
     public async ValueTask InitializeAsync()
     {
         await Api.ResetDatabaseAsync();
@@ -112,7 +118,8 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
     }
 
     /// <summary>
-    /// The default covers every GET below <c>/api/v1</c> except the catalog and the public directory, signed in and anonymous,
+    /// The default covers every GET below <c>/api/v1</c> except the catalog, the public directory and the
+    /// application's settings, signed in and anonymous,
     /// whatever the status, with a random id in each route parameter. State-changing endpoints are
     /// not swept blindly (one would sign the client out); the matrix covers the workspace ones.
     /// </summary>
@@ -130,6 +137,7 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
             .Where(p => !p.Contains("/catalog/", StringComparison.Ordinal))
             .Select(ToPath)
             .Where(p => !PublicDirectoryPaths.Contains(p, StringComparer.Ordinal))
+            .Where(p => !PublicPlatformPaths.Contains(p, StringComparer.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .ToList();
         paths.ShouldContain("/api/v1/configurations");

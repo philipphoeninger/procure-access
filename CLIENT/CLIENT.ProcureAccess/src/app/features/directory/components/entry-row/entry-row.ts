@@ -8,7 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { ASSESSMENT_VALUES } from '@app/shared/components/rating-legend/rating-legend';
 import { channelLabelKey } from '@app/shared/components/signals/signals';
-import { injectPublishedDay } from '@app/shared/date/published-day';
+import { injectServerDay } from '@app/shared/date/server-day';
 
 import { DirectoryEntry } from '../../models/product-page';
 
@@ -55,7 +55,7 @@ export class EntryRow {
   readonly cardId = input.required<string>();
   readonly expanded = model(false);
 
-  private readonly publishedDay = injectPublishedDay();
+  private readonly publishedDay = injectServerDay();
 
   /** The seven counts in the fixed order of the scale (SIG-08). */
   protected readonly values = ASSESSMENT_VALUES;

@@ -5,6 +5,8 @@
 import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { restoreBrowserTimeZone, useBrowserTimeZone } from '@app/testing/browser-time-zone';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { DirectoryProductSummary } from '../../models/directory';
@@ -26,7 +28,7 @@ const PRODUCT: DirectoryProductSummary = {
 };
 
 async function renderResult(product: DirectoryProductSummary, useCase: string | null = null) {
-  return render(ProductResult, { inputs: { product, useCase }, routes: [], providers: [provideTestTranslations()] });
+  return render(ProductResult, { inputs: { product, useCase }, routes: [], providers: [provideTestTranslations(), provideServerTimeZone()] });
 }
 
 /** The heading and the lines, each as a screen reader reads it, in order. */
@@ -43,6 +45,18 @@ describe('ProductResult (pa-product-result, R-DIR-05)', () => {
         '1 Eintrag der Anbieterseite · 2 unabhängige Einträge · 1 Erfahrungsbericht Zuletzt veröffentlicht am 02.09.2026',
     );
     await expectNoAxeViolations();
+  });
+
+  it('shows the day of the last publication in the server\'s zone, also with the browser in Los Angeles (S8-07, TD-108)', async () => {
+    useBrowserTimeZone('America/Los_Angeles');
+    try {
+      // 05:00 UTC is the morning of 02.09. in Berlin, still the evening of 01.09. in Los Angeles
+      const { container } = await renderResult({ ...PRODUCT, lastPublishedAt: '2026-09-02T05:00:00Z' });
+
+      expect(text(container)).toContain('Zuletzt veröffentlicht am 02.09.2026');
+    } finally {
+      restoreBrowserTimeZone();
+    }
   });
 
   it('links the name to the product page S41 (S7-28b) and is never a clickable card', async () => {

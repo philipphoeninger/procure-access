@@ -5,6 +5,7 @@
 import { render, screen } from '@testing-library/angular';
 
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { DirectoryEntry } from '../../models/product-page';
@@ -16,7 +17,7 @@ async function renderRow(entry: DirectoryEntry, comparisonName: string | null = 
   const rendered = await render(
     `<ul><li><pa-entry-row [entry]="entry" [comparisonName]="comparisonName" cardId="card-1" [(expanded)]="expanded" />
        <div id="card-1" [hidden]="!expanded">Karte</div></li></ul>`,
-    { imports: [EntryRow], componentProperties: { entry, comparisonName, expanded: false }, providers: [provideTestTranslations()] },
+    { imports: [EntryRow], componentProperties: { entry, comparisonName, expanded: false }, providers: [provideTestTranslations(), provideServerTimeZone()] },
   );
   await rendered.fixture.whenStable();
   return rendered;
