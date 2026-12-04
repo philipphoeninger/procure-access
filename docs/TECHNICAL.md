@@ -218,6 +218,7 @@ docker compose run --rm api catalog activate <version>   # makes it the active r
 
 - The folders ship **in the API image**: a new or changed folder needs an image rebuild before `import`. From the source, set `Catalog__ReleasesPath=../../catalog/releases`.
 - `import` refuses a folder with errors and lists each with file and JSON path. CI validates every folder on each pull request (stage 3).
+- Two imports started at the same moment run one after the other (an advisory lock, S8-02): the second waits until the first has stored its release or failed, then checks its folder against what is stored now.
 - `activate` refuses a release with a criterion without a catalog-default priority, or a test type without its procedure criterion.
 - A criterion that replaces others names their keys in `supersedes`: one key for a rename, several for a merge; when several criteria of the folder name the same old key, that criterion is **split**. The old keys must be criteria of the release stored last. A criterion gets its successors once, with that import — a later release cannot add or change them. When a list is copied to the active release, a decision on a split criterion goes to every part.
 - **`T.1` is a test release**, not a catalog: a handful of made-up criteria for the local stacks, the E2E tests and the integration tests. It lives under `tests/`, is seeded only in `Development` and `E2E` from a folder the development and E2E overrides mount, and never reaches staging or production (`ARCHITECTURE §9.7`).
