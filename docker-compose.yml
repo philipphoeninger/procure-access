@@ -45,8 +45,12 @@ services:
       # the API refuses to start without it. Base64 PFX, see .env.example.
       DataProtection__Certificate: ${DATA_PROTECTION_CERTIFICATE:-}
       DataProtection__PreviousCertificate: ${DATA_PROTECTION_PREVIOUS_CERTIFICATE:-}
-      # SMTP relay (Lettermint, S5-11): host, port and sender are in appsettings.json. Outside
-      # Development and E2E the API refuses to start without these credentials (owner decision 4a).
+      # SMTP relay (Lettermint, S5-11). Host and port come from the variables the `watch` service
+      # reads too, so the relay is named once (S8-02); their defaults are those of appsettings.json
+      # (PublicAddressDefaultsTests). Outside Development and E2E the API refuses to start without
+      # the credentials (owner decision 4a).
+      Email__Smtp__Host: ${SMTP_HOST:-smtp.lettermint.co}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
       Email__Smtp__Username: ${SMTP_USERNAME:-}
       Email__Smtp__Password: ${SMTP_PASSWORD:-}
       # Sample user for the local stack; empty = no sample user (only used in Development)
@@ -153,7 +157,7 @@ services:
     environment:
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
-      # The relay of the API: keep in step with Email:Smtp:Host and :Port of appsettings.json.
+      # The relay of the API: the same variables and defaults as its Email__Smtp__Host and __Port.
       SMTP_HOST: ${SMTP_HOST:-smtp.lettermint.co}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
