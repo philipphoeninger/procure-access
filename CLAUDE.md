@@ -2,7 +2,7 @@
 
 This file guides Claude Code (and any other AI assistant) when working in this repository. It is the project's AI onboarding document: read it at the start of every session.
 
-> **Version:** v4 (2026-11-16) — v3 (2026-10-19, step 9 of `docs/ai_development_process.md`) grew with every task to 206 000 characters, far above the 40 000 at which Claude Code warns. v4 keeps the rules, the short layout and the everyday commands; the state of the code task by task, the annotated layout, the further commands and the change history of v3 moved verbatim to `docs/CODEBASE_v1.md` (owner request, 2026-11-16). Last tasks reflected: S6-16, S6-14, S6-20a, S6-20b, S7-09, S7-21, S7-22, S7-23, S7-27; S6-09 (2026-11-24) moved the list of what is built from §3 to `CODEBASE` §2.0 and named `TECHNICAL.md` in §2. Keep this file under 40 000 characters: a task records what it built in `CODEBASE_v*.md` and changes this file only when a rule, command or convention that applies across the codebase changes.
+> **Version:** v4 (2026-11-16) — v3 (2026-10-19, step 9 of `docs/ai_development_process.md`) grew with every task to 206 000 characters, far above the 40 000 at which Claude Code warns. v4 keeps the rules, the short layout and the everyday commands; the state of the code task by task, the annotated layout, the further commands and the change history of v3 moved verbatim to `docs/CODEBASE_v1.md` (owner request, 2026-11-16), which S7-04 split into one file per area under `docs/codebase/` (O-S7-12, 2026-12-04). Last tasks reflected: S6-20a, S6-20b, S7-09, S7-21 – S7-23, S7-27, S7-04. Keep this file under 40 000 characters: a task records what it built in `docs/codebase/` and changes this file only when a rule, command or convention that applies across the codebase changes.
 
 ---
 
@@ -36,7 +36,7 @@ All in `docs/`. File names carry versions; **always use the highest version** of
 | Criteria content | `kriterienkatalog_bit_inklusiv_v1*.md` (German) | Filter layers, exclusions, rating scale, BIT inklusiv texts |
 | Release gaps | `kriterienkatalog_<version>_luecken_v*.md` (German) | What the project team still has to supply per criterion of a release folder (plain-language title, priorities, product parts to confirm) |
 | Operations | `TECHNICAL.md` (one file, not versioned) | Setup, configuration, deployment, commands, logs, backup and restore (§7), metric queries (R-MET-02, §8) |
-| Codebase state | `CODEBASE_v*.md` | What each task built, by area (§2), the annotated repository layout (§3), further commands (§4), the change history of this file (§1); read the section of an area before working on it |
+| Codebase state | `codebase/` (one file per area, not versioned; index `README.md`) | What each task built, by area (index §1; a section `§2.n` by number in §3), the annotated layout (`layout.md`), further commands (`commands.md`), the change history of this file (`claude-md-history.md`); read the file of an area before working on it |
 
 **Precedence on conflict:** PRD (scope) → SPEC (behaviour, acceptance) → ARCHITECTURE (technical shape) → Handoff (visual detail) → UX copy (wording only). Never resolve a conflict silently: stop, name both places, and ask.
 
@@ -55,9 +55,9 @@ All in `docs/`. File names carry versions; **always use the highest version** of
 | Tests | xUnit v3, Shouldly, NSubstitute, Testcontainers (PostgreSQL 17), Respawn, NetArchTest, `FakeTimeProvider`; Vitest + Angular Testing Library; Playwright + axe-core |
 | Packaging | Docker / docker-compose; GitHub Actions |
 
-**State of the code:** steps 0 and 4 are done, parts of steps 1–3 are built, step 5 (the Workspace: projects, candidates, evidences, assessments, concurrency; M5) is built, and step 6 (the Directory; M6) has started with its domain (S7-21), `PublishedEntryFactory` (S7-22), the identity resolver with cross-release matching (S7-23) the search (S7-25), product page and entry detail (S7-27). The legacy projects `API`, `DAL`, `MODELS`, `SERVICES` and their screens remain until their step replaces them. **Every built area is described in `docs/CODEBASE_v*.md`** — §2.0 lists what is built, §2 describes each area by task (search for the task ID, file or type); read it before changing that area. What comes next: the current `docs/sprints/sprint_NN/SPRINT_NN.md` and `ROADMAP_v*.md`.
+**State of the code:** steps 0 and 4 are done, parts of steps 1–3 are built, step 5 (the Workspace; M5) is built, and step 6 (the Directory; M6) has started. The legacy projects `API`, `DAL`, `MODELS`, `SERVICES` and their screens remain until their step replaces them. **Every built area is described in `docs/codebase/`** — its `README.md` lists what is built (§2), the file of each area (§1) and of each section number (§3); search for the task ID, file or type, and read the file of an area before changing it. What comes next: the current `docs/sprints/sprint_NN/SPRINT_NN.md` and `ROADMAP_v*.md`.
 
-**Rules of the built code** (details and reasons in `CODEBASE` §2):
+**Rules of the built code** (details and reasons in `docs/codebase/`):
 
 - **Backend modules:** endpoints are `internal` minimal APIs; a module makes public only `<Name>Module` with `Add<Name>Module(…)` and `Map<Name>Endpoints()`, mapped in `Program.cs` on the versioned group `/api/v1` **before** `app.ConfigureSwaggerExplorer()`; legacy controllers stay at `/api/<controller>`. Every `/api/v1` answer without its own `Cache-Control` gets `no-store` from the Platform middleware (TEN-04); an endpoint that may be cached sets its header itself, as the catalog does. The users belong to IdentityAccess (S6-10a): another module names a user only by id and reads what it may show through `IUserDirectory` (`IdentityAccess.Contracts`); a module that holds data of an organisation implements `IOrganizationDataDeletion`, and its section of the personal data export, from the same contracts, because IdentityAccess depends on no module. Never let a scaffolded legacy migration drop an Identity table. EF generates migrations `public`: make them `internal`. A new .NET project needs its `COPY` line in the API `Dockerfile`.
 - **Errors:** set `ProblemDetails.Type` to a name of `ProblemTypes` (`Platform.Contracts`), Platform writes the URI; `errors` keys are field paths as the client sends them. A new problem type gets its UX key in the client's `PROBLEM_TYPE_KEYS`.
@@ -96,7 +96,7 @@ scripts/                              CI scripts without dependencies, each with
 docs/                                 Project documents (§2)
 ```
 
-Every folder with its files and the task that built it: `docs/CODEBASE_v*.md` §3.
+Every folder with its files and the task that built it: `docs/codebase/layout.md`.
 
 Target (built along the migration steps, `ARCHITECTURE §4.3`, §12; `TESTING §3.4`):
 
@@ -122,7 +122,7 @@ docker network create dokploy-network     # once; the compose file uses it as an
 docker compose up --build                 # full stack (DB + API + client), reads .env; client http://localhost:4200 calls the API through its nginx (/api/)
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build   # plus the active test release T.1 and Mailpit (http://localhost:8025); `down -v` after a change to T.1
 curl http://localhost:5000/health/ready   # 200 when the API reaches the database; Swagger at /swagger only in Development
-# Manual API checks (session, registration, organisations, export …) and the operations commands (key ring, `catalog import|activate`, `roles`): CODEBASE §4
+# Manual API checks (session, registration, organisations, export …) and the operations commands (key ring, `catalog import|activate`, `roles`): `docs/codebase/commands.md`
 
 # API (run from API/API.ProcureAccess). Secrets only from environment variables:
 export ConnectionStrings__ProcureAccess="Host=localhost;Port=5432;Database=ProcureAccessDb;Username=postgres;Password=<from .env>"

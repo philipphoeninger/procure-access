@@ -25,7 +25,7 @@ namespace ProcureAccess.Tests.Integration.Operations;
 /// runs in a read-only transaction against rows whose aggregates are known — two organisations'
 /// saved lists with decisions, a project's copy that must not count, candidates in two projects and
 /// usage events in two months — and returns exactly those aggregates, with no id column. A renamed
-/// table or column therefore fails here, not in the next report.
+/// table or column therefore fails here, not in the next report (TESTING OPS-05, S7-04).
 /// </summary>
 public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
 {
@@ -71,7 +71,8 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    [Fact]
+    [Fact(DisplayName = "INV:OPS-05 " + nameof(Document_MetricBlocks_AreExactlyTheQueriesThisTestKnows))]
+    [Trait("Invariant", "OPS-05")]
     public void Document_MetricBlocks_AreExactlyTheQueriesThisTestKnows()
     {
         Queries().Keys.ShouldBe(
@@ -79,7 +80,8 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
             ignoreOrder: true);
     }
 
-    [Theory]
+    [Theory(DisplayName = "INV:OPS-05 " + nameof(Query_OnKnownRows_ReturnsOnlyItsAggregates))]
+    [Trait("Invariant", "OPS-05")]
     [InlineData("completed-configurations")]
     [InlineData("exports")]
     [InlineData("saved-lists")]

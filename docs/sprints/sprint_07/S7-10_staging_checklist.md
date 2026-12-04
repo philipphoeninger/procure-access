@@ -12,7 +12,7 @@ SPDX-License-Identifier: MIT
 >
 > Not checked from the repository: everything that names a screen or a path of Dokploy, Traefik or Lettermint. Where a step differs from what you see, stop and say so.
 >
-> **Worked through on 2026-12-02** (owner at the server, Claude from outside): a ticked box holds; *Result* lines say what was seen and what differed. Two steps stay open: the first full dump (C6) and the platform role (G6, not needed yet). The protocol's §6 has the summary.
+> **Worked through on 2026-12-02** (owner at the server, Claude from outside): a ticked box holds; *Result* lines say what was seen and what differed. Two steps stayed open: the first full dump (C6, closed on 2026-12-04, see C6) and the platform role (G6, not needed yet). The protocol's §6 has the summary.
 >
 > **„On the server“ means a shell on the host (SSH)**, not Dokploy's terminal of a container: a container has neither `docker` nor `/etc/dokploy/` (the first attempt at D3 and D4 failed there with „No such file or directory“).
 
@@ -64,9 +64,9 @@ All in the service's *Environment* tab. Names exactly as written; compose passes
   *Result:* G5. Open tracking was not checked on its own; the link in the mail is not a tracking address.
 - [x] **C4 — (6), (11) Public address.** `APP_BASE_URL=https://procureaccess.tech` (no slash at the end) and `EMAIL_FROM=staging@procureaccess.tech`. The API does not start outside `Development` while either holds its default (`http://procureaccess.tech:4200`, `noreply@procureaccess.tech`). Optional: `EMAIL_DISPLAY_NAME` (default `ProcureAccess`).
 - [x] **C5 — (11) Export link.** `EXPORT_TOOL_URL=https://procureaccess.tech` if exported files of staging should link to staging; unset, they link to `https://procureaccess.de`. Leave `PROBLEM_TYPES_BASE_URI` unset: it is the same in every environment.
-- [ ] **C6 — (14) Backup.** `COMPOSE_PROFILES=backup` and `BACKUP_DIR=/var/backups/procureaccess` (any host folder **outside** Dokploy's checkout of the repository, which a deployment replaces). Optional: `BACKUP_RETENTION_DAYS` (14), `BACKUP_TIME_UTC` (`02:00`).
+- [x] **C6 — (14) Backup.** `COMPOSE_PROFILES=backup` and `BACKUP_DIR=/var/backups/procureaccess` (any host folder **outside** Dokploy's checkout of the repository, which a deployment replaces). Optional: `BACKUP_RETENTION_DAYS` (14), `BACKUP_TIME_UTC` (`02:00`).
   *Verify after the deployment:* `docker ps --filter name=backup` shows the service; `stat -c '%a  %s bytes  %n' /var/backups/procureaccess/*` shows a `procureaccess-<time>.dump` with mode 600 (the service makes one at its first start); after an hour `docker ps` shows it `healthy`. The off-host copy and the restore rehearsal are S7-11.
-  *Result:* Dokploy honours the profile: the container runs and wrote one dump, mode 600. **That dump is of the empty database** (873 bytes; `docker exec <backup container> sh -c 'pg_restore --list /backups/*.dump | grep -c "TABLE DATA"'` prints 0): after a reset the service's catch-up runs before the API has migrated. **Open:** after the next night (02:00 UTC) a second, much larger dump must be there; `healthy` was not looked at.
+  *Result:* Dokploy honours the profile: the container runs and wrote one dump, mode 600. **That dump is of the empty database** (873 bytes; `docker exec <backup container> sh -c 'pg_restore --list /backups/*.dump | grep -c "TABLE DATA"'` prints 0): after a reset the service's catch-up runs before the API has migrated. ~~**Open:** after the next night (02:00 UTC) a second, much larger dump must be there; `healthy` was not looked at.~~ **Closed (owner, reported on 2026-12-04, recorded in S7-04):** the same `stat` command shows more dumps, written by the nightly runs, and they are larger; the newest has 188 161 bytes (the first one 873). The modes and the container's health state were not reported.
 - [x] **C7 — (10) `JWT_KEY` removed.** Delete it, and any other variable no line of `api.environment` in `docker-compose.yml` reads. Nothing reads it since S5-08.
   *Verify:* the *Environment* tab has no `JWT_KEY`.
   *Result:* removed.
