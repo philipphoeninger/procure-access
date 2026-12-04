@@ -2,7 +2,7 @@
 
 > **Sprint:** 07 · **Task:** S7-28, part b (P2 stretch, 4 points with part a; ROADMAP M6.6) · **Issues:** #170 (L3) closed by this PR; #82 (Z3, R5) done here, R4 stays for sprint 08
 > **Requirements / invariants:** SPEC R-ENT-01 – R-ENT-08, R-ENT-10; no invariant changes status — **SIG-09** gets its E part, SIG-12 and SIG-14 their place on the page, **A11Y-01, A11Y-08, A11Y-09** the product page S41, TEN-01 the list copies of the project list. New versions `TESTING_v134.md` (V494 – V499; v132 deleted), `ARCHITECTURE_v127.md` (C215; v125 deleted), `ux_copy_procureaccess_v53.md` (U201 – U203, no new text; v51 deleted), SPEC v2.80, Handoff 1.53, Figma mapping 1.40, CODEBASE §2.142.
-> **Status:** done — pull request open (2026-12-04)
+> **Status:** done — pull request #512 open (2026-12-04)
 > **Scope:** the rest of the row of S7-28 after part a (`S7-28a_signal_components.md`, open point 1): the page `/produkte/:id` with header facts, `directory.product.noVerdict`, the two channel sections, rows and cards, the experience reports, sort, the compare select, copy link; the results of S40 link to it; the project list names each project's list copy. No EF migration, no new package or project, no new UI text.
 > **Owner decisions (2026-12-04, on the plan of S7-28: „1a 2a(i) 3a 4a 5a 6a“):** **2 (a)(i)** the project list answers each project's list-copy id; „active“ projects are those „Laufend“ · **3 (a)** S41 sorts by „Zuletzt veröffentlicht“ and „Name“ only, inside each section, reports included · **6 (a)** „Erfahrungsbericht schreiben“, „Eintrag ansehen“ only with S51 and S42. Decisions 1, 4, 5 and S7-28a (a) were applied in part a.
 
