@@ -97,18 +97,32 @@ jobs:
       # refuses (301 "Branch Not Match", 400 automatic deployments disabled, 404 unknown hook;
       # curl does not follow the 301). The header and the body are what
       # a push to main sends: Dokploy compares the branch with the service's. Only the status and
-      # Dokploy's short answer are printed, never the address.
+      # Dokploy's short answer are printed, never the address. Without an HTTP answer the step
+      # prints curl's exit code instead (#479): --silent stays, because curl's own error text could
+      # name the host; the code names none.
       - name: Call the deploy hook
         env:
           STAGING_DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
         run: |
           body="$RUNNER_TEMP/hook-answer"
+          code=0
           status="$(curl --silent --output "$body" --write-out '%{http_code}' --max-time 60 \
             --request POST \
             --header 'Content-Type: application/json' \
             --header 'X-GitHub-Event: push' \
             --data '{"ref":"refs/heads/main"}' \
-            "$STAGING_DEPLOY_HOOK_URL")" || status="no answer"
+            "$STAGING_DEPLOY_HOOK_URL")" || code=$?
+          if [ "$code" -ne 0 ]; then
+            case "$code" in
+              6) reason="host name not found" ;;
+              7) reason="connection refused or host unreachable" ;;
+              28) reason="no answer within 60 s" ;;
+              35) reason="TLS handshake failed" ;;
+              60) reason="server certificate not trusted" ;;
+              *) reason="see https://curl.se/libcurl/c/libcurl-errors.html" ;;
+            esac
+            status="no answer (curl exit code ${code}: ${reason})"
+          fi
           echo "Deploy hook: HTTP ${status}"
           if [ -s "$body" ]; then head -c 300 "$body"; echo; fi
           if [ "$status" != "200" ]; then
