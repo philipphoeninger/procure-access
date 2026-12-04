@@ -200,9 +200,9 @@ public sealed class ProjectEndpointsTests(ApiFixture api) : IntegrationTest(api)
 
         projects.ShouldNotBeNull().ShouldBe(
         [
-            new ProjectSummaryResponse(newer.Id, "Neueres Projekt", "done", 0, newer.ModifiedAt),
-            new ProjectSummaryResponse(archived.Id, "Archiviertes Projekt", "archived", 0, archived.ModifiedAt),
-            new ProjectSummaryResponse(older.Id, "Älteres Projekt", "open", 0, older.ModifiedAt),
+            new ProjectSummaryResponse(newer.Id, "Neueres Projekt", "done", 0, newer.ModifiedAt, null),
+            new ProjectSummaryResponse(archived.Id, "Archiviertes Projekt", "archived", 0, archived.ModifiedAt, null),
+            new ProjectSummaryResponse(older.Id, "Älteres Projekt", "open", 0, older.ModifiedAt, null),
         ]);
     }
 

@@ -44,6 +44,21 @@ internal sealed class ProjectCriteriaLists(ConfiguratorDbContext db, TimeProvide
                 .Select(c => new ProjectCriteriaList(c.Id, c.Name, c.ReleaseVersion))
                 .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, ProjectCriteriaList>> FindOfProjectsAsync(
+        IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken)
+    {
+        if (projectIds.Count == 0)
+        {
+            return new Dictionary<Guid, ProjectCriteriaList>();
+        }
+
+        var copies = await db.CriteriaConfigurations.AsNoTracking()
+                             .Where(c => c.ProcurementProjectId != null && projectIds.Contains(c.ProcurementProjectId.Value))
+                             .Select(c => new { ProjectId = c.ProcurementProjectId!.Value, List = new ProjectCriteriaList(c.Id, c.Name, c.ReleaseVersion) })
+                             .ToListAsync(cancellationToken);
+        return copies.ToDictionary(c => c.ProjectId, c => c.List);
+    }
+
     private async Task<ProjectCopyResult> ReplaceAsync(
         Guid sourceConfigurationId,
         Guid projectId,

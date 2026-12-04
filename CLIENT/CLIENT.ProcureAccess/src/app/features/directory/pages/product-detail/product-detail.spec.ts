@@ -1,0 +1,327 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+import { signal, WritableSignal } from '@angular/core';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { render, screen, within } from '@testing-library/angular';
+import { Observable, Subject } from 'rxjs';
+
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
+import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { ProcureAccessStore } from '@app/core/state/app.store';
+import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
+import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
+import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideTestTranslations } from '@app/testing/provide-test-translations';
+
+import { DirectoryProduct, ProductEntries } from '../../models/product-page';
+import { DirectoryApiService } from '../../services/api/directory-api.service';
+import { COMPARISON, experienceReport, independentEntry, vendorEntry } from '../../testing/product-page-fixtures';
+import { ProductDetailPage } from './product-detail';
+import { ProductPageLoad, ProductPageView } from './product-page-load';
+
+const PRODUCT: DirectoryProduct = {
+  id: 'p-1',
+  name: 'BewerberPro',
+  vendor: 'Beispiel Software GmbH',
+  websiteUrl: 'https://bewerberpro.example',
+  vendorEntryCount: 1,
+  independentEntryCount: 2,
+  reportCount: 1,
+  lastPublishedAt: '2026-09-02T09:00:00+00:00',
+};
+
+/** The entries of the frame: one of Kanal 1, two of Kanal 2 — the newer one first —, one report. */
+const ENTRIES: ProductEntries = {
+  product: { id: 'p-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH' },
+  entries: [
+    vendorEntry(),
+    independentEntry(),
+    independentEntry({ id: 'e-3', contributor: { displayName: 'Inklusionsteam Süd', kind: 'institution' }, publishedAt: '2026-03-03T09:00:00+00:00' }),
+  ],
+  experienceReports: [experienceReport()],
+  comparison: null,
+};
+
+const page = (entries: ProductEntries = ENTRIES, product: DirectoryProduct = PRODUCT): ProductPageView => ({ kind: 'product', product, entries });
+
+describe('ProductDetailPage (S41)', () => {
+  let announce: ReturnType<typeof vi.fn>;
+  let setPageTitleState: ReturnType<typeof vi.fn>;
+  let entriesCalls: { configurationId: string | null; answer: Subject<ProductEntries> }[];
+  let signedIn: WritableSignal<boolean>;
+  let activeOrganization: WritableSignal<{ id: string } | null>;
+  let listLists: ReturnType<typeof vi.fn>;
+  let listProjects: ReturnType<typeof vi.fn>;
+
+  async function openPage(view: ProductPageView, session: 'anonymous' | 'noOrganization' | 'organization' = 'anonymous') {
+    announce = vi.fn().mockResolvedValue(undefined);
+    setPageTitleState = vi.fn();
+    entriesCalls = [];
+    signedIn = signal(session !== 'anonymous');
+    activeOrganization = signal(session === 'organization' ? { id: 'org-1' } : null);
+    listLists = vi.fn().mockResolvedValue([
+      { id: 'list-1', name: 'HR-Software 2027', releaseVersion: '2026.2', createdAt: '', modifiedAt: '', etag: '"1"' },
+    ]);
+    listProjects = vi.fn().mockResolvedValue([
+      { id: 'pr-1', name: 'Neues Bewerbungsportal', status: 'open', productCount: 1, modifiedAt: '', criteriaListId: 'copy-1' },
+      { id: 'pr-2', name: 'Altes Projekt', status: 'archived', productCount: 1, modifiedAt: '', criteriaListId: 'copy-2' },
+    ]);
+    const load = new ProductPageLoad();
+    load.view = view;
+    const rendered = await render(ProductDetailPage, {
+      routes: [{ path: 'produkte', children: [] }],
+      providers: [
+        provideTestTranslations(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: ProductPageLoad, useValue: load },
+        { provide: PageTitleStrategy, useValue: { setPageTitleState } },
+        { provide: A11yAnnouncerService, useValue: { announce } },
+        {
+          provide: DirectoryApiService,
+          useValue: {
+            entries: (_: string, configurationId: string | null): Observable<ProductEntries> => {
+              const answer = new Subject<ProductEntries>();
+              entriesCalls.push({ configurationId, answer });
+              return answer;
+            },
+          },
+        },
+        { provide: ConfiguratorApiService, useValue: { list: listLists } },
+        { provide: ProjectsApiService, useValue: { list: listProjects } },
+        {
+          provide: ProcureAccessStore,
+          useValue: { signedIn, activeOrganization, incrementLoadingCount: vi.fn(), decrementLoadingCount: vi.fn() },
+        },
+      ],
+    });
+    await rendered.fixture.whenStable();
+    return rendered;
+  }
+
+  const section = (name: string) => screen.getByRole('region', { name });
+  const rowHeadings = (region: HTMLElement) =>
+    within(region)
+      .queryAllByRole('heading', { level: 3 })
+      .filter((heading) => heading.classList.contains('pa-entry-row__heading'))
+      .map((heading) => heading.querySelector('.pa-entry-row__by')?.textContent?.split(' · ')[0]);
+
+  async function chooseOption(fixture: { whenStable(): Promise<unknown> }, combobox: string, option: string) {
+    screen.getByRole('combobox', { name: combobox }).click();
+    await fixture.whenStable();
+    screen.getByRole('option', { name: option }).click();
+    await fixture.whenStable();
+  }
+
+  it('INV:A11Y-01 shows path, name, vendor with website, the entry counts, the copy button and the notice that there is no verdict', async () => {
+    const { container } = await openPage(page());
+
+    const path = screen.getByRole('navigation', { name: 'Sie sind hier' });
+    expect(within(path).getByRole('link', { name: 'Produkte' }).getAttribute('href')).toBe('/produkte');
+    expect(within(path).getByText('BewerberPro').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('heading', { level: 1, name: 'BewerberPro' })).toBeTruthy();
+    expect(screen.getByText('Anbieter: Beispiel Software GmbH')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Webseite des Anbieters' }).getAttribute('href')).toBe('https://bewerberpro.example');
+    expect(screen.getByRole('link', { name: 'Webseite des Anbieters' }).getAttribute('target')).toBeNull();
+    expect(container.querySelector('.pa-product__counts')?.textContent?.trim()).toBe(
+      '1 Eintrag der Anbieterseite, 2 unabhängige Einträge, 1 Erfahrungsbericht',
+    );
+    expect(screen.getByRole('button', { name: 'Link zur Produktseite kopieren' })).toBeTruthy();
+    expect(screen.getByRole('note').textContent).toContain('Ein Gesamturteil gibt es bewusst nicht');
+    expect(setPageTitleState).toHaveBeenCalledWith({ params: { product: 'BewerberPro' } });
+    expect(container.textContent).not.toMatch(/%|Gesamtwert|Punkte|Sterne/);
+    await expectNoAxeViolations();
+  });
+
+  it('shows the two channels in their own H2 sections, never mixed, Kanal 1 first (R-ENT-01, PRD §7)', async () => {
+    await openPage(page());
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent?.trim())).toEqual([
+      'Angaben der Anbieterseite',
+      'Unabhängige Angaben',
+    ]);
+    expect(rowHeadings(section('Angaben der Anbieterseite'))).toEqual(['Prüfhaus Nord']);
+    expect(rowHeadings(section('Unabhängige Angaben'))).toEqual(['Team Vergabe Nord', 'Inklusionsteam Süd']);
+  });
+
+  it('keeps the H2 of an empty section with its empty text (R-ENT-01)', async () => {
+    await openPage(page({ ...ENTRIES, entries: [independentEntry()], experienceReports: [] }));
+
+    const vendor = section('Angaben der Anbieterseite');
+    expect(within(vendor).getByText('Die Anbieterseite hat zu diesem Produkt noch keine Angaben veröffentlicht.')).toBeTruthy();
+    expect(within(vendor).queryByRole('list')).toBeNull();
+    expect(section('Unabhängige Angaben').textContent).not.toContain('noch keine unabhängigen Angaben');
+  });
+
+  it('shows the empty text of the independent section only without entries and without reports', async () => {
+    await openPage(page({ ...ENTRIES, entries: [vendorEntry()], experienceReports: [] }));
+
+    expect(within(section('Unabhängige Angaben')).getByText(/Zu diesem Produkt gibt es noch keine unabhängigen Angaben\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Erfahrungsbericht schreiben' })).toBeNull(); // with S51 (owner decision S7-28 6 (a))
+  });
+
+  it('INV:SIG-12 INV:SIG-14 shows experience reports only under „Erfahrungsberichte“, as report cards, never as rows', async () => {
+    const { container } = await openPage(page({ ...ENTRIES, entries: [vendorEntry()] }));
+
+    const independent = section('Unabhängige Angaben');
+    expect(within(independent).getByRole('heading', { level: 3, name: 'Erfahrungsberichte' })).toBeTruthy();
+    expect(within(independent).getByText(/Die Berichte werden nicht zusammengefasst\./)).toBeTruthy();
+    expect(within(independent).getByRole('article', { name: 'Unabhängige Angaben' })).toBeTruthy();
+    expect(within(independent).queryByText('Zu diesem Produkt gibt es noch keine unabhängigen Angaben.', { exact: false })).toBeNull();
+    expect(container.querySelectorAll('pa-entry-row')).toHaveLength(1);
+    expect(container.querySelectorAll('pa-report-card')).toHaveLength(1);
+  });
+
+  it('INV:SIG-09 INV:SIG-11 opens the card of a row right after it, with K4 and the two signal regions', async () => {
+    const { fixture } = await openPage(page());
+    const vendor = section('Angaben der Anbieterseite');
+    const toggle = within(vendor).getByRole('button', { name: 'Details anzeigen' });
+    const card = document.getElementById(toggle.getAttribute('aria-controls') ?? '') as HTMLElement;
+
+    expect(card.tagName).toBe('ARTICLE');
+    expect(card.closest('[hidden]')).not.toBeNull();
+
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(card.closest('[hidden]')).toBeNull();
+    expect(card.closest('li')).toBe(toggle.closest('li'));
+    expect(within(card).getByText('Auf Barrierefreiheit geprüft', { exact: false })).toBeTruthy();
+    expect(within(card).getByRole('region', { name: 'Welche Nachweise gibt es?' })).toBeTruthy();
+    expect(within(card).getByRole('region', { name: 'Eingeschätzte Kriterien' })).toBeTruthy();
+    await expectNoAxeViolations();
+  });
+
+  it('sorts by „Zuletzt veröffentlicht“ or by name only, inside each section, and announces the order (R-ENT-05)', async () => {
+    const { fixture } = await openPage(page());
+
+    expect(screen.getByRole('combobox', { name: 'Sortieren nach' }).textContent).toContain('Zuletzt veröffentlicht');
+    screen.getByRole('combobox', { name: 'Sortieren nach' }).click();
+    await fixture.whenStable();
+    expect(screen.getAllByRole('option').map((option) => option.textContent?.trim())).toEqual(['Zuletzt veröffentlicht', 'Name']);
+    screen.getByRole('option', { name: 'Name' }).click();
+    await fixture.whenStable();
+
+    expect(rowHeadings(section('Unabhängige Angaben'))).toEqual(['Inklusionsteam Süd', 'Team Vergabe Nord']);
+    expect(rowHeadings(section('Angaben der Anbieterseite'))).toEqual(['Prüfhaus Nord']);
+    expect(announce).toHaveBeenLastCalledWith('directory.sort.updated', { sort: 'Name' });
+  });
+
+  it('asks an anonymous user to sign in to compare, and offers no compare select (R-ENT-04)', async () => {
+    await openPage(page());
+
+    expect(screen.getByText('Melden Sie sich an, um die Einträge mit Ihrer eigenen Kriterienliste abzugleichen.')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' })).toBeNull();
+  });
+
+  it('shows neither the compare select nor the hint to a user without organisation (R-ENT-04)', async () => {
+    await openPage(page(), 'noOrganization');
+
+    expect(screen.queryByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' })).toBeNull();
+    expect(screen.queryByText(/Melden Sie sich an/)).toBeNull();
+    expect(listLists).not.toHaveBeenCalled();
+  });
+
+  it('offers „Keine“, the organisation’s lists and the copies of its running projects (R-ENT-04)', async () => {
+    const { fixture } = await openPage(page(), 'organization');
+
+    expect(listLists).toHaveBeenCalledWith('org-1');
+    expect(listProjects).toHaveBeenCalledWith('org-1');
+    expect(screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).textContent).toContain('Keine');
+    screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).click();
+    await fixture.whenStable();
+    expect(screen.getAllByRole('option').map((option) => option.textContent?.trim())).toEqual([
+      'Keine – Angaben so anzeigen, wie sie veröffentlicht wurden',
+      'HR-Software 2027',
+      'Kriterienliste des Projekts „Neues Bewerbungsportal“',
+    ]);
+  });
+
+  it('compares with the chosen list when its answer arrives after the page was created, keeps the focus and announces it (#82 Z3/R5)', async () => {
+    const { fixture } = await openPage(page(), 'organization');
+
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'HR-Software 2027');
+    expect(entriesCalls.map((call) => call.configurationId)).toEqual(['list-1']);
+    // Until the answer arrives the public entries stay
+    expect(screen.getAllByText('Eingeschätzte Kriterien').length).toBeGreaterThan(0);
+
+    entriesCalls[0].answer.next({ ...ENTRIES, comparison: { ...COMPARISON, configurationId: 'list-1' } });
+    entriesCalls[0].answer.complete();
+    await fixture.whenStable();
+
+    expect(screen.getAllByText('Abgleich mit „HR-Software 2027“').length).toBe(3);
+    expect(announce).toHaveBeenLastCalledWith('directory.product.compare.updated', { name: 'HR-Software 2027' });
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }));
+  });
+
+  it('cancels a comparison still running when another list is chosen, and announces „Abgleich ausgeschaltet.“ for „Keine“', async () => {
+    const { fixture } = await openPage(page(), 'organization');
+
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'HR-Software 2027');
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'Keine – Angaben so anzeigen, wie sie veröffentlicht wurden');
+
+    expect(entriesCalls.map((call) => call.configurationId)).toEqual(['list-1', null]);
+    expect(entriesCalls[0].answer.observed).toBe(false);
+    entriesCalls[1].answer.next(ENTRIES);
+    await fixture.whenStable();
+    expect(announce).toHaveBeenLastCalledWith('directory.product.compare.off');
+  });
+
+  it('keeps the previous choice and entries when the comparison fails', async () => {
+    const { fixture } = await openPage(page(), 'organization');
+
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'HR-Software 2027');
+    entriesCalls[0].answer.error(new Error('offline'));
+    await fixture.whenStable();
+
+    expect(screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).textContent).toContain('Keine');
+    expect(screen.queryByText('Abgleich mit „HR-Software 2027“')).toBeNull();
+    expect(announce).not.toHaveBeenCalledWith('directory.product.compare.updated', expect.anything());
+  });
+
+  it('turns the comparison off when the user switches to another organisation', async () => {
+    const { fixture } = await openPage(page(), 'organization');
+    await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'HR-Software 2027');
+    entriesCalls[0].answer.next({ ...ENTRIES, comparison: { ...COMPARISON, configurationId: 'list-1' } });
+    await fixture.whenStable();
+
+    activeOrganization.set({ id: 'org-2' });
+    await fixture.whenStable();
+
+    expect(entriesCalls.at(-1)?.configurationId).toBeNull();
+    expect(listLists).toHaveBeenLastCalledWith('org-2');
+  });
+
+  it('copies the public address of the product and announces it (R-ENT-10)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { fixture } = await openPage(page());
+
+    screen.getByRole('button', { name: 'Link zur Produktseite kopieren' }).click();
+    await fixture.whenStable();
+
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}/produkte/p-1`);
+    expect(announce).toHaveBeenLastCalledWith('directory.product.linkCopied');
+  });
+
+  it('shows the address to copy by hand when the browser refuses the clipboard', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
+    const { fixture } = await openPage(page());
+
+    screen.getByRole('button', { name: 'Link zur Produktseite kopieren' }).click();
+    await fixture.whenStable();
+
+    expect(screen.getByText('Der Link konnte nicht kopiert werden. Bitte markieren und kopieren Sie ihn selbst.')).toBeTruthy();
+    expect(screen.getByText(`${location.origin}/produkte/p-1`)).toBeTruthy();
+    await expectNoAxeViolations();
+  });
+
+  it('shows „Seite nicht gefunden“ in place for a product without a page', async () => {
+    await openPage({ kind: 'notFound' });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Seite nicht gefunden' })).toBeTruthy();
+    expect(setPageTitleState).not.toHaveBeenCalled();
+  });
+});

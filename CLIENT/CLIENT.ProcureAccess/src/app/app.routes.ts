@@ -150,6 +150,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/directory/pages/product-search/product-search').then((m) => m.ProductSearch),
     data: { [PAGE_TITLE_KEY]: 'pageTitle.directory' },
   },
+  // S41 „Produktseite“ (R-ENT-01 – R-ENT-08, R-ENT-10, S7-28b): public; the results of S40 link
+  // here, and its address is what „Teilen“ copies. The resolver names the page title.
+  {
+    path: `${DIRECTORY_PATH}/:id`,
+    loadChildren: () => import('./features/directory/pages/product-detail/product-detail.routing').then((m) => m.PRODUCT_DETAIL_ROUTES),
+  },
   {
     path: SETTINGS_PATH,
     loadChildren: () => import('./features/settings/pages/settings/settings.routing').then((m) => m.SETTINGS_ROUTES),

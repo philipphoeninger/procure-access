@@ -57,8 +57,9 @@ internal static class ProjectEndpoints
                       .WithName("GetProjects")
                       .WithSummary("The procurement projects of the organisation (Reader and up), for S30")
                       .WithDescription(
-                          "200 [ { id, name, status, productCount, modifiedAt } ]: every project, also the archived ones, the " +
-                          "most recently changed first. status is open, done or archived. 401; 404 for a non-member.")
+                          "200 [ { id, name, status, productCount, modifiedAt, criteriaListId } ]: every project, also the archived ones, the " +
+                          "most recently changed first. status is open, done or archived; criteriaListId names the project's list copy, " +
+                          "null without one. 401; 404 for a non-member.")
                       .Produces<IReadOnlyList<ProjectSummaryResponse>>()
                       .ProducesProblem(StatusCodes.Status404NotFound);
 

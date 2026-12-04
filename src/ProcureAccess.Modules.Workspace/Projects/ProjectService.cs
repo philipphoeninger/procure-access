@@ -75,7 +75,8 @@ internal sealed class ProjectService(
 
     /// <summary>
     /// Every project of the organisation, also the archived ones, the most recently changed first;
-    /// S30 sorts and filters them (owner decision S6-11 3 (a), as S14 does).
+    /// S30 sorts and filters them (owner decision S6-11 3 (a), as S14 does). Each names the id of its
+    /// list copy, read for all projects at once (S7-28b).
     /// </summary>
     public async Task<IReadOnlyList<ProjectSummaryResponse>> ListAsync(Guid organizationId, CancellationToken cancellationToken)
     {
@@ -92,7 +93,12 @@ internal sealed class ProjectService(
                                    ProductCount = db.CandidateProducts.Count(c => c.ProcurementProjectId == p.Id),
                                })
                                .ToListAsync(cancellationToken);
-        return [.. projects.Select(p => new ProjectSummaryResponse(p.Id, p.Name, NameOf(p.Status), p.ProductCount, p.ModifiedAt))];
+        var copies = await criteriaLists.FindOfProjectsAsync([.. projects.Select(p => p.Id)], cancellationToken);
+        return
+        [
+            .. projects.Select(p => new ProjectSummaryResponse(
+                p.Id, p.Name, NameOf(p.Status), p.ProductCount, p.ModifiedAt, copies.GetValueOrDefault(p.Id)?.Id)),
+        ];
     }
 
     /// <summary>The organisation of the project, or <c>null</c> when it does not exist for the request (TEN-01).</summary>

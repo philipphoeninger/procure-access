@@ -32,6 +32,13 @@ public interface IProjectCriteriaLists
 
     /// <summary>The project's copy, or <c>null</c> while it has none.</summary>
     Task<ProjectCriteriaList?> FindOfProjectAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The copies of those of <paramref name="projectIds"/> that have one, by project id, in one
+    /// read — for a list of projects (S30, the compare select of S41; S7-28b).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ProjectCriteriaList>> FindOfProjectsAsync(
+        IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken);
 }
 
 /// <summary>How an assignment of a list to a project ended.</summary>

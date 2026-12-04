@@ -2,18 +2,20 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_URL } from '@app/app.config';
-import { Observable } from 'rxjs';
+import { CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
+import { firstValueFrom, Observable } from 'rxjs';
 
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse } from '../../models/directory';
+import { DirectoryProduct, ProductEntries } from '../../models/product-page';
 
 /**
- * Client of the public directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the
- * search of S40 (SPEC §8.14). The search answers an Observable, so a newer search can cancel the
- * one still running (R-DIR-01). Its failures are the error interceptor's (offline, S80): the page
- * sends only values the catalog offers, so a 400 is not expected.
+ * Client of the directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the search of
+ * S40 (SPEC §8.14) and the product page S41 (§8.15, §8.16). The search and the entries answer an
+ * Observable, so a newer request can cancel the one still running (R-DIR-01, R-ENT-04). Failures
+ * are the error interceptor's (offline, S80), except where the caller handles them.
  */
 @Injectable({ providedIn: 'root' })
 export class DirectoryApiService {
@@ -23,6 +25,32 @@ export class DirectoryApiService {
   /** `GET /api/v1/directory/products` with the parameters of the query that are set. */
   search(query: DirectoryQuery): Observable<DirectorySearchResponse> {
     return this.http.get<DirectorySearchResponse>(`${this.apiUrl}/v1/directory/products`, { params: searchParams(query) });
+  }
+
+  /**
+   * `GET /api/v1/directory/products/{id}`: the header facts of S41; 404 for an unknown, merged or
+   * empty product. S41 shows every failure in place („Seite nicht gefunden“ or the S80 text).
+   */
+  product(productId: string): Promise<DirectoryProduct> {
+    return firstValueFrom(
+      this.http.get<DirectoryProduct>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}`, {
+        context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
+      }),
+    );
+  }
+
+  /**
+   * `GET /api/v1/directory/products/{id}/entries`: the public variant, or with `configurationId`
+   * the comparison with a criteria list of the user's organisation, which needs a session and is
+   * never cached (TEN-03, SPEC §8.16). `callerShowsFailures` for the first read of the page, which
+   * shows a failure in place; a later read (the compare select) leaves it to the error interceptor.
+   */
+  entries(productId: string, configurationId: string | null = null, callerShowsFailures = false): Observable<ProductEntries> {
+    const params = configurationId === null ? undefined : new HttpParams().set('configurationId', configurationId);
+    return this.http.get<ProductEntries>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}/entries`, {
+      params,
+      context: new HttpContext().set(CALLER_SHOWS_FAILURES, callerShowsFailures),
+    });
   }
 }
 

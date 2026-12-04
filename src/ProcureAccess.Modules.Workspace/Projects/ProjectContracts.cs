@@ -70,9 +70,14 @@ internal sealed record AssignCriteriaListBody(Guid? SourceConfigurationId);
 internal sealed record ProjectCriteriaListResponse(Guid Id, string Name, string ReleaseVersion);
 
 /// <summary>A project as S30 lists it: name, status, number of products, last change (R-PRJ-01).</summary>
+/// <param name="CriteriaListId">
+/// The id of the project's copy of a list, <c>null</c> while it has none: the compare select of S41
+/// offers the copies of the running projects (SPEC R-ENT-04; owner decision S7-28 2 (a)).
+/// </param>
 internal sealed record ProjectSummaryResponse(
     Guid Id,
     string Name,
     string Status,
     int ProductCount,
-    DateTimeOffset ModifiedAt);
+    DateTimeOffset ModifiedAt,
+    Guid? CriteriaListId);

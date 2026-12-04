@@ -1,0 +1,134 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// S41 (Figma `2025:676`, 320 px `2039:2139`; Handoff §5.2): one column; H1 headline-small below
+// 600 px and headline-medium from it; the section titles H2 headline-small; the two selects stacked
+// below 600 px and side by side from it; the entries a list without bullets. Both channels share
+// every style (PRD §7).
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-product__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 37.5em) {
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.pa-product__vendor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--pa-space-lg);
+  row-gap: var(--pa-space-xs);
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  overflow-wrap: anywhere;
+}
+
+// A link of its own line: 48 px high to touch (CLAUDE §9)
+.pa-product__website {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+}
+
+.pa-product__counts,
+.pa-product__compare-login,
+.pa-product__empty,
+.pa-product__reports-note {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pa-product__share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pa-space-xs);
+
+  pa-notice {
+    align-self: stretch;
+  }
+}
+
+.pa-product__copy-failed,
+.pa-product__address {
+  margin: 0;
+}
+
+.pa-product__address {
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.pa-product__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+
+  @media (min-width: 37.5em) {
+    flex-flow: row wrap;
+    align-items: flex-start;
+  }
+}
+
+.pa-product__compare {
+  @media (min-width: 37.5em) {
+    flex: 1 1 22rem;
+    max-inline-size: 28rem;
+  }
+}
+
+.pa-product__sort {
+  @media (min-width: 37.5em) {
+    flex: 0 1 14rem;
+  }
+}
+
+.pa-product__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  margin-block-start: var(--pa-space-md);
+}
+
+.pa-product__section-title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.pa-product__reports-title {
+  margin: var(--pa-space-sm) 0 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.pa-product__entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-product__entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+}
+
+.pa-product__card[hidden] {
+  display: none;
+}

@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: MIT
 
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { injectPublishedDay } from '@app/shared/date/published-day';
 import { TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
 
-import { DirectoryProductSummary } from '../../models/directory';
+import { DirectoryProductSummary, productPath } from '../../models/directory';
 
 /**
  * `pa-product-result` (Handoff §4.9, UX copy §5.10 „Ergebnis“): one product of the directory
@@ -17,8 +18,8 @@ import { DirectoryProductSummary } from '../../models/directory';
  * filter the entries for that use case, and the last publication. Never a tested ratio, a
  * fulfilment number, stars, badges or a comparison with a list.
  *
- * - The name is text until the product page S41 exists (owner decision S7-26 1 (a)); S7-28 turns it
- *   into the link. The card itself is never clickable.
+ * - The name is the link to the product page S41 (S7-28b; text until then, owner decision S7-26
+ *   1 (a)). The card itself is never clickable.
  * - The vendor line is `directory.result.vendorLine`; without app types `directory.product.vendor`
  *   („Anbieter: …“, UX copy note); without a vendor only the app types; without both it is left out.
  * - The entries line names vendor and independent entries always, also at 0, and experience
@@ -31,7 +32,7 @@ import { DirectoryProductSummary } from '../../models/directory';
  */
 @Component({
   selector: 'pa-product-result',
-  imports: [TranslatePipe, TranslatePluralPipe],
+  imports: [RouterLink, TranslatePipe, TranslatePluralPipe],
   templateUrl: './product-result.html',
   styleUrl: './product-result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +53,9 @@ export class ProductResult {
     const count = this.product().useCaseEntryCount;
     return this.useCase() !== null && count !== null && count > 0 ? count : null;
   });
+
+  /** The address of the product page S41. */
+  protected readonly path = computed(() => productPath(this.product().id));
 
   protected readonly published = computed(() => this.publishedDay(this.product().lastPublishedAt));
 }

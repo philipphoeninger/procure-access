@@ -19,3 +19,12 @@ export const OFFICE_SEARCH = { text: 'Beispiel Office', count: 3 } as const;
 
 /** The use case „HR-Anwendung“ of T.1 and the number of products with a visible entry for it. */
 export const HR_USE_CASE = { name: 'HR-Anwendung', count: 4 } as const;
+
+/**
+ * „Beispiel Office“ of „Beispiel GmbH“ (the first of the two products of that name): one Kanal-1
+ * entry of the vendor, one entry of an institution (Flow B) and two experience reports.
+ */
+export const OFFICE_PRODUCT = { name: 'Beispiel Office', vendor: 'Beispiel GmbH', reports: 2 } as const;
+
+/** „Zeiterfassung Kontor“: one independent entry, no Kanal-1 entry — its vendor section is empty. */
+export const KONTOR_PRODUCT = { name: 'Zeiterfassung Kontor' } as const;

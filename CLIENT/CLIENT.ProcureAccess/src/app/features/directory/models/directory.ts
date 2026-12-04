@@ -8,6 +8,11 @@
 /** S40 „Produktverzeichnis“ (R-DIR-01); „Produkte“ in the header and the start page lead here. */
 export const DIRECTORY_PATH = 'produkte';
 
+/** S41 „Produktseite“ (R-ENT-01): the public address of a product, also what „Teilen“ copies (R-ENT-10). */
+export function productPath(productId: string): string {
+  return `/${DIRECTORY_PATH}/${productId}`;
+}
+
 /** The three orders of R-DIR-04, nothing else (D3, DIR-02); `name` is the default. */
 export type DirectorySort = 'name' | 'recent' | 'entries';
 export const DIRECTORY_SORTS: readonly DirectorySort[] = ['name', 'recent', 'entries'];

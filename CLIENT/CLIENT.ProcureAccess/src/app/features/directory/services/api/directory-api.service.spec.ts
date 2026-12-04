@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { API_URL } from '@app/app.config';
+import { CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 
 import { DirectorySearchResponse, EMPTY_DIRECTORY_QUERY } from '../../models/directory';
 import { DirectoryApiService } from './directory-api.service';
@@ -74,5 +75,28 @@ describe('DirectoryApiService', () => {
     subscription.unsubscribe();
 
     expect(request.cancelled).toBe(true);
+  });
+
+  it('reads the product of S41 and leaves its failures to the page (SPEC §8.15)', async () => {
+    const answer = api.product('p 1');
+    const request = backend.expectOne('/api/v1/directory/products/p%201');
+
+    expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    request.flush({ id: 'p 1' });
+    await expect(answer).resolves.toEqual({ id: 'p 1' });
+  });
+
+  it('reads the public entries without configurationId, and the comparison with it (SPEC §8.16, TEN-03)', () => {
+    api.entries('p-1', null, true).subscribe();
+    const publicRequest = backend.expectOne((r) => r.url === '/api/v1/directory/products/p-1/entries');
+    expect(publicRequest.request.params.keys()).toEqual([]);
+    expect(publicRequest.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    publicRequest.flush({});
+
+    api.entries('p-1', 'list-1').subscribe();
+    const compared = backend.expectOne((r) => r.url === '/api/v1/directory/products/p-1/entries');
+    expect(compared.request.params.get('configurationId')).toBe('list-1');
+    expect(compared.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
+    compared.flush({});
   });
 });

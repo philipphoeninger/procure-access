@@ -48,7 +48,6 @@
 // Term and count on one line; a long term wraps, the count stays whole on the right.
 .pa-fulfillment__row {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--pa-space-sm);
@@ -66,13 +65,17 @@
 }
 
 .pa-fulfillment__row--not-covered {
+  // Term and count on one line as in the other rows, the explanation below them over both columns
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--pa-space-sm);
   margin-block-start: var(--pa-space-xs);
   padding: var(--pa-space-xs) var(--pa-space-sm);
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container);
 
   .pa-fulfillment__explain {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
     white-space: normal;
     color: var(--mat-sys-on-surface-variant);
   }
