@@ -211,6 +211,47 @@ test.describe('Appearance', () => {
       .toBe(true);
   });
 
+  // #468 (owner decision O-S8-1, Handoff §1.7): under reduced motion every element has a
+  // transition of every property, and an inherited colour used to change one DOM level per frame
+  // after a switch; the card text kept its light colour on the dark background for many frames.
+  test('INV:A11Y-06 under reduced motion an appearance switch starts no colour transition and changes no colour after its first frame', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/');
+    const cardText = page.getByText('Sehen Sie, ob ein Produkt bereits auf Barrierefreiheit geprüft wurde');
+    await expect(cardText).toBeVisible();
+    await expect.poll(() => htmlState(page)).toEqual({ classes: ['theme-light'], colorScheme: 'light' });
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('motion-reduced'))).toBe(true);
+    const light = await textColour(cardText);
+
+    // From now on: every colour transition that starts, and the card text's colour in each of the
+    // first frames that show the dark class.
+    await cardText.evaluate((element) => {
+      const record = { transitions: [] as string[], frames: [] as string[] };
+      (window as unknown as { paSwitch: typeof record }).paSwitch = record;
+      document.addEventListener(
+        'transitionrun',
+        (event) => {
+          if (event.propertyName === 'color') record.transitions.push((event.target as Element).tagName);
+        },
+        true,
+      );
+      const sample = () => {
+        if (document.documentElement.classList.contains('theme-dark')) record.frames.push(getComputedStyle(element).color);
+        if (record.frames.length < 10) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await page.emulateMedia({ colorScheme: 'dark' });
+
+    const recorded = () => page.evaluate(() => (window as unknown as { paSwitch: { transitions: string[]; frames: string[] } }).paSwitch);
+    await expect.poll(async () => (await recorded()).frames.length).toBe(10);
+    const { transitions, frames } = await recorded();
+    expect(transitions).toEqual([]);
+    expect(new Set(frames).size, `the card text's colour in the first frames: ${frames.join(', ')}`).toBe(1);
+    expect(await textColour(cardText)).not.toBe(light);
+    expect(frames[0]).toBe(await cardText.evaluate((element) => getComputedStyle(element).color));
+  });
+
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     test(`loading bar ${reducedMotion === 'reduce' ? 'stands still' : 'moves'} with reduced motion „${reducedMotion}“`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });

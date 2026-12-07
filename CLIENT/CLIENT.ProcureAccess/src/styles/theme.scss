@@ -101,3 +101,16 @@ html.motion-reduced *::after {
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
+
+// While AppearanceService switches the appearance or the contrast (owner decision O-S8-1, #468):
+// no new transition starts, so every colour changes at once instead of one DOM level per frame
+// under the rule above. A zero duration, not `transition: none`, so a transition already running
+// for another property (the sidenav, which waits for `transitionend`) is not cancelled. After the
+// rule above, so it wins over it.
+html.appearance-switching,
+html.appearance-switching *,
+html.appearance-switching *::before,
+html.appearance-switching *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}

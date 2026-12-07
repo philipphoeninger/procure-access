@@ -12,7 +12,7 @@ import {
   provideFakeMediaMatcher,
   REDUCED_MOTION,
 } from '@app/testing/fake-media-matcher';
-import { AppearanceService, provideAppearance } from './appearance';
+import { APPEARANCE_SWITCHING_CLASS, AppearanceService, provideAppearance } from './appearance';
 
 // R-SET-02, SPEC §7.5: the class on <html> follows the system setting unless a choice is explicit.
 describe('provideAppearance', () => {
@@ -133,5 +133,31 @@ describe('provideAppearance', () => {
     appearance.setExplicitHighContrast(false);
     TestBed.tick();
     expect(html().contains('contrast-more')).toBe(false);
+  });
+
+  // #468 (O-S8-1): the colour classes change only while transitions are suspended, and the
+  // suspension ends in the same task; the browser part is in e2e/shell/appearance.spec.ts.
+  it.each([
+    ['the appearance', DARK_SCHEME, 'theme-dark'],
+    ['the contrast', MORE_CONTRAST, 'contrast-more'],
+  ])('INV:A11Y-06 SwitchOf %s_ChangesItsClassWhileTransitionsAreSuspended', (_case, query, colourClass) => {
+    setUp({ [query]: false });
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+
+    media.set(query, true);
+    TestBed.tick();
+    const records = observer.takeRecords();
+    observer.disconnect();
+
+    // Every state of the class list, from before the switch to now.
+    const states = [...records.map((record) => record.oldValue ?? ''), document.documentElement.className].map((value) =>
+      value.split(' ').filter(Boolean),
+    );
+    const flips = states.slice(1).filter((state, index) => state.includes(colourClass) !== states[index].includes(colourClass));
+    expect(flips).toHaveLength(1);
+    expect(flips[0]).toContain(APPEARANCE_SWITCHING_CLASS);
+    expect(html().contains(colourClass)).toBe(true);
+    expect(html().contains(APPEARANCE_SWITCHING_CLASS)).toBe(false);
   });
 });
