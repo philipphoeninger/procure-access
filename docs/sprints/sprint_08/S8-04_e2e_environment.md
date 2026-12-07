@@ -102,12 +102,12 @@ Checked without a finding: no message of a refused start quotes a value; the dev
 | Unit tests (`ProcureAccess.Tests.Unit`) | 1199 passed |
 | Architecture tests | 83 passed |
 | Integration tests, the touched classes (`TestUserSeedGuardTests`, `DatabaseRebuildGuardTests`, `SwaggerDocumentTests`, `PublicAddressStartupTests`, `TestClockGuardTests`, `TestCatalogSeedGuardTests`, `TestDirectorySeedTests`) | 62 passed |
-| Integration tests, whole project | INTEGRATION_RESULT |
+| Integration tests, whole project | 1518 passed, 0 failed |
 | Mutation check of the P5 test | with the old condition (Owner only) in `TestOrganizationSeeder` the new test fails („should be“ on the memberships); restored, it passes |
 | `docker compose config` of the E2E and the dev stack | E2E: `ASPNETCORE_ENVIRONMENT: E2E`, `App__BaseUrl: http://localhost:4200`, `Email__From: e2e-noreply@example.invalid`; dev: `Development` |
 | `node scripts/check-invariants.mjs` (TESTING v139) | passed |
 | `node scripts/check-i18n.mjs`, `check-figma-links.mjs` | green (no UI change) |
-| `reuse lint-file` on the new and changed files | REUSE_RESULT |
+| `reuse lint-file` on the new and changed files (fsfe/reuse image) | compliant |
 | **E2E** | **not run locally:** another session held the local E2E stack (owner's rule for this run; TD-74). First run of the suite with the API in `E2E`: CI stage 6 on this pull request, all five browser projects |
 
 ## 5. Open points
