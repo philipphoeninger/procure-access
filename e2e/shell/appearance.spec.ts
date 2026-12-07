@@ -118,6 +118,31 @@ const textColour = (element: Locator) =>
 
 const moreContrastClass = (page: Page) => page.evaluate(() => document.documentElement.classList.contains('contrast-more'));
 
+/**
+ * Waits until ten frames in a row start no colour transition (at most 200 frames), so a recorder
+ * installed afterwards sees only what a later change starts.
+ */
+const noColourTransitionFor10Frames = (page: Page) =>
+  page.evaluate(async () => {
+    let started = 0;
+    const count = (event: TransitionEvent) => {
+      if (event.propertyName === 'color') started++;
+    };
+    document.addEventListener('transitionrun', count, true);
+    try {
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      let quiet = 0;
+      for (let frame = 0; frame < 200 && quiet < 10; frame++) {
+        const before = started;
+        await nextFrame();
+        quiet = started === before ? quiet + 1 : 0;
+      }
+      if (quiet < 10) throw new Error('colour transitions were still starting after 200 frames');
+    } finally {
+      document.removeEventListener('transitionrun', count, true);
+    }
+  });
+
 test.describe('Appearance', () => {
   test('follows the system appearance and its changes without a reload', async ({ page, baseURL }) => {
     const thirdParty = recordThirdPartyRequests(page, new URL(baseURL!).origin);
@@ -222,6 +247,9 @@ test.describe('Appearance', () => {
     await expect.poll(() => htmlState(page)).toEqual({ classes: ['theme-light'], colorScheme: 'light' });
     await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('motion-reduced'))).toBe(true);
     const light = await textColour(cardText);
+    // The page's own start ends first: WebKit still reported colour transitions of `pa-notice` and its
+    // icon from the first render under reduced motion after the light class was set (CI, S8-03).
+    await noColourTransitionFor10Frames(page);
 
     // From now on: every colour transition that starts, and the card text's colour in each of the
     // first frames that show the dark class.
@@ -231,16 +259,9 @@ test.describe('Appearance', () => {
       document.addEventListener(
         'transitionrun',
         (event) => {
-          if (event.propertyName !== 'color') return;
-          // The element, the colours the transition runs between and the dark frames sampled so far.
-          const target = event.target as Element;
-          const transition = target
-            .getAnimations()
-            .find((animation) => (animation as CSSTransition).transitionProperty === 'color');
-          const keyframes = transition?.effect instanceof KeyframeEffect ? transition.effect.getKeyframes() : [];
-          record.transitions.push(
-            `${target.tagName} ${keyframes.map((frame) => String(frame['color'])).join(' → ')} after ${record.frames.length} dark frames`,
-          );
+          if (event.propertyName === 'color') {
+            record.transitions.push(`${(event.target as Element).tagName} after ${record.frames.length} dark frames`);
+          }
         },
         true,
       );
@@ -288,57 +309,6 @@ test.describe('Appearance', () => {
       await expect(page.getByRole('progressbar')).toBeHidden();
     });
   }
-});
-
-// TEMPORARY DIAGNOSTIC (S8-03, #468 in WebKit): removed before the merge.
-test.describe('DIAGNOSTIC reduced-motion switch', () => {
-  test('DIAGNOSTIC what transitions and when', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-    await page.goto('/');
-    const notice = page.locator('pa-notice');
-    await expect(notice).toBeVisible();
-    await expect.poll(() => htmlState(page)).toEqual({ classes: ['theme-light'], colorScheme: 'light' });
-    await page.waitForTimeout(500);
-    const colours = () =>
-      page.evaluate(() => ({
-        cls: document.documentElement.className,
-        body: getComputedStyle(document.body).color,
-        notice: getComputedStyle(document.querySelector('pa-notice')!).color,
-        icon: getComputedStyle(document.querySelector('pa-notice mat-icon')!).color,
-        noticeVar: getComputedStyle(document.querySelector('pa-notice')!).getPropertyValue('--pa-notice-text'),
-        rootVar: getComputedStyle(document.documentElement).getPropertyValue('--mat-sys-on-surface'),
-      }));
-    const log: unknown[] = [];
-    log.push(['light', await colours()]);
-    await page.evaluate(() => {
-      const w = window as unknown as { diag: unknown[] };
-      w.diag = [];
-      new MutationObserver(() => w.diag.push(['class', performance.now(), document.documentElement.className])).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-      });
-      document.addEventListener(
-        'transitionrun',
-        (event) => {
-          if (event.propertyName === 'color') w.diag.push(['run', event.timeStamp, (event.target as Element).tagName, event.elapsedTime]);
-        },
-        true,
-      );
-    });
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await page.waitForTimeout(500);
-    log.push(['events', await page.evaluate(() => (window as unknown as { diag: unknown[] }).diag)]);
-    log.push(['dark', await colours()]);
-    // The explicit light class with a dark system: do pa-notice and its icon follow the class or the system?
-    await page.evaluate(() => {
-      document.documentElement.classList.remove('theme-dark');
-      document.documentElement.classList.add('theme-light');
-    });
-    await page.waitForTimeout(300);
-    log.push(['light class, dark system', await colours()]);
-    console.log('DIAG ' + JSON.stringify(log));
-    expect(JSON.stringify(log)).toBe('show');
-  });
 });
 
 test.describe('More contrast and content links (S7-16)', () => {
