@@ -18,6 +18,7 @@ using ProcureAccess.Modules.Platform.Health;
 using ProcureAccess.Modules.Platform.Logging;
 using ProcureAccess.Modules.Platform.Persistence;
 using ProcureAccess.Modules.Platform.RateLimiting;
+using ProcureAccess.Modules.Platform.Settings;
 using ProcureAccess.Modules.Platform.Sharing;
 using ProcureAccess.Modules.Platform.Time;
 
@@ -153,8 +154,9 @@ public static class PlatformModule
     /// <summary>
     /// Maps the API endpoints of the Platform module on <paramref name="routes"/>, the host's
     /// versioned group <c>/api/v{version}</c>: the anonymous read of a share link,
-    /// <c>/shared/{token}</c> (S5-23). Map it before the Swagger set-up (#176).
+    /// <c>/shared/{token}</c> (S5-23), and the application's settings, <c>/settings</c> (its time
+    /// zone, S8-07). Map it before the Swagger set-up (#176).
     /// </summary>
     public static IEndpointRouteBuilder MapPlatformApiEndpoints(this IEndpointRouteBuilder routes) =>
-        SharedEndpoints.Map(routes);
+        AppSettingsEndpoint.Map(SharedEndpoints.Map(routes));
 }

@@ -12,6 +12,7 @@ import { ProcureAccessStore } from '@app/core/state/app.store';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { provideLayout } from '@app/testing/shell-test-doubles';
 import { SavedListSummary } from '../../models/saved-lists';
@@ -51,6 +52,7 @@ describe('SavedListsPage (S14, R-SAV-02)', () => {
       ],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         provideLayout(wide),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ConfiguratorApiService, useValue: { list, delete: remove } },

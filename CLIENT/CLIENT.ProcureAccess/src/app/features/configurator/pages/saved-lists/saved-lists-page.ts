@@ -19,6 +19,7 @@ import { ORGANIZATION_PATH } from '@app/features/organization/models/organizatio
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
+import { injectServerDay } from '@app/shared/date/server-day';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { CONFIGURATOR_PATH } from '../../guards/configurator-guards';
@@ -81,7 +82,8 @@ export class SavedListsPage {
   private readonly translate = inject(TranslateService);
   private readonly language = inject(DOCUMENT).documentElement.lang || 'de';
   private readonly collator = new Intl.Collator(this.language);
-  private readonly dateFormat = new Intl.DateTimeFormat(this.language, { dateStyle: 'medium' });
+  /** The day of a change as the server counts it (🔧 `App:TimeZone`, S8-07). */
+  private readonly serverDay = injectServerDay();
 
   protected readonly wide = injectWideLayout();
   protected readonly sorts = SAVED_LIST_SORTS;
@@ -151,7 +153,7 @@ export class SavedListsPage {
   }
 
   protected date(value: string): string {
-    return this.dateFormat.format(new Date(value));
+    return this.serverDay(value);
   }
 
   protected sortKey(sort: SavedListSort): string {
