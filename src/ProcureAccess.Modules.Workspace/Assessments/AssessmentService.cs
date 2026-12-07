@@ -96,7 +96,7 @@ internal sealed class AssessmentService(WorkspaceDbContext db, AssessmentReader 
                 db.CandidateAssessments.Remove(row);
             }
 
-            candidate.MarkChanged(now);
+            candidate.MarkAssessed(now);
             project.MarkChanged(now);
             await db.SaveChangesAsync(cancellationToken);
         }

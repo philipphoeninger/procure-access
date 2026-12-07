@@ -14,7 +14,9 @@ namespace API.ProcureAccess.Extensions;
 /// S5-14 1 (a)): the dev stack, <c>dotnet run</c>, Staging and Production seed nothing. The addresses
 /// are reserved (<c>example.invalid</c>), the password is test data in the repository, never a secret
 /// (owner decision S5-14 3 (a)). A user that exists already is left as it is, so a second start
-/// changes nothing; the E2E stack's <c>RebuildDatabase</c> deletes them on every start anyway.
+/// changes nothing. A deleted one moved to an address under <c>deleted.invalid</c> (S5-28a), so a
+/// later start creates it again, and the organisation gets its new account (S8-04, #506: the E2E
+/// stack runs in <c>E2E</c> without <c>RebuildDatabase</c>; its database lives as long as the stack).
 /// Since S5-16b (owner decision S5-16 7a) it also creates three organisation users and the
 /// organisation <see cref="OrganizationName"/> with them as Owner, Editor and Reader; E2E tests only
 /// read it, a test that changes an organisation builds its own. Since S6-10 the IdentityAccess

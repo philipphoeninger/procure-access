@@ -4,6 +4,7 @@
 
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting.Internal;
 using ProcureAccess.Modules.IdentityAccess.Auth;
 using ProcureAccess.Modules.Platform.Email;
 using Shouldly;
@@ -18,7 +19,9 @@ namespace ProcureAccess.Tests.Unit.Operations;
 /// Development and E2E — the constant the start-up check compares with. If they differed, a
 /// deployment that sets no variable would start with a default the check does not know. The SMTP
 /// relay's host and port follow the same rule since S8-02, and the <c>watch</c> service reads the
-/// same two variables with the same defaults, so the relay is named once.
+/// same two variables with the same defaults, so the relay is named once. Since S8-04 (#506) the
+/// API refuses the two defaults in <c>E2E</c> too, and the E2E stack starts through that refusal with
+/// addresses of its own.
 /// </summary>
 public partial class PublicAddressDefaultsTests
 {
@@ -57,6 +60,44 @@ public partial class PublicAddressDefaultsTests
         AppSettings()[ClientLinks.BaseUrlSetting].ShouldBe(ClientLinks.DefaultBaseUrl);
         AppSettings()["Email:From"].ShouldBe(EmailSettings.DefaultSenderAddress);
     }
+
+    /// <summary>
+    /// The E2E stack runs in its own environment, not in the <c>Development</c> of <c>.env</c>, and
+    /// its address of the client and its sender pass the start-up checks there (S8-04, #506), so the
+    /// stack exercises the refusal of the defaults (S7-09) instead of being exempt from it.
+    /// </summary>
+    [Fact]
+    public void E2EStack_RunsInE2EWithPublicAddressesOfItsOwn()
+    {
+        var e2e = File.ReadAllText(Path.Combine(RepositoryRoot(), "docker-compose.e2e.yml"));
+        var environment = new HostingEnvironment { EnvironmentName = EmailSettings.E2EEnvironmentName };
+        var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [ClientLinks.BaseUrlSetting] = PlainValueOf(e2e, "App__BaseUrl"),
+            ["Email:From"] = PlainValueOf(e2e, "Email__From"),
+            ["Email:Smtp:Host"] = PlainValueOf(e2e, "Email__Smtp__Host"),
+            ["Email:Smtp:Port"] = PlainValueOf(e2e, "Email__Smtp__Port"),
+            ["Email:Smtp:Security"] = PlainValueOf(e2e, "Email__Smtp__Security"),
+            ["Email:Smtp:Timeout"] = AppSettings()["Email:Smtp:Timeout"],
+        }).Build();
+
+        PlainValueOf(e2e, "ASPNETCORE_ENVIRONMENT").ShouldBe(EmailSettings.E2EEnvironmentName);
+        settings[ClientLinks.BaseUrlSetting].ShouldNotBe(ClientLinks.DefaultBaseUrl);
+        settings["Email:From"].ShouldNotBe(EmailSettings.DefaultSenderAddress);
+        Should.NotThrow(() => ClientLinks.EnsureDeploymentAddress(settings, environment));
+        Should.NotThrow(() => EmailSettings.From(settings, environment));
+    }
+
+    /// <summary>The one plain entry <c>Key: value</c> (or <c>Key: "value"</c>) <paramref name="key"/> of <paramref name="compose"/>.</summary>
+    private static string PlainValueOf(string compose, string key)
+    {
+        var lines = PlainLine().Matches(compose).Where(match => match.Groups["key"].Value == key).ToList();
+        lines.Count.ShouldBe(1, $"docker-compose.e2e.yml should set {key} exactly once");
+        return lines[0].Groups["value"].Value;
+    }
+
+    [GeneratedRegex(@"^\s+(?<key>[A-Za-z_]+): ""?(?<value>[^""\s]*)""?\s*$", RegexOptions.Multiline)]
+    private static partial Regex PlainLine();
 
     /// <summary>The one entry <paramref name="key"/> of a service's <c>environment</c> in <c>docker-compose.yml</c>.</summary>
     private static Match ComposeLineOf(string key)

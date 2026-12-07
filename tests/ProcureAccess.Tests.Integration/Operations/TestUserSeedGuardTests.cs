@@ -2,9 +2,12 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Net;
+using System.Net.Http.Json;
 using API.ProcureAccess.Extensions;
 using DAL.ProcureAccess.EFStructures;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using MODELS.ProcureAccess.Entities;
 using ProcureAccess.Modules.IdentityAccess.Domain;
@@ -127,8 +130,8 @@ public sealed class TestUserSeedGuardTests(ApiFixture api) : IAsyncDisposable
     }
 
     /// <summary>
-    /// The E2E stack runs in Development with <c>RebuildDatabase</c>, which deletes every user:
-    /// the seeder runs after it, so both users are there when the API serves requests.
+    /// <c>RebuildDatabase</c> in Development (where the E2E stack ran until S8-04) deletes every
+    /// user: the seeder runs after it, so the users are there when the API serves requests.
     /// </summary>
     [Fact]
     public async Task Startup_RebuildDatabaseInDevelopment_SeedsTestUsersAfterTheRebuild()
@@ -139,10 +142,59 @@ public sealed class TestUserSeedGuardTests(ApiFixture api) : IAsyncDisposable
             .ShouldBe(TestUserSeedExtensions.Users.Select(u => u.Email).Order());
     }
 
+    /// <summary>
+    /// S5-14 P5, S8-04 (#506): the E2E stack runs in <c>E2E</c> without a rebuild, so an account a
+    /// test deleted stays in its database until the stack stops. The deletion moved it to an address
+    /// under <c>deleted.invalid</c>, so a later start of the API creates the seeded user again under
+    /// its address, and the E2E organisation is replaced, so its memberships name the new account.
+    /// </summary>
+    [Fact]
+    public async Task Startup_SeededMemberDeletedTheAccountInE2E_NextStartCreatesItAgainAndTheOrganizationNamesIt()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using (var first = NewHost(TestCatalogSeedExtensions.E2EEnvironmentName, Password, realAuthentication: true))
+        {
+            var cookies = new CookieContainer();
+            using var client = first.CreateDefaultClient(
+                IntegrationTest.BaseAddress, new AntiforgeryHandler(cookies), new CookieContainerHandler(cookies));
+            using (var signIn = await client.PostAsJsonAsync(
+                       "/api/v1/auth/login",
+                       new { email = TestUserSeedExtensions.OrganizationEditorEmail, password = Password },
+                       cancellationToken))
+            {
+                signIn.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            }
+
+            using var deleted = await client.DeleteAsync("/api/v1/account", cancellationToken);
+            deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        await StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName, Password);
+
+        var users = await UsersAsync();
+        var active = users.Where(u => !u.IsDeleted).ToDictionary(u => u.Email!, u => u.Id);
+        active.Keys.Order().ShouldBe(TestUserSeedExtensions.Users.Select(u => u.Email).Order());
+        users.Where(u => u.IsDeleted).ShouldHaveSingleItem().Email.ShouldNotBeNull().ShouldEndWith("@deleted.invalid");
+        (await OrganizationsAsync()).ShouldHaveSingleItem().CreatedByUserId
+            .ShouldBe(active[TestUserSeedExtensions.OrganizationOwnerEmail]);
+        await using var identity = CreateIdentityAccessContext();
+        var memberships = await identity.OrganizationMemberships.IgnoreQueryFilters().AsNoTracking()
+            .Select(m => new { m.UserId, m.Role })
+            .ToListAsync(cancellationToken);
+        memberships.Select(m => (m.UserId, m.Role)).OrderBy(m => m.Role)
+            .ShouldBe(TestUserSeedExtensions.OrganizationMembers.Select(m => (active[m.Email], m.Role)).OrderBy(m => m.Item2));
+    }
+
     /// <summary>Starts the API (Program.cs runs up to <c>app.Run()</c>) and stops it again.</summary>
     private async Task StartApiAsync(string environment, string? password, bool rebuildDatabase = false)
     {
-        await using var factory = new ProcureAccessApiFactory(
+        await using var factory = NewHost(environment, password, rebuildDatabase);
+        _ = factory.Services; // builds the host, which runs the startup code
+    }
+
+    private ProcureAccessApiFactory NewHost(
+        string environment, string? password, bool rebuildDatabase = false, bool realAuthentication = false) =>
+        new(
             _connectionString,
             api.Clock,
             environment,
@@ -150,9 +202,8 @@ public sealed class TestUserSeedGuardTests(ApiFixture api) : IAsyncDisposable
             {
                 [TestUserSeedExtensions.PasswordKey] = password,
                 ["RebuildDatabase"] = rebuildDatabase ? "true" : "false",
-            });
-        _ = factory.Services; // builds the host, which runs the startup code
-    }
+            },
+            realAuthentication: realAuthentication);
 
     private async Task<List<User>> UsersAsync()
     {

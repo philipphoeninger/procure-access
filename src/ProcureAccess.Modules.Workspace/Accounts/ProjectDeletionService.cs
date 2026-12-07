@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 using Microsoft.EntityFrameworkCore;
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.Workspace.Persistence;
 
@@ -20,7 +21,7 @@ namespace ProcureAccess.Modules.Workspace.Accounts;
 /// own delete here. A project's copy of a criteria list is a list of the organisation and goes
 /// with the Configurator's part.
 /// </remarks>
-internal sealed class ProjectDeletionService(WorkspaceDbContext db) : IOrganizationDataDeletion
+internal sealed class ProjectDeletionService(WorkspaceDbContext db, ICandidateEntries publishedEntries) : IOrganizationDataDeletion
 {
     public async Task DeleteOfOrganizationsAsync(IReadOnlyCollection<Guid> organizationIds, CancellationToken cancellationToken)
     {
@@ -29,9 +30,15 @@ internal sealed class ProjectDeletionService(WorkspaceDbContext db) : IOrganizat
             return;
         }
 
-        // Through the organisation filter of the request (TEN-01).
+        // Through the organisation filter of the request (TEN-01). The candidates go with their
+        // projects; what they published stays in the directory and forgets them (WSP-04, PRV-03).
+        var candidateIds = await db.CandidateProducts
+                                   .Where(c => organizationIds.Contains(c.OrganizationId))
+                                   .Select(c => c.Id)
+                                   .ToListAsync(cancellationToken);
         await db.ProcurementProjects
                 .Where(p => organizationIds.Contains(p.OrganizationId))
                 .ExecuteDeleteAsync(cancellationToken);
+        await publishedEntries.ForgetAsync(candidateIds, cancellationToken);
     }
 }

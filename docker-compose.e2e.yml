@@ -7,6 +7,11 @@
 # or, from e2e/: npm run stack:up / npm run stack:down
 #
 # Differences from the development stack:
+# - the API runs in its own environment `E2E` (S8-04, #506), not `Development`: no RebuildDatabase,
+#   no appsettings.Development.json, no Swagger, and the start-up refusal of the default public
+#   addresses applies (S7-09), so App__BaseUrl and Email__From below are test values of their own.
+#   What `E2E` allows like `Development`: the three seeders, the test clock, plain-HTTP cookies, an
+#   unencrypted key ring and SMTP to Mailpit without TLS or sign-in;
 # - own project name, so containers, network and images do not mix with the dev stack;
 # - database in memory (tmpfs): every start begins with an empty database, nothing persists;
 # - stack-local network instead of the external dokploy-network (CI has none);
@@ -27,9 +32,6 @@
 # The E2E stack publishes the same host ports 5000 and 4200 as the dev stack (docker-compose.yml),
 # on the host loopback only (S7-09): stop one before starting the other.
 #
-# Not yet here (TESTING §3.3, §6.3; later migration steps): an E2E environment of its own, the
-# products of the seeder and the test clock endpoint. Until then the API runs as
-# Development, like the dev stack.
 name: procureaccess-e2e
 
 services:
@@ -57,6 +59,8 @@ services:
       mailpit:
         condition: service_started
     environment:
+      # An explicit value overrides the ASPNETCORE_ENVIRONMENT of .env, which is Development (S8-04)
+      ASPNETCORE_ENVIRONMENT: E2E
       # Mail to Mailpit, without TLS or sign-in (Development and E2E only, S5-11), with links to the client
       Email__Smtp__Host: mailpit
       Email__Smtp__Port: "1025"
@@ -64,6 +68,11 @@ services:
       Email__Smtp__Username: ""
       Email__Smtp__Password: ""
       App__BaseUrl: http://localhost:4200
+      # Outside Development the API refuses the sender of appsettings.json (S7-09): a reserved
+      # address of the stack's own (example.invalid, like the E2E users). Export__ToolUrl and
+      # ProblemTypes__BaseUri keep their defaults: they are not refused, and the problem types
+      # stay the same in every environment.
+      Email__From: e2e-noreply@example.invalid
       # Active test release T.1 (MiniCatalog), seeded at startup in Development/E2E only (S4-08, #241)
       Catalog__TestRelease__Path: /app/catalog/test-releases
       Catalog__TestRelease__Version: T.1

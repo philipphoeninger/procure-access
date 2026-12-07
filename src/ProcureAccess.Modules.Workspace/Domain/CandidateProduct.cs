@@ -65,6 +65,14 @@ internal sealed class CandidateProduct
     public DateTimeOffset ModifiedAt { get; private set; }
 
     /// <summary>
+    /// When something the candidate would publish last changed (SPEC R-PUB-09; S8-10b): its name or
+    /// vendor, the test status, the public facts or the set of its evidences, or an assessment.
+    /// Compared with the moment of its published version, it says whether the entry is behind.
+    /// A change of the private section, a private note, the website or the summary does not move it.
+    /// </summary>
+    public DateTimeOffset StatementChangedAt { get; private set; }
+
+    /// <summary>
     /// Counts the changes of the facts, the private section, the test status and the set of evidences (<see cref="MarkEdited"/>); the concurrency
     /// token and, with the 🔧 epoch, the <c>ETag</c> (API-03, API-04; S6-20). A changed field of
     /// an evidence counts on the evidence, an assessment nowhere (R-CAN-11): both only move
@@ -105,6 +113,7 @@ internal sealed class CandidateProduct
             TestStatus = TestStatus.Unknown,
             CreatedAt = createdAt,
             ModifiedAt = createdAt,
+            StatementChangedAt = createdAt,
             Version = 1,
             ModifiedByUserId = createdByUserId,
         };
@@ -120,6 +129,11 @@ internal sealed class CandidateProduct
         if (facts == Facts)
         {
             return false;
+        }
+
+        if (facts.Name != Name || facts.VendorName != VendorName)
+        {
+            StatementChangedAt = now;
         }
 
         (Name, VendorName, WebsiteUrl, FunctionalSummary) = (facts.Name, facts.VendorName, facts.WebsiteUrl, facts.FunctionalSummary);
@@ -152,6 +166,7 @@ internal sealed class CandidateProduct
         _testEvidences.Clear();
         TestStatus = status;
         ModifiedAt = now;
+        StatementChangedAt = now;
         return TestStatusChangeOutcome.Done;
     }
 
@@ -171,6 +186,7 @@ internal sealed class CandidateProduct
         var evidence = TestEvidence.Create(this, facts, now, createdByUserId);
         _testEvidences.Add(evidence);
         ModifiedAt = now;
+        StatementChangedAt = now;
         return new EvidenceChange(EvidenceChangeOutcome.Done, evidence);
     }
 
@@ -192,6 +208,7 @@ internal sealed class CandidateProduct
         {
             evidence.Apply(facts);
             ModifiedAt = now;
+            StatementChangedAt = now;
         }
 
         return new EvidenceChange(EvidenceChangeOutcome.Done, evidence);
@@ -236,6 +253,12 @@ internal sealed class CandidateProduct
     /// </summary>
     public void MarkChanged(DateTimeOffset now) => ModifiedAt = now;
 
+    /// <summary>
+    /// Records a changed assessment: the candidate's last change, and a change of what it would
+    /// publish (<see cref="StatementChangedAt"/>). The <see cref="Version"/> stays.
+    /// </summary>
+    public void MarkAssessed(DateTimeOffset now) => ModifiedAt = StatementChangedAt = now;
+
     /// <summary>Removes one evidence (the database removes its private note).</summary>
     public void RemoveEvidence(Guid evidenceId, DateTimeOffset now)
     {
@@ -243,6 +266,7 @@ internal sealed class CandidateProduct
                        ?? throw new ArgumentException("Not an evidence of this candidate.", nameof(evidenceId));
         _testEvidences.Remove(evidence);
         ModifiedAt = now;
+        StatementChangedAt = now;
     }
 
     /// <summary>Throws for an archived project: nothing of it changes but its status (R-PRJ-05).</summary>

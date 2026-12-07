@@ -89,7 +89,39 @@ internal sealed record CandidateResponse(
     DateTimeOffset ModifiedAt,
     AssessmentProgressResponse? Progress,
     FulfillmentCountsResponse? Fulfillment,
-    [property: JsonIgnore] string Etag);
+    [property: JsonIgnore] string Etag)
+{
+    /// <summary>
+    /// The entry the candidate was published as, as the caller may see it; <c>null</c> while it has
+    /// none that is not withdrawn (R-PUB-07, R-PUB-09; S8-10b). Set by the endpoints, which know the caller.
+    /// </summary>
+    public CandidatePublicationResponse? Publication { get; init; }
+
+    /// <summary>When what the candidate would publish last changed; compared with the entry, never sent.</summary>
+    [JsonIgnore]
+    public DateTimeOffset StatementChangedAt { get; init; }
+}
+
+/// <summary>The published state of a candidate on S34 (SPEC §8.20).</summary>
+/// <param name="FirstPublishedAt">Since when the entry is in the directory.</param>
+/// <param name="PublishedAt">When the version the directory shows was published (<c>candidate.published.status</c>).</param>
+/// <param name="ProfileDisplayName">The contributor profile it was published under; <c>null</c> when the profile is gone.</param>
+/// <param name="OwnProfile">Whether that profile is the caller's: only then can the caller publish it again (PUB-15).</param>
+/// <param name="ContributorProfileId">The profile's id for the caller's next publication; only with <paramref name="OwnProfile"/> (PRV-04).</param>
+/// <param name="ChangedSince">Whether name, vendor, test status, an evidence or an assessment changed after <paramref name="PublishedAt"/> (R-PUB-09).</param>
+internal sealed record CandidatePublicationResponse(
+    Guid SoftwareProductId,
+    Guid EntryId,
+    DateTimeOffset FirstPublishedAt,
+    DateTimeOffset PublishedAt,
+    int VersionNumber,
+    string? ProfileDisplayName,
+    bool OwnProfile,
+    Guid? ContributorProfileId,
+    bool ChangedSince);
+
+/// <summary>The published state of a candidate on S32: where to look it up and since when.</summary>
+internal sealed record CandidatePublicationSummaryResponse(Guid SoftwareProductId, DateTimeOffset FirstPublishedAt);
 
 /// <summary>The private section of a candidate; never published (PRV-01, PRV-02).</summary>
 internal sealed record CandidatePrivateSectionResponse(string? ContactNotes, string? InternalNotes);
@@ -133,7 +165,8 @@ internal sealed record CandidateSummaryResponse(
     IReadOnlyList<TestEvidenceTypeResponse> TestEvidences,
     AssessmentProgressResponse? Progress,
     FulfillmentCountsResponse? Fulfillment,
-    IReadOnlyList<ProcedureAnswerResponse>? ProcedureAnswers);
+    IReadOnlyList<ProcedureAnswerResponse>? ProcedureAnswers,
+    CandidatePublicationSummaryResponse? Publication = null);
 
 /// <summary>
 /// What S32 names of a test evidence: its kind and, for a catalog procedure, its key or, for another

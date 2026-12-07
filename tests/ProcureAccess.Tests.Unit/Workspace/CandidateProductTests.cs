@@ -254,6 +254,55 @@ public class CandidateProductTests
             .ShouldNotContain(t => t == typeof(CandidatePrivateSection) || t == typeof(TestEvidencePrivateNote));
     }
 
+    /// <summary>
+    /// R-PUB-09 (S8-10b): <c>StatementChangedAt</c> moves with what an entry says — name, vendor,
+    /// test status, the evidences' public facts — and with nothing else of the candidate.
+    /// </summary>
+    [Fact]
+    public void StatementChangedAt_ChangesOfTheCandidate_MovesOnlyWithWhatAnEntrySays()
+    {
+        var later = CreatedAt.AddHours(1);
+        var candidate = Candidate();
+        candidate.StatementChangedAt.ShouldBe(CreatedAt);
+
+        // Not published: website, summary, the stamp of a private change, the product link.
+        candidate.ChangeFacts(new CandidateFacts("Produkt", null, "https://produkt.example", "Zusammenfassung"), later).ShouldBeTrue();
+        candidate.MarkChanged(later);
+        candidate.LinkSoftwareProduct(Guid.NewGuid());
+        candidate.StatementChangedAt.ShouldBe(CreatedAt);
+        candidate.ModifiedAt.ShouldBe(later);
+
+        var moves = new (string What, Action<DateTimeOffset> Change)[]
+        {
+            ("name", at => candidate.ChangeFacts(candidate.Facts with { Name = "Anderer Name" }, at)),
+            ("vendor", at => candidate.ChangeFacts(candidate.Facts with { VendorName = "Anbieter" }, at)),
+            ("test status", at => candidate.ChangeTestStatus(TestStatus.Tested, removeEvidences: false, at)),
+            ("evidence added", at => candidate.AddEvidence(Procedure("softwareTest"), at)),
+            ("evidence changed", at => candidate.ChangeEvidence(
+                candidate.TestEvidences[0].Id, Procedure("softwareTest") with { TestedByName = "Andere Prüfstelle" }, at)),
+            ("evidence removed", at => candidate.RemoveEvidence(candidate.TestEvidences[0].Id, at)),
+            ("assessment", candidate.MarkAssessed),
+        };
+        var at = later;
+        foreach (var (what, change) in moves)
+        {
+            at = at.AddMinutes(1);
+            change(at);
+            candidate.StatementChangedAt.ShouldBe(at, what);
+        }
+
+        // The same again changes nothing, so it moves nothing.
+        var before = candidate.StatementChangedAt;
+        candidate.ChangeFacts(candidate.Facts, at.AddHours(1)).ShouldBeFalse();
+        candidate.ChangeTestStatus(TestStatus.Tested, removeEvidences: false, at.AddHours(1));
+        candidate.AddEvidence(Procedure("appTest"), at.AddHours(1));
+        var stamped = candidate.StatementChangedAt;
+        candidate.ChangeEvidence(candidate.TestEvidences[0].Id, Procedure("appTest"), at.AddHours(2));
+        stamped.ShouldBe(at.AddHours(1));
+        candidate.StatementChangedAt.ShouldBe(stamped);
+        before.ShouldBe(at);
+    }
+
     [Fact]
     public void LinkSoftwareProduct_NewAndSameProduct_SaysWhetherTheLinkChanged()
     {

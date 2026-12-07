@@ -15,6 +15,7 @@ using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Modules.Platform.Contracts.Time;
 using ProcureAccess.Modules.Workspace.Domain;
 using ProcureAccess.Modules.Workspace.Projects;
+using ProcureAccess.Modules.Workspace.Publication;
 
 namespace ProcureAccess.Modules.Workspace.Candidates;
 
@@ -231,12 +232,19 @@ internal static class CandidateEndpoints
 
     // Every member may read (Reader is the lowest role), so the organisation filter is the whole check.
     private static async Task<IResult> GetAsync(
-        Guid id, CandidateService candidates, HttpResponse response, CancellationToken cancellationToken)
+        Guid id,
+        ClaimsPrincipal user,
+        CandidateService candidates,
+        CandidatePublicationReader publications,
+        HttpResponse response,
+        CancellationToken cancellationToken)
     {
-        if (await candidates.FindAsync(id, cancellationToken) is not { } candidate)
+        if (await candidates.FindAsync(id, cancellationToken) is not { } found)
         {
             return WorkspaceAccess.NotFound();
         }
+
+        var candidate = await publications.WithPublicationAsync(found, user, cancellationToken);
 
         response.Headers.ETag = candidate.Etag;
         return TypedResults.Ok(candidate);
@@ -249,6 +257,7 @@ internal static class CandidateEndpoints
         ClaimsPrincipal user,
         IAuthorizationService authorization,
         CandidateService candidates,
+        CandidatePublicationReader publications,
         IUserDirectory users,
         HttpResponse response,
         CancellationToken cancellationToken)
@@ -272,6 +281,7 @@ internal static class CandidateEndpoints
         }
 
         var result = await candidates.ChangeAsync(id, input, EditOf(user, ifMatch), cancellationToken);
+        result = await publications.WithPublicationAsync(result, user, cancellationToken);
         return await AnswerAsync(result, c => c.Etag, users, response, cancellationToken);
     }
 
@@ -282,6 +292,7 @@ internal static class CandidateEndpoints
         ClaimsPrincipal user,
         IAuthorizationService authorization,
         CandidateService candidates,
+        CandidatePublicationReader publications,
         IUserDirectory users,
         HttpResponse response,
         CancellationToken cancellationToken)
@@ -310,6 +321,7 @@ internal static class CandidateEndpoints
 
         var result = await candidates.ChangeTestStatusAsync(
             id, status.Value, body.RemoveEvidences == true, EditOf(user, ifMatch), cancellationToken);
+        result = await publications.WithPublicationAsync(result, user, cancellationToken);
         return await AnswerAsync(result, c => c.Etag, users, response, cancellationToken);
     }
 
