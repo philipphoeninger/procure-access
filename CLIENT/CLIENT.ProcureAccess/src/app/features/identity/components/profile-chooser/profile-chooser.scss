@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// The profile choice of S35, S51 and S55: a radio group as the kind group of S50, then the button
+// that opens S50 as a dialog. No colour tells kinds or profiles apart (CLAUDE §8).
+:host {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+.pa-profile-chooser__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.pa-profile-chooser__legend {
+  padding: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.pa-profile-chooser__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-profile-chooser__options {
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 100%;
+}
+
+// A display name has up to 60 characters without a space: it breaks instead of widening the page.
+.pa-profile-chooser__name {
+  overflow-wrap: anywhere;
+}
+
+.pa-profile-chooser__error {
+  margin: 0 0 0 var(--pa-space-xs);
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+// Full width below 600 px like the other actions (Handoff §2.3).
+.pa-profile-chooser__create {
+  align-self: stretch;
+
+  @media (min-width: 37.5em) {
+    align-self: flex-start;
+  }
+}

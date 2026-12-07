@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// `pa-dialog` in styles/main.scss; here only its content.
+
+.pa-create-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  // Room for the focus ring of the last button, which the scrolling content would cut off.
+  padding-block-end: var(--pa-space-md);
+}
+
+.pa-create-profile__intro {
+  margin: 0;
+  font: var(--mat-sys-body-large);
+}

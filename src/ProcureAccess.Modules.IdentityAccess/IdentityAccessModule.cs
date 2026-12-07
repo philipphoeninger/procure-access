@@ -82,6 +82,9 @@ public static class IdentityAccessModule
 
         // The pseudonym and kind of a contributor profile for the directory; never its user (PRV-04, S7-27).
         services.AddScoped<IContributorProfiles, ContributorProfiles>();
+
+        // The signed-in user's own profiles: list and create (R-CTR-01, S8-12).
+        services.AddScoped<ContributorProfileService>();
         services.AddScoped<SeedUsers>();
 
         // Password-reset e-mails go out in the background, so a known address answers as fast as an
@@ -198,7 +201,8 @@ public static class IdentityAccessModule
               .MapAccountExportEndpoints()
               .MapAccountDeletionEndpoints()
               .MapOrganizationEndpoints()
-              .MapInvitationEndpoints();
+              .MapInvitationEndpoints()
+              .MapContributorProfileEndpoints();
         return routes;
     }
 

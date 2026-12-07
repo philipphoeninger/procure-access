@@ -14,6 +14,7 @@ import { INVITATION_SEGMENT, MEMBERS_SEGMENT, ORGANIZATION_PATH } from './featur
 import { SAVED_LISTS_PATH } from './features/configurator/models/saved-lists';
 import { SHARED_PATH } from './features/configurator/models/share-links';
 import { ACCOUNT_PATH } from './features/identity/models/account';
+import { CONTRIBUTOR_PROFILE_PATH } from './features/identity/models/contributor-profile';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
 import { DIRECTORY_PATH, ENTRY_PATH } from './features/directory/models/directory';
@@ -206,6 +207,16 @@ export const routes: Routes = [
   {
     path: `${ORGANIZATION_PATH}/:id/${MEMBERS_SEGMENT}`,
     loadChildren: () => import('./features/organization/pages/members/members.routing').then((m) => m.MEMBERS_ROUTES),
+  },
+  // S50 „Beitragsprofil anlegen“ (R-CTR-01, S8-12): signed in only, no organisation needed
+  // (PUB-04); reached from the profile chooser's hosts and, from S8-18, from „Meine Beiträge“
+  {
+    path: CONTRIBUTOR_PROFILE_PATH,
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/identity/pages/contributor-profile/contributor-profile-page').then((m) => m.ContributorProfilePage),
+    canActivate: [authGuard],
+    data: { [PAGE_TITLE_KEY]: 'pageTitle.contribute.profile' },
   },
   // S80 error pages (R-SHL-08); the page title is the H1
   {

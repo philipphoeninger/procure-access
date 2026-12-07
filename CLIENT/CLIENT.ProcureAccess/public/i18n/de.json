@@ -326,7 +326,8 @@
     },
     "project.criteria": "Kriterienliste – {{project}} – Beschaffungsprojekte",
     "candidate.new": "Produkt hinzufügen – {{project}} – Beschaffungsprojekte",
-    "candidate.edit": "Produkt bearbeiten – {{product}} – {{project}}"
+    "candidate.edit": "Produkt bearbeiten – {{product}} – {{project}}",
+    "contribute.profile": "Beitragsprofil anlegen"
   },
   "home": {
     "title": "Barrierefreie Software beschaffen – Schritt für Schritt",
@@ -1246,6 +1247,29 @@
   "contribute": {
     "report": {
       "typeNote": "Erfahrungsbericht – beschreibt die eigene Nutzung, keine Prüfung auf Barrierefreiheit."
+    },
+    "profile": {
+      "title": "Beitragsprofil anlegen",
+      "intro": "Unter diesem Profil erscheinen Ihre Beiträge. Ihre E-Mail-Adresse, Ihr Name und Ihre Organisation werden nie angezeigt.",
+      "name": "Anzeigename",
+      "name.hint": "Wenn Sie nicht erkannt werden möchten, wählen Sie einen Namen, der keine Rückschlüsse auf Sie zulässt – also nicht Ihren echten Namen oder Ihren Benutzernamen aus anderen Diensten.",
+      "name.taken": "Diesen Anzeigenamen gibt es schon. Bitte wählen Sie einen anderen.",
+      "kind": "Als wer schreiben Sie?",
+      "kind.individual": "Als Einzelperson",
+      "kind.institution": "Für eine Organisation",
+      "kind.vendor": "Für einen Anbieter",
+      "kind.auditor": "Für eine Prüfstelle",
+      "submit": "Profil anlegen",
+      "created": "Das Beitragsprofil „{{name}}“ wurde angelegt."
+    }
+  },
+  "publish": {
+    "step3": {
+      "createProfile": "Neues Beitragsprofil anlegen",
+      "name": "Unter welchem Namen?",
+      "question": "Unter welchem Beitragsprofil soll der Eintrag erscheinen?",
+      "hint": "Angezeigt wird nur der Anzeigename des Profils, nicht Ihr Name und nicht Ihre Organisation.",
+      "sourceNote": "Ihr Eintrag wird als „Unabhängige Angaben“ gekennzeichnet."
     }
   }
 }

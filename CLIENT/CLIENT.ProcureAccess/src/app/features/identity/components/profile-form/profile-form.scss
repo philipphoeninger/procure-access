@@ -1,0 +1,85 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// The form of S50 (Handoff §5.3: form card as in S51 and S20): the fields in an outlined card, the
+// actions below it, stacked at full width below 600 px and right-aligned from there.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+.pa-profile-form__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-profile-form__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+
+  @media (min-width: 37.5em) {
+    padding: var(--pa-space-lg);
+  }
+}
+
+.pa-profile-form__required {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-profile-form__kind {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.pa-profile-form__legend {
+  padding: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.pa-profile-form__options {
+  display: flex;
+  flex-direction: column;
+}
+
+.pa-profile-form__kind-error {
+  margin: 0 0 0 var(--pa-space-xs);
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+.pa-profile-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}
+
+.pa-profile-form__submit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pa-space-xs);
+}
+
+// Button spinner (Handoff §6.2): 20 px before the label, in the label colour.
+.pa-profile-form__spinner {
+  --mat-progress-spinner-active-indicator-color: currentColor;
+}

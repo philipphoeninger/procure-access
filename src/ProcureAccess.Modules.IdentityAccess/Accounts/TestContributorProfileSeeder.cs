@@ -30,10 +30,11 @@ internal sealed class TestContributorProfileSeeder(IdentityAccessDbContext db, T
         var ids = new List<Guid>(profiles.Count);
         foreach (var (displayName, kind) in profiles)
         {
-            // The unique index compares without case; so does this lookup.
-            var lowered = displayName.ToLowerInvariant();
+            // The unique index compares the normal form without case; so does this lookup, through
+            // the column's collation.
+            var name = ContributorProfile.NormalizeDisplayName(displayName);
             var existing = await db.ContributorProfiles
-                .SingleOrDefaultAsync(p => p.DisplayName.ToLower() == lowered, cancellationToken);
+                .SingleOrDefaultAsync(p => p.DisplayName == name, cancellationToken);
             if (existing is null)
             {
                 var profile = ContributorProfile.Create(displayName, kind, clock.GetUtcNow());
