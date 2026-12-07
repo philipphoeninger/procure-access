@@ -52,8 +52,6 @@ global using System.Text.Json.Nodes;
 global using Microsoft.AspNetCore.Authentication;
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Mvc.Authorization;
-global using Microsoft.AspNetCore.Identity;
-global using Microsoft.AspNetCore.Identity.Data;
 
 global using Swashbuckle.AspNetCore.Annotations;
 global using Swashbuckle.AspNetCore.SwaggerGen;

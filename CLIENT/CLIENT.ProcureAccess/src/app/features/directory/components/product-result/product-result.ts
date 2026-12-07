@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { injectPublishedDay } from '@app/shared/date/published-day';
+import { injectServerDay } from '@app/shared/date/server-day';
 import { TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
 
 import { DirectoryProductSummary, productPath } from '../../models/directory';
@@ -43,7 +43,7 @@ export class ProductResult {
   /** The name of the filtered use case; null without a use-case filter. */
   readonly useCase = input<string | null>(null);
 
-  private readonly publishedDay = injectPublishedDay();
+  private readonly publishedDay = injectServerDay();
 
   /** The app types of the product's entries, in catalog order as the server lists them. */
   protected readonly appTypes = computed(() => this.product().appTypes.map((appType) => appType.name).join(', '));

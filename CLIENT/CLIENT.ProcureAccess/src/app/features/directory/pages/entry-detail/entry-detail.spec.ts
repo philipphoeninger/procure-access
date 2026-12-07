@@ -16,6 +16,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { EntryDetail } from '../../models/product-page';
@@ -61,6 +62,7 @@ describe('EntryDetailPage (S42)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         provideRouter([
           { path: 'produkte', children: [] },
           { path: 'produkte/:id', children: [] },

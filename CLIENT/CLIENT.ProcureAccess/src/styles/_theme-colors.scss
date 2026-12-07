@@ -8,7 +8,6 @@
 // Proceed with caution if making changes to this file.
 
 @use 'sass:map';
-@use '@angular/material' as mat;
 
 // Note: Color palettes are generated from primary: #6750A4, secondary: #625B71, tertiary: #7D5260, neutral: #605D62, neutral variant: #605D66, error: #B3261E
 $_palettes: (
@@ -141,6 +140,3 @@ $_rest: (
 
 $primary-palette: map.merge(map.get($_palettes, primary), $_rest);
 $tertiary-palette: map.merge(map.get($_palettes, tertiary), $_rest);
-// Added by hand (not generated): used by the legacy classes .secondary and .error in theme.scss.
-$secondary-palette: map.merge(map.get($_palettes, secondary), $_rest);
-$error-palette: map.merge(map.get($_palettes, error), $_rest);

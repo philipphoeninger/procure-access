@@ -14,7 +14,7 @@ import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
 import { Notice } from '@app/shared/components/notice/notice';
-import { injectPublishedDay } from '@app/shared/date/published-day';
+import { injectServerDay } from '@app/shared/date/server-day';
 
 import { EntryAssessments } from '../../components/entry-assessments/entry-assessments';
 import { EntryCard } from '../../components/entry-card/entry-card';
@@ -67,7 +67,7 @@ export class EntryDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private readonly publishedDay = injectPublishedDay();
+  private readonly publishedDay = injectServerDay();
 
   protected readonly view = signal<EntryDetailView>(this.load.view);
 

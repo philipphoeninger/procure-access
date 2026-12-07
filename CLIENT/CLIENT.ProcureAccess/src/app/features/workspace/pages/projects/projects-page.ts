@@ -18,6 +18,7 @@ import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ORGANIZATION_PATH } from '@app/features/organization/models/organization';
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ErrorPage } from '@app/pages/error/error-page';
+import { injectServerDay } from '@app/shared/date/server-day';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { CreateProjectDialog } from '../../dialogs/create-project-dialog/create-project-dialog';
@@ -76,7 +77,8 @@ export class ProjectsPage {
   private readonly translate = inject(TranslateService);
   private readonly language = inject(DOCUMENT).documentElement.lang || 'de';
   private readonly collator = new Intl.Collator(this.language);
-  private readonly dateFormat = new Intl.DateTimeFormat(this.language, { dateStyle: 'medium' });
+  /** The day of a change as the server counts it (🔧 `App:TimeZone`, S8-07). */
+  private readonly serverDay = injectServerDay();
 
   protected readonly wide = injectWideLayout();
   protected readonly sorts = PROJECT_SORTS;
@@ -136,7 +138,7 @@ export class ProjectsPage {
   }
 
   protected date(value: string): string {
-    return this.dateFormat.format(new Date(value));
+    return this.serverDay(value);
   }
 
   protected sortKey(sort: ProjectSort): string {

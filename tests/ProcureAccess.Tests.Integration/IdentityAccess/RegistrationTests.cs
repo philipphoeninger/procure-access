@@ -93,6 +93,39 @@ public sealed class RegistrationTests(ApiFixture api) : IAsyncLifetime
         TokenOf(mail).ShouldNotBeNullOrEmpty();
     }
 
+    [Fact(DisplayName = "INV:SEC-10 " + nameof(Register_TokenFailsAfterItsSave_StoresNeitherAccountNorToken))]
+    [Trait("Invariant", "SEC-10")]
+    public async Task Register_TokenFailsAfterItsSave_StoresNeitherAccountNorToken()
+    {
+        // The token is saved, then its service fails: the account and its token are one transaction
+        // (TD-96, S8-02), so neither stays, and the next registration of the address is a new one,
+        // not a known address without a link.
+        await using (var failing = new ProcureAccessApiFactory(
+                         _connectionString!, _clock, configureServices: FailAfterIssuing, realAuthentication: true))
+        {
+            var cookies = new CookieContainer();
+            using var failingClient = failing.CreateDefaultClient(
+                IntegrationTest.BaseAddress, new AntiforgeryHandler(cookies), new CookieContainerHandler(cookies));
+
+            using var failed = await RegisterAsync(failingClient, Address);
+
+            failed.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+            failing.Emails.Sent.ShouldBeEmpty();
+        }
+
+        await using (var db = IdentityAccess())
+        {
+            (await db.Users.IgnoreQueryFilters().CountAsync(Cancellation)).ShouldBe(0);
+            (await db.AccountTokens.CountAsync(Cancellation)).ShouldBe(0);
+        }
+
+        using var client = CreateClient();
+        using var again = await RegisterAsync(client, Address);
+
+        again.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        SingleConfirmation().Recipient.ShouldBe(Address);
+    }
+
     [Fact(DisplayName = "INV:SEC-11 " + nameof(Register_KnownAddress_AnswersAsForANewOneAndSendsAlreadyRegistered))]
     [Trait("Invariant", "SEC-11")]
     public async Task Register_KnownAddress_AnswersAsForANewOneAndSendsAlreadyRegistered()
@@ -473,6 +506,35 @@ public sealed class RegistrationTests(ApiFixture api) : IAsyncLifetime
 
     private IdentityAccessDbContext IdentityAccess() =>
         new(new DbContextOptionsBuilder<IdentityAccessDbContext>().UseNpgsql(_connectionString!).Options, FixedOrganizationContext.None);
+
+    /// <summary>Wraps the host's <see cref="IAccountTokens"/> in <see cref="TokensThatFailAfterIssuing"/>.</summary>
+    private static void FailAfterIssuing(IServiceCollection services)
+    {
+        var original = services.Single(d => d.ServiceType == typeof(IAccountTokens));
+        services.Remove(original);
+        services.AddScoped<IAccountTokens>(provider => new TokensThatFailAfterIssuing(
+            (IAccountTokens)ActivatorUtilities.CreateInstance(provider, original.ImplementationType!)));
+    }
+
+    /// <summary>Issues the token — its row is saved — and then fails, as a store that breaks after its write.</summary>
+    private sealed class TokensThatFailAfterIssuing(IAccountTokens inner) : IAccountTokens
+    {
+        public async Task<IssuedAccountToken> IssueAsync(
+            string userId, AccountTokenPurpose purpose, CancellationToken cancellationToken = default)
+        {
+            await inner.IssueAsync(userId, purpose, cancellationToken);
+            throw new InvalidOperationException("The token store failed after its save (test).");
+        }
+
+        public Task<AccountTokenRedemption> RedeemAsync(
+            string token, AccountTokenPurpose purpose, CancellationToken cancellationToken = default) =>
+            inner.RedeemAsync(token, purpose, cancellationToken);
+
+        public Task RevokeAsync(string userId, AccountTokenPurpose purpose, CancellationToken cancellationToken = default) =>
+            inner.RevokeAsync(userId, purpose, cancellationToken);
+
+        public TimeSpan LifetimeOf(AccountTokenPurpose purpose) => inner.LifetimeOf(purpose);
+    }
 
     private static async Task<string> ProblemTypeOf(HttpResponseMessage response)
     {

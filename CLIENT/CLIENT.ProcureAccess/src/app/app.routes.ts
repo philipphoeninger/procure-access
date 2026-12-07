@@ -5,6 +5,7 @@
 import { Routes } from '@angular/router';
 import { Home } from '@pages/home/home';
 import { authGuard } from '@core/guards/auth.guard';
+import { serverTimeZoneGuard } from '@core/guards/server-time-zone.guard';
 import { CONFIRM_EMAIL_PATH, LOGIN_PATH, NEW_PASSWORD_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '@features/identity/models/login-navigation';
 import { ERROR_PAGE_KEY, ErrorPage } from './pages/error/error-page';
 import { PAGE_TITLE_KEY } from './core/a11y/page-title.strategy';
@@ -19,6 +20,8 @@ import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
 import { DIRECTORY_PATH, ENTRY_PATH } from './features/directory/models/directory';
 
+// Every page that shows a date of the server (S14, a saved list with S15, S30, S40 – S42) waits
+// for the server's time zone (`serverTimeZoneGuard`, S8-07), so its days are the server's days.
 // `data[PAGE_TITLE_KEY]` names the page title (R-SHL-04, UX copy §5.16). Legacy screens without a
 // matching key keep the app name as title until their screen is rebuilt (S2-16).
 // Feature pages load with their route (`loadComponent`), so the first download holds only the shell,
@@ -113,7 +116,7 @@ export const routes: Routes = [
     path: SAVED_LISTS_PATH,
     pathMatch: 'full',
     loadComponent: () => import('./features/configurator/pages/saved-lists/saved-lists-page').then((m) => m.SavedListsPage),
-    canActivate: [authGuard],
+    canActivate: [authGuard, serverTimeZoneGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.criteria.saved' },
   },
   // A saved list, S11 read only until S5-21 (owner decision S5-20 5a): its resolver loads the list
@@ -121,6 +124,7 @@ export const routes: Routes = [
   {
     path: `${SAVED_LISTS_PATH}/:id`,
     loadChildren: () => import('./features/configurator/pages/saved-list/saved-list.routing').then((m) => m.SAVED_LIST_ROUTES),
+    canActivate: [serverTimeZoneGuard],
   },
   // S16 „Geteilte Kriterienliste“ (R-SAV-05, S5-24): the list behind a share link, without an
   // account (TEN-09); its resolver loads it and names the page title
@@ -134,7 +138,7 @@ export const routes: Routes = [
     path: PROJECTS_PATH,
     pathMatch: 'full',
     loadComponent: () => import('./features/workspace/pages/projects/projects-page').then((m) => m.ProjectsPage),
-    canActivate: [authGuard],
+    canActivate: [authGuard, serverTimeZoneGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.projects' },
   },
   // S32 of a project, the placeholder of S6-13 until S6-14: its resolver loads the project and
@@ -149,6 +153,7 @@ export const routes: Routes = [
     path: DIRECTORY_PATH,
     pathMatch: 'full',
     loadComponent: () => import('./features/directory/pages/product-search/product-search').then((m) => m.ProductSearch),
+    canActivate: [serverTimeZoneGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.directory' },
   },
   // S41 „Produktseite“ (R-ENT-01 – R-ENT-08, R-ENT-10, S7-28b): public; the results of S40 link
@@ -156,12 +161,14 @@ export const routes: Routes = [
   {
     path: `${DIRECTORY_PATH}/:id`,
     loadChildren: () => import('./features/directory/pages/product-detail/product-detail.routing').then((m) => m.PRODUCT_DETAIL_ROUTES),
+    canActivate: [serverTimeZoneGuard],
   },
   // S42 „Eintrag – Detail“ (R-ENT-09, S7-29): a test-result entry with its table per criterion,
   // public; `?fassung=<n>` shows an earlier version. The resolver names the page title.
   {
     path: `${ENTRY_PATH}/:id`,
     loadChildren: () => import('./features/directory/pages/entry-detail/entry-detail.routing').then((m) => m.ENTRY_DETAIL_ROUTES),
+    canActivate: [serverTimeZoneGuard],
   },
   {
     path: SETTINGS_PATH,

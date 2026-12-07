@@ -17,6 +17,7 @@ import { SavedListSummary } from '@app/features/configurator/models/saved-lists'
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { provideLayout } from '@app/testing/shell-test-doubles';
 
@@ -74,6 +75,7 @@ describe('„Projekt anlegen“ on S30 and the create dialog S31 (R-PRJ-02)', ()
       routes: [{ path: 'projekte/:id', component: Blank }],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         provideLayout(false),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProjectsApiService, useValue: { list: vi.fn().mockResolvedValue([]), create, assignCriteriaList } },

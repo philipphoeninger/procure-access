@@ -16,12 +16,14 @@
 - **E2E:** written, first run in CI (another session holds the local stack).
 - **One session:** yes.
 
+**Deviation from the plan:** while this task ran, S8-02 and S8-07 were merged and took TESTING v137, ARCHITECTURE v130, SPEC v2.83 and the sections 2.145 and 2.146. `main` was merged into the branch and this task's documents were renumbered: TESTING v138 (V508 – V513), ARCHITECTURE v131 (C219), SPEC v2.84 (§8.18), §2.147. The first commit of the branch still names the old numbers.
+
 ## 1. Starting point
 
 | # | Finding | Consequence |
 |---|---|---|
 | F1 | `ContributorProfile`, `UserContributorLink` and the unique index on the display name with the non-deterministic ICU collation `identity_case_insensitive` exist since S4-25; four profiles without a user are seeded in development and E2E (S7-24) | Only endpoints, the normal form and the client were missing |
-| F2 | ARCHITECTURE §7.2 and SPEC §8 named no profile endpoint | The contract is this task's: SPEC §8.17, ARCHITECTURE C218 |
+| F2 | ARCHITECTURE §7.2 and SPEC §8 named no profile endpoint | The contract is this task's: SPEC §8.18, ARCHITECTURE C219 |
 | F3 | No PRV-04 endpoint scan existed (the prompt says „extend“): PRV-04 was a type and source scan of the directory answers | The scan is new, in the pattern of `CacheHeaderTests` |
 | F4 | UX copy: no text for a taken name, no page title of S50, no text after creation, no counter text; the texts of the profile choice differ per screen (`legend` in S35, „Label“ in S51 and S55) | Stopped with proposals; decisions 2 – 7 |
 | F5 | The row says „after trim“, its done criterion „differing only in … spaces“ | Decision 5 (a): runs of white space count as one |
@@ -46,14 +48,14 @@
 
 **Tests.** `ContributorProfileEndpointsTests` (32 cases; INV:PUB-04, INV:PRV-04 ×2, INV:SEC-10), `ContributorProfileTests` (normal form, length, control characters), `profile-form.spec.ts`, `contributor-profile-page.spec.ts`, `profile-chooser.spec.ts`, `contributor-profile.spec.ts`; `e2e/shell/reflow.spec.ts` gains S50.
 
-**Documents.** `TESTING_v137` (V507 – V512; v135 deleted), `ARCHITECTURE_v130` (C218; v128 deleted), `SPEC_v2` v2.83 (§8.17 new, §8.6, §7.2, R-CTR-01), `ux_copy_procureaccess_v55` (U208 – U212, three new keys; v53 deleted), Handoff 1.56 (§5.3 „S50 and the profile choice as built“), `docs/codebase/accounts.md` §2.145 with `README.md`, `layout.md` and `commands.md`. `CLAUDE.md`, `TECHNICAL.md` and the Figma mapping are unchanged: no rule that applies across the codebase, nothing for an operator, no frame. The register item „Display names are not normalised“ (TECH_DEBT_v7 §5) is closed by this pull request; the register records it at the end of the sprint.
+**Documents.** `TESTING_v138` (V508 – V513; v136 deleted), `ARCHITECTURE_v131` (C219; v129 deleted), `SPEC_v2` v2.84 (§8.18 new, §8.6, §7.2, R-CTR-01), `ux_copy_procureaccess_v55` (U208 – U212, three new keys; v53 deleted), Handoff 1.56 (§5.3 „S50 and the profile choice as built“), `docs/codebase/accounts.md` §2.147 with `README.md`, `layout.md` and `commands.md`. `CLAUDE.md`, `TECHNICAL.md` and the Figma mapping are unchanged: no rule that applies across the codebase, nothing for an operator, no frame. The register item „Display names are not normalised“ (TECH_DEBT_v7 §5) is closed by this pull request; the register records it at the end of the sprint.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
 | Point | Result |
 |---|---|
 | Security: sign-in, gate, antiforgery | Group `RequireAuthorization`; POST with `ConfirmedEmail` (INV:SEC-10 test); the antiforgery scan of `AntiforgeryValidationTests` covers the new POST; `no-store` on the GET by `CacheHeaderTests` |
-| Privacy (PRV-04) | The answers hold `id`, `displayName`, `kind`, `createdAt` only; the 409 is the same for the user's own name and anyone else's; no log line. The profile id leaves the module for the first time, to its own user only (C218) |
+| Privacy (PRV-04) | The answers hold `id`, `displayName`, `kind`, `createdAt` only; the 409 is the same for the user's own name and anyone else's; no log line. The profile id leaves the module for the first time, to its own user only (C219) |
 | Correctness: uniqueness | Lookup plus unique index; the race test answers 201 and 409 and stores one profile |
 | Correctness: found in review, **fixed** | (a) A display name with U+0000 reached the insert, which PostgreSQL refuses: a 500. Control characters now answer 400 at `displayName` (tests in both levels). (b) After a successful creation the button became available again while the page navigated; a second click asked for the name that now existed and showed „gibt es schon“. The form stays busy after success (test) |
 | N+1 queries | One query for the list, one lookup and one insert for a creation |
@@ -67,7 +69,7 @@
 |---|---|
 | A second click after success shows a wrong error | **Fix** (done, see above) |
 | U+0000 in a name answers 500 | **Fix** (done) |
-| The PRV-04 scan sees only declared answer types, matches by name (`…UserId`, `…UserName`, `…Email`; `Contributor`) and looks at one endpoint at a time | **Won't fix here:** it is a net below the reviews, and TESTING V508 and §2.145 name its limits and the rule that follows (declare the answer type). A stricter scan (fail for an endpoint without type metadata) needs an allow-list of the existing endpoints — **follow-up**, P5 |
+| The PRV-04 scan sees only declared answer types, matches by name (`…UserId`, `…UserName`, `…Email`; `Contributor`) and looks at one endpoint at a time | **Won't fix here:** it is a net below the reviews, and TESTING V509 and §2.147 name its limits and the rule that follows (declare the answer type). A stricter scan (fail for an endpoint without type metadata) needs an allow-list of the existing endpoints — **follow-up**, P5 |
 | The client's white-space rule (`\s`) and the server's (`char.IsWhiteSpace`) differ for a few rare characters | **Won't fix:** the server is authoritative; the worst case is its 400 at the field |
 | Look-alike names (Cyrillic „а“, format characters the collation does not ignore) stay different names | **Follow-up**, P3: an owner decision, SPEC asks for case, spaces and composition |
 | A confirmed user can probe whether a display name exists | **Won't fix:** it follows from the uniqueness the requirement asks for; display names are public once used |

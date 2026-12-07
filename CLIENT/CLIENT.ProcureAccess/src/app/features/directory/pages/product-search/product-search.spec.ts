@@ -19,6 +19,7 @@ import { FilterOptionsResponse } from '@app/features/configurator/models/filter-
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { withLoading } from '@app/shared/state/with-loading';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { provideLayout } from '@app/testing/shell-test-doubles';
 
@@ -103,6 +104,7 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
       providers: [
         provideRouter([{ path: 'produkte', component: ProductSearch }]),
         provideTestTranslations(),
+        provideServerTimeZone(),
         provideLayout(wide),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProcureAccessStore, useClass: DirectoryTestStore },
