@@ -18,6 +18,7 @@ using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Modules.Platform.Contracts.Tenancy;
 using ProcureAccess.Modules.Platform.Persistence.Configurations;
+using ProcureAccess.Modules.Workspace.Accounts;
 using ProcureAccess.Modules.Workspace.Domain;
 using ProcureAccess.Modules.Workspace.Persistence;
 using ProcureAccess.Modules.Workspace.Publication;
@@ -598,7 +599,200 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         (await StoredLogRowsWithAsync(Marker)).ShouldBe(0);
     }
 
+    [Fact(DisplayName = "INV:PUB-15 INV:PRV-04 " + nameof(CandidateView_PublishedCandidate_SaysSinceWhenUnderWhichNameAndWhetherTheProfileIsTheCallers))]
+    [Trait("Invariant", "PUB-15")]
+    [Trait("Invariant", "PRV-04")]
+    public async Task CandidateView_PublishedCandidate_SaysSinceWhenUnderWhichNameAndWhetherTheProfileIsTheCallers()
+    {
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        using var owner = CreateClient(TestUsers.OwnerA);
+        (await ViewAsync(owner, candidate.Id))["publication"].ShouldBeNull();
+        (await ProjectViewAsync(owner, candidate))["publication"].ShouldBeNull();
+        using var first = await PublishAsync(owner, candidate.Id, ProfileOfOwner, createNew: true);
+        var published = await PublishedAsync(first);
+
+        // The publisher: the profile is theirs, so they get its id for the next publication.
+        var own = (await ViewAsync(owner, candidate.Id))["publication"].ShouldNotBeNull();
+        own.ShouldSatisfyAllConditions(
+            p => p["softwareProductId"]!.GetValue<Guid>().ShouldBe(published.SoftwareProductId),
+            p => p["entryId"]!.GetValue<Guid>().ShouldBe(published.EntryId),
+            p => p["firstPublishedAt"]!.GetValue<DateTimeOffset>().ShouldBe(published.PublishedAt),
+            p => p["publishedAt"]!.GetValue<DateTimeOffset>().ShouldBe(published.PublishedAt),
+            p => p["versionNumber"]!.GetValue<int>().ShouldBe(1),
+            p => p["profileDisplayName"]!.GetValue<string>().ShouldBe("Beschaffung Nord"),
+            p => p["ownProfile"]!.GetValue<bool>().ShouldBeTrue(),
+            p => p["contributorProfileId"]!.GetValue<Guid>().ShouldBe(ProfileOfOwner),
+            p => p["changedSince"]!.GetValue<bool>().ShouldBeFalse());
+
+        // Another Editor and a Reader: the name the directory shows, not the profile's id (PRV-04).
+        foreach (var member in new[] { TestUsers.EditorA, TestUsers.ReaderA })
+        {
+            using var client = CreateClient(member);
+            var other = (await ViewAsync(client, candidate.Id))["publication"].ShouldNotBeNull().AsObject();
+            other["profileDisplayName"]!.GetValue<string>().ShouldBe("Beschaffung Nord");
+            other["ownProfile"]!.GetValue<bool>().ShouldBeFalse();
+            other.ContainsKey("contributorProfileId").ShouldBeTrue();
+            other["contributorProfileId"].ShouldBeNull();
+            other.Select(member => member.Key).ShouldBe(
+                ["softwareProductId", "entryId", "firstPublishedAt", "publishedAt", "versionNumber", "profileDisplayName", "ownProfile",
+                    "contributorProfileId", "changedSince"]);
+        }
+
+        // S32: where to look it up and since when — nothing of the profile.
+        var row = (await ProjectViewAsync(owner, candidate))["publication"].ShouldNotBeNull().AsObject();
+        row.Select(member => member.Key).ShouldBe(["softwareProductId", "firstPublishedAt"]);
+        row["softwareProductId"]!.GetValue<Guid>().ShouldBe(published.SoftwareProductId);
+        row["firstPublishedAt"]!.GetValue<DateTimeOffset>().ShouldBe(published.PublishedAt);
+
+        // Published again later: the entry is as old as before, its version is new.
+        Clock.Advance(TimeSpan.FromHours(1));
+        using var again = await PublishAsync(owner, candidate.Id, ProfileOfOwner);
+        await PublishedAsync(again);
+        var second = (await ViewAsync(owner, candidate.Id))["publication"].ShouldNotBeNull();
+        second["firstPublishedAt"]!.GetValue<DateTimeOffset>().ShouldBe(published.PublishedAt);
+        second["publishedAt"]!.GetValue<DateTimeOffset>().ShouldBe(published.PublishedAt.AddHours(1));
+        second["versionNumber"]!.GetValue<int>().ShouldBe(2);
+    }
+
+    /// <summary>
+    /// R-PUB-09: the hint „Sie haben seit der Veröffentlichung Änderungen vorgenommen“ is for a
+    /// change of what the entry says — not for the organisation's private fields, and not for the
+    /// website and the summary, which no entry holds.
+    /// </summary>
+    [Theory]
+    [InlineData("name", true)]
+    [InlineData("vendor", true)]
+    [InlineData("testStatus", true)]
+    [InlineData("evidence", true)]
+    [InlineData("assessment", true)]
+    [InlineData("website", false)]
+    [InlineData("functionalSummary", false)]
+    [InlineData("contactNotes", false)]
+    [InlineData("internalNotes", false)]
+    public async Task CandidateView_ChangeAfterThePublication_IsChangedSinceOnlyForWhatTheEntrySays(string change, bool changedSince)
+    {
+        var (candidate, criteria) = await CandidateWithListAsync(WebSelection, TestStatus.Tested, "softwareTest");
+        using var client = CreateClient(TestUsers.OwnerA);
+        using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
+        await PublishedAsync(first);
+        var path = $"/api/v1/candidates/{candidate.Id}";
+        Clock.Advance(TimeSpan.FromMinutes(1));
+
+        using (var changed = change switch
+        {
+            "testStatus" => await client.PutBelowCurrentAsync(
+                $"{path}/test-status", new { testStatus = "notTested", removeEvidences = true }, Cancellation),
+            "evidence" => await client.PostAsJsonAsync(
+                $"{path}/test-evidences", new { testKind = "own", testedBy = "Intern", testDate = "2026-01-10" }, Cancellation),
+            "assessment" => await SetAssessmentAsync(
+                client, candidate.Id, RevisionOf(criteria, MiniCatalog.Keys.DefaultOnly), "fulfilled", Cancellation),
+            "website" => await client.PatchCurrentAsync(path, new JsonObject { [change] = "https://neu.example" }, Cancellation),
+            _ => await client.PatchCurrentAsync(path, new JsonObject { [change] = "Geändert" }, Cancellation),
+        })
+        {
+            changed.IsSuccessStatusCode.ShouldBeTrue(await changed.Content.ReadAsStringAsync(Cancellation));
+            if (change is "name" or "vendor" or "testStatus")
+            {
+                // The answer of the change says it already.
+                var answer = (await changed.Content.ReadFromJsonAsync<JsonObject>(Cancellation)).ShouldNotBeNull();
+                answer["publication"].ShouldNotBeNull()["changedSince"]!.GetValue<bool>().ShouldBeTrue();
+            }
+        }
+
+        (await ViewAsync(client, candidate.Id))["publication"].ShouldNotBeNull()["changedSince"]!.GetValue<bool>().ShouldBe(changedSince);
+
+        // Published again, the entry is up to date.
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        using var again = await PublishAsync(client, candidate.Id, ProfileOfOwner);
+        await PublishedAsync(again);
+        (await ViewAsync(client, candidate.Id))["publication"].ShouldNotBeNull()["changedSince"]!.GetValue<bool>().ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CandidateView_EntryWithdrawn_IsNotPublishedAnyMore()
+    {
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        using var client = CreateClient(TestUsers.OwnerA);
+        using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
+        var published = await PublishedAsync(first);
+        // The withdrawal itself is S8-11; the workspace stores no copy of the state, so it shows at once.
+        await ExecuteAsync($"""UPDATE directory."PublishedEntries" SET "State" = '{EntryState.Withdrawn}' WHERE "Id" = '{published.EntryId}'""");
+
+        (await ViewAsync(client, candidate.Id))["publication"].ShouldBeNull();
+        (await ProjectViewAsync(client, candidate))["publication"].ShouldBeNull();
+    }
+
+    [Fact(DisplayName = "INV:WSP-04 INV:PRV-03 " + nameof(RemoveCandidate_PublishedCandidate_TheEntryStaysVisibleAndForgetsTheCandidate))]
+    [Trait("Invariant", "WSP-04")]
+    [Trait("Invariant", "PRV-03")]
+    public async Task RemoveCandidate_PublishedCandidate_TheEntryStaysVisibleAndForgetsTheCandidate()
+    {
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        var (_, neighbour) = await StoreCandidateAsync(TestStatus.NotTested, projectOf: candidate);
+        using var client = CreateClient(TestUsers.OwnerA);
+        using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
+        var published = await PublishedAsync(first);
+        using var second = await PublishAsync(client, neighbour.Id, ProfileOfOwner, createNew: true);
+        var kept = await PublishedAsync(second);
+        var path = $"/api/v1/candidates/{candidate.Id}";
+
+        using var removed = await client.SendWithTagAsync(HttpMethod.Delete, path, await client.TagOfAsync(path, Cancellation), Cancellation);
+
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await removed.Content.ReadAsStringAsync(Cancellation));
+        await using var directory = Directory();
+        var entry = await directory.PublishedEntries.SingleAsync(e => e.Id == published.EntryId, Cancellation);
+        entry.ShouldSatisfyAllConditions(
+            e => e.SourceCandidateProductId.ShouldBeNull(),
+            e => e.State.ShouldBe(EntryState.Published),
+            e => e.CurrentVersionId.ShouldNotBeNull(),
+            e => e.ContributorProfileId.ShouldBe(ProfileOfOwner));
+        (await directory.PublishedEntryVersions.CountAsync(v => v.PublishedEntryId == published.EntryId, Cancellation)).ShouldBe(1);
+        // The public page still shows it.
+        using var anonymous = CreateClient();
+        using var page = await anonymous.GetAsync($"/api/v1/directory/entries/{published.EntryId}", Cancellation);
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        // Only this candidate's entry was told.
+        (await directory.PublishedEntries.SingleAsync(e => e.Id == kept.EntryId, Cancellation)).SourceCandidateProductId.ShouldBe(neighbour.Id);
+        (await DirectoryValuesAsync()).ShouldNotContain(v => v.Value.Contains(candidate.Id.ToString(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact(DisplayName = "INV:PRV-03 " + nameof(DeleteOrganisationData_PublishedCandidates_TheirEntriesStayAndForgetThem))]
+    [Trait("Invariant", "PRV-03")]
+    public async Task DeleteOrganisationData_PublishedCandidates_TheirEntriesStayAndForgetThem()
+    {
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        using var client = CreateClient(TestUsers.OwnerA);
+        using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
+        var published = await PublishedAsync(first);
+
+        // As the account deletion calls it for an organisation that ends (TEN-11).
+        await using (var scope = Api.Factory.Services.CreateAsyncScope())
+        await using (var workspace = Workspace())
+        {
+            var deletion = new ProjectDeletionService(workspace, scope.ServiceProvider.GetRequiredService<ProcureAccess.Modules.Directory.Contracts.ICandidateEntries>());
+            await deletion.DeleteOfOrganizationsAsync([Fixture.A.Id], Cancellation);
+        }
+
+        await using var after = Workspace();
+        (await after.CandidateProducts.CountAsync(Cancellation)).ShouldBe(0);
+        await using var directory = Directory();
+        var entry = await directory.PublishedEntries.SingleAsync(e => e.Id == published.EntryId, Cancellation);
+        entry.SourceCandidateProductId.ShouldBeNull();
+        entry.State.ShouldBe(EntryState.Published);
+    }
+
     private static string PublicationPath(Guid candidateId) => $"/api/v1/candidates/{candidateId}/publication";
+
+    /// <summary>The candidate as <c>GET /candidates/{id}</c> answers it.</summary>
+    private static async Task<JsonObject> ViewAsync(HttpClient client, Guid candidateId) =>
+        (await client.GetFromJsonAsync<JsonObject>($"/api/v1/candidates/{candidateId}", Cancellation)).ShouldNotBeNull();
+
+    /// <summary>The candidate's row in <c>GET /projects/{id}</c>.</summary>
+    private static async Task<JsonObject> ProjectViewAsync(HttpClient client, CandidateProduct candidate)
+    {
+        var project = (await client.GetFromJsonAsync<JsonObject>($"/api/v1/projects/{candidate.ProcurementProjectId}", Cancellation)).ShouldNotBeNull();
+        return project["candidates"]!.AsArray().Single(c => c!["id"]!.GetValue<Guid>() == candidate.Id)!.AsObject();
+    }
 
     private static JsonObject Body(Guid profileId, bool createNew = false, Guid? softwareProductId = null)
     {

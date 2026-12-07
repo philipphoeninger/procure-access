@@ -9,6 +9,7 @@ using ProcureAccess.Modules.Workspace.Assessments;
 using ProcureAccess.Modules.Workspace.Candidates;
 using ProcureAccess.Modules.Workspace.Domain;
 using ProcureAccess.Modules.Workspace.Persistence;
+using ProcureAccess.Modules.Workspace.Publication;
 
 namespace ProcureAccess.Modules.Workspace.Projects;
 
@@ -35,6 +36,7 @@ internal sealed class ProjectService(
     IProjectCriteriaLists criteriaLists,
     ProjectCriteriaListService criteriaListAssignment,
     AssessmentReader assessments,
+    CandidatePublicationReader publications,
     EntityTags tags,
     TimeProvider clock)
 {
@@ -194,6 +196,8 @@ internal sealed class ProjectService(
             [.. candidates.Select(c => new AssessedCandidate(
                 c.Id, c.TestStatus, [.. c.Evidences.Where(e => e.TestTypeKey != null).Select(e => e.TestTypeKey!)]))],
             cancellationToken);
+        // Which of them are in the directory, in one query (S32 „Im Produktverzeichnis seit …“; S8-10b).
+        var published = await publications.SummariesAsync([.. candidates.Select(c => c.Id)], cancellationToken);
         return [.. candidates.Select(c =>
         {
             var summary = summaries?[c.Id];
@@ -205,7 +209,8 @@ internal sealed class ProjectService(
                 [.. c.Evidences.Select(e => new TestEvidenceTypeResponse(CandidateNames.Of(e.TestKind), e.TestTypeKey, e.OtherTestTypeName))],
                 summary?.Progress,
                 summary?.Fulfillment,
-                summary?.ProcedureAnswers);
+                summary?.ProcedureAnswers,
+                published.GetValueOrDefault(c.Id));
         })];
     }
 

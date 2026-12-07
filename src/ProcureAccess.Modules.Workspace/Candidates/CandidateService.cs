@@ -5,6 +5,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ProcureAccess.Modules.Configurator.Contracts.Configurations;
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Platform.Contracts.Concurrency;
 using ProcureAccess.Modules.Workspace.Assessments;
 using ProcureAccess.Modules.Workspace.Domain;
@@ -39,7 +40,12 @@ namespace ProcureAccess.Modules.Workspace.Candidates;
 /// <para>The private rows are read and written beside the candidate, never through it.</para>
 /// </remarks>
 internal sealed class CandidateService(
-    WorkspaceDbContext db, IProjectCriteriaLists criteriaLists, AssessmentReader assessments, EntityTags tags, TimeProvider clock)
+    WorkspaceDbContext db,
+    IProjectCriteriaLists criteriaLists,
+    AssessmentReader assessments,
+    ICandidateEntries publishedEntries,
+    EntityTags tags,
+    TimeProvider clock)
 {
     /// <summary>The organisation of the candidate, or <c>null</c> when it does not exist for the request (TEN-01).</summary>
     public async Task<Guid?> OrganizationOfCandidateAsync(Guid id, CancellationToken cancellationToken) =>
@@ -308,11 +314,23 @@ internal sealed class CandidateService(
     /// private section, its evidences with their private notes and its assessments with it.
     /// </summary>
     /// <remarks>
-    /// The published entry of a candidate stays in the directory and loses its link to the candidate
-    /// (WSP-04, PRV-03): that part comes with the publication of migration step 6.
+    /// The published entry of a candidate stays in the directory and forgets the candidate (WSP-04,
+    /// PRV-03; S8-10b). The directory is another context: the candidate is removed and committed
+    /// first, then the entry is told. Should that second step fail, the entry keeps an id that
+    /// names nothing any more — no candidate, so nobody of the organisation can publish it again
+    /// or act on it through the workspace; the other order could leave a living candidate whose
+    /// next publication would create a second entry.
     /// </remarks>
-    public Task<CandidateResult<CandidateResponse>> RemoveAsync(Guid id, EditPrecondition edit, CancellationToken cancellationToken) =>
-        ConcurrentChange.RunAsync(db, () => RemoveOnceAsync(id, edit, cancellationToken));
+    public async Task<CandidateResult<CandidateResponse>> RemoveAsync(Guid id, EditPrecondition edit, CancellationToken cancellationToken)
+    {
+        var result = await ConcurrentChange.RunAsync(db, () => RemoveOnceAsync(id, edit, cancellationToken));
+        if (result.Outcome == CandidateOutcome.Done)
+        {
+            await publishedEntries.ForgetAsync([id], cancellationToken);
+        }
+
+        return result;
+    }
 
     /// <returns>No value: <see cref="CandidateOutcome.Done"/> says the candidate is gone.</returns>
     private async Task<CandidateResult<CandidateResponse>> RemoveOnceAsync(
@@ -433,7 +451,10 @@ internal sealed class CandidateService(
             candidate.ModifiedAt,
             summary?.Progress,
             summary?.Fulfillment,
-            tags.Of(candidate.Version));
+            tags.Of(candidate.Version))
+        {
+            StatementChangedAt = candidate.StatementChangedAt,
+        };
     }
 
     private TestEvidenceResponse ResponseOf(TestEvidence evidence, TestEvidencePrivateNote note) => new(

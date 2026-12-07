@@ -62,6 +62,9 @@ public static class DirectoryModule
         // Flow B: the Workspace publishes a candidate through this gateway (PUB-15; S8-10).
         services.AddScoped<IPublicationGateway, PublicationService>();
 
+        // What the Workspace may know about the entries of its candidates (R-PUB-09, WSP-04; S8-10b).
+        services.AddScoped<ICandidateEntries, CandidateEntries>();
+
         // The public product search (S40, DIR-01, DIR-02).
         services.AddScoped<DirectorySearch>();
 
