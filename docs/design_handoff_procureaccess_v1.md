@@ -7,8 +7,8 @@
 > - `kriterienkatalog_bit_inklusiv_v1.md` — filter layers, exclusion rules, rating scale, criterion display (German)
 > - `design_critique_procureaccess_v1.md` and `design_critique_procureaccess_v2.md` (7e, rounds 1 and 2)
 > - `accessibility_review_procureaccess_v1.md` and `accessibility_review_procureaccess_v2.md` (7f, rounds 1 and 2)
-> - `ARCHITECTURE_v132.md` (esp. §5.1 filter layers, procedure criteria and allowed ratings, §5.5 entry context, §8 frontend, §8.4 UI rule, §9.4 accessibility)
-> - `TESTING_v139.md` (invariants SIG-*, CAT-*, CFG-*, DIR-*, PUB-*, SEC-*, WSP-*, A11Y-*)
+> - `ARCHITECTURE_v133.md` (esp. §5.1 filter layers, procedure criteria and allowed ratings, §5.5 entry context, §8 frontend, §8.4 UI rule, §9.4 accessibility)
+> - `TESTING_v140.md` (invariants SIG-*, CAT-*, CFG-*, DIR-*, PUB-*, SEC-*, WSP-*, A11Y-*)
 > - `SPEC_v2.md` (v2.82; requirements `R-…` and acceptance criteria) and `figma_code_mapping_procureaccess_v1.md` (1.42; component paths and `@figma` tags)
 > - `pruefung_hauptdokumente_v1.md` (review of the main documents, 2026-10-13, German; decisions D1–D7)
 >

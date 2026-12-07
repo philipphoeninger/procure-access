@@ -22,7 +22,7 @@
 | # | Finding | Consequence |
 |---|---|---|
 | F1 | **Contradiction.** ARCHITECTURE §4.3/§4.4 and S7-22 P3: the Workspace fills a complete `PublicationRequest`. The task and TECH_DEBT §5: the scope goes through `ScopeRatings.ScopeCriterionOf` — `internal` to Directory and typed with `ResolvedCatalogCriterion`, which `Directory.Contracts` may not carry (it references no project, because Moderation must not reach Catalog) | Stopped with options; **decision 1 (a)**. The Workspace lists the levels through its own CAT-15 rule; a unit test holds it equal to `ScopeRatings.Of` for all 64 rating sets |
-| F2 | SPEC §8 had no contract for the publication; ARCHITECTURE §7.2 only the indicative line | SPEC §8.19, ARCHITECTURE C220 |
+| F2 | SPEC §8 had no contract for the publication; ARCHITECTURE §7.2 only the indicative line | SPEC §8.19, ARCHITECTURE C221 |
 | F3 | SPEC §8.6 names no problem type for a reused `clientRequestId`; `conflict` opens S37 on the client | **Decision 2 (a):** `request-conflict` |
 | F4 | The documents restrict profile kinds only for Flow E (PUB-08) | **Decision 3 (a):** none in Flow B; P3 |
 | F5 | `IContributorProfiles` may never take or return a user (PRV-04 contract test); S8-12 P8 left the ownership question to the write paths | A second interface, `ICallerContributorProfiles.IsOfCallerAsync(caller, profileId)`: a yes or a no |
@@ -70,7 +70,7 @@
 
 **Tests:** `Integration/Workspace/CandidatePublicationTests` (22), `Unit/Workspace/PublicationMappingTests`, `CandidateProductTests` (2 cases), `AuthorizationMatrixTests` (6 rows), `RateLimitTests` (1 and the defaults), `PublishedEntryConstructionTests` (callers), `IgnoreQueryFiltersAllowListTests` (entry).
 
-**Documents:** `TESTING_v139.md` (V514 – V521; v137 deleted), `ARCHITECTURE_v132.md` (C220; v130 deleted), `SPEC_v2.md` v2.85 (§8.19, §8.6), `docs/codebase/` (§2.148 in `directory-domain.md`, `README.md`, `layout.md`, `accounts.md`), the Handoff's header. `CLAUDE.md` unchanged: its rules on the gateway and the factory already hold; the lock rule is the Directory's and stands in §2.148. `TECHNICAL.md` unchanged: the rate limits are named there by section with their values in SPEC §7.3.
+**Documents:** `TESTING_v140.md` (V517 – V524), `ARCHITECTURE_v133.md` (C221), `SPEC_v2.md` v2.85 (§8.19, §8.6), `docs/codebase/` (§2.149 in `directory-domain.md`, `README.md`, `layout.md`, `accounts.md`), the Handoff's header. `CLAUDE.md` unchanged: its rules on the gateway and the factory already hold; the lock rule is the Directory's and stands in §2.149. `TECHNICAL.md` unchanged: the rate limits are named there by section with their values in SPEC §7.3.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
