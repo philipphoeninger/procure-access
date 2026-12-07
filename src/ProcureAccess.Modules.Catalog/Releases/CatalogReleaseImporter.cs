@@ -14,8 +14,12 @@ namespace ProcureAccess.Modules.Catalog.Releases;
 /// </summary>
 /// <remarks>
 /// <para><b>Atomic.</b> Everything is checked before anything is written, and the release is stored
-/// with one <c>SaveChanges</c>, which PostgreSQL runs in one transaction: any error leaves the
-/// database unchanged.</para>
+/// with one <c>SaveChanges</c>: any error leaves the database unchanged.</para>
+/// <para><b>One import at a time (S8-02, TD-104).</b> The reads, the checks and the save run in one
+/// transaction that first takes the advisory lock <see cref="ImportLockKey"/>. A second import waits
+/// for it and then reads what the first stored, so two imports at the same moment cannot both pass
+/// the version check or set successors for the same criterion: the successors are rows of their own
+/// since S7-20, so the criterion's <c>xmin</c> no longer stops them.</para>
 /// <para><b>What is reused (CAT-07).</b> A criterion by its key; a revision when its content equals
 /// the revision the previous release holds for that key (the release stored last); a standard
 /// reference by standard, clause and URL; an exclusion rule by source, target and reason. Everything
@@ -27,6 +31,13 @@ namespace ProcureAccess.Modules.Catalog.Releases;
 /// </remarks>
 internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider timeProvider)
 {
+    /// <summary>
+    /// The key of the transaction-level advisory lock every import holds until it commits or rolls
+    /// back („PACATIMP“ in ASCII). The only advisory lock of the application; another one takes
+    /// another key.
+    /// </summary>
+    internal const long ImportLockKey = 0x5041_4341_5449_4D50;
+
     /// <summary>
     /// Imports the folder <paramref name="version"/> below <paramref name="releasesPath"/>. Returns
     /// every error found, or what was stored.
@@ -40,6 +51,30 @@ internal sealed class CatalogReleaseImporter(CatalogDbContext db, TimeProvider t
             return Failed(new ReleaseFolderError(version, "$", "A version is a folder name, not a path."));
         }
 
+        // The context retries on transient failures, so a transaction of our own runs inside its
+        // execution strategy, and a retry starts again from the database.
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(
+            async ct =>
+            {
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                // Raw SQL that reads nothing (TEN-02 allow-list): waits for an import that runs.
+                await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({ImportLockKey})", ct);
+                var result = await ImportLockedAsync(releasesPath, version, ct);
+                if (result.Succeeded)
+                {
+                    await transaction.CommitAsync(ct);
+                }
+
+                return result;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>The import itself, inside the transaction that holds <see cref="ImportLockKey"/>.</summary>
+    private async Task<CatalogImportResult> ImportLockedAsync(string releasesPath, string version, CancellationToken cancellationToken)
+    {
         var values = await FilterValues.LoadAsync(db, cancellationToken);
         var folder = ReleaseFolderReader.ReadDirectory(Path.Combine(releasesPath, version), values.Keys);
         if (!folder.IsValid)

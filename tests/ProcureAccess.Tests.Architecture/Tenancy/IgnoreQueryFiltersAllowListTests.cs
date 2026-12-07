@@ -62,6 +62,9 @@ public class IgnoreQueryFiltersAllowListTests
         // lock check and the copy of a list one step for an assessment or a rename (WSP-02, API-03;
         // O-31, S7-08), taken only after a filtered read found the row.
         ["src/ProcureAccess.Modules.Workspace/WorkspaceRowLock.cs"] = 2,
+        // Raw SQL that reads nothing: the advisory lock of `catalog import`, so two imports run one
+        // after the other (S8-02, TD-104). The Catalog has no organisation-scoped entity.
+        ["src/ProcureAccess.Modules.Catalog/Releases/CatalogReleaseImporter.cs"] = 1,
         // Legacy: the generic repositories bypass the legacy context's own filters (soft delete)
         // and offer raw SQL (ExecuteSqlRaw, FromSqlRaw; two calls each with IgnoreQueryFilters).
         // UserRepo's call went with its unused RestoreUserAsync (S5-10), UserRepo itself with S5-28b.

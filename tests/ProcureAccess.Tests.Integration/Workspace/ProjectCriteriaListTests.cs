@@ -49,6 +49,9 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
 {
     private const string ConfigurationsPath = "/api/v1/configurations";
 
+    /// <summary>The failure of <see cref="IntegrationTest.WaitForLockWaitersAsync"/> in this class.</summary>
+    private const string ProjectLockWaiters = "the request(s) did not wait for the project's row lock";
+
     private Tenants? _tenants;
 
     private Tenants Fixture => _tenants ?? throw new InvalidOperationException("The fixture is not stored.");
@@ -362,9 +365,9 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
 
         await using var held = await HoldProjectLockAsync(project.Id);
         var assessing = ProjectLists.SetAssessmentAsync(client, candidate.Id, revision, "fulfilled", Cancellation);
-        await WaitForLockWaitersAsync(1);
+        await WaitForLockWaitersAsync(1, ProjectLockWaiters);
         var replacing = client.SendWithTagAsync(HttpMethod.Put, CriteriaPath(project.Id), new { sourceConfigurationId = second }, tag, Cancellation);
-        await WaitForLockWaitersAsync(2);
+        await WaitForLockWaitersAsync(2, ProjectLockWaiters);
         await held.ReleaseAsync();
         using var assessed = await assessing;
         using var replaced = await replacing;
@@ -396,9 +399,9 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
 
         await using var held = await HoldProjectLockAsync(project.Id);
         var replacing = client.SendWithTagAsync(HttpMethod.Put, CriteriaPath(project.Id), new { sourceConfigurationId = second }, tag, Cancellation);
-        await WaitForLockWaitersAsync(1);
+        await WaitForLockWaitersAsync(1, ProjectLockWaiters);
         var assessing = ProjectLists.SetAssessmentAsync(client, candidate.Id, revision, "fulfilled", Cancellation);
-        await WaitForLockWaitersAsync(2);
+        await WaitForLockWaitersAsync(2, ProjectLockWaiters);
         await held.ReleaseAsync();
         using var replaced = await replacing;
         using var assessed = await assessing;
@@ -433,7 +436,7 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
         {
             renaming = owner.SendWithTagAsync(
                 HttpMethod.Patch, ProjectPath(project.Id), new { name = "Umbenannt" }, IfMatchRequests.FirstTag, Cancellation);
-            await WaitForLockWaitersAsync(1);
+            await WaitForLockWaitersAsync(1, ProjectLockWaiters);
         });
         var service = new ProjectCriteriaListService(workspace, lists, Api.Factory.Services.GetRequiredService<EntityTags>(), Clock);
 
@@ -681,27 +684,6 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
         command.Parameters.AddWithValue("id", projectId);
         await command.ExecuteNonQueryAsync(Cancellation);
         return new HeldLock(connection, transaction);
-    }
-
-    /// <summary>
-    /// Waits until <paramref name="expected"/> sessions of the database wait for a lock: the
-    /// requests the test started have reached the held row. On a connection of its own, because a
-    /// transaction keeps its first view of <c>pg_stat_activity</c>. PostgreSQL serves the waiters of
-    /// a row in the order they arrived, so the test decides the order by starting one, waiting for
-    /// it here and then starting the next.
-    /// </summary>
-    private async Task WaitForLockWaitersAsync(int expected)
-    {
-        await using var connection = new NpgsqlConnection(Api.ConnectionString);
-        await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand(
-            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        while ((long)(await command.ExecuteScalarAsync(Cancellation))! < expected)
-        {
-            DateTime.UtcNow.ShouldBeLessThan(deadline, $"{expected} request(s) should wait for the project's row lock");
-            await Task.Delay(50, Cancellation);
-        }
     }
 
     /// <summary>Configurator's copy, followed by <paramref name="then"/>: the moment between the copy and the project's version.</summary>
