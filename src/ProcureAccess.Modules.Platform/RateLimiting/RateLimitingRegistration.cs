@@ -60,6 +60,7 @@ internal static class RateLimitingRegistration
         RateLimitPolicies.Invitation,
         RateLimitPolicies.SavedExport,
         RateLimitPolicies.OrganizationCreation,
+        RateLimitPolicies.WorkspacePublication,
     ];
 
     /// <summary>

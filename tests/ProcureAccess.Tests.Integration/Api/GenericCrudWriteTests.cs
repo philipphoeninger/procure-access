@@ -24,7 +24,7 @@ namespace ProcureAccess.Tests.Integration.Api;
 public sealed class GenericCrudWriteTests(ApiFixture api) : IntegrationTest(api)
 {
     private static readonly string[] GenericCrudControllers =
-        ["Criteria", "CriteriaFilters", "FilterTypes", "Products"];
+        ["Criteria", "CriteriaFilters", "FilterTypes"];
 
     private static readonly HashSet<string> WriteMethods = ["POST", "PUT", "PATCH", "DELETE"];
 

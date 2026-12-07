@@ -14,6 +14,7 @@ using ProcureAccess.Modules.Workspace.Assessments;
 using ProcureAccess.Modules.Workspace.Candidates;
 using ProcureAccess.Modules.Workspace.Persistence;
 using ProcureAccess.Modules.Workspace.Projects;
+using ProcureAccess.Modules.Workspace.Publication;
 
 namespace ProcureAccess.Modules.Workspace;
 
@@ -25,8 +26,8 @@ namespace ProcureAccess.Modules.Workspace;
 /// evidences (<see cref="CandidateEndpoints"/>), since S6-12 a project's own copy of a list
 /// (<see cref="ProjectCriteriaListEndpoint"/>, stored by Configurator), since S6-18 the assessments
 /// of the candidates (<see cref="AssessmentEndpoints"/>), since S6-25 its parts of the account
-/// deletion and of the personal data export. Until their step retires them, products and
-/// favorites are legacy (the proposals went with S6-23).
+/// deletion and of the personal data export. The legacy proposals went with S6-23, the legacy
+/// products and favorites with S8-25.
 /// </summary>
 public static class WorkspaceModule
 {
@@ -59,6 +60,9 @@ public static class WorkspaceModule
         services.AddScoped<AssessmentReader>();
         services.AddScoped<AssessmentService>();
 
+        // Flow B: a candidate is published through the directory's gateway (S8-10).
+        services.AddScoped<CandidatePublicationService>();
+
         // Configurator asks whether the project of a copy is archived (O-30; S7-08).
         services.AddScoped<IProjectStatusReader, ProjectStatusReader>();
 
@@ -81,6 +85,7 @@ public static class WorkspaceModule
         CandidateEndpoints.Map(routes);
         ProjectCriteriaListEndpoint.Map(routes);
         AssessmentEndpoints.Map(routes);
+        PublicationEndpoint.Map(routes);
         return routes;
     }
 }

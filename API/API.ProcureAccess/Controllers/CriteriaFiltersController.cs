@@ -11,6 +11,4 @@ public class CriteriaFiltersController : BaseCrudController<CriteriaFilter, Crit
     public CriteriaFiltersController(ICriteriaFilterService service) : base(service)
     {
     }
-
-    // TODO: put more individual Requests here
 }

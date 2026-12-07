@@ -95,8 +95,7 @@ interface WaitingRow {
  * its organisation; assigning a list gives the project its own copy (S6-12). After S11 of a
  * project's copy took criteria into the list, the next S32 of that project reports how many
  * (`noteCriteriaAdded`, `takeCriteriaAdded`; any way back counts: a link, the header, the browser).
- * The legacy `withProducts()` / `withFavorites()` stay with the legacy product
- * screens until step 6 replaces them (owner decision S6-13 D3 (a)).
+ * The legacy `withProducts()` / `withFavorites()` went with the legacy product screens (S8-25).
  *
  * The assessment tab S34b (S6-19): `loadAssessments` reads a candidate's assessments, and
  * `changeAssessment` applies a change at once and saves the whole row 800 ms after the row's last

@@ -1,0 +1,45 @@
+<!--
+SPDX-FileCopyrightText: 2025-2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<mat-stepper labelPosition="bottom" #stepper>
+  <mat-step [stepControl]="selectedCriteriaFiltersFormGroup">
+    <form [formGroup]="selectedCriteriaFiltersFormGroup">
+      <!-- <ng-template matStepLabel>Enter Filters</ng-template> -->
+      <!-- <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput placeholder="Last name, First name" formControlName="firstCtrl" required>
+      </mat-form-field> -->
+      <div id="filters-container">
+        <p>{{ 'FILTERS.ENTER_FILTERS_INFO' | translate }}</p>
+
+        <pa-filters-selection
+          (markedFilterTypesOut)="markedCriteriaFilters.set($event)"
+        ></pa-filters-selection>
+      </div>
+
+
+      <div class="stepper-actions-container">
+        <button matButton (click)="stepper.reset()">{{ 'COMMON.RESET' | translate }}</button>
+        <button matButton matStepperNext (click)="enterFilters()">{{ 'common.actions.next' | translate }}</button>
+      </div>
+    </form>
+  </mat-step>
+  <mat-step [stepControl]="secondFormGroup"> <!--optional-->
+    <form [formGroup]="secondFormGroup">
+      <!-- <ng-template matStepLabel>Criteria</ng-template> -->
+      <!-- <mat-form-field>
+        <mat-label>Address</mat-label>
+        <input matInput formControlName="secondCtrl" placeholder="Ex. 1 Main St, New York, NY"
+               required>
+      </mat-form-field> -->
+        <pa-criteria-list></pa-criteria-list>
+      <div class="stepper-actions-container">
+        <button matButton matStepperPrevious>{{ 'COMMON.BACK' | translate }}</button>
+        <button matButton (click)="stepper.reset()">{{ 'COMMON.RESET' | translate }}</button>
+      </div>
+    </form>
+  </mat-step>
+</mat-stepper>

@@ -43,10 +43,9 @@ internal sealed class CandidateProduct
     public Guid ProcurementProjectId { get; private set; }
 
     /// <summary>
-    /// The product of the directory this candidate is linked to. Always <c>null</c> until „Merken“
-    /// and the link come with the directory (R-CAN-01, M6; owner decision S6-15 1 (a)); stored now
-    /// so that step needs no workspace migration for it. No foreign key: the directory is another
-    /// context (ADR-014).
+    /// The product of the directory this candidate is linked to: <c>null</c> until its first
+    /// publication sets it (<see cref="LinkSoftwareProduct"/>, S8-10); „Merken“ will set it too
+    /// (R-CAN-01). No foreign key: the directory is another context (ADR-014).
     /// </summary>
     public Guid? SoftwareProductId { get; private set; }
 
@@ -207,6 +206,27 @@ internal sealed class CandidateProduct
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
         Version++;
         ModifiedByUserId = userId;
+    }
+
+    /// <summary>
+    /// Links the candidate to <paramref name="softwareProductId"/>, the product of the directory
+    /// its publication is about (SPEC R-PUB-03; S8-10). <c>false</c> when it is linked to it
+    /// already. A change of the candidate's own field: the caller counts it (<see cref="MarkEdited"/>).
+    /// </summary>
+    public bool LinkSoftwareProduct(Guid softwareProductId)
+    {
+        if (softwareProductId == Guid.Empty)
+        {
+            throw new ArgumentException("A link names a product.", nameof(softwareProductId));
+        }
+
+        if (SoftwareProductId == softwareProductId)
+        {
+            return false;
+        }
+
+        SoftwareProductId = softwareProductId;
+        return true;
     }
 
     /// <summary>
