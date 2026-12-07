@@ -231,7 +231,16 @@ test.describe('Appearance', () => {
       document.addEventListener(
         'transitionrun',
         (event) => {
-          if (event.propertyName === 'color') record.transitions.push((event.target as Element).tagName);
+          if (event.propertyName !== 'color') return;
+          // The element, the colours the transition runs between and the dark frames sampled so far.
+          const target = event.target as Element;
+          const transition = target
+            .getAnimations()
+            .find((animation) => (animation as CSSTransition).transitionProperty === 'color');
+          const keyframes = transition?.effect instanceof KeyframeEffect ? transition.effect.getKeyframes() : [];
+          record.transitions.push(
+            `${target.tagName} ${keyframes.map((frame) => String(frame['color'])).join(' → ')} after ${record.frames.length} dark frames`,
+          );
         },
         true,
       );
