@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-10, part a (of 4 points) · **Issues:** none
 > **Requirements / invariants:** R-PUB-01 – R-PUB-07 (server); **SIG-10, PUB-09** `active`, **PUB-15** `active` for Flow B; PUB-06, PUB-07, PUB-11, PUB-12, PUB-14, CAT-15, ARC-07 gain their Flow B parts; PRV-01, PRV-02, PRV-03, SEC-10, TEN-02, TEN-05, API-05 gain cases
-> **Status:** done — pull request open (2026-12-07)
+> **Status:** done — pull request #533 open (2026-12-07)
 > **Scope:** the write path of Flow B on the server: `IPublicationGateway`, the publication endpoint of the Workspace, the Directory's `PublicationService`, the row lock of an entry, the mapping of `PublicationError`, the rate limit. **Not in part a (owner decision 4, the split):** the published state and the changed-since facts on the candidate views (R-PUB-09) with their Workspace migration, and the clearing of `SourceCandidateProductId` when a candidate is removed — S8-10b. **No EF migration**, no new package, project or project reference, no UI string.
 > **Owner decisions (2026-12-07, on the plan — „go on with your recommendations“):** **1 (a)** the Workspace resolves the scope and hands the gateway a complete `PublicationRequest`; `ScopeRatings` stays for Flows D and E · **2 (a)** a reused `clientRequestId` answers 409 with the new problem type `request-conflict`, without a text of its own · **3 (a)** no restriction of the profile kind in Flow B · **4** split into S8-10a (this) and S8-10b
 
