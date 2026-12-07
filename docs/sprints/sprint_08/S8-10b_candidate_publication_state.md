@@ -18,6 +18,8 @@
 
 **Deviations from the plan:** none.
 
+**Merge of main (2026-12-07, after S8-04).** S8-04 was merged first and had taken TESTING v141 (V525 – V527), ARCHITECTURE v134 (C222) and section 2.150. This task's documents were renumbered onto main's: `TESTING_v142.md` (V528 – V532), `ARCHITECTURE_v135.md` (C223), §2.151; SPEC v2.86 was free and stays. The first commit of the branch still names the old numbers.
+
 ## 1. Starting point
 
 | # | Finding | Consequence |
@@ -51,7 +53,7 @@
 
 **Tests:** `CandidatePublicationTests` (13 more cases), `WorkspaceMigrationTests` (1), `CandidateProductTests` (1); `CandidateEndpointsTests` builds `CandidateService` with the new parameter.
 
-**Documents:** `TESTING_v141.md` (V525 – V529; v139 deleted), `ARCHITECTURE_v134.md` (C222; v132 deleted), `SPEC_v2.md` v2.86 (§8.20), `docs/codebase/` (§2.150 in `directory-domain.md`, `README.md`, `layout.md`), the Handoff's header. `CLAUDE.md` and `TECHNICAL.md` unchanged: no rule across the codebase, and the migration applies at the start like every other.
+**Documents:** `TESTING_v142.md` (V528 – V532), `ARCHITECTURE_v135.md` (C223), `SPEC_v2.md` v2.86 (§8.20), `docs/codebase/` (§2.151 in `directory-domain.md`, `README.md`, `layout.md`), the Handoff's header. `CLAUDE.md` and `TECHNICAL.md` unchanged: no rule across the codebase, and the migration applies at the start like every other.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
