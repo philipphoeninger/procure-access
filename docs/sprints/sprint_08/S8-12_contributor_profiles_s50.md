@@ -82,8 +82,8 @@ No further round is needed: what is left is opinion or „what if later“.
 |---|---|
 | `dotnet format ProcureAccess.sln --verify-no-changes` | clean |
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
-| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration with Testcontainers) | 2782 passed, 0 failed, 0 skipped (after the review fixes) |
-| Client: `npm run lint`, `npx ng test`, `npm run build:release` | lint clean; 132 files, 1391 tests passed; build complete |
+| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration with Testcontainers) | 2794 passed, 0 failed, 0 skipped (after the review fixes and the merge of `main`) |
+| Client: `npm run lint`, `npx ng test`, `npm run build:release` | lint clean; 134 files, 1401 tests passed; build complete (after the merge of `main`) |
 | `e2e/`: `npm run typecheck`, `npm run lint` | clean |
 | **E2E (Playwright, axe)** | **Not run locally:** another session held the local E2E stack (owner instruction). The new test of `reflow.spec.ts` runs first in CI. In its place S50 was opened on a private preview (database 5434, API 5010, client 4310; stopped afterwards): no horizontal scrolling at 320 px in the initial, error, taken-name and unconfirmed states; title „Fehler: Beitragsprofil anlegen – ProcureAccess“ with errors; creation stores „Zoé Lupe“ from „  Zoe + U+0301   Lupe “, opens S40 with the focus on its H1 and announces the creation |
 | `node scripts/check-invariants.mjs` | passed (PUB-04 has its tagged test) |
