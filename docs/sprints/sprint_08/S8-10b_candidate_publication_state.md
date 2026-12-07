@@ -86,9 +86,9 @@
 |---|---|
 | `dotnet format ProcureAccess.sln --verify-no-changes` | clean |
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
-| Unit tests | 1211 passed, 0 failed |
+| Unit tests | 1212 passed, 0 failed (after the merge of `main`) |
 | Architecture tests | 84 passed |
-| Integration tests (Testcontainers) | 1560 passed, 0 failed, 0 skipped |
+| Integration tests (Testcontainers) | 1565 passed, 0 failed, 0 skipped (after the merge of `main`) |
 | Client, `e2e/` | not touched |
 | `node scripts/check-invariants.mjs` | passed |
 | `node scripts/check-figma-links.mjs`, `check-i18n.mjs` | green |

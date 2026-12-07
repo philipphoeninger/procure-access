@@ -13,7 +13,7 @@ namespace ProcureAccess.Tests.Integration.Operations;
 
 /// <summary>
 /// The public address of a deployment (S7-09, #447; owner decision O-S7-5 of 2026-11-26): the real
-/// host does not start outside Development and E2E while <c>App:BaseUrl</c> or <c>Email:From</c>
+/// host does not start outside Development (E2E included since S8-04, #506) while <c>App:BaseUrl</c> or <c>Email:From</c>
 /// still holds the default of <c>appsettings.json</c> — the links of every e-mail and their sender
 /// would name another site. The rules themselves are in the unit tests (<c>ClientLinksTests</c>,
 /// <c>EmailSettingsTests</c>); here the wiring: <c>Program.cs</c> runs both checks while the
@@ -26,6 +26,8 @@ public sealed class PublicAddressStartupTests(ApiFixture api)
     [InlineData("Staging", "App:BaseUrl", "APP_BASE_URL")]
     [InlineData("Production", "Email:From", "EMAIL_FROM")]
     [InlineData("Staging", "Email:From", "EMAIL_FROM")]
+    [InlineData("E2E", "App:BaseUrl", "APP_BASE_URL")]
+    [InlineData("E2E", "Email:From", "EMAIL_FROM")]
     public async Task Startup_DefaultPublicAddressOutsideDevelopment_Fails(string environment, string setting, string variable)
     {
         await using var factory = new ProcureAccessApiFactory(

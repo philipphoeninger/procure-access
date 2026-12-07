@@ -24,7 +24,7 @@ internal sealed record KeyRingCertificates(X509Certificate2? Current, X509Certif
     public const string CertificateSettingName = "DataProtection:Certificate";
     public const string PreviousCertificateSettingName = "DataProtection:PreviousCertificate";
 
-    /// <summary>Environment of the E2E stack once it has its own (TESTING §3.3); until then it runs as Development.</summary>
+    /// <summary>Environment of the E2E stack (<c>docker-compose.e2e.yml</c>, since S8-04; TESTING §3.3).</summary>
     public const string E2EEnvironmentName = "E2E";
 
     /// <summary>True only in <c>Development</c> and <c>E2E</c>: local stacks and CI need no secret.</summary>

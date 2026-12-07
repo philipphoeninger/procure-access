@@ -37,6 +37,7 @@ public sealed partial class SwaggerDocumentTests(ApiFixture api) : IAsyncDisposa
     [InlineData(ProcureAccessApiFactory.EnvironmentName)]
     [InlineData("Staging")]
     [InlineData("Production")]
+    [InlineData("E2E")]
     public async Task Swagger_OutsideDevelopment_AnswersNotFound(string environment)
     {
         var cancellationToken = TestContext.Current.CancellationToken;

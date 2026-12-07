@@ -39,6 +39,7 @@ services:
     environment:
       # From .env (.env.example sets Development); Production if unset, so a deployment that misses
       # the variable never reseeds. Sample data (RebuildDatabase) runs only in Development (SEC-06).
+      # docker-compose.e2e.yml sets E2E instead (S8-04).
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__ProcureAccess: "Host=${DB_HOST:-db};Port=${DB_PORT_INNER:-5432};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
       # Encrypts the Data Protection key ring at rest (S4-26); required outside Development and E2E,
@@ -59,9 +60,10 @@ services:
       # API-04; S6-29), so a tag issued before the restore cannot match a restored version.
       Concurrency__ETagEpoch: ${CONCURRENCY_ETAG_EPOCH:-1}
       # The public address of this deployment (S7-09, #447). The defaults are those of appsettings.json
-      # (PublicAddressDefaultsTests keeps them equal). Outside Development and E2E the API refuses to
-      # start while App__BaseUrl or Email__From still holds its default: the links of every e-mail and
-      # their sender would name another site. See .env.example and docs/TECHNICAL.md §3.1.
+      # (PublicAddressDefaultsTests keeps them equal). Outside Development (E2E included since S8-04)
+      # the API refuses to start while App__BaseUrl or Email__From still holds its default: the links
+      # of every e-mail and their sender would name another site. See .env.example and
+      # docs/TECHNICAL.md §3.1.
       App__BaseUrl: ${APP_BASE_URL:-http://procureaccess.tech:4200}
       Email__From: ${EMAIL_FROM:-noreply@procureaccess.tech}
       Email__DisplayName: ${EMAIL_DISPLAY_NAME:-ProcureAccess}

@@ -20,22 +20,30 @@ internal sealed class TestOrganizationSeeder(IdentityAccessDbContext db, TimePro
 {
     /// <summary>
     /// Creates the organisation <paramref name="id"/> with the members, which the E2E tests address by
-    /// that known id. An organisation of the same Owner is left as it is (a second start). One of
-    /// another Owner is replaced with its memberships: the Development rebuild deletes every user on
-    /// each start and the users are created again with new ids, so its memberships would name users
-    /// that no longer exist. Returns true when it created the organisation.
+    /// that known id. An organisation of the same Owner with exactly these members is left as it is
+    /// (a second start). Any other is replaced with its memberships: the Development rebuild deletes
+    /// every user on each start and the users are created again with new ids, and a seeded member
+    /// who deleted the account is created again with a new id at the next start (S8-04, #506), so
+    /// the old memberships would name users that no longer exist or miss the new account. Returns
+    /// true when it created the organisation.
     /// </summary>
     public async Task<bool> SeedAsync(
         Guid id, string name, IReadOnlyList<(string UserId, OrganizationRole Role)> members, CancellationToken cancellationToken)
     {
         var owner = members.First(m => m.Role == OrganizationRole.Owner).UserId;
 
-        // Outside a request the filter shows no organisation: the one read of the seeder goes past
-        // it (TEN-02 allow-list).
+        // Outside a request the filter shows no organisation and no membership: the two reads of the
+        // seeder go past it (TEN-02 allow-list).
         var existing = await db.Organizations.IgnoreQueryFilters().SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
         if (existing is not null)
         {
-            if (existing.CreatedByUserId == owner)
+            var current = (await db.OrganizationMemberships.IgnoreQueryFilters()
+                    .Where(m => m.OrganizationId == id)
+                    .Select(m => new { m.UserId, m.Role })
+                    .ToListAsync(cancellationToken))
+                .Select(m => (m.UserId, m.Role))
+                .ToHashSet();
+            if (existing.CreatedByUserId == owner && current.SetEquals(members))
             {
                 return false;
             }
