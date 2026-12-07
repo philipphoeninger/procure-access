@@ -31,17 +31,6 @@ public static class CatalogMappings
             .ToList(),
     };
 
-    public static readonly Expression<Func<Product, ProductDto>> ProductProjection = product => new ProductDto
-    {
-        Id = product.Id,
-        Name = product.Name,
-        Link = product.Link,
-        Description = product.Description,
-        CriteriaFilters = product.ProductCriteriaFilters
-            .Select(link => new LookupDto { Id = link.CriteriaFilter.Id, Name = link.CriteriaFilter.Name })
-            .ToList(),
-    };
-
     public static CriterionDto ToDto(this Criterion criterion) => new()
     {
         Id = criterion.Id,
@@ -70,15 +59,6 @@ public static class CatalogMappings
         Id = filterType.Id,
         Name = filterType.Name,
         Description = filterType.Description,
-    };
-
-    public static ProductDto ToDto(this Product product) => new()
-    {
-        Id = product.Id,
-        Name = product.Name,
-        Link = product.Link,
-        Description = product.Description,
-        CriteriaFilters = product.ProductCriteriaFilters.Select(link => link.CriteriaFilter.ToLookupDtoOrNull()).ToList()!,
     };
 
     /// <summary>A join row whose filter is not loaded gives a <c>null</c> element, as AutoMapper did.</summary>

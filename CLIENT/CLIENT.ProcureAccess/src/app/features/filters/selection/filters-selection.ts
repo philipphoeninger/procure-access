@@ -23,7 +23,7 @@ import { FiltersApiService } from '../services/api/filters-api.service';
 import { EnFilterTypeName } from '../models/filterTypes.enum';
 import { CriteriaFilter } from '../models/criteriaFilter.model';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ProductType } from '@app/features/products/models/productType.model';
+import { ProductType } from '../models/productType.model';
 
 @Component({
   selector: 'pa-filters-selection',

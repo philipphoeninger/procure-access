@@ -1,59 +1,26 @@
 {
   "COMMON": {
-    "SAVE": "Speichern",
-    "CANCEL": "Abbrechen",
     "RESET": "Zurücksetzen",
     "UPDATE": "Aktualisieren",
     "SEARCH": "Suchen",
-    "REMOVE": "Entfernen",
     "BACK": "Zurück",
     "PREVIOUS": "Vorherige",
     "NEXT": "Nächste",
-    "DOWNLOAD": "Herunterladen",
-    "ID": "ID",
     "NAME": "Name",
     "LINK": "Link",
-    "DETAILS": "Details",
-    "SHOW_LIST": "Liste anzeigen",
     "EXPAND_ALL": "Alle ausklappen",
     "COLLAPSE_ALL": "Alle einklappen",
     "SELECTED": "ausgewählt",
     "TYPE_IN_YOUR_NEW": "Geben Sie Ihr neues",
     "LANGUAGE": "Sprache",
-    "PLEASE_WAIT": "Bitte warten...",
-    "NUMBER": "Nr.",
-    "ACTIONS": "Aktionen",
-    "TYPE": "Typ",
-    "WEBSITE": "Webseite",
-    "FUNCTIONALITY": "Funktionalität"
+    "PLEASE_WAIT": "Bitte warten..."
   },
   "MENU": {
     "HOME_LABEL": "Startseite"
   },
   "CRITERIA": {
-    "CRITERIA_LABEL": "Kriterien",
-    "SEARCHES": "Suchen",
     "EMPTY_LIST": "Keine Kriterien gefunden. Bitte versuchen Sie es erneut...",
     "PRIORITY": "Priorität"
-  },
-  "PRODUCTS": {
-    "PRODUCTS_LABEL": "Produkte",
-    "NO_ID_FOUND_MSG": "Keine gültige Produkt-ID gefunden. Bitte versuchen Sie es erneut...",
-    "NO_PRODUCT_FOUND_MSG_1": "Kein Produkt mit der ID",
-    "NO_PRODUCT_FOUND_MSG_2": "gefunden. Bitte versuchen Sie es erneut...",
-    "CREATE_LINK": "Link erstellen",
-    "SHOW": "Produkte anzeigen",
-    "SHOW_TOOLTIP": "Produkte anzeigen, die den Filterkriterien entsprechen"
-  },
-  "FAVORITES": {
-    "LABEL": "Favoriten",
-    "NO_FAVORITE_CRITERIA_MSG": "Keine gespeicherten Suchen/Kriterien vorhanden.",
-    "NO_FAVORITE_PRODUCTS_MSG": "Keine gespeicherten Produkte vorhanden.",
-    "SAVE_SEARCH_HEADER": "Suche speichern",
-    "SAVE_FAVORITE": "Zu Favoriten hinzufügen",
-    "SAVE_SEARCH_MSG": "Diese Suche zu Ihren Favoriten hinzufügen",
-    "SAVED_PRODUCT": "Das Produkt wurde zu Ihren Favoriten hinzugefügt!",
-    "SAVED_SEARCH": ""
   },
   "FILTERS": {
     "LABEL": "Filter",
