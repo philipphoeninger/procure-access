@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-10, part b · **Issues:** none
 > **Requirements / invariants:** R-PUB-07, R-PUB-09, R-CAN-09 (server); no invariant changes status — **WSP-04** gains the published entry of a removed candidate, PUB-15 the candidate view, PRV-03, PRV-04 and OPS-03 gain cases
-> **Status:** done — pull request open (2026-12-07)
+> **Status:** done — pull request #534 open (2026-12-07)
 > **Scope:** what S8-10a left (its protocol, §5 P1): the published state and the changed-since facts on the candidate and project answers, read from the directory through a contract; the stamp behind „changed since“ with **one EF migration (Workspace)**; the entry of a removed candidate forgets the candidate. No Directory migration, no new package, project or project reference, no UI string, no client change. No withdrawal (S8-11), no screen (S8-14, S8-15).
 > **Owner decisions:** none new. The approach was part of the plan of S8-10a, accepted on 2026-12-07 („go on with your recommendations“): the state is read from the directory and not stored in the workspace; „changed“ is a stamp compared with `PublishedAt`; every member reads the profile's display name, the profile's id only its own user.
 
