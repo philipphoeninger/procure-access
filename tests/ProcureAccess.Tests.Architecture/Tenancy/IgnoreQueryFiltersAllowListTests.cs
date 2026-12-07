@@ -62,6 +62,11 @@ public class IgnoreQueryFiltersAllowListTests
         // lock check and the copy of a list one step for an assessment or a rename (WSP-02, API-03;
         // O-31, S7-08), taken only after a filtered read found the row.
         ["src/ProcureAccess.Modules.Workspace/WorkspaceRowLock.cs"] = 2,
+        // Raw SQL that reads and changes nothing: the row lock of a published entry, so two
+        // republications cannot compute the same version number and a withdrawal cannot land inside
+        // one (S7-22 open point 1; S8-10). The directory has no organisation-scoped entity and no
+        // filter; the lock changes no row, so the immutability interceptor has nothing to guard.
+        ["src/ProcureAccess.Modules.Directory/Publication/EntryRowLock.cs"] = 1,
         // Raw SQL that reads nothing: the advisory lock of `catalog import`, so two imports run one
         // after the other (S8-02, TD-104). The Catalog has no organisation-scoped entity.
         ["src/ProcureAccess.Modules.Catalog/Releases/CatalogReleaseImporter.cs"] = 1,

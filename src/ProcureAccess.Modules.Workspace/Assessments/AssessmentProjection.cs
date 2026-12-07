@@ -113,4 +113,11 @@ internal sealed record ProjectCriteriaScope(
     string ReleaseVersion,
     IReadOnlyList<ResolvedCatalogCriterion> Requirements,
     IReadOnlyList<ResolvedCatalogCriterion> Procedures,
-    bool RatingsFromSeveralProcedures);
+    bool RatingsFromSeveralProcedures)
+{
+    /// <summary>The app types of the list's selection, by catalog key: the context of a publication (C32).</summary>
+    public IReadOnlyList<string> AppTypeKeys { get; init; } = [];
+
+    /// <summary>The use case of the list's selection; <c>null</c> for „Keiner davon passt“.</summary>
+    public string? UseCaseKey { get; init; }
+}

@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.84):** `ARCHITECTURE_v131.md`, `TESTING_v138.md`, `ux_copy_procureaccess_v55.md`, `design_handoff_procureaccess_v1.md` (1.56), `figma_code_mapping_procureaccess_v1.md` (1.42), `CLAUDE.md`, `docs/codebase/` (until 2026-12-04 `CODEBASE_v1.md`).
+> **Current versions of the related documents (v2.85):** `ARCHITECTURE_v133.md`, `TESTING_v140.md`, `ux_copy_procureaccess_v55.md`, `design_handoff_procureaccess_v1.md` (1.56), `figma_code_mapping_procureaccess_v1.md` (1.42), `CLAUDE.md`, `docs/codebase/` (until 2026-12-04 `CODEBASE_v1.md`).
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -195,6 +195,8 @@ Recorded in this file like v2.1 – v2.83; SPEC_v3 stays the P1 version. Source:
 
 | # | Change | Source |
 |---|---|---|
+| v2.85-1 | R-PUB-01 – R-PUB-07 on the server as built: the contract of the publication endpoint (new §8.19) — the product choice, the answers of the blocked states, the replay of a `clientRequestId`, 409 `conflict` while another request changes the entry. The profile of a publication must be one of the caller's; no profile kind is excluded in Flow B. R-PUB-09 and the published state on the candidate views follow in S8-10b | S8-10a; owner decisions 1 (a), 3 (a) |
+| v2.85-2 | §8.6: new problem type `request-conflict` (409, a `clientRequestId` used for another request); no text of its own | S8-10a; owner decision 2 (a) |
 | v2.84-1 | R-CTR-01 as built: the contract of the profile endpoints (new §8.18), S50 at `/beitragen/profil` and as a dialog, the shared profile chooser of R-PUB-05, R-CTR-02 and R-VEN-01. „Unique case-insensitively“ is made exact: two display names are the same when they differ only in case, in white space (at the ends, or runs inside) or in Unicode composition; the 60 characters are counted on the normal form. Name and kind cannot be changed after creation | S8-12; owner decision 5 (a) |
 | v2.84-2 | §8.6: new problem type `display-name-taken` (409) → `contribute.profile.name.taken` | S8-12; owner decision 2 (a) |
 | v2.84-3 | §7.2: the counter hint „from 50“ of the display name is not built — the UX copy has no text for a counter (protocol S8-12 P2) | S8-12; owner decision 6 (a) |
@@ -1514,7 +1516,7 @@ Endpoints not listed here are as in `ARCH §7.2`. JSON uses camelCase; enums are
 
 ### 8.6 Problem types
 
-`https://procureaccess.de/problems/<name>` 🔧 (base URI configurable): `validation`, `antiforgery`, `rate-limit`, `conflict` (409 with `editorDisplayName`), `locked-criteria-list`, `test-status-unknown`, `no-criteria-list`, `profile-mismatch`, `entry-withdrawn`, `selection-excluded` (v2.4: a selection with a value excluded by the rules of its release, §8.2), `release-mismatch`, `email-unconfirmed` (v2.3), `not-found`, `email-delivery` (v2.21: 503 when an e-mail could not be sent after its retry while the action itself is kept, §7.6), `last-owner` (v2.27: 409 when a change would leave an organisation without an Owner, §8.9), `project-archived` (v2.49: 409 when an archived project is to change more than its status, R-PRJ-05), `test-status-conflict` (v2.53: 409 at `testStatus` with `evidenceCount` when the test status and the evidences do not fit, R-CAN-05, WSP-01), `project-copy` (v2.54: 409 when a project's copy of a list is to change its selection, be deleted, copied or shared, R-PRJ-06, R-SAV-04), `precondition-required` (v2.59: 428 when a change of a shared workspace resource comes without `If-Match`, R-PRJ-07). The client maps them to the UX keys named in the feature areas and in this table (v2.8; UX copy v17 §6.3). Until the screen of a type is rebuilt, the client keeps the generic snackbar text for it (S2-11).
+`https://procureaccess.de/problems/<name>` 🔧 (base URI configurable): `validation`, `antiforgery`, `rate-limit`, `conflict` (409 with `editorDisplayName`), `locked-criteria-list`, `test-status-unknown`, `no-criteria-list`, `profile-mismatch`, `entry-withdrawn`, `selection-excluded` (v2.4: a selection with a value excluded by the rules of its release, §8.2), `release-mismatch`, `email-unconfirmed` (v2.3), `not-found`, `email-delivery` (v2.21: 503 when an e-mail could not be sent after its retry while the action itself is kept, §7.6), `last-owner` (v2.27: 409 when a change would leave an organisation without an Owner, §8.9), `project-archived` (v2.49: 409 when an archived project is to change more than its status, R-PRJ-05), `test-status-conflict` (v2.53: 409 at `testStatus` with `evidenceCount` when the test status and the evidences do not fit, R-CAN-05, WSP-01), `project-copy` (v2.54: 409 when a project's copy of a list is to change its selection, be deleted, copied or shared, R-PRJ-06, R-SAV-04), `precondition-required` (v2.59: 428 when a change of a shared workspace resource comes without `If-Match`, R-PRJ-07), `request-conflict` (v2.85: 409 when the `clientRequestId` of a publication was used before for another request, PUB-06, §8.19). The client maps them to the UX keys named in the feature areas and in this table (v2.8; UX copy v17 §6.3). Until the screen of a type is rebuilt, the client keeps the generic snackbar text for it (S2-11).
 
 | Problem type | UX key |
 |---|---|
@@ -1538,6 +1540,7 @@ Endpoints not listed here are as in `ARCH §7.2`. JSON uses camelCase; enums are
 | `project-copy` | none: no screen offers the refused actions on a project's copy; the general error text (v2.54; owner decision S6-12 D2 (a)) |
 | `precondition-required` | none: the client always sends `If-Match`; the general error text (v2.59; owner decision S6-20 D3 (a)) |
 | `test-status-conflict` | with `evidenceCount` > 0 the dialog `candidate.evidence.list.statusChange`, after which the client repeats the change with `removeEvidences: true`; otherwise the general error text (v2.53; R-CAN-05, WSP-01) |
+| `request-conflict` | none: a form sends a new `clientRequestId` per instance; the general error text (v2.85; owner decision S8-10 2 (a)) |
 | `not-found` | error page `errors.notFound.*` |
 | `display-name-taken` | `contribute.profile.name.taken` at the field „Anzeigename“ and in the error summary (v2.84; R-CTR-01) |
 
@@ -1769,6 +1772,28 @@ Built in S8-07 (ARCHITECTURE C218; TECH_DEBT TD-108). Like §8.11, a 🔧 value 
 - **Gate.** Creating needs a confirmed address (403 `email-unconfirmed`, SEC-10) and no organisation (PUB-04); listing needs only the sign-in. No rate limit (§7.3 names none).
 - **Identity (PRV-04).** The answers hold these four fields and nothing of the account. `id` is given to the profile's own user only and is what the publication requests send as `contributorProfileId`; the directory never shows it. Several profiles of one user appear together only here and in the user's own export (§8.4).
 - **No change.** There is no endpoint that renames a profile, changes its kind or deletes it; account deletion detaches profiles (R-AUTH-10, with step 6).
+
+### 8.19 Publication of a candidate (v2.85)
+
+```jsonc
+// POST /api/v1/candidates/{id}/publication   (Owner or Editor, confirmed address, antiforgery; 20 per hour per user, §7.3)
+{
+  "contributorProfileId": "5f0c…",                     // one of the caller's profiles (§8.18)
+  "productIdentity": { "softwareProductId": "9b1e…" }, // or { "createNew": true }; see below
+  "clientRequestId": "c1d2…"                           // a new UUID per form instance (PUB-06)
+}
+// → 200
+{ "softwareProductId": "9b1e…", "entryId": "a7c4…", "versionNumber": 1, "publishedAt": "2026-12-07T09:00:00+00:00" }
+```
+
+- **Always „Unabhängige Angaben“.** The body has no channel; a `channel` member is refused like every unknown member (400, PUB-09).
+- **Product (R-PUB-03).** `productIdentity` names a product of the directory (one merged into another means its target) or asks for a new one, which is made from the candidate's name, vendor and website. It is **not read** when the candidate is linked to a product or has an entry already — the client then skips step 1 and may leave it out. After the publication the candidate is linked to the product. 400 `validation` at `productIdentity`: both members, none where one is needed, or an unknown product.
+- **Profile (R-PUB-05, R-PUB-07).** 400 `validation` at `contributorProfileId` for a missing or unknown profile and for one of another user — one answer for all three (PRV-04). Any kind of profile may publish. When the candidate has an entry that is not withdrawn, the request publishes a **new version** of it, under the profile of the first publication only: another profile answers 409 `profile-mismatch`. After a withdrawal the next publication creates a new entry.
+- **Blocked (R-PUB-02).** 422 `test-status-unknown` with a field error at `testStatus` while the test status is „Nicht bekannt“ (SIG-10); 422 `no-criteria-list` while the project has no criteria list (PUB-14). 409 `project-archived` for an archived project.
+- **What is published.** „Geprüft: Ja/Nein“; with „Ja“ the test evidences without the qualification note; the app types and the use case of the project's list; one assessment per included requirement criterion of that list, „Nicht eingeschätzt“ where the candidate has none, with its note. Never: contacts, internal notes, the functional summary, anything of the project or the organisation (PRV-01, PRV-02).
+- **Idempotent (PUB-06).** The same `clientRequestId` with the same body answers the same 200 again and publishes nothing new — also when the candidate changed in between. The same id with another body, or for another candidate, answers 409 `request-conflict`.
+- **One at a time.** While another request publishes or withdraws the same entry: 409 `conflict` with `editorDisplayName: null`; the client may send the request again.
+
 
 ## 9. Success metrics and usage events (SD5)
 

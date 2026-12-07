@@ -82,6 +82,7 @@ public static class IdentityAccessModule
 
         // The pseudonym and kind of a contributor profile for the directory; never its user (PRV-04, S7-27).
         services.AddScoped<IContributorProfiles, ContributorProfiles>();
+        services.AddScoped<ICallerContributorProfiles, ContributorProfiles>();
 
         // The signed-in user's own profiles: list and create (R-CTR-01, S8-12).
         services.AddScoped<ContributorProfileService>();

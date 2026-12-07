@@ -27,8 +27,9 @@ namespace ProcureAccess.Modules.Directory;
 /// projection across catalog releases, since S7-24 the test directory of the development and E2E
 /// stacks (<see cref="SeedTestEntriesAsync"/>), since S7-25 the public search
 /// <c>GET /api/v1/directory/products</c>, since S7-27a the product page
-/// (<c>…/products/{id}</c> and <c>…/products/{id}/entries</c>); the entry detail, the comparison
-/// with a criteria list and the write paths follow with the next tasks of migration step 6.
+/// (<c>…/products/{id}</c> and <c>…/products/{id}/entries</c>), since S7-27b the entry detail and
+/// the comparison with a criteria list, since S8-10 the write path of Flow B behind
+/// <see cref="IPublicationGateway"/>; Flows D and E follow with the next tasks of migration step 6.
 /// </summary>
 public static class DirectoryModule
 {
@@ -57,6 +58,9 @@ public static class DirectoryModule
         // The one resolver of product identities for every path (PUB-07); its 🔧 settings stop the start when unusable.
         services.AddSingleton(ProductIdentitySettings.From(configuration));
         services.AddScoped<ProductIdentityResolver>();
+
+        // Flow B: the Workspace publishes a candidate through this gateway (PUB-15; S8-10).
+        services.AddScoped<IPublicationGateway, PublicationService>();
 
         // The public product search (S40, DIR-01, DIR-02).
         services.AddScoped<DirectorySearch>();
