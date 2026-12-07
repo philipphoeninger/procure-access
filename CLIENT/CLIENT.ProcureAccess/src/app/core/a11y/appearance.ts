@@ -36,6 +36,10 @@ export type Appearance = 'light' | 'dark';
  *   (`prefers-contrast: more`) or the explicit choice is high contrast; until the high-contrast
  *   design H2 it shows the reviewed standard theme (owner decision O-S7-9, S7-16): no stylesheet
  *   rule reads the class yet.
+ * - A switch of the appearance or the contrast changes every colour at once: while the classes
+ *   change, the class `appearance-switching` suspends CSS transitions (`styles/theme.scss`), so
+ *   no colour runs down the DOM one level per frame under reduced motion (owner decision O-S8-1,
+ *   #468, Handoff §1.7).
  *
  * @spec docs/SPEC_v2.md §7.5, R-SET-01, R-SET-02
  */
@@ -76,11 +80,16 @@ export class AppearanceService {
     const html = inject(DOCUMENT).documentElement;
     effect(() => {
       const appearance = this.appearance();
-      html.classList.toggle('theme-light', appearance === 'light');
-      html.classList.toggle('theme-dark', appearance === 'dark');
+      switchColours(html, () => {
+        html.classList.toggle('theme-light', appearance === 'light');
+        html.classList.toggle('theme-dark', appearance === 'dark');
+      });
     });
     effect(() => html.classList.toggle('motion-reduced', this.reducedMotion()));
-    effect(() => html.classList.toggle('contrast-more', this.moreContrast()));
+    effect(() => {
+      const more = this.moreContrast();
+      switchColours(html, () => html.classList.toggle('contrast-more', more));
+    });
   }
 
   /** An explicit choice overrides the system setting; `null` follows the system again. */
@@ -97,6 +106,23 @@ export class AppearanceService {
   setExplicitHighContrast(high: boolean): void {
     this.explicitHighContrast.set(high);
   }
+}
+
+/** The class on `<html>` that suspends CSS transitions while the colours switch (`styles/theme.scss`). */
+export const APPEARANCE_SWITCHING_CLASS = 'appearance-switching';
+
+/**
+ * Changes the classes that decide the colours with CSS transitions suspended. Under reduced motion
+ * every element has a transition of every property (`theme.scss`), and an inherited colour would
+ * then change one DOM level per frame (#468). Reading a layout value applies the new style to the
+ * whole document while the suspension holds; transitions already running for other properties
+ * keep running, because the suspension sets their duration to zero and does not remove them.
+ */
+function switchColours(html: HTMLElement, change: () => void): void {
+  html.classList.add(APPEARANCE_SWITCHING_CLASS);
+  change();
+  void html.offsetWidth;
+  html.classList.remove(APPEARANCE_SWITCHING_CLASS);
 }
 
 /**

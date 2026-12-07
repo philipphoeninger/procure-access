@@ -4,13 +4,17 @@
 
 import { HttpClient, HttpContext, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, ResolveFn, Router, RouterOutlet, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { screen } from '@testing-library/angular';
 import { firstValueFrom } from 'rxjs';
 
 import { API_URL } from '@app/app.config';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
+import { A11yAnnouncerService } from '../a11y/a11y-announcer.service';
+import { PAGE_TITLE_KEY, PageTitleStrategy } from '../a11y/page-title.strategy';
 import {
   BACKGROUND_REQUEST,
   CALLER_HANDLES_PROBLEMS,
@@ -18,7 +22,7 @@ import {
   FORM_SHOWS_FIELD_ERRORS,
   problemTypeName,
 } from '../errors/problem-details';
-import { ConnectionStatus } from '../errors/system-errors';
+import { ConnectionStatus, SERVER_ERROR_PATH } from '../errors/system-errors';
 import { SnackbarService } from '../services/snackbar.service';
 import { errorInterceptor } from './error.interceptor';
 
@@ -28,11 +32,13 @@ describe('errorInterceptor', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let snackbar: { showError: ReturnType<typeof vi.fn> };
-  let router: { navigate: ReturnType<typeof vi.fn> };
+  let router: { url: string; navigate: ReturnType<typeof vi.fn> };
+  let pageTitle: { changePageInPlace: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     snackbar = { showError: vi.fn() };
-    router = { navigate: vi.fn().mockResolvedValue(true) };
+    router = { url: '/', navigate: vi.fn().mockResolvedValue(true) };
+    pageTitle = { changePageInPlace: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideTestTranslations(),
@@ -40,6 +46,7 @@ describe('errorInterceptor', () => {
         provideHttpClientTesting(),
         { provide: SnackbarService, useValue: snackbar },
         { provide: Router, useValue: router },
+        { provide: PageTitleStrategy, useValue: pageTitle },
         { provide: API_URL, useValue: '/api' },
       ],
     });
@@ -133,6 +140,18 @@ describe('errorInterceptor', () => {
       await getAndFail(status);
 
       expect(router.navigate).toHaveBeenCalledWith(['error'], { skipLocationChange: true });
+      expect(pageTitle.changePageInPlace).not.toHaveBeenCalled();
+      expect(snackbar.showError).not.toHaveBeenCalled();
+    });
+
+    // #467: the router drops the navigation to the address it shows; the page changes in place instead.
+    it('INV:A11Y-03 gives S80 title, focus and announcement again when a 5xx arrives while S80 shows', async () => {
+      router.url = `/${SERVER_ERROR_PATH}`;
+
+      await getAndFail(500);
+
+      expect(router.navigate).toHaveBeenCalledWith(['error'], { skipLocationChange: true });
+      expect(pageTitle.changePageInPlace).toHaveBeenCalledExactlyOnceWith('pageTitle.server');
       expect(snackbar.showError).not.toHaveBeenCalled();
     });
 
@@ -280,5 +299,100 @@ describe('errorInterceptor', () => {
       expect(offline()).toBe(true);
       expect(snackbar.showError).not.toHaveBeenCalled();
     });
+  });
+});
+
+/** S80 as the shell shows it: the H1 in `main#main` (`ErrorPage`). */
+@Component({
+  template: '<h1>Etwas ist schiefgelaufen</h1>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ServerErrorPage {}
+
+@Component({
+  template: '<h1>Startseite</h1>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class StartPage {}
+
+@Component({
+  template: '<h1>Kriterien</h1>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class CriteriaPage {}
+
+/** The page's read, as S10 waits for its filter options before it opens. */
+const readOptions: ResolveFn<unknown> = () => firstValueFrom(inject(HttpClient).get('/api/options'));
+
+@Component({
+  imports: [RouterOutlet],
+  template: '<a href="/kriterien">Kriterien</a><main id="main" tabindex="-1"><router-outlet /></main>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Shell {}
+
+// #467 with the real router and PageTitleStrategy: a failing read of the page the user asks for
+// while S80 already shows in place.
+describe('errorInterceptor with the router (S80 in place, R-SHL-04, R-SHL-08)', () => {
+  let announced: string[];
+
+  beforeEach(async () => {
+    announced = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideTestTranslations(),
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: '', component: StartPage, data: { [PAGE_TITLE_KEY]: 'pageTitle.home' } },
+          { path: 'kriterien', component: CriteriaPage, resolve: { options: readOptions } },
+          { path: SERVER_ERROR_PATH, component: ServerErrorPage, data: { [PAGE_TITLE_KEY]: 'pageTitle.server' } },
+        ]),
+        { provide: TitleStrategy, useExisting: PageTitleStrategy },
+        { provide: SnackbarService, useValue: { showError: vi.fn() } },
+        { provide: API_URL, useValue: '/api' },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslateService).use('de'));
+    vi.spyOn(TestBed.inject(A11yAnnouncerService), 'announcePageTitle').mockImplementation((title) => {
+      announced.push(title);
+      return Promise.resolve();
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+
+  /** Activates the link: the focus is on it, and the page's read fails with a 500. */
+  async function openCriteriaAndFail(fixture: { whenStable(): Promise<unknown> }) {
+    const link = screen.getByRole('link', { name: 'Kriterien' });
+    link.focus();
+    const navigation = TestBed.inject(Router).navigateByUrl('/kriterien');
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.inject(HttpTestingController).expectOne('/api/options').flush({ status: 500 }, { status: 500, statusText: 'Error' });
+    await navigation.catch(() => undefined);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    return link;
+  }
+
+  it('INV:A11Y-03 a second 5xx while S80 shows moves the focus to its H1 again and announces the title', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await TestBed.inject(Router).navigateByUrl('/');
+    await fixture.whenStable();
+
+    await openCriteriaAndFail(fixture);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Etwas ist schiefgelaufen' });
+    expect(document.activeElement).toBe(heading);
+    expect(announced).toEqual(['Etwas ist schiefgelaufen – ProcureAccess']);
+
+    await openCriteriaAndFail(fixture);
+
+    expect(TestBed.inject(Router).url).toBe(`/${SERVER_ERROR_PATH}`);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Etwas ist schiefgelaufen' }));
+    expect(document.title).toBe('Etwas ist schiefgelaufen – ProcureAccess');
+    expect(announced).toEqual(['Etwas ist schiefgelaufen – ProcureAccess', 'Etwas ist schiefgelaufen – ProcureAccess']);
   });
 });

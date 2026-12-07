@@ -118,6 +118,31 @@ const textColour = (element: Locator) =>
 
 const moreContrastClass = (page: Page) => page.evaluate(() => document.documentElement.classList.contains('contrast-more'));
 
+/**
+ * Waits until ten frames in a row start no colour transition (at most 200 frames), so a recorder
+ * installed afterwards sees only what a later change starts.
+ */
+const noColourTransitionFor10Frames = (page: Page) =>
+  page.evaluate(async () => {
+    let started = 0;
+    const count = (event: TransitionEvent) => {
+      if (event.propertyName === 'color') started++;
+    };
+    document.addEventListener('transitionrun', count, true);
+    try {
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      let quiet = 0;
+      for (let frame = 0; frame < 200 && quiet < 10; frame++) {
+        const before = started;
+        await nextFrame();
+        quiet = started === before ? quiet + 1 : 0;
+      }
+      if (quiet < 10) throw new Error('colour transitions were still starting after 200 frames');
+    } finally {
+      document.removeEventListener('transitionrun', count, true);
+    }
+  });
+
 test.describe('Appearance', () => {
   test('follows the system appearance and its changes without a reload', async ({ page, baseURL }) => {
     const thirdParty = recordThirdPartyRequests(page, new URL(baseURL!).origin);
@@ -209,6 +234,52 @@ test.describe('Appearance', () => {
         }),
       )
       .toBe(true);
+  });
+
+  // #468 (owner decision O-S8-1, Handoff §1.7): under reduced motion every element has a
+  // transition of every property, and an inherited colour used to change one DOM level per frame
+  // after a switch; the card text kept its light colour on the dark background for many frames.
+  test('INV:A11Y-06 under reduced motion an appearance switch starts no colour transition and changes no colour after its first frame', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/');
+    const cardText = page.getByText('Sehen Sie, ob ein Produkt bereits auf Barrierefreiheit geprüft wurde');
+    await expect(cardText).toBeVisible();
+    await expect.poll(() => htmlState(page)).toEqual({ classes: ['theme-light'], colorScheme: 'light' });
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('motion-reduced'))).toBe(true);
+    const light = await textColour(cardText);
+    // The page's own start ends first: WebKit still reported colour transitions of `pa-notice` and its
+    // icon from the first render under reduced motion after the light class was set (CI, S8-03).
+    await noColourTransitionFor10Frames(page);
+
+    // From now on: every colour transition that starts, and the card text's colour in each of the
+    // first frames that show the dark class.
+    await cardText.evaluate((element) => {
+      const record = { transitions: [] as string[], frames: [] as string[] };
+      (window as unknown as { paSwitch: typeof record }).paSwitch = record;
+      document.addEventListener(
+        'transitionrun',
+        (event) => {
+          if (event.propertyName === 'color') {
+            record.transitions.push(`${(event.target as Element).tagName} after ${record.frames.length} dark frames`);
+          }
+        },
+        true,
+      );
+      const sample = () => {
+        if (document.documentElement.classList.contains('theme-dark')) record.frames.push(getComputedStyle(element).color);
+        if (record.frames.length < 10) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await page.emulateMedia({ colorScheme: 'dark' });
+
+    const recorded = () => page.evaluate(() => (window as unknown as { paSwitch: { transitions: string[]; frames: string[] } }).paSwitch);
+    await expect.poll(async () => (await recorded()).frames.length).toBe(10);
+    const { transitions, frames } = await recorded();
+    expect(transitions).toEqual([]);
+    expect(new Set(frames).size, `the card text's colour in the first frames: ${frames.join(', ')}`).toBe(1);
+    expect(await textColour(cardText)).not.toBe(light);
+    expect(frames[0]).toBe(await cardText.evaluate((element) => getComputedStyle(element).color));
   });
 
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {

@@ -6,6 +6,16 @@
 
 // Session warning (Handoff §5.3): the size of the dialog is set by the panel class `pa-dialog` in
 // styles/main.scss.
+
+// One scroll for the whole panel, with the actions inside it (owner decision O-S8-1, #502): the
+// text never scrolls on its own, so a keyboard user scrolls title, text and actions together from
+// the focused action. Material's surface (`overflow-y: auto`) is that scroll. The content still
+// grows, so the actions stay at the bottom of the full-screen panel while everything fits.
+.mat-mdc-dialog-content.pa-session-warning__content {
+  flex: 1 0 auto;
+  max-height: none;
+  overflow: visible;
+}
 .pa-session-warning__text {
   margin: 0;
   font: var(--mat-sys-body-large);

@@ -23,15 +23,18 @@ const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Hauptnavig
 
 /**
  * Records every text of CDK LiveAnnouncer's live region (the only one A11yAnnouncerService
- * writes to): queued messages follow each other within 100 ms, too fast to poll.
+ * writes to): queued messages follow each other within 100 ms, too fast to poll. LiveAnnouncer
+ * empties the region before each message, so the same text announced twice is recorded twice.
  */
 async function recordAnnouncements(page: Page): Promise<() => Promise<string[]>> {
   await page.addInitScript(() => {
     const seen: string[] = [];
+    let shown = '';
     (window as unknown as { paAnnouncements: string[] }).paAnnouncements = seen;
     new MutationObserver(() => {
-      const text = document.querySelector('.cdk-live-announcer-element')?.textContent?.trim();
-      if (text && seen.at(-1) !== text) seen.push(text);
+      const text = document.querySelector('.cdk-live-announcer-element')?.textContent?.trim() ?? '';
+      if (text && text !== shown) seen.push(text);
+      shown = text;
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
   return () => page.evaluate(() => (window as unknown as { paAnnouncements: string[] }).paAnnouncements);
@@ -101,7 +104,8 @@ test.describe('Error pages S80', () => {
     await expectNoAxeViolations(page, testInfo, '403 page');
   });
 
-  test('INV:A11Y-01 INV:A11Y-08 a server error shows „Etwas ist schiefgelaufen“ in place, with the focus on the H1', async ({ page }, testInfo) => {
+  test('INV:A11Y-01 INV:A11Y-03 INV:A11Y-08 a server error shows „Etwas ist schiefgelaufen“ in place, with the focus on the H1, also again', async ({ page }, testInfo) => {
+    const announcements = await recordAnnouncements(page);
     await page.goto('/');
     // Only S10's own reads fail. With every API request, a start-up read still pending after `goto`
     // (the legacy products) showed S80 before the click; the click then moved the focus to the
@@ -118,6 +122,15 @@ test.describe('Error pages S80', () => {
     await expect(page).toHaveURL(/:\d+\/$/);
     await settled(criteria);
     await expectNoAxeViolations(page, testInfo, '500 page');
+
+    // A second attempt fails again while S80 shows: the router drops „error“ as the same address,
+    // so the page changes in place and gives the focus, title and announcement again (#467).
+    const serverError = async () => (await announcements()).filter((text) => text === 'Etwas ist schiefgelaufen – ProcureAccess');
+    await expect.poll(serverError).toHaveLength(1);
+    await criteria.click();
+    await expect(heading).toBeFocused();
+    await expect(page).toHaveTitle('Etwas ist schiefgelaufen – ProcureAccess');
+    await expect.poll(serverError).toHaveLength(2);
   });
 });
 

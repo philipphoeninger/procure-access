@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 <h2 mat-dialog-title>{{ 'shell.session.warning.title' | translate }}</h2>
 
-<mat-dialog-content>
+<mat-dialog-content class="pa-session-warning__content">
   <p class="pa-session-warning__text" [id]="textId">
     @if (kind() === 'idle') {
       {{ 'shell.session.warning.body' | translatePlural: minutes() : { minutes: minutes() } }}

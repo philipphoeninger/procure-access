@@ -9,7 +9,7 @@ import { serverTimeZoneGuard } from '@core/guards/server-time-zone.guard';
 import { CONFIRM_EMAIL_PATH, LOGIN_PATH, NEW_PASSWORD_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '@features/identity/models/login-navigation';
 import { ERROR_PAGE_KEY, ErrorPage } from './pages/error/error-page';
 import { PAGE_TITLE_KEY } from './core/a11y/page-title.strategy';
-import { SERVER_ERROR_PATH } from './core/errors/system-errors';
+import { SERVER_ERROR_PATH, SERVER_ERROR_TITLE_KEY } from './core/errors/system-errors';
 import { completeSelectionGuard, configuratorReleaseGuard } from './features/configurator/guards/configurator-guards';
 import { INVITATION_SEGMENT, MEMBERS_SEGMENT, ORGANIZATION_PATH } from './features/organization/models/organization';
 import { SAVED_LISTS_PATH } from './features/configurator/models/saved-lists';
@@ -222,7 +222,7 @@ export const routes: Routes = [
   {
     path: SERVER_ERROR_PATH,
     component: ErrorPage,
-    data: { [ERROR_PAGE_KEY]: 'server', [PAGE_TITLE_KEY]: 'pageTitle.server' },
+    data: { [ERROR_PAGE_KEY]: 'server', [PAGE_TITLE_KEY]: SERVER_ERROR_TITLE_KEY },
   },
   // S71 legal pages (R-SHL-07, S6-28): Markdown from content/legal/*.de.md, bundled into their own
   // chunk; reachable without an account (R-SHL-06)

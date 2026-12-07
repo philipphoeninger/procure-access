@@ -8,6 +8,9 @@ import { DOCUMENT } from '@angular/common';
 /** Route of the S80 page „Etwas ist schiefgelaufen“; the error interceptor shows it in place. */
 export const SERVER_ERROR_PATH = 'error';
 
+/** The `pageTitle.*` key of S80 „Etwas ist schiefgelaufen“ (UX copy §5.16). */
+export const SERVER_ERROR_TITLE_KEY = 'pageTitle.server';
+
 /**
  * Whether the server is out of reach (Handoff §6.5, `errors.offline`). Offline when a request
  * gets no answer at all (status 0) or the browser goes offline; online again with the next

@@ -175,10 +175,11 @@ async function explicitAppearanceOf(page: Page): Promise<Appearance> {
  * CI, S5-25b). Infinite ones such as spinners are left running.
  *
  * It waits again after each round, because a transition can start a frame after the one before it
- * ended: under reduced motion every element transitions its colour for 0.01 ms (`theme.scss`), and
- * an inherited colour reaches one DOM level per frame. After a switch to dark the cards' text kept
- * its light colour for many frames, after a single wait had returned (#452, S7-01). Fails when
- * animations are still starting after 200 frames.
+ * ended. Under reduced motion every element transitions its colour for 0.01 ms (`theme.scss`), and
+ * an inherited colour reached one DOM level per frame: after a switch to dark the cards' text kept
+ * its light colour for many frames, after a single wait had returned (#452, S7-01). Since #468
+ * (S8-03) `AppearanceService` suspends transitions while it switches, so a switch starts none; the
+ * rounds stay for other chains. Fails when animations are still starting after 200 frames.
  */
 async function settled(page: Page): Promise<void> {
   await page.evaluate(async () => {
