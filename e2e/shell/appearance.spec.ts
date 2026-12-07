@@ -290,6 +290,57 @@ test.describe('Appearance', () => {
   }
 });
 
+// TEMPORARY DIAGNOSTIC (S8-03, #468 in WebKit): removed before the merge.
+test.describe('DIAGNOSTIC reduced-motion switch', () => {
+  test('DIAGNOSTIC what transitions and when', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/');
+    const notice = page.locator('pa-notice');
+    await expect(notice).toBeVisible();
+    await expect.poll(() => htmlState(page)).toEqual({ classes: ['theme-light'], colorScheme: 'light' });
+    await page.waitForTimeout(500);
+    const colours = () =>
+      page.evaluate(() => ({
+        cls: document.documentElement.className,
+        body: getComputedStyle(document.body).color,
+        notice: getComputedStyle(document.querySelector('pa-notice')!).color,
+        icon: getComputedStyle(document.querySelector('pa-notice mat-icon')!).color,
+        noticeVar: getComputedStyle(document.querySelector('pa-notice')!).getPropertyValue('--pa-notice-text'),
+        rootVar: getComputedStyle(document.documentElement).getPropertyValue('--mat-sys-on-surface'),
+      }));
+    const log: unknown[] = [];
+    log.push(['light', await colours()]);
+    await page.evaluate(() => {
+      const w = window as unknown as { diag: unknown[] };
+      w.diag = [];
+      new MutationObserver(() => w.diag.push(['class', performance.now(), document.documentElement.className])).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+      document.addEventListener(
+        'transitionrun',
+        (event) => {
+          if (event.propertyName === 'color') w.diag.push(['run', event.timeStamp, (event.target as Element).tagName, event.elapsedTime]);
+        },
+        true,
+      );
+    });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForTimeout(500);
+    log.push(['events', await page.evaluate(() => (window as unknown as { diag: unknown[] }).diag)]);
+    log.push(['dark', await colours()]);
+    // The explicit light class with a dark system: do pa-notice and its icon follow the class or the system?
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('theme-dark');
+      document.documentElement.classList.add('theme-light');
+    });
+    await page.waitForTimeout(300);
+    log.push(['light class, dark system', await colours()]);
+    console.log('DIAG ' + JSON.stringify(log));
+    expect(JSON.stringify(log)).toBe('show');
+  });
+});
+
 test.describe('More contrast and content links (S7-16)', () => {
   test.use({ contrast: 'more' });
 
