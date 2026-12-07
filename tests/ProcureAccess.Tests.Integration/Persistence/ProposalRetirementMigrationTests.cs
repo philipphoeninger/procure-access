@@ -28,6 +28,12 @@ public sealed class ProposalRetirementMigrationTests(ApiFixture api) : IAsyncDis
     /// <summary>The last legacy migration before <c>RetireProposals</c>.</summary>
     private const string LegacyBefore = "20261118015734_HandOverIdentityTables";
 
+    /// <summary>
+    /// <c>RetireProposals</c> itself: the test stops there, because the later <c>RetireLegacyProducts</c>
+    /// (S8-25) drops the products this test counts.
+    /// </summary>
+    private const string RetireProposals = "20261118123648_RetireProposals";
+
     /// <summary>The last IdentityAccess migration before <c>RevokePlatformAdminModerationReview</c>.</summary>
     private const string IdentityBefore = "20261118023759_AddUserForeignKeys";
 
@@ -51,12 +57,12 @@ public sealed class ProposalRetirementMigrationTests(ApiFixture api) : IAsyncDis
         var products = await ScalarAsync(connectionString, """SELECT count(*) FROM public."Products" """);
         var criteria = await ScalarAsync(connectionString, """SELECT count(*) FROM public."Criteria" """);
 
-        await legacy.Database.MigrateAsync(cancellationToken);
+        await legacy.GetService<IMigrator>().MigrateAsync(RetireProposals, cancellationToken);
 
         (await ScalarAsync(connectionString, ProposalTables)).ShouldBe(0);
         (await ScalarAsync(connectionString, """SELECT count(*) FROM public."Products" """)).ShouldBe(products);
         (await ScalarAsync(connectionString, """SELECT count(*) FROM public."Criteria" """)).ShouldBe(criteria);
-        (await legacy.Database.GetPendingMigrationsAsync(cancellationToken)).ShouldBeEmpty();
+        (await legacy.Database.GetAppliedMigrationsAsync(cancellationToken)).Last().ShouldBe(RetireProposals);
 
         // Down creates the empty table again; the rows do not come back.
         await legacy.GetService<IMigrator>().MigrateAsync(LegacyBefore, cancellationToken);

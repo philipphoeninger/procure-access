@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Contributors;
 using ProcureAccess.Modules.IdentityAccess.Domain;
@@ -10,9 +11,20 @@ using ProcureAccess.Modules.IdentityAccess.Persistence;
 namespace ProcureAccess.Modules.IdentityAccess.Contributors;
 
 /// <inheritdoc cref="IContributorProfiles"/>
-/// <remarks>Reads the profile table only — never <see cref="UserContributorLink"/> (PRV-04).</remarks>
-internal sealed class ContributorProfiles(IdentityAccessDbContext db) : IContributorProfiles
+/// <remarks>
+/// The directory's read touches the profile table only. <see cref="UserContributorLink"/> is read for one
+/// question alone — whether a profile is the caller's own — and nothing of it is returned (PRV-04).
+/// </remarks>
+internal sealed class ContributorProfiles(IdentityAccessDbContext db) : IContributorProfiles, ICallerContributorProfiles
 {
+    public async Task<bool> IsOfCallerAsync(ClaimsPrincipal caller, Guid profileId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        return caller.FindFirstValue(ClaimTypes.NameIdentifier) is { } callerId
+            && await db.UserContributorLinks.AsNoTracking()
+                .AnyAsync(link => link.ContributorProfileId == profileId && link.UserId == callerId, cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, PublicContributor>> GetAsync(
         IReadOnlyCollection<Guid> profileIds, CancellationToken cancellationToken)
     {

@@ -12,8 +12,6 @@ public class FilterTypeRepo : TemporalTableBaseRepo<FilterType>, IFilterTypeRepo
     #endregion
 
     #region methods
-    // TODO
-
     // public override IEnumerable<FilterType> GetAll()
     // {
     //     return Context.FilterTypes;

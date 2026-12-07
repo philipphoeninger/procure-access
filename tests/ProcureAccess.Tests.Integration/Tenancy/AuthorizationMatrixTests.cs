@@ -154,6 +154,9 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
     /// <summary><c>PUT /candidates/{id}/assessments/{criterionRevisionId}</c> of a candidate of A (S6-18): Editor and Owner.</summary>
     private const string SetAssessment = "set-assessment";
 
+    /// <summary><c>POST /candidates/{id}/publication</c> of a candidate of A (S8-10): Editor and Owner.</summary>
+    private const string PublishCandidate = "publish-candidate";
+
     /// <summary>
     /// <c>GET /directory/products/{id}/entries?configurationId=</c> with a list of A (S7-27b, TEN-03):
     /// every member of A; for everybody else the list does not exist.
@@ -397,6 +400,13 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
         { TestUsers.OwnerB.Name, SetAssessment, HttpStatusCode.NotFound },
         { TestUsers.Member.Name, SetAssessment, HttpStatusCode.NotFound },
         { Anonymous, SetAssessment, HttpStatusCode.Unauthorized },
+        // Past the role check: the body names no contributor profile (400).
+        { TestUsers.OwnerA.Name, PublishCandidate, HttpStatusCode.BadRequest },
+        { TestUsers.EditorA.Name, PublishCandidate, HttpStatusCode.BadRequest },
+        { TestUsers.ReaderA.Name, PublishCandidate, HttpStatusCode.Forbidden },
+        { TestUsers.OwnerB.Name, PublishCandidate, HttpStatusCode.NotFound },
+        { TestUsers.Member.Name, PublishCandidate, HttpStatusCode.NotFound },
+        { Anonymous, PublishCandidate, HttpStatusCode.Unauthorized },
         { TestUsers.OwnerA.Name, CompareProductEntries, HttpStatusCode.OK },
         { TestUsers.EditorA.Name, CompareProductEntries, HttpStatusCode.OK },
         { TestUsers.ReaderA.Name, CompareProductEntries, HttpStatusCode.OK },
@@ -684,6 +694,8 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
             CompareEntry => await client.GetAsync(await ComparisonPathAsync(entryDetail: true), Cancellation),
             SetAssessment => await client.PutAsJsonAsync(
                 $"{CandidateOfAPath}/assessments/{RevisionOfListOfA}", new { value = "fulfilled" }, Cancellation),
+            PublishCandidate => await client.PostAsJsonAsync(
+                $"{CandidateOfAPath}/publication", new { clientRequestId = Guid.NewGuid() }, Cancellation),
             _ => await SendOrganizationRequestAsync(client, action, user),
         };
     }

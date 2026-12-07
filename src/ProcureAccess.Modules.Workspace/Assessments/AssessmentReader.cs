@@ -47,7 +47,11 @@ internal sealed class AssessmentReader(
             saved.ReleaseVersion,
             [.. criteria.Where(c => c.Kind == CriterionKind.Requirement)],
             [.. criteria.Where(c => c.Kind == CriterionKind.TestProcedure && c.TestTypeKey is not null)],
-            selection.MappedTestTypeKeys.Count > 1);
+            selection.MappedTestTypeKeys.Count > 1)
+        {
+            AppTypeKeys = saved.AppTypeKeys,
+            UseCaseKey = saved.UseCaseKey,
+        };
     }
 
     /// <summary>

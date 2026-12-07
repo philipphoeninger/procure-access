@@ -1,8 +1,8 @@
 # S8-04 — The E2E stack in its own `E2E` environment
 
 > **Sprint:** 08 · **Task:** S8-04 (P0, debt, 0.5 point; ROADMAP M6.10d) · **Issues:** #506 (`TECH_DEBT_v7.md` §3.4, §5 „E2E: no `E2E` environment“; S5-14 P5, S7-09 open point 6, S7-24 open point 1)
-> **Requirements / invariants:** SEC-06, OPS-01, OPS-04 stay green; SEC-06 gains the case `E2E`. No invariant changes status. New versions `ARCHITECTURE_v132.md` (C220; v130 deleted), `TESTING_v139.md` (V514 – V516; v137 deleted).
-> **Status:** done — pull request open (2026-12-07). **E2E left to CI:** another session used the local E2E stack, so it was not started here; the suite's first run in the new environment is CI stage 6 on all five browser projects (§4).
+> **Requirements / invariants:** SEC-06, OPS-01, OPS-04 stay green; SEC-06 gains the case `E2E`. No invariant changes status. New versions `ARCHITECTURE_v134.md` (C222; v132 deleted), `TESTING_v141.md` (V525 – V527; v139 deleted).
+> **Status:** done — pull request #532 open (2026-12-07); main merged in after S8-25 (#530) and S8-10a (#533), which took ARCHITECTURE v132/v133 with C220/C221, TESTING v139/v140 up to V524 and codebase §2.148/§2.149, so this task's numbers moved to v134/C222, v141/V525 – V527 and §2.150. **E2E left to CI:** another session used the local E2E stack, so it was not started here; the suite's first run in the new environment is CI stage 6 on all five browser projects (§4).
 > **Scope:** exactly the sprint row: the API of the E2E stack runs as `ASPNETCORE_ENVIRONMENT=E2E`; every `IsDevelopment()`-only site checked; a soft-deleted seeded user no longer breaks the next start; the start-up refusal of default public addresses is exercised by the stack. No EF migration, no new package or project, no endpoint, no UI string, no Figma change.
 > **Owner decisions:** none for this task. The owner could not be asked in this session, so the step-2 plan (§0) was not approved before the code. **Decision 1** below reads the sprint row against an earlier owner decision and is the one point the owner should confirm.
 
@@ -15,7 +15,7 @@
 - **P5:** a seeded user deleted through `DELETE /api/v1/account` moved under `deleted.invalid`; check `SeedUsers.EnsureAsync` and `TestOrganizationSeeder` on a second start with a test in `TestUserSeedGuardTests`.
 - **Tests:** unit (`ClientLinksTests`, `EmailSettingsTests`, a compose check in `PublicAddressDefaultsTests`); integration (`DatabaseRebuildGuardTests` SEC-06 case `E2E`, `SwaggerDocumentTests`, `PublicAddressStartupTests`, the P5 case). E2E: CI only (the local stack is in use).
 - **Invariants:** none flipped; SEC-06 gains a case. **EF migration:** none. **Sessions:** one.
-- **Docs:** TESTING §3.3, §6.3 (new version); ARCHITECTURE §9.7, §10.2 (new version); `TECHNICAL.md` §2.4, §3.1; `.env.example`; `docs/codebase/` (quality.md §2.148, README, layout.md, commands.md); the comments that say the stack runs as `Development`.
+- **Docs:** TESTING §3.3, §6.3 (new version); ARCHITECTURE §9.7, §10.2 (new version); `TECHNICAL.md` §2.4, §3.1; `.env.example`; `docs/codebase/` (quality.md §2.150, README, layout.md, commands.md); the comments that say the stack runs as `Development`.
 
 ## 1. Starting point
 
@@ -71,10 +71,10 @@ Recommendation: (a), because it is what the row asks for, it removes a configura
 | `tests/…Integration/Operations/DatabaseRebuildGuardTests.cs` | INV:SEC-06 theory: case `E2E` |
 | `tests/…Integration/Operations/SwaggerDocumentTests.cs`, `PublicAddressStartupTests.cs` | Case `E2E` (404; the host stops with either default) |
 | `docker-compose.yml`, `.env.example` | Comments: the refusal outside `Development`; the E2E stack ignores the environment of `.env` |
-| `docs/ARCHITECTURE_v132.md` (v130 deleted) | C220; §9.7 (the v108 sentence), §10.2 (`E2E` as an environment) |
-| `docs/TESTING_v139.md` (v137 deleted) | V514 – V516; §3.3 state note, §6.3 |
+| `docs/ARCHITECTURE_v134.md` (v132 deleted) | C222; §9.7 (the v108 sentence), §10.2 (`E2E` as an environment) |
+| `docs/TESTING_v141.md` (v139 deleted) | V525 – V527; §3.3 state note, §6.3 |
 | `docs/TECHNICAL.md` | §2.4 the E2E stack's environment and a restart within one stack; §3.1 the two rows and the paragraph on the public address |
-| `docs/codebase/quality.md` §2.148, `README.md` (row, summary, area list), `layout.md`, `commands.md` | The task's section and pointers |
+| `docs/codebase/quality.md` §2.150, `README.md` (row, summary, area list), `layout.md`, `commands.md` | The task's section and pointers |
 
 **Deviations from the plan:** (1) F2 turned the P5 check into a fix of `TestOrganizationSeeder`: the issue expected the seeder to „replace the organisation of the old Owner“, but the deleted member is never the Owner (F3), so the organisation was kept without the member. (2) The compose check is a unit test in `PublicAddressDefaultsTests` instead of a CI step: it reads the same file and runs the real checks without starting a stack.
 
@@ -89,7 +89,7 @@ Recommendation: (a), because it is what the row asks for, it removes a configura
 | R5 | Replacing the organisation drops its invitations, and other modules' rows keep its id | **Won't fix:** the same as the existing Owner-change path (S5-16b); the id stays the same, so rows of other modules stay attached; only within one stack lifetime |
 | R6 | The E2E stack no longer validates DI scopes on build (a `Development` default) | **Won't fix:** the integration host (`Testing`) never did either; the build-time check belongs in a test, not in the E2E environment (open point 3) |
 | R7 | A soft-deleted user that kept its address (a manual change in the database, no code path does it) would still make `EnsureAsync` fail with `DuplicateUserName` | **Won't fix:** the only deletion path renames the account (S5-28a); the failure is loud (the start stops with the error code); no mechanism for a case no code produces (CLAUDE §6.8) |
-| R8 | The SEC-06 test of `E2E` uses the integration host's own addresses, not the compose file's | **As designed:** the compose values are checked by the unit test of V515 |
+| R8 | The SEC-06 test of `E2E` uses the integration host's own addresses, not the compose file's | **As designed:** the compose values are checked by the unit test of V526 |
 
 Checked without a finding: no message of a refused start quotes a value; the dev stack still renders `ASPNETCORE_ENVIRONMENT: Development`, the E2E stack `E2E` with `Email__From: e2e-noreply@example.invalid` (`docker compose config` with `.env.example` and a placeholder password); the E2E specs and `check-client-proxy.mjs` read no Swagger, no sample user and no sender; the `watch` service's `EMAIL_FROM` is unaffected (profile `backup`, not in the E2E stack); no secret and no real address added.
 
@@ -105,7 +105,7 @@ Checked without a finding: no message of a refused start quotes a value; the dev
 | Integration tests, whole project | 1518 passed, 0 failed |
 | Mutation check of the P5 test | with the old condition (Owner only) in `TestOrganizationSeeder` the new test fails („should be“ on the memberships); restored, it passes |
 | `docker compose config` of the E2E and the dev stack | E2E: `ASPNETCORE_ENVIRONMENT: E2E`, `App__BaseUrl: http://localhost:4200`, `Email__From: e2e-noreply@example.invalid`; dev: `Development` |
-| `node scripts/check-invariants.mjs` (TESTING v139) | passed |
+| `node scripts/check-invariants.mjs` (TESTING v141) | passed |
 | `node scripts/check-i18n.mjs`, `check-figma-links.mjs` | green (no UI change) |
 | `reuse lint-file` on the new and changed files (fsfe/reuse image) | compliant |
 | **E2E** | **not run locally:** another session held the local E2E stack (owner's rule for this run; TD-74). First run of the suite with the API in `E2E`: CI stage 6 on this pull request, all five browser projects |

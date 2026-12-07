@@ -5,8 +5,8 @@
 namespace DAL.ProcureAccess.EFStructures;
 
 /// <summary>
-/// The legacy context: the legacy catalog and products until their steps retire them; the
-/// proposals went with S6-23.
+/// The legacy context: the legacy catalog of the legacy filter until S8-31 retires it; the
+/// proposals went with S6-23, the legacy products with S8-25.
 /// The users and roles left it with S6-10 (ADR-014 rule 4): the seven ASP.NET Core Identity
 /// tables belong to the IdentityAccess module's context, with their rows.
 /// </summary>
@@ -38,8 +38,6 @@ public partial class ApplicationDBContext : DbContext
     public virtual DbSet<FilterType> FilterTypes { get; set; }
     public virtual DbSet<Criterion> Criteria { get; set; }
     public virtual DbSet<CriteriaFilter> CriteriaFilters { get; set; }
-    public virtual DbSet<Product> Products { get; set; }
-    public virtual DbSet<ProductCriteriaFilter> ProductCriteriaFilters { get; set; }
     public virtual DbSet<CriteriaFilterExclusion> CriteriaFilterExclusions { get; set; }
     #endregion
 
@@ -48,9 +46,7 @@ public partial class ApplicationDBContext : DbContext
         new FilterTypeConfiguration().Configure(modelBuilder.Entity<FilterType>());
         new CriterionConfiguration().Configure(modelBuilder.Entity<Criterion>());
         new CriteriaFilterConfiguration().Configure(modelBuilder.Entity<CriteriaFilter>());
-        new ProductConfiguration().Configure(modelBuilder.Entity<Product>());
         new CriteriaFilterExclusionConfiguration().Configure(modelBuilder.Entity<CriteriaFilterExclusion>());
-        new ProductCriteriaFilterConfiguration().Configure(modelBuilder.Entity<ProductCriteriaFilter>());
 
         //modelBuilder.ApplyConfigurationsFromAssembly(
         //	typeof(ApplicationDBContext).Assembly);
@@ -58,10 +54,6 @@ public partial class ApplicationDBContext : DbContext
         OnModelCreatingPartial(modelBuilder);
     }
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
-
-    #region mappedDbFunctions
-    // TODO
-    #endregion
 
     #region eventhandlers
     private void ChangeTracker_Tracked(object? sender, EntityTrackedEventArgs e)

@@ -105,6 +105,13 @@ public static class ProblemTypes
     /// </summary>
     public const string DisplayNameTaken = "display-name-taken";
 
+    /// <summary>
+    /// 409: the <c>clientRequestId</c> of a publication was used before for another request
+    /// (SPEC §8.6, §8.19; ARCHITECTURE C64; PUB-06; S8-10, owner decision 2 (a)). A form sends a
+    /// new id per instance, so no screen reaches it and the client has no text of its own for it.
+    /// </summary>
+    public const string RequestConflict = "request-conflict";
+
     /// <summary>Every name above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -112,6 +119,6 @@ public static class ProblemTypes
         NoCriteriaList, ProfileMismatch, EntryWithdrawn, SelectionExcluded, ReleaseMismatch,
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
-        DisplayNameTaken,
+        DisplayNameTaken, RequestConflict,
     ];
 }

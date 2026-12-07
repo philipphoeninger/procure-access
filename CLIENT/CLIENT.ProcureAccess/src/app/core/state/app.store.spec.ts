@@ -14,7 +14,6 @@ import { ProcureAccessStore } from './app.store';
 
 // S6-24: the real root store with every slice; only the backend is replaced.
 const PROBE = '/api/v1/auth/session';
-const PRODUCTS = '/api/Products';
 const OVERRIDE_WARNING = '@ngrx/signals: SignalStore members cannot be overridden.';
 
 let backend: HttpTestingController;
@@ -55,8 +54,6 @@ describe('ProcureAccessStore (root store, S6-24)', () => {
 
     backend.expectOne(PROBE).flush({ user: null });
     await settle();
-    backend.expectOne(PRODUCTS).flush({ value: [] });
-    await settle();
     expect(store.isLoading()).toBe(false);
 
     const load = store.loadFilters();
@@ -67,24 +64,30 @@ describe('ProcureAccessStore (root store, S6-24)', () => {
     expect(store.isLoading()).toBe(false);
   });
 
-  it('starts without an unhandled rejection when the product list fails (S3-02 R1)', async () => {
+  it('starts with the session probe alone: no legacy product read at app start (S8-25)', async () => {
     const store = setUp();
 
     backend.expectOne(PROBE).flush({ user: null });
     await settle();
-    backend.expectOne(PRODUCTS).flush(null, { status: 500, statusText: 'Server Error' });
+
+    backend.verify();
+    expect(store.isLoading()).toBe(false);
+  });
+
+  it('starts without an unhandled rejection when the session probe fails (S3-02 R1)', async () => {
+    const store = setUp();
+
+    backend.expectOne(PROBE).flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
 
     // Vitest fails the run on an unhandled rejection; the loading bar is off again.
+    backend.verify();
     expect(store.isLoading()).toBe(false);
-    expect(store.productsLoaded()).toBe(false);
   });
 
   it('forgets the projects of the workspace with the user’s other data (S6-13)', async () => {
     const store = setUp();
     backend.expectOne(PROBE).flush({ user: null });
-    await settle();
-    backend.expectOne(PRODUCTS).flush({ value: [] });
     await settle();
 
     const load = store.loadProjects('o1');

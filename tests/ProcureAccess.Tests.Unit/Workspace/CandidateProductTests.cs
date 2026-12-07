@@ -242,6 +242,7 @@ public class CandidateProductTests
     [Theory]
     [InlineData(typeof(CandidateProduct))]
     [InlineData(typeof(TestEvidence))]
+    [InlineData(typeof(CandidateAssessment))]
     public void CopiedTypes_Members_NoPrivateFieldAndNoWayToThePrivateRows(Type type)
     {
         string[] privateNames = ["ContactNotes", "InternalNotes", "TesterQualificationNote", "QualificationNote"];
@@ -251,6 +252,21 @@ public class CandidateProductTests
         members.Select(p => p.PropertyType).ShouldNotContain(t => t == typeof(CandidatePrivateSection) || t == typeof(TestEvidencePrivateNote));
         type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance).Select(f => f.FieldType)
             .ShouldNotContain(t => t == typeof(CandidatePrivateSection) || t == typeof(TestEvidencePrivateNote));
+    }
+
+    [Fact]
+    public void LinkSoftwareProduct_NewAndSameProduct_SaysWhetherTheLinkChanged()
+    {
+        var candidate = Candidate();
+        var product = Guid.NewGuid();
+
+        candidate.LinkSoftwareProduct(product).ShouldBeTrue();
+        candidate.LinkSoftwareProduct(product).ShouldBeFalse();
+
+        candidate.SoftwareProductId.ShouldBe(product);
+        // A stamp of the publication, not a change of what the candidate says.
+        candidate.ModifiedAt.ShouldBe(CreatedAt);
+        Should.Throw<ArgumentException>(() => candidate.LinkSoftwareProduct(Guid.Empty));
     }
 
     private static ProcurementProject Project() => ProcurementProject.Create(Guid.NewGuid(), "Projekt", "user-1", CreatedAt);
