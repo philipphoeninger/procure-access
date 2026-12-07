@@ -8,6 +8,7 @@ import { API_URL } from '@app/app.config';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, from, switchMap, tap, throwError } from 'rxjs';
+import { PageTitleStrategy } from '../a11y/page-title.strategy';
 import { SnackbarService } from '../services/snackbar.service';
 import {
   BACKGROUND_REQUEST,
@@ -18,7 +19,7 @@ import {
   problemTypeName,
   withProblemBody,
 } from '../errors/problem-details';
-import { ConnectionStatus, SERVER_ERROR_PATH } from '../errors/system-errors';
+import { ConnectionStatus, SERVER_ERROR_PATH, SERVER_ERROR_TITLE_KEY } from '../errors/system-errors';
 
 /**
  * The general notice for an error whose problem type has no text of its own yet (UX copy §6.3: „Bis
@@ -32,6 +33,9 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  * files such as `i18n/de.json` come from the web server even when the API is down (#171); a 5xx
  * answer shows the S80 page „Etwas ist schiefgelaufen“ in place of the current page without
  * changing the URL (owner decision S2-17, 3A). Neither gets a snackbar. Other errors keep the snackbar until their screen is rebuilt.
+ * While S80 already shows, the router drops that navigation as the same address, so S80 then gets
+ * what a route change gives through `PageTitleStrategy.changePageInPlace`: the title, the focus on
+ * its H1 and the announcement (R-SHL-04, A11Y-03, #467).
  *
  * A request for a file (`responseType: 'blob'`) gets its error body as a `Blob`; a JSON body is read
  * first, so its problem type counts like any other (S4-21b). A request marked
@@ -42,6 +46,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const snackbar = inject(SnackbarService);
   const connection = inject(ConnectionStatus);
   const router = inject(Router);
+  const pageTitle = inject(PageTitleStrategy);
   const apiUrl = inject(API_URL);
   const isApiRequest = req.url === apiUrl || req.url.startsWith(`${apiUrl}/`);
   const answered = () => {
@@ -76,7 +81,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
       if (error.status >= 500) {
-        void router.navigate([SERVER_ERROR_PATH], { skipLocationChange: true });
+        showServerError(router, pageTitle);
         return throwError(() => error);
       }
 
@@ -105,3 +110,15 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     })
   );
 };
+
+/**
+ * S80 in place of the current page. The navigation also cancels one that is still running, e.g.
+ * the click whose resolver failed. While S80 already shows, the router drops it as the same address
+ * (`onSameUrlNavigation: 'ignore'`): the focus would stay on the link the user activated and
+ * nothing would be announced (#467), so the page gets what a route change gives.
+ */
+function showServerError(router: Router, pageTitle: PageTitleStrategy): void {
+  const alreadyShown = router.url === `/${SERVER_ERROR_PATH}`;
+  void router.navigate([SERVER_ERROR_PATH], { skipLocationChange: true });
+  if (alreadyShown) pageTitle.changePageInPlace(SERVER_ERROR_TITLE_KEY);
+}
