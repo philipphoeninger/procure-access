@@ -17,6 +17,8 @@
 
 **Deviations from the plan.** (1) A second request for an entry that is being changed is answered at once (`FOR UPDATE NOWAIT`, 409 `conflict`) instead of waiting for the lock: the sprint row asks for „one 409“, and a waiting lock would publish a second version nobody saw; it also makes the test deterministic. (2) The gateway's own refusals travel as `PublicationRule`s of a rejected `PublicationResult` — one new rule, `EntryBusy` — instead of a second result type. (3) SIG-03 needed no new case: its published side is the factory's and the read side's; the `NotTested` → `false` mapping is tagged SIG-10.
 
+**Merge of main (2026-12-07, after S8-25).** S8-25 was merged first and had taken TESTING v139 (V514 – V516), ARCHITECTURE v132 (C220) and section 2.148. This task's documents were renumbered onto main's: `TESTING_v140.md` (V517 – V524), `ARCHITECTURE_v133.md` (C221), §2.149; SPEC v2.85 was free and stays. The first commit of the branch still names the old numbers. No code conflicted (`WorkspaceModule.cs` merged by itself); the conflicts were in these documents and in `docs/codebase/README.md`.
+
 ## 1. Starting point
 
 | # | Finding | Consequence |
@@ -103,9 +105,9 @@
 |---|---|
 | `dotnet format ProcureAccess.sln --verify-no-changes` | clean |
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
-| Unit tests | 1214 passed, 0 failed |
+| Unit tests | 1210 passed, 0 failed (after the merge of `main`) |
 | Architecture tests | 84 passed |
-| Integration tests (Testcontainers) | 1548 passed, 0 failed, 0 skipped (10 min) |
+| Integration tests (Testcontainers) | 1546 passed, 0 failed, 0 skipped (after the merge of `main`) |
 | Client, `e2e/` | not touched; no E2E for a server-only task |
 | `node scripts/check-invariants.mjs` | passed |
 | `node scripts/check-figma-links.mjs` | 21 checked, 5 not built yet, 0 pending |

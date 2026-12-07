@@ -26,8 +26,8 @@ namespace ProcureAccess.Modules.Workspace;
 /// evidences (<see cref="CandidateEndpoints"/>), since S6-12 a project's own copy of a list
 /// (<see cref="ProjectCriteriaListEndpoint"/>, stored by Configurator), since S6-18 the assessments
 /// of the candidates (<see cref="AssessmentEndpoints"/>), since S6-25 its parts of the account
-/// deletion and of the personal data export. Until their step retires them, products and
-/// favorites are legacy (the proposals went with S6-23).
+/// deletion and of the personal data export. The legacy proposals went with S6-23, the legacy
+/// products and favorites with S8-25.
 /// </summary>
 public static class WorkspaceModule
 {

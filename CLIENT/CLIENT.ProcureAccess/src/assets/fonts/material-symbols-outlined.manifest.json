@@ -2,9 +2,6 @@
   "package": "material-symbols",
   "version": "0.49.0",
   "icons": [
-    "add",
-    "add_2",
-    "arrow_downward",
     "arrow_drop_down",
     "cancel",
     "check",
@@ -12,10 +9,7 @@
     "done",
     "error",
     "info",
-    "link",
-    "remove",
-    "visibility",
     "warning"
   ],
-  "sha256": "d16a2ada4a98c3e431ce38f19185f7044c403cbcf2caa2a5ac9a62c6d6a17a0b"
+  "sha256": "d0e119e049dcf6f34921a9eb765ba31703ba55fe7c27c8955a17aadf01a5f487"
 }

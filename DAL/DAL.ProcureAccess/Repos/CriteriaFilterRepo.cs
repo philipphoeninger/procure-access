@@ -12,8 +12,6 @@ public class CriteriaFilterRepo : TemporalTableBaseRepo<CriteriaFilter>, ICriter
     #endregion
 
     #region methods
-    // TODO
-
     // public override IEnumerable<CriteriaFilter> GetAll()
     // {
     //     return Context.CriteriaFilters;
