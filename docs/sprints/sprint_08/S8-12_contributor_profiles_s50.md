@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-12 (3 points) · **Issues:** none
 > **Requirements / invariants:** R-CTR-01 (with the profile choice of R-PUB-05, R-CTR-02, R-VEN-01); **PUB-04** `active` for what exists, **PRV-04** identity part; SEC-10 (profile creation), A11Y-01, A11Y-08, A11Y-09 (S50)
-> **Status:** done — pull request open (2026-12-07)
+> **Status:** done — pull request #525 open (2026-12-07)
 > **Scope:** exactly the row of S8-12: the endpoints of the signed-in user's contributor profiles in IdentityAccess, the normal form of the display name, S50 as a page and as a dialog, the shared profile chooser, S50 in `reflow.spec.ts`. **No EF migration**, no new package, project or project reference.
 > **Owner decisions (2026-12-07, on the plan):** 1 — start although S8-01 was open (it was merged before the work began) · **2 (a)** a taken display name answers 409 with the new problem type `display-name-taken` and the new text `contribute.profile.name.taken` · **3** new page title `pageTitle.contribute.profile` · **4 (a)** after S50 the page the caller named, else S40, with the new announcement `contribute.profile.created` · **5 (a)** runs of white space inside a name count as one space · **6 (a)** no character counter (no text exists) · **7 (a)** the profile chooser is a radio group
 
