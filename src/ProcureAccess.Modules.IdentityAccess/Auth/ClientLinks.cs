@@ -40,9 +40,10 @@ internal static class ClientLinks
 
     /// <summary>
     /// Stops the start (S7-09, #447; owner decision O-S7-5) when <c>App:BaseUrl</c> is not an absolute
-    /// http(s) address, and outside <c>Development</c> and <c>E2E</c> when it still is
-    /// <see cref="DefaultBaseUrl"/>: every e-mail of a deployment would link to another site. Like
-    /// the key-ring certificate (<see cref="KeyRingCertificates"/>), read while the services are
+    /// http(s) address, and outside <c>Development</c> when it still is <see cref="DefaultBaseUrl"/>:
+    /// every e-mail of a deployment would link to another site. Since S8-04 (#506) the E2E stack runs
+    /// in <c>E2E</c> with an address of its own, so it starts through this refusal like a deployment.
+    /// Like the key-ring certificate (<see cref="KeyRingCertificates"/>), read while the services are
     /// registered.
     /// </summary>
     public static void EnsureDeploymentAddress(IConfiguration configuration, IHostEnvironment environment)
@@ -51,11 +52,11 @@ internal static class ClientLinks
         ArgumentNullException.ThrowIfNull(environment);
 
         var root = Root(configuration[BaseUrlSetting]);
-        if (!KeyRingCertificates.MayStoreKeysUnencrypted(environment)
+        if (!environment.IsDevelopment()
             && string.Equals(root, Root(DefaultBaseUrl), StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                $"{BaseUrlSetting} still holds the default of appsettings.json. Outside Development and E2E it must be " +
+                $"{BaseUrlSetting} still holds the default of appsettings.json. Outside Development it must be " +
                 "the public address of this deployment, because the links of every e-mail start with it: set " +
                 "APP_BASE_URL (see .env.example).");
         }

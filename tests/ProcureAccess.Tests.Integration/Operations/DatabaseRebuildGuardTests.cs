@@ -23,7 +23,8 @@ namespace ProcureAccess.Tests.Integration.Operations;
 
 /// <summary>
 /// SEC-06: <c>RebuildDatabase</c> (delete all users, reseed sample data) runs only in
-/// <c>Development</c>, even when the flag is <c>true</c> (ARCHITECTURE §9.7). Each test starts
+/// <c>Development</c>, even when the flag is <c>true</c> (ARCHITECTURE §9.7), and so not in the
+/// <c>E2E</c> environment of the E2E stack either (S8-04, #506). Each test starts
 /// the API on a database of its own with one existing user, because a rebuild would wipe it.
 /// The sample user has no fixed password or hash in the repository: its password comes from
 /// configuration, and without one no sample user is created (issue #63).
@@ -40,6 +41,7 @@ public sealed class DatabaseRebuildGuardTests(ApiFixture api) : IAsyncDisposable
     [InlineData("Testing")]
     [InlineData("Staging")]
     [InlineData("Production")]
+    [InlineData("E2E")]
     public async Task Startup_RebuildDatabaseTrueOutsideDevelopment_LeavesUsersUnchanged(string environment)
     {
         var existing = await CreateDatabaseWithUserAsync();

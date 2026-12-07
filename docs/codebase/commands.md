@@ -103,7 +103,7 @@ dotnet build ProcureAccess.sln -warnaserror -warnnotaserror:NU1901,NU1902,NU1903
 
 # E2E + axe (run from e2e/; Node from .nvmrc). Needs .env like the dev stack; stop the dev stack first (same ports)
 npm install && npx playwright install chromium firefox webkit   # once
-npm run stack:up                          # E2E stack: fresh in-memory database with the test release T.1 active (S4-08), the E2E users of e2e/support/users.ts (S5-14) and the E2E organisation (S5-16b), waits until the client answers and /health/ready is 200
+npm run stack:up                          # E2E stack, API in the environment E2E (S8-04): fresh in-memory database with the test release T.1 active (S4-08), the E2E users of e2e/support/users.ts (S5-14) and the E2E organisation (S5-16b), waits until the client answers and /health/ready is 200
 npx playwright test                       # all browsers; e.g. --project=chromium for one; register.spec.ts reads mails from Mailpit (E2E_MAILPIT_URL, default http://localhost:8025)
 npm run stack:down                        # stop and remove the E2E stack
 npm run typecheck && npm run lint         # CI stage 1: TypeScript check of e2e/, ESLint on e2e/ and scripts/*.mjs (needs npm install in e2e/)
