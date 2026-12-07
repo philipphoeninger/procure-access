@@ -104,6 +104,9 @@ namespace ProcureAccess.Modules.Workspace.Persistence.Migrations
                     b.Property<Guid?>("SoftwareProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset>("StatementChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("TestStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -234,6 +237,7 @@ namespace ProcureAccess.Modules.Workspace.Persistence.Migrations
 
                     b.HasIndex("CandidateProductId", "TestTypeKey")
                         .IsUnique()
+                        .HasDatabaseName("IX_TestEvidences_CandidateProductId_TestTypeKey")
                         .HasFilter("\"TestTypeKey\" IS NOT NULL");
 
                     b.ToTable("TestEvidences", "workspace");

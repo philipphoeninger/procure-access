@@ -151,6 +151,44 @@ public sealed class WorkspaceMigrationTests(ApiFixture api) : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// The migration <c>CandidateStatementStamp</c> (S8-10b, R-PUB-09): a candidate stored before
+    /// starts with the moment of its last change, so a published one is not „changed“ by the
+    /// migration and none carries the default of the column.
+    /// </summary>
+    [Fact(DisplayName = "INV:OPS-03 " + nameof(CandidateStatementStamp_RowsStoredBefore_StartAtTheirLastChange))]
+    [Trait("Invariant", "OPS-03")]
+    public async Task CandidateStatementStamp_RowsStoredBefore_StartAtTheirLastChange()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var connectionString = NewDatabase();
+        await using (var legacy = Legacy(connectionString))
+        {
+            await legacy.Database.MigrateAsync(cancellationToken);
+        }
+
+        await using var workspace = Workspace(connectionString);
+        await workspace.GetService<IMigrator>().MigrateAsync("ResourceVersions", cancellationToken);
+        var project = Guid.NewGuid();
+        var organization = Guid.NewGuid();
+        await ExecuteAsync(connectionString, $"""
+            INSERT INTO workspace."ProcurementProjects" ("Id", "OrganizationId", "Name", "Status", "CreatedByUserId", "CreatedAt", "ModifiedAt")
+            VALUES ('{project}', '{organization}', 'Projekt', 'Open', 'user', now(), now());
+            INSERT INTO workspace."CandidateProducts" ("Id", "OrganizationId", "ProcurementProjectId", "Name", "CreatedAt", "ModifiedAt")
+            VALUES ('{Guid.NewGuid()}', '{organization}', '{project}', 'Älter', '2026-11-01T08:00:00Z', '2026-11-20T10:30:00Z'),
+                   ('{Guid.NewGuid()}', '{organization}', '{project}', 'Neuer', '2026-12-01T08:00:00Z', '2026-12-01T08:00:00Z');
+            """);
+
+        await workspace.Database.MigrateAsync(cancellationToken);
+
+        (await ScalarAsync(connectionString, """
+            SELECT count(*) FROM workspace."CandidateProducts" WHERE "StatementChangedAt" = "ModifiedAt"
+            """)).ShouldBe(2);
+        (await ScalarAsync(connectionString, """
+            SELECT count(*) FROM workspace."CandidateProducts" WHERE "StatementChangedAt" = '2026-11-20T10:30:00Z'
+            """)).ShouldBe(1);
+    }
+
     public async ValueTask DisposeAsync()
     {
         NpgsqlConnection.ClearAllPools();

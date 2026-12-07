@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v2.85):** `ARCHITECTURE_v133.md`, `TESTING_v140.md`, `ux_copy_procureaccess_v55.md`, `design_handoff_procureaccess_v1.md` (1.56), `figma_code_mapping_procureaccess_v1.md` (1.42), `CLAUDE.md`, `docs/codebase/` (until 2026-12-04 `CODEBASE_v1.md`).
+> **Current versions of the related documents (v2.86):** `ARCHITECTURE_v135.md`, `TESTING_v142.md`, `ux_copy_procureaccess_v55.md`, `design_handoff_procureaccess_v1.md` (1.56), `figma_code_mapping_procureaccess_v1.md` (1.42), `CLAUDE.md`, `docs/codebase/` (until 2026-12-04 `CODEBASE_v1.md`).
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -195,6 +195,7 @@ Recorded in this file like v2.1 – v2.83; SPEC_v3 stays the P1 version. Source:
 
 | # | Change | Source |
 |---|---|---|
+| v2.86-1 | R-PUB-07, R-PUB-09 and R-CAN-09 on the server as built: the published state of a candidate on the candidate and project answers (new §8.20) — since when, under which profile name, whether the profile is the caller's own, and whether something the entry says changed since. „Any published field“ of R-PUB-09 is made exact: name, vendor, test status, the evidences' public fields, an assessment; a change that is taken back still counts, a change of the project's list does not. A removed candidate's entry stays and forgets the candidate | S8-10b |
 | v2.85-1 | R-PUB-01 – R-PUB-07 on the server as built: the contract of the publication endpoint (new §8.19) — the product choice, the answers of the blocked states, the replay of a `clientRequestId`, 409 `conflict` while another request changes the entry. The profile of a publication must be one of the caller's; no profile kind is excluded in Flow B. R-PUB-09 and the published state on the candidate views follow in S8-10b | S8-10a; owner decisions 1 (a), 3 (a) |
 | v2.85-2 | §8.6: new problem type `request-conflict` (409, a `clientRequestId` used for another request); no text of its own | S8-10a; owner decision 2 (a) |
 | v2.84-1 | R-CTR-01 as built: the contract of the profile endpoints (new §8.18), S50 at `/beitragen/profil` and as a dialog, the shared profile chooser of R-PUB-05, R-CTR-02 and R-VEN-01. „Unique case-insensitively“ is made exact: two display names are the same when they differ only in case, in white space (at the ends, or runs inside) or in Unicode composition; the 60 characters are counted on the normal form. Name and kind cannot be changed after creation | S8-12; owner decision 5 (a) |
@@ -1793,6 +1794,35 @@ Built in S8-07 (ARCHITECTURE C218; TECH_DEBT TD-108). Like §8.11, a 🔧 value 
 - **What is published.** „Geprüft: Ja/Nein“; with „Ja“ the test evidences without the qualification note; the app types and the use case of the project's list; one assessment per included requirement criterion of that list, „Nicht eingeschätzt“ where the candidate has none, with its note. Never: contacts, internal notes, the functional summary, anything of the project or the organisation (PRV-01, PRV-02).
 - **Idempotent (PUB-06).** The same `clientRequestId` with the same body answers the same 200 again and publishes nothing new — also when the candidate changed in between. The same id with another body, or for another candidate, answers 409 `request-conflict`.
 - **One at a time.** While another request publishes or withdraws the same entry: 409 `conflict` with `editorDisplayName: null`; the client may send the request again.
+
+
+### 8.20 The published state of a candidate (v2.86)
+
+```jsonc
+// GET /api/v1/candidates/{id}   (also the answers of PATCH and PUT …/test-status)
+{
+  "id": "…", "name": "…",                      // … the members as before
+  "publication": {                             // null while the candidate has no entry that is not withdrawn
+    "softwareProductId": "9b1e…",              // the product page S41
+    "entryId": "a7c4…",
+    "firstPublishedAt": "2026-12-07T09:00:00+00:00",   // „Im Produktverzeichnis seit …“
+    "publishedAt": "2026-12-09T14:30:00+00:00",        // the version the directory shows: „Veröffentlicht am …“
+    "versionNumber": 2,
+    "profileDisplayName": "Beschaffung Nord",  // null when the profile is gone
+    "ownProfile": true,                        // false → `candidate.published.otherProfile` instead of „Eintrag aktualisieren“
+    "contributorProfileId": "5f0c…",           // only with ownProfile; otherwise null
+    "changedSince": false                      // true → `candidate.published.changed`
+  }
+}
+
+// GET /api/v1/projects/{id}   → candidates[]
+{ "id": "…", "name": "…", "publication": { "softwareProductId": "9b1e…", "firstPublishedAt": "2026-12-07T09:00:00+00:00" } }   // or null
+```
+
+- **Who reads what (PRV-04).** Every member of the organisation, Readers too, reads the display name of the profile — the name the directory shows to everyone — and whether the profile is their own. The profile's id is given to its own user alone, for the next publication (§8.19).
+- **`changedSince` (R-PUB-09).** True when the name, the vendor, the test status, a test evidence (added, removed, or one of its published fields changed) or an assessment changed after `publishedAt`. Not for the contacts, the internal notes, a qualification note, the website or the functional summary. A change that was taken back still counts; a change of the project's criteria list does not.
+- **Withdrawn.** After a withdrawal `publication` is null at once, whoever withdrew; the next publication creates a new entry (§8.19).
+- **Removed candidate (R-CAN-09).** The entry stays in the directory as it is and no longer names the candidate.
 
 
 ## 9. Success metrics and usage events (SD5)
