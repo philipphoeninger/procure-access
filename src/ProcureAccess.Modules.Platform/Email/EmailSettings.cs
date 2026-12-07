@@ -28,15 +28,16 @@ internal enum SmtpSecurity
 /// <c>Email:From</c> and <c>Email:DisplayName</c>; the 🔧 <c>Email:Smtp:Timeout</c> per SMTP operation
 /// comes from <c>appsettings.json</c> (owner decision O-S6-3: 15 s). Only <c>Development</c> and <c>E2E</c> may send
 /// without credentials or without TLS (Mailpit); every other environment stops at startup without
-/// them (owner decision S5-11 4a), like the key-ring certificate (S4-26), and with the sender address
-/// of <c>appsettings.json</c> (<see cref="DefaultSenderAddress"/>; S7-09, #447). Not a record: its
+/// them (owner decision S5-11 4a), like the key-ring certificate (S4-26); every environment but
+/// <c>Development</c>, <c>E2E</c> included since S8-04, also with the sender address of
+/// <c>appsettings.json</c> (<see cref="DefaultSenderAddress"/>; S7-09, #447). Not a record: its
 /// <c>ToString</c> would print the password.
 /// </summary>
 internal sealed class EmailSettings
 {
     public const string SectionName = "Email";
 
-    /// <summary>Environment of the E2E stack once it has its own (TESTING §3.3); until then it runs as Development.</summary>
+    /// <summary>Environment of the E2E stack (<c>docker-compose.e2e.yml</c>, since S8-04; TESTING §3.3).</summary>
     public const string E2EEnvironmentName = "E2E";
 
     /// <summary>
@@ -144,10 +145,11 @@ internal sealed class EmailSettings
             throw Invalid("Email:From must be one e-mail address.");
         }
 
-        if (!lenient && string.Equals(sender.Address, DefaultSenderAddress, StringComparison.OrdinalIgnoreCase))
+        // Only Development keeps the default sender: the E2E stack sets one of its own (S8-04, #506).
+        if (!environment.IsDevelopment() && string.Equals(sender.Address, DefaultSenderAddress, StringComparison.OrdinalIgnoreCase))
         {
             throw Invalid(
-                "Email:From still holds the default of appsettings.json. Outside Development and E2E it must be the " +
+                "Email:From still holds the default of appsettings.json. Outside Development it must be the " +
                 "sender address of this deployment, on a domain the relay may send for (SPF, DKIM): set EMAIL_FROM (see .env.example).");
         }
 

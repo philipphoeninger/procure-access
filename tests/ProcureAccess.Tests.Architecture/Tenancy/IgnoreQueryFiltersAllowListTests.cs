@@ -48,8 +48,9 @@ public class IgnoreQueryFiltersAllowListTests
         // (S5-17a, owner decision S5-17 D7 (a)).
         ["src/ProcureAccess.Modules.IdentityAccess/Organizations/InvitationCleanupService.cs"] = 1,
         // The E2E seeder runs outside a request, where the filter shows nothing: its check whether
-        // the test organisation exists reads past it (Development and E2E only, S5-16b).
-        ["src/ProcureAccess.Modules.IdentityAccess/Organizations/TestOrganizationSeeder.cs"] = 1,
+        // the test organisation exists (S5-16b) and which members it has (S8-04) reads past it
+        // (Development and E2E only).
+        ["src/ProcureAccess.Modules.IdentityAccess/Organizations/TestOrganizationSeeder.cs"] = 2,
         // The Development rebuild (SEC-06) deletes every organisation before the users, whose rows
         // the organisations reference (S6-10b); it runs outside a request, where the filter shows none.
         ["src/ProcureAccess.Modules.IdentityAccess/Accounts/SeedUsers.cs"] = 1,

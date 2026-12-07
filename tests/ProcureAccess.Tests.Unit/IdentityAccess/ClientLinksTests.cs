@@ -13,8 +13,9 @@ namespace ProcureAccess.Tests.Unit.IdentityAccess;
 
 /// <summary>
 /// The address of the client in the e-mail links (S7-09, #447; owner decision O-S7-5): outside
-/// Development and E2E the API does not start with the <c>App:BaseUrl</c> of <c>appsettings.json</c>,
-/// like the key-ring certificate (<see cref="KeyRingCertificatesTests"/>).
+/// Development the API does not start with the <c>App:BaseUrl</c> of <c>appsettings.json</c>, like
+/// the key-ring certificate (<see cref="KeyRingCertificatesTests"/>). <c>E2E</c> is refused too since
+/// S8-04 (#506): the E2E stack sets an address of its own.
 /// </summary>
 public class ClientLinksTests
 {
@@ -23,15 +24,14 @@ public class ClientLinksTests
     [InlineData("Staging", "http://procureaccess.tech:4200/")]
     [InlineData("Testing", "HTTP://ProcureAccess.tech:4200")]
     [InlineData("SomethingElse", "http://procureaccess.tech:4200")]
-    public void EnsureDeploymentAddress_DefaultOutsideDevelopmentAndE2E_StopsTheStart(string environment, string baseUrl) =>
+    [InlineData("E2E", "http://procureaccess.tech:4200")]
+    public void EnsureDeploymentAddress_DefaultOutsideDevelopment_StopsTheStart(string environment, string baseUrl) =>
         Should.Throw<InvalidOperationException>(() => ClientLinks.EnsureDeploymentAddress(Settings(baseUrl), In(environment)))
             .Message.ShouldContain("APP_BASE_URL");
 
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("E2E")]
-    public void EnsureDeploymentAddress_DefaultInDevelopmentOrE2E_Starts(string environment) =>
-        Should.NotThrow(() => ClientLinks.EnsureDeploymentAddress(Settings(ClientLinks.DefaultBaseUrl), In(environment)));
+    [Fact]
+    public void EnsureDeploymentAddress_DefaultInDevelopment_Starts() =>
+        Should.NotThrow(() => ClientLinks.EnsureDeploymentAddress(Settings(ClientLinks.DefaultBaseUrl), In("Development")));
 
     [Theory]
     [InlineData("https://staging.example.test")]

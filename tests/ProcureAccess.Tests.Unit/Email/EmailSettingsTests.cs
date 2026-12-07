@@ -13,7 +13,8 @@ namespace ProcureAccess.Tests.Unit.Email;
 
 /// <summary>
 /// The SMTP settings (S5-11, SPEC §7.6, owner decision 4a): only Development and E2E may send without
-/// credentials or without TLS; every other environment stops at startup without them.
+/// credentials or without TLS; every other environment stops at startup without them. Only
+/// Development keeps the default sender (S7-09; E2E since S8-04, #506).
 /// </summary>
 public class EmailSettingsTests
 {
@@ -76,15 +77,14 @@ public class EmailSettingsTests
     [InlineData("Production", "noreply@procureaccess.tech")]
     [InlineData("Staging", "NoReply@ProcureAccess.tech")]
     [InlineData("Testing", "ProcureAccess <noreply@procureaccess.tech>")]
-    public void From_DefaultSenderOutsideDevelopmentAndE2E_StopsTheStart(string environment, string from) =>
+    [InlineData("E2E", "noreply@procureaccess.tech")]
+    public void From_DefaultSenderOutsideDevelopment_StopsTheStart(string environment, string from) =>
         Should.Throw<InvalidOperationException>(() => EmailSettings.From(Settings(Credentials, ("Email:From", from)), In(environment)))
             .Message.ShouldContain("EMAIL_FROM");
 
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("E2E")]
-    public void From_DefaultSenderInDevelopmentOrE2E_IsTheSender(string environment) =>
-        EmailSettings.From(Settings(("Email:From", EmailSettings.DefaultSenderAddress)), In(environment))
+    [Fact]
+    public void From_DefaultSenderInDevelopment_IsTheSender() =>
+        EmailSettings.From(Settings(("Email:From", EmailSettings.DefaultSenderAddress)), In("Development"))
             .Sender.Address.ShouldBe("noreply@procureaccess.tech");
 
     [Theory]
