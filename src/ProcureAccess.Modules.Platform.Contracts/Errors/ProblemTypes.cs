@@ -98,6 +98,13 @@ public static class ProblemTypes
     /// </summary>
     public const string PreconditionRequired = "precondition-required";
 
+    /// <summary>
+    /// 409: a contributor profile with this display name exists — the same name apart from case,
+    /// spaces or Unicode composition (SPEC §8.6, R-CTR-01; S8-12, owner decision 2 (a)); the client
+    /// shows <c>contribute.profile.name.taken</c> at the field.
+    /// </summary>
+    public const string DisplayNameTaken = "display-name-taken";
+
     /// <summary>Every name above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -105,5 +112,6 @@ public static class ProblemTypes
         NoCriteriaList, ProfileMismatch, EntryWithdrawn, SelectionExcluded, ReleaseMismatch,
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
+        DisplayNameTaken,
     ];
 }

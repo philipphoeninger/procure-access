@@ -38,6 +38,7 @@ export const PROBLEM_TYPE_KEYS: Readonly<Record<string, string>> = {
   'invitation-mismatch': 'org.invite.mismatch',
   'sole-owner': 'account.delete.soleOwner',
   'project-archived': 'projects.archived.note',
+  'display-name-taken': 'contribute.profile.name.taken',
 };
 
 /**

@@ -1,0 +1,10 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h1 class="pa-contributor-profile__title">{{ 'contribute.profile.title' | translate }}</h1>
+<p class="pa-contributor-profile__intro">{{ 'contribute.profile.intro' | translate }}</p>
+
+<pa-profile-form (created)="created($event)" (errorsShown)="errorsShown($event)" />

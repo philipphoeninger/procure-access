@@ -1,0 +1,33 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<fieldset class="pa-profile-chooser__group">
+  <legend class="pa-profile-chooser__legend">{{ legendKey() | translate }}</legend>
+  @if (hintKey(); as hint) {
+    <p class="pa-profile-chooser__hint" [id]="hintId">{{ hint | translate }}</p>
+  }
+
+  @if (profiles().length > 0) {
+    <mat-radio-group class="pa-profile-chooser__options" [name]="groupName" [value]="value()"
+      [attr.aria-describedby]="describedBy()" (change)="chosen($event)">
+      @for (profile of profiles(); track profile.id) {
+        <!-- Name and kind as readers of the directory will see them („veröffentlicht von … · …“) -->
+        <mat-radio-button [id]="optionId(profile)" [value]="profile.id">
+          <span class="pa-profile-chooser__name">{{ profile.displayName }} · {{ kindLabelKey(profile.kind) | translate }}</span>
+        </mat-radio-button>
+      }
+    </mat-radio-group>
+  }
+
+  @if (error(); as message) {
+    <p class="pa-profile-chooser__error" [id]="errorId">{{ message.key | translate: message.params }}</p>
+  }
+
+  <button matButton="outlined" type="button" class="pa-profile-chooser__create" [id]="createId"
+    [attr.aria-describedby]="profiles().length === 0 ? describedBy() : null" (click)="create()">
+    {{ 'publish.step3.createProfile' | translate }}
+  </button>
+</fieldset>

@@ -1,0 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 mat-dialog-title>{{ 'contribute.profile.title' | translate }}</h2>
+
+<!-- The actions belong to the form and scroll with it: one form for the page and the dialog -->
+<mat-dialog-content class="pa-create-profile">
+  <p class="pa-create-profile__intro">{{ 'contribute.profile.intro' | translate }}</p>
+  <pa-profile-form [cancelable]="true" [kinds]="data.kinds" (created)="close($event)" (cancelled)="close()" />
+</mat-dialog-content>
