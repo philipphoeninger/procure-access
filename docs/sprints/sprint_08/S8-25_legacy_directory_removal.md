@@ -54,6 +54,7 @@
 - New `Persistence/LegacyProductRetirementMigrationTests`; `ProposalRetirementMigrationTests` stops at `RetireProposals`.
 - Gone with the code: `Catalog/ProductsByCriteriaFilterTests` (#37), the product case of `LegacyCatalogReadTests`, `Products` in `GenericCrudWriteTests`, two cases of `MapCases`.
 - `app.store.spec.ts`: no product read at app start; a failing probe without an unhandled rejection (S3-02 R1, moved from the product read).
+- `app.routes.spec.ts`: the three retired addresses show „Seite nicht gefunden“ and keep the address (decision 2 (a); added after the review).
 - `e2e/smoke/stack.spec.ts`: S40 lists the seeded directory (the search for „Beispiel Office“ links it; the plain list counts `SEEDED_PRODUCT_COUNT`).
 
 **Documents.** TESTING v139 (V514 – V516; ARC-05 row), ARCHITECTURE v132 (C220; D11, §8.1, §12 step 6); `CLAUDE.md` §4 names `withFilters()` / `withCriteria()` as the legacy slices (line in `docs/codebase/claude-md-history.md`); `docs/codebase/directory-client.md` §2.148, README (§1 row, §2 summary, §3 row), `layout.md`. TECH_DEBT gets its next version at the sprint's end (process step 14): its §5 row „Legacy directory, M6.6d“ and #82 in §3.4 are done. No SPEC, UX copy, Handoff or Figma mapping change: the legacy screens had no requirement, key area or frame. `TECHNICAL.md` unchanged: the migration applies on start-up like every other and drops only seed rows.
@@ -74,11 +75,46 @@
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
-*(filled in after the review, below)*
+| Point | Result |
+|---|---|
+| Security | Only removals: one anonymous read endpoint (`/api/Products`, `/api/Products/{id}`, `/api/Products/byCriteriaFilterIds`) is gone; no endpoint, rule or policy added. Antiforgery and the generic-write scan (`GenericCrudWriteTests`) still cover the three remaining legacy controllers |
+| Data | The dropped tables held only seed rows (F4); `Down` restores them. No other table, foreign key or query references them (the full integration suite and OPS-03 are green) |
+| Correctness | The legacy filter still works without the product step: step 1 sets the filters, step 2 reads `GET /api/Criteria/byCriteriaFilterIds`; `clearUserData()` and `endSession()` keep clearing draft, list, projects and comparison. The app start sends one request less |
+| N+1 queries | None added; one start-up request removed |
+| Edge cases | The old addresses (decision 2 (a)) now have a route test; old numeric product ids cannot be mapped, so there is no redirect |
+| Accessibility | No screen added. The legacy filter loses three icon buttons whose only name was an English `aria-label` and whose information was in tooltips; the last direct `LiveAnnouncer` call is gone (announcements only through `A11yAnnouncerService`) |
+| `/engineering:code-review` on the diff | **No correctness or security bug.** Sorting below |
+
+**Sorting of the review findings.**
+
+| Finding | Sorting |
+|---|---|
+| Decision 2 (a) (no redirect) was not pinned by a test | **Fix** (done): `app.routes.spec.ts`, three cases |
+| `FiltersPage` has no component test (`products-container` had none either) | **Won't fix:** the page goes with S8-31; its two stores have their specs (`with-filters.spec.ts`, `with-criteria.spec.ts`) and `criteria-list.spec.ts` stays |
+| Nothing stops a new direct `LiveAnnouncer` call | **Follow-up** (P4) |
+| The step-2 buttons of `/filters` sit at both ends of the row | **Won't fix:** opinion, the page goes with S8-31 (P5) |
+
+No further round is needed: what is left is opinion or „what if later“.
 
 ## 4. Checks
 
-*(filled in after the runs, below)*
+| Check | Result |
+|---|---|
+| `dotnet format ProcureAccess.sln --verify-no-changes` | clean |
+| `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
+| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration with Testcontainers) | 2788 passed, 0 failed, 0 skipped |
+| OPS-03: `dotnet ef migrations has-pending-model-changes` (legacy context) | no changes since the last migration |
+| Client: `npm run lint`, `npx ng test`, `npm run build:release` | lint clean; 132 files, 1396 tests passed, then `app.routes.spec.ts` with the three new cases (9 passed); build complete, initial total 751.86 kB |
+| `e2e/`: `npm run typecheck`, `npm run lint` | clean |
+| **E2E (Playwright, axe)** | **Not run locally:** another session holds the local E2E stack (owner instruction). The rewritten `e2e/smoke/stack.spec.ts` and every other project run first in CI |
+| `node scripts/check-invariants.mjs` | passed |
+| `node scripts/check-figma-links.mjs` | 21 checked, 5 not built yet, 0 pending (the legacy screens had no frame) |
+| `node scripts/check-i18n.mjs` | 0 errors |
+| `node scripts/check-icons.mjs` | 0 errors after the subset was regenerated (8 icons) |
+| `node scripts/check-base-images.mjs` | green |
+| `node --test scripts/*.test.mjs` | 220 passed |
+| `reuse lint-file` on the new files (container; a worktree cannot run the full `reuse lint`, CI does) | compliant |
+| Figma | no frame for the legacy screens or `/filters` (nothing to compare) |
 
 ## 5. Open points
 
