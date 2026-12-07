@@ -1016,6 +1016,18 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     const warning = page.getByRole('alertdialog', { name: 'Ihre Sitzung endet bald' });
     await expect(warning.getByRole('button', { name: 'Angemeldet bleiben' })).toBeFocused();
     await expectReflow(page);
+    // One scroll for the whole panel with the actions inside it (O-S8-1, #502): the text never
+    // scrolls on its own, so it scrolls with the focused action (axe `scrollable-region-focusable`).
+    const scrolls = await warning.evaluate((dialog) => {
+      const scrolling = (element: Element) => element.scrollHeight > element.clientHeight + 1;
+      const panel = dialog.querySelector('.mat-mdc-dialog-surface')!;
+      return {
+        text: scrolling(dialog.querySelector('mat-dialog-content')!),
+        panel: scrolling(panel) && getComputedStyle(panel).overflowY === 'auto',
+        focusInPanel: panel.contains(document.activeElement),
+      };
+    });
+    expect(scrolls).toEqual({ text: false, panel: true, focusInPanel: true });
     await expectNoAxeViolations(page, testInfo, 'session warning at 320 px');
   });
 
