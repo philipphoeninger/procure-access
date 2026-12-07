@@ -136,4 +136,10 @@ public enum PublicationRule
 
     /// <summary>A withdrawn entry is never republished (C55).</summary>
     EntryWithdrawn,
+
+    /// <summary>
+    /// Another request republishes or withdraws the entry at this moment (S8-10): the row lock of
+    /// the entry is taken, and this request does not wait for it.
+    /// </summary>
+    EntryBusy,
 }

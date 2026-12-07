@@ -69,6 +69,8 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
                 ["RateLimits:SignIn:Window"] = WindowSetting,
                 ["RateLimits:OrganizationCreation:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:OrganizationCreation:Window"] = WindowSetting,
+                ["RateLimits:WorkspacePublication:PermitLimit"] = $"{PermitLimit}",
+                ["RateLimits:WorkspacePublication:Window"] = WindowSetting,
             },
             configureServices: TestRemoteAddress.AddTo);
         return ValueTask.CompletedTask;
@@ -279,6 +281,34 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
+    [Fact(DisplayName = "INV:API-05 " + nameof(PublishCandidate_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task PublishCandidate_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // The endpoint needs a confirmed address, and authorization runs before the limiter (SPEC §7.3
+        // „Workspace publication“, S8-10). Any candidate: the limit counts before it is looked up.
+        await Api.ResetDatabaseAsync();
+        await StoreAsync(TestAccounts.Of(TestUsers.OwnerA, confirmed: true), TestAccounts.Of(TestUsers.OwnerB, confirmed: true));
+        using var client = Host.CreateDefaultClient(BaseAddress);
+        const string sharedAddress = "203.0.113.120";
+        var path = $"/api/v1/candidates/{Guid.NewGuid()}/publication";
+
+        // Refused requests count too: these carry no antiforgery token and answer 400.
+        for (var i = 0; i < PermitLimit; i++)
+        {
+            using var allowed = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+            allowed.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, $"request {i + 1}");
+        }
+
+        using var limited = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+        using var otherUser = await PostAsUserAsync(client, path, TestUsers.OwnerB.Name, sharedAddress);
+
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
+        otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
     [Fact]
     public async Task CreateOrganization_UnconfirmedUser_Returns403AndDoesNotCount()
     {
@@ -337,6 +367,8 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         configuration["RateLimits:SignInAddress:Window"].ShouldBe("01:00:00");
         configuration["RateLimits:OrganizationCreation:PermitLimit"].ShouldBe("5");
         configuration["RateLimits:OrganizationCreation:Window"].ShouldBe("1.00:00:00");
+        configuration["RateLimits:WorkspacePublication:PermitLimit"].ShouldBe("20");
+        configuration["RateLimits:WorkspacePublication:Window"].ShouldBe("01:00:00");
 
         configuration["ForwardedHeaders:ForwardLimit"].ShouldBe("2");
         configuration["Health:ReadyConcurrentChecks"].ShouldBe("2");

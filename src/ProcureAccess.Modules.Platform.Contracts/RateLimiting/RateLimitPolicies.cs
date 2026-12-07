@@ -68,4 +68,10 @@ public static class RateLimitPolicies
     /// <c>POST /api/v1/organizations</c>: per signed-in user, 5 per day 🔧 (S6-26, O-S6-2).
     /// </summary>
     public const string OrganizationCreation = "OrganizationCreation";
+
+    /// <summary>
+    /// <c>POST /api/v1/candidates/{id}/publication</c>: per signed-in user, 20 per hour 🔧
+    /// (SPEC §7.3 „Workspace publication“; S8-10).
+    /// </summary>
+    public const string WorkspacePublication = "WorkspacePublication";
 }

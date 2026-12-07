@@ -14,6 +14,7 @@ using ProcureAccess.Modules.Workspace.Assessments;
 using ProcureAccess.Modules.Workspace.Candidates;
 using ProcureAccess.Modules.Workspace.Persistence;
 using ProcureAccess.Modules.Workspace.Projects;
+using ProcureAccess.Modules.Workspace.Publication;
 
 namespace ProcureAccess.Modules.Workspace;
 
@@ -59,6 +60,9 @@ public static class WorkspaceModule
         services.AddScoped<AssessmentReader>();
         services.AddScoped<AssessmentService>();
 
+        // Flow B: a candidate is published through the directory's gateway (S8-10).
+        services.AddScoped<CandidatePublicationService>();
+
         // Configurator asks whether the project of a copy is archived (O-30; S7-08).
         services.AddScoped<IProjectStatusReader, ProjectStatusReader>();
 
@@ -81,6 +85,7 @@ public static class WorkspaceModule
         CandidateEndpoints.Map(routes);
         ProjectCriteriaListEndpoint.Map(routes);
         AssessmentEndpoints.Map(routes);
+        PublicationEndpoint.Map(routes);
         return routes;
     }
 }

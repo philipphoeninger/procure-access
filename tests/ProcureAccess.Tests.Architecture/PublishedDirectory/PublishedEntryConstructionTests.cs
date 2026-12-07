@@ -16,8 +16,9 @@ namespace ProcureAccess.Tests.Architecture.PublishedDirectory;
 /// PUB-01 and ARC-07, construction part (ARCHITECTURE §4.3, §5.5; S7-21, owner decision 1 (a);
 /// S7-22): a published entry or version is constructed only at the call sites listed in
 /// <see cref="ConstructionAllowList"/>, which holds <c>PublishedEntryFactory</c> alone. The second
-/// half of ARC-07 — exactly three services call the factory, exactly two call
-/// <c>IProductIdentityResolver.Create</c> — follows with the resolver and the write paths.
+/// half of ARC-07 — which services call the factory and which call
+/// <c>ProductIdentityResolver.Create</c> — is
+/// <see cref="FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths"/> (S8-10).
 /// </summary>
 /// <remarks>
 /// <para>A source scan, as TEN-02: a type-level rule cannot tell "constructs" from "uses", and
@@ -101,6 +102,35 @@ public partial class PublishedEntryConstructionTests
         }
     }
 
+    /// <summary>
+    /// ARC-07, second half (S8-10): who calls the factory and who creates a product identity. The
+    /// write paths are listed as they are built — Flow B's <c>PublicationService</c> today,
+    /// <c>ContributionService</c> (Flow D, which never creates a product) and
+    /// <c>VendorPublicationService</c> (Flow E) with their tasks — and beside them only the seeder
+    /// of the test directory, which runs in Development and E2E alone (S7-24, SEC-06).
+    /// </summary>
+    [Fact(DisplayName = "INV:ARC-07 " + nameof(FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths))]
+    [Trait("Invariant", "ARC-07")]
+    public void FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths()
+    {
+        string[] callers = [DirectoryModuleFolder + "/Publication/PublicationService.cs", DirectoryModuleFolder + "/Seeding/TestDirectorySeeder.cs"];
+
+        // Both types are internal to the module, so nothing outside it can call them.
+        typeof(PublishedEntryFactory).IsPublic.ShouldBeFalse();
+        typeof(ProcureAccess.Modules.Directory.Identity.ProductIdentityResolver).IsPublic.ShouldBeFalse();
+        var sources = ProductionSources([DirectoryModuleFolder]).ToList();
+        sources.Where(file => CountMatches(file.FullPath, FactoryCall()) > 0).Select(file => file.Path)
+            .ShouldBe(callers, ignoreOrder: true, "Only a write path publishes through PublishedEntryFactory (ARC-07).");
+        sources.Where(file => CountMatches(file.FullPath, IdentityCreation()) > 0).Select(file => file.Path)
+            .ShouldBe(callers, ignoreOrder: true, "Only Flows B and E create a product identity (ARC-07, PUB-03).");
+
+        // The forms the scan has to see, and one it must not take for a call.
+        FactoryCall().Count("var result = await factory.PublishAsync(request, ct);").ShouldBe(1);
+        FactoryCall().Count("public async Task<PublicationResult> PublishAsync(PublicationRequest request)").ShouldBe(0);
+        IdentityCreation().Count("productId = resolver.Create(name, vendor, website).Id;").ShouldBe(1);
+        IdentityCreation().Count("var product = SoftwareProduct.Create(name, vendor, website, now);").ShouldBe(0);
+    }
+
     [Fact(DisplayName = "INV:PUB-13 " + nameof(DirectoryModule_Sources_UseNoBulkStatementAroundTheInterceptor))]
     [Trait("Invariant", "PUB-13")]
     public void DirectoryModule_Sources_UseNoBulkStatementAroundTheInterceptor()
@@ -132,6 +162,14 @@ public partial class PublishedEntryConstructionTests
     /// <summary><c>PublishedEntry.Create(</c> and <c>PublishedEntryVersion.Create(</c>, also across a line break.</summary>
     [GeneratedRegex(@"\bPublishedEntry(Version)?\s*\.\s*Create\s*\(")]
     private static partial Regex Construction();
+
+    /// <summary>A call of <c>PublishAsync</c> on something: in the Directory module only the factory has that method to call.</summary>
+    [GeneratedRegex(@"\.\s*PublishAsync\s*\(")]
+    private static partial Regex FactoryCall();
+
+    /// <summary><c>resolver.Create(</c>: the resolver is injected under this name wherever the module uses it.</summary>
+    [GeneratedRegex(@"\bresolver\s*\.\s*Create\s*\(", RegexOptions.IgnoreCase)]
+    private static partial Regex IdentityCreation();
 
     [GeneratedRegex(@"\.\s*Execute(Update|Delete)(Async)?\s*\(")]
     private static partial Regex BulkStatement();
