@@ -12,7 +12,6 @@ public static class DataServiceConfiguration
         services.AddScoped<IFilterTypeRepo, FilterTypeRepo>();
         services.AddScoped<ICriterionRepo, CriterionRepo>();
         services.AddScoped<ICriteriaFilterRepo, CriteriaFilterRepo>();
-        services.AddScoped<IProductRepo, ProductRepo>();
 
         return services;
     }
@@ -23,7 +22,6 @@ public static class DataServiceConfiguration
         services.AddScoped<ICriteriaFilterService, CriteriaFilterService>();
         services.AddScoped<ICriterionService, CriterionService>();
         services.AddScoped<IFilterTypeService, FilterTypeService>();
-        services.AddScoped<IProductService, ProductService>();
 
         return services;
     }

@@ -174,25 +174,13 @@ export const routes: Routes = [
     path: SETTINGS_PATH,
     loadChildren: () => import('./features/settings/pages/settings/settings.routing').then((m) => m.SETTINGS_ROUTES),
   },
+  // The legacy filter while no catalog release is active (O-S4-3); it goes in S8-31. The legacy
+  // product list, product detail and favourites went with S8-25: their addresses show „Seite nicht
+  // gefunden“ (owner decision S8-25 2 (a)).
   {
     path: 'filters',
-    loadComponent: () => import('@features/products/pages/products-container/products-container').then((m) => m.ProductsContainer)
+    loadComponent: () => import('@features/filters/pages/filters-page/filters-page').then((m) => m.FiltersPage)
   },
-  {
-    path: 'favorites',
-    loadComponent: () => import('@app/features/favorites/list/favorites').then((m) => m.Favorites),
-    canActivate: [authGuard],
-  },
-  // The legacy product list and detail: no longer linked since S40 (S7-26); they go with their
-  // code in sprint 08 (M6.6d)
-  {
-    path: 'products',
-    loadComponent: () => import('@app/features/products/list/products-list').then((m) => m.ProductsList)
-  },
-  { 
-    path: 'product/:id', 
-    loadComponent: () => import('@app/features/products/details/product-details').then((m) => m.ProductDetails)
-   },
   // S20 „Organisation anlegen oder beitreten“ and S21 „Mitglieder“ (R-ORG-01, R-ORG-03, R-ORG-04;
   // signed in only; no menu entry until S5-18, owner decision S5-16 6a). S21 loads its members
   // through a resolver, so its title names the organisation at the route change.

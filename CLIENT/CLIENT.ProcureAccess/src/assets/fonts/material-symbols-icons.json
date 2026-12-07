@@ -1,8 +1,5 @@
 {
   "icons": [
-    "add",
-    "add_2",
-    "arrow_downward",
     "arrow_drop_down",
     "cancel",
     "check",
@@ -10,9 +7,6 @@
     "done",
     "error",
     "info",
-    "link",
-    "remove",
-    "visibility",
     "warning"
   ],
   "computed": {

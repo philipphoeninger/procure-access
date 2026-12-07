@@ -28,8 +28,6 @@ public static class MapCases
         Case<CriteriaFilter, CriteriaFilterDto>("CriteriaFilter → CriteriaFilterDto (query)", CatalogMappings.CriteriaFilterProjection.Compile()),
         Case<CriteriaFilter, LookupDto>("CriteriaFilter → LookupDto", filter => filter.ToLookupDto()),
         Case<FilterType, FilterTypeDto>("FilterType → FilterTypeDto", filterType => filterType.ToDto()),
-        Case<Product, ProductDto>("Product → ProductDto", product => product.ToDto()),
-        Case<Product, ProductDto>("Product → ProductDto (query)", CatalogMappings.ProductProjection.Compile()),
     ];
 
     public static TheoryData<MapCase> Theory() => [.. All];

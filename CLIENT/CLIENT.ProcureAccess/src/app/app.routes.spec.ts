@@ -53,6 +53,14 @@ describe('app routes', () => {
     expect(screen.getByRole('heading', { level: 1, name: h1 })).toBeTruthy();
   });
 
+  it.each(['/products', '/product/1', '/favorites'])(
+    'shows „Seite nicht gefunden“ at the retired legacy address %s and keeps it (S8-25, owner decision 2 (a))',
+    async (url) => {
+      expect(await titleAfter(url)).toBe('Seite nicht gefunden – ProcureAccess');
+      expect(TestBed.inject(Router).url).toBe(url);
+    },
+  );
+
   it('keeps the address of an unknown page', async () => {
     await harness.navigateByUrl('/gibt/es/nicht');
 

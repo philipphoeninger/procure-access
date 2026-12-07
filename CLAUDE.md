@@ -112,7 +112,7 @@ CLIENT/CLIENT.ProcureAccess/content/legal/*.de.md   imprint, privacy, accessibil
 scripts/check-invariants.mjs, scripts/check-figma-links.mjs
 ```
 
-Angular features follow `src/app/features/<name>/{models,services/api,state,pages,components,dialogs}`; store slices `withCatalog`, `withConfigurator`, `withWorkspace`, `withDirectory`, `withIdentity`, `withSettings`, `withLoading`. The root store adds `withLoading()` once, first; a slice never adds `withLoading()` or another slice again but declares what it reads as its typed input (`LOADING_INPUT`, `type<…>()`), and a test store of a slice adds `withLoading()` first (S6-24). `withProducts()`/`withFavorites()` are legacy and go with the legacy product screens in step 6 (S6-13 D3; `withProposal()` is gone since S6-23); the `Approver` role is `Moderator` since S4-25 (`ARCHITECTURE §8.1`).
+Angular features follow `src/app/features/<name>/{models,services/api,state,pages,components,dialogs}`; store slices `withCatalog`, `withConfigurator`, `withWorkspace`, `withDirectory`, `withIdentity`, `withSettings`, `withLoading`. The root store adds `withLoading()` once, first; a slice never adds `withLoading()` or another slice again but declares what it reads as its typed input (`LOADING_INPUT`, `type<…>()`), and a test store of a slice adds `withLoading()` first (S6-24). `withFilters()`/`withCriteria()` are legacy and go with the legacy filter in S8-31 (`withProposal()` went with S6-23, `withProducts()`/`withFavorites()` with S8-25); the `Approver` role is `Moderator` since S4-25 (`ARCHITECTURE §8.1`).
 
 ## 5. Commands
 

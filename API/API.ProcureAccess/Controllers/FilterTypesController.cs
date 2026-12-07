@@ -11,6 +11,4 @@ public class FilterTypesController : BaseCrudController<FilterType, FilterTypeDt
     public FilterTypesController(IFilterTypeService service) : base(service)
     {
     }
-
-    // TODO: put more individual Requests here
 }

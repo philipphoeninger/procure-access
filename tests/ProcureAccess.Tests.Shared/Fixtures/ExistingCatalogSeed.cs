@@ -20,7 +20,7 @@ namespace ProcureAccess.Tests.Shared.Fixtures;
 /// being dropped. New instances are needed because the seed arrays are the static instances of
 /// the EF model; adding those to a context would let EF fix up their navigations (S1-15 F5). As in
 /// the migration, <c>CreatedAt</c> is not seeded, so the database sets it.
-/// Exclusions, products and product links are left out: the criteria filter does not read them.
+/// Exclusions are left out: the criteria filter does not read them (the legacy products went with S8-25).
 /// </remarks>
 /// <param name="designTimeModel">
 /// The design-time model of the legacy context (<c>IDesignTimeModel</c>); the runtime model
