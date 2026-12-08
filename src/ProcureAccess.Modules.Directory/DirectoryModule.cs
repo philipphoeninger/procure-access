@@ -31,7 +31,9 @@ namespace ProcureAccess.Modules.Directory;
 /// (<c>…/products/{id}</c> and <c>…/products/{id}/entries</c>), since S7-27b the entry detail and
 /// the comparison with a criteria list, since S8-10 the write path of Flow B behind
 /// <see cref="IPublicationGateway"/>, since S8-11 the withdrawal of an entry
-/// (<c>DELETE …/entries/{id}</c>); Flows D and E follow with the next tasks of migration step 6.
+/// (<c>DELETE …/entries/{id}</c>), since S8-14a the identity matches of the resolver for the
+/// signed-in user (<c>…/products/identity-matches</c>); Flows D and E follow with the next tasks of
+/// migration step 6.
 /// </summary>
 public static class DirectoryModule
 {
@@ -89,6 +91,8 @@ public static class DirectoryModule
         ArgumentNullException.ThrowIfNull(routes);
         var directory = routes.MapGroup("/directory").WithTags("Directory");
         DirectorySearchEndpoint.Map(directory);
+        // Signed in, not public: the literal segment wins over the product page's {id:guid}.
+        IdentityMatchesEndpoint.Map(directory);
         ProductPageEndpoints.Map(directory);
         WithdrawalEndpoint.Map(directory);
         return routes;

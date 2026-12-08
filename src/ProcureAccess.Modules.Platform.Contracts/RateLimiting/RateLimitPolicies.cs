@@ -74,4 +74,10 @@ public static class RateLimitPolicies
     /// (SPEC §7.3 „Workspace publication“; S8-10).
     /// </summary>
     public const string WorkspacePublication = "WorkspacePublication";
+
+    /// <summary>
+    /// <c>GET /api/v1/directory/products/identity-matches</c>: per signed-in user, 30 per minute 🔧
+    /// (owner decision S8-14a 2; SPEC §7.3 „Identity matches“).
+    /// </summary>
+    public const string IdentityMatches = "IdentityMatches";
 }
