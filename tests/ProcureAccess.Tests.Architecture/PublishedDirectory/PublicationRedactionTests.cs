@@ -33,6 +33,14 @@ public class PublicationRedactionTests
     private static readonly string[] ProvenanceFragments =
         ["Organization", "Organisation", "Tenant", "Membership", "User", "Account", "Email", "Project"];
 
+    /// <summary>
+    /// The one property of the Directory that names an account (owner decision S8-13 2 (a), S8-13b):
+    /// who proposed a product, on the request row that is never published and is tied to no
+    /// contributor profile and no entry — so it says nothing about who wrote which statement.
+    /// A second name here is a new decision.
+    /// </summary>
+    private static readonly string[] MayNameAnAccount = ["ProductIdentityRequest.RequestedByUserId"];
+
     /// <summary>The types that may name the candidate product a workspace publication came from: the input and the entry.</summary>
     private static readonly Type[] MayNameTheSourceCandidate = [typeof(PublicationRequest), typeof(PublishedEntry)];
 
@@ -54,9 +62,17 @@ public class PublicationRedactionTests
     [Trait("Invariant", "PRV-03")]
     public void DirectoryEntitiesAndContracts_Properties_NameNoOrganisationUserOrProject()
     {
-        PropertiesNaming(ProvenanceFragments).ShouldBeEmpty(
+        PropertiesNaming(ProvenanceFragments).ShouldBe(
+            MayNameAnAccount,
+            ignoreOrder: true,
             "A published statement names its contributor profile and nothing that leads to an organisation, an account or a project (PRV-03).");
         typeof(PublishedEntry).GetProperty("OrganizationId").ShouldBeNull();
+
+        // The row that names the account names no profile, no entry and no product: nothing joins it to a statement.
+        typeof(ProductIdentityRequest).GetProperties(AllInstance).Select(p => p.Name).ShouldBe(
+            ["Id", "ProposedName", "ProposedVendor", "ProposedWebsiteUrl", "RequestedByUserId", "State", "CreatedAt"], ignoreOrder: true);
+        typeof(PublicationRequest).Assembly.GetTypes().SelectMany(type => type.GetProperties(AllInstance))
+            .Where(p => p.Name.Contains("User", StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty("No contract of the Directory names an account.");
 
         foreach (var name in new[] { "OrganizationId", "CreatedByUserId", "ProcurementProjectId" })
         {

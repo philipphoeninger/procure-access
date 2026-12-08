@@ -94,4 +94,10 @@ public static class RateLimitPolicies
     /// id, once the body is in order.
     /// </summary>
     public const string ExperienceReportDaily = "ExperienceReportDaily";
+
+    /// <summary>
+    /// <c>POST /api/v1/directory/product-identity-requests</c>: per signed-in user, 5 per day 🔧
+    /// (SPEC §7.3 „Product-identity request“; S8-13b).
+    /// </summary>
+    public const string ProductIdentityRequest = "ProductIdentityRequest";
 }

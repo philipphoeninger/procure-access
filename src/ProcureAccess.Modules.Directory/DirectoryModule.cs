@@ -34,7 +34,9 @@ namespace ProcureAccess.Modules.Directory;
 /// <see cref="IPublicationGateway"/>, since S8-11 the withdrawal of an entry
 /// (<c>DELETE …/entries/{id}</c>), since S8-14a the identity matches of the resolver for the
 /// signed-in user (<c>…/products/identity-matches</c>), since S8-13 the write path of Flow D
-/// (<c>POST …/products/{id}/contributions</c>); Flow E follows with the next tasks of migration
+/// (<c>POST …/products/{id}/contributions</c>), since S8-13b the criteria a report may assess
+/// (<c>GET …/contribution-criteria</c>) and the product request (<c>POST …/product-identity-requests</c>);
+/// Flow E follows with the next tasks of migration
 /// step 6.
 /// </summary>
 public static class DirectoryModule
@@ -72,6 +74,8 @@ public static class DirectoryModule
         // its 🔧 consent-text version stops the start when unusable.
         services.AddSingleton(ContributionSettings.From(configuration));
         services.AddScoped<ContributionService>();
+        // The product request of Flow D (S52, PUB-03; S8-13b); its 🔧 review time stops the start when unusable.
+        services.AddSingleton(ProductRequestSettings.From(configuration));
 
         // What the Workspace may know about the entries of its candidates (R-PUB-09, WSP-04; S8-10b).
         services.AddScoped<ICandidateEntries, CandidateEntries>();
@@ -102,6 +106,8 @@ public static class DirectoryModule
         IdentityMatchesEndpoint.Map(directory);
         ProductPageEndpoints.Map(directory);
         ContributionEndpoint.Map(directory);
+        ContributionCriteriaEndpoint.Map(directory);
+        ProductRequestEndpoint.Map(directory);
         WithdrawalEndpoint.Map(directory);
         return routes;
     }

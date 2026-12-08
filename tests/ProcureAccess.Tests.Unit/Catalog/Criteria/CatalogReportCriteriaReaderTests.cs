@@ -83,6 +83,21 @@ public class CatalogReportCriteriaReaderTests
     }
 
     [Fact]
+    public void Resolve_Criterion_CarriesNumberTitlesAndTheProductPartItIsListedUnder()
+    {
+        var criteria = Resolve(Catalog.T1, "web");
+
+        var first = criteria.Single(c => c.Key == Keys.PriorityAllLevels);
+        first.Number.ShouldBe(Keys.PriorityAllLevels);
+        first.Title.ShouldBe("Testkriterium mit Regeln auf allen vier Ebenen");
+        first.ProductPart.ShouldBeNull("it applies with every product part");
+        criteria.Single(c => c.Key == Keys.DefaultOnly).ProductPart.ShouldBe(new CatalogValueName(V.Base.Key, V.Base.NameDe));
+        criteria.Single(c => c.Key == Keys.AudioOnly).ProductPart.ShouldBe(new CatalogValueName(V.Audio.Key, V.Audio.NameDe));
+        // Without a statement the part comes from the rules of all app types.
+        Resolve(Catalog.T1).Single(c => c.Key == Keys.SplitOld).ProductPart.ShouldBe(new CatalogValueName(V.Video.Key, V.Video.NameDe));
+    }
+
+    [Fact]
     public void Resolve_AppTypeWithoutCriteria_OffersNothing()
     {
         // No requirement criterion applies to Hardware (CAT-20): stating it alone is no „no statement“.

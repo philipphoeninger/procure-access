@@ -45,6 +45,9 @@ public sealed class DirectoryPublicDataTests(ApiFixture api) : IntegrationTest(a
             "A contribution of a person, by design without an organisation (Flow D); its consent fields are kept out of read DTOs, not out of a tenant.",
         [typeof(PublicationConsent)] =
             "Not public (PRV-08), but not tenant data either: Flow E reads no organisation. It is kept out of every read DTO.",
+        [typeof(ProductIdentityRequest)] =
+            "Not public and not tenant data: a user's proposal of a product, made without an organisation (Flow D, S8-13b). It names the " +
+            "account that asked and is returned by no read of the directory; only the PlatformAdmin's list reads it (S8-22).",
     };
 
     [Fact(DisplayName = "INV:TEN-01 " + nameof(DirectoryEntities_Model_AreListedAsPublicWithoutOrganizationAndWithoutFilter))]

@@ -34,11 +34,24 @@ public interface ICatalogReportCriteria
 /// <summary>The active release, by its version, and the criteria it offers a report.</summary>
 public sealed record CatalogReportCriteria(string ReleaseVersion, IReadOnlyList<CatalogReportCriterion> Criteria);
 
-/// <summary>A requirement criterion a report may assess.</summary>
+/// <summary>A requirement criterion a report may assess, with what a list of it shows (S51, K6).</summary>
 /// <param name="RevisionId">The criterion revision of the release, which an assessment names.</param>
+/// <param name="Number">The EN 301 549 number.</param>
+/// <param name="PlainLanguageTitle">Null until the project team writes it (O-1, K-1).</param>
+/// <param name="ProductPart">
+/// The product part the criterion is listed under: of the applicability rules that match the app
+/// types, the named part with the lowest sort order; null when none names a part.
+/// </param>
 /// <param name="AllowedRatings">
 /// With stated app types the union over the procedure texts of the procedures mapped to them, all
 /// six without such a text (C31); without a statement always all six. „Nicht eingeschätzt“ has
 /// no flag, and a report never stores it.
 /// </param>
-public sealed record CatalogReportCriterion(int RevisionId, string Key, Rating AllowedRatings);
+public sealed record CatalogReportCriterion(
+    int RevisionId,
+    string Key,
+    string? Number,
+    string Title,
+    string? PlainLanguageTitle,
+    CatalogValueName? ProductPart,
+    Rating AllowedRatings);
