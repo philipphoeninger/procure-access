@@ -143,8 +143,9 @@ public class DirectoryImmutabilityInterceptorTests
         Should.Throw<PublishedVersionChangeException>(() => context.SaveChanges());
     }
 
-    [Fact(DisplayName = "INV:PUB-13 " + nameof(ContentPurge_ReportAndItsNotes_IsSavedOnlyInsideTheScope))]
+    [Fact(DisplayName = "INV:PUB-13 INV:PRV-10 " + nameof(ContentPurge_ReportAndItsNotes_IsSavedOnlyInsideTheScope))]
     [Trait("Invariant", "PUB-13")]
+    [Trait("Invariant", "PRV-10")]
     public void ContentPurge_ReportAndItsNotes_IsSavedOnlyInsideTheScope()
     {
         using var db = NewContext();
@@ -163,8 +164,9 @@ public class DirectoryImmutabilityInterceptorTests
         db.IsContentPurge.ShouldBeFalse("the scope ends the exception");
     }
 
-    [Fact(DisplayName = "INV:PUB-13 " + nameof(ContentPurge_AnythingButEmptyingThePurgeableFields_IsRefused))]
+    [Fact(DisplayName = "INV:PUB-13 INV:PRV-10 " + nameof(ContentPurge_AnythingButEmptyingThePurgeableFields_IsRefused))]
     [Trait("Invariant", "PUB-13")]
+    [Trait("Invariant", "PRV-10")]
     public void ContentPurge_AnythingButEmptyingThePurgeableFields_IsRefused()
     {
         (string What, Action<DirectoryDbContext, PublishedDirectoryEntry> Change)[] changes =
@@ -199,8 +201,9 @@ public class DirectoryImmutabilityInterceptorTests
         }
     }
 
-    [Fact(DisplayName = "INV:PUB-13 " + nameof(ContentPurge_NoteOfATestResultVersion_IsRefusedAlsoNextToAPurgedReport))]
+    [Fact(DisplayName = "INV:PUB-13 INV:PRV-10 " + nameof(ContentPurge_NoteOfATestResultVersion_IsRefusedAlsoNextToAPurgedReport))]
     [Trait("Invariant", "PUB-13")]
+    [Trait("Invariant", "PRV-10")]
     public void ContentPurge_NoteOfATestResultVersion_IsRefusedAlsoNextToAPurgedReport()
     {
         foreach (var testResult in new[] { APublishedEntry(), AVendorPublication() })
@@ -245,9 +248,9 @@ public class DirectoryImmutabilityInterceptorTests
         using var db = NewContext();
         var published = Stored(db, APublishedEntry().FromCandidate(Guid.NewGuid()));
 
-        // What changes by design: the source candidate is forgotten, the state and the current version move.
+        // What changes by design: the source candidate is forgotten, the current version moves, the entry is withdrawn.
         published.Entry.ForgetSourceCandidate();
-        db.Entry(published.Entry).Property(e => e.State).CurrentValue = EntryState.Withdrawn;
+        published.Entry.Withdraw(published.Entry.FirstPublishedAt.AddDays(1));
         Should.NotThrow(() => db.SaveChanges());
 
         // Tracked alone: with its versions tracked, EF itself refuses the delete (no relationship cascades).

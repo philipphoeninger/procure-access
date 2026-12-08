@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProcureAccess.Modules.Configurator.Contracts.Configurations;
+using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
 using ProcureAccess.Modules.Workspace.Accounts;
@@ -63,6 +64,8 @@ public static class WorkspaceModule
         // Flow B: a candidate is published through the directory's gateway (S8-10).
         services.AddScoped<CandidatePublicationService>();
         services.AddScoped<CandidatePublicationReader>();
+        // Who of an organisation may withdraw the entry of its candidate, for the directory (TEN-10; S8-11).
+        services.AddScoped<IEntrySourceAuthorizer, EntrySourceAuthorizer>();
 
         // Configurator asks whether the project of a copy is archived (O-30; S7-08).
         services.AddScoped<IProjectStatusReader, ProjectStatusReader>();

@@ -29,7 +29,14 @@ internal sealed record TestProduct(string Name, string? VendorName, string? Webs
 /// One published entry. <paramref name="Key"/> is stable: it makes the request ids of its versions,
 /// so a second start replays instead of publishing again (PUB-06).
 /// </summary>
-internal sealed record TestEntry(string Key, OriginKind Origin, TestPublisher Publisher, IReadOnlyList<TestVersion> Versions);
+internal sealed record TestEntry(string Key, OriginKind Origin, TestPublisher Publisher, IReadOnlyList<TestVersion> Versions)
+{
+    /// <summary>
+    /// The day the entry was withdrawn again, through the directory's withdrawal (S8-11): the
+    /// directory shows nothing of it, and a report has lost its personal content (PRV-10).
+    /// </summary>
+    public DateOnly? WithdrawnOn { get; init; }
+}
 
 /// <summary>
 /// One version of a <see cref="TestEntry"/>, as its write path would state it. The scope is resolved
@@ -66,7 +73,8 @@ internal sealed record TestVersion(DateOnly PublishedOn, IReadOnlyList<string> A
 /// What it shows on S40: more than 20 products (two pages of 20), both channels and all three
 /// origins, „geprüft: Ja“ and „Nein“, evidences of a catalog procedure, of another procedure and of
 /// an own test, several use cases and app types, products with one to four entries, a republished
-/// entry, a product without a vendor, and the identity cases of the <c>ProductIdentities</c> fixture
+/// entry, a withdrawn entry and a withdrawn, purged report that show nowhere (S8-11), a product
+/// without a vendor, and the identity cases of the <c>ProductIdentities</c> fixture
 /// (TESTING §6.2): the same name of two vendors, a similar name without a vendor. A search for
 /// <see cref="EmptySearchTerm"/> finds nothing. No conformance report: the domain has none yet (P1).
 /// Changing a published version here changes its request hash: a kept development database then
@@ -151,6 +159,34 @@ internal static class TestDirectoryData
                             "Bildschirmlupe",
                             "16.0"),
                     }),
+
+                // Withdrawn again (S8-11): hidden everywhere, so the product still shows four statements.
+                Workspace(
+                    "beispiel-office/institution-withdrawn",
+                    new TestVersion(new DateOnly(2026, 6, 20), ["web"])
+                    {
+                        UseCases = ["reporting"],
+                        WasTested = false,
+                        Assessed = 2,
+                        Offset = 1,
+                    }) with
+                {
+                    WithdrawnOn = new DateOnly(2026, 7, 1),
+                },
+                Report(
+                    "beispiel-office/report-withdrawn",
+                    new TestVersion(new DateOnly(2026, 9, 3), ["web"])
+                    {
+                        Assessed = 1,
+                        Offset = 2,
+                        Report = Narrative(
+                            "Die Tastaturbedienung der Formeln war für mich mühsam. Dieser Bericht wurde zurückgezogen.",
+                            "Sprachsteuerung",
+                            "15.3"),
+                    }) with
+                {
+                    WithdrawnOn = new DateOnly(2026, 9, 17),
+                },
             ]),
         new(
             "Beispiel Office",

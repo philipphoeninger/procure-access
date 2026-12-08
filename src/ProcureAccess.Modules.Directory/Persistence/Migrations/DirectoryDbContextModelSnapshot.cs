@@ -138,6 +138,9 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContributorProfileId");
@@ -152,6 +155,8 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                     b.ToTable("PublishedEntries", "directory", t =>
                         {
                             t.HasCheckConstraint("CK_PublishedEntries_Channel_OriginKind", "(\"Channel\" = 'VendorOrAuditor') = (\"OriginKind\" = 'VendorPublication')");
+
+                            t.HasCheckConstraint("CK_PublishedEntries_State_WithdrawnAt", "(\"State\" = 'Withdrawn') = (\"WithdrawnAt\" IS NOT NULL)");
                         });
                 });
 

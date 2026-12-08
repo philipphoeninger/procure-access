@@ -64,6 +64,13 @@ internal sealed class PublishedEntry
     public DateTimeOffset FirstPublishedAt { get; private set; }
 
     /// <summary>
+    /// When the entry was withdrawn; set exactly while <see cref="State"/> is
+    /// <see cref="EntryState.Withdrawn"/> (a CHECK constraint says so too). Part of the tombstone
+    /// (PRV-10) and the date „Meine Beiträge“ shows (SPEC R-CTR-05).
+    /// </summary>
+    public DateTimeOffset? WithdrawnAt { get; private set; }
+
+    /// <summary>
     /// A new entry in the state <see cref="EntryState.Published"/>, still without a version.
     /// Throws when channel and origin do not belong together (PUB-10) or when a source candidate
     /// is named for an origin other than <see cref="OriginKind.WorkspacePublication"/>.
@@ -129,6 +136,24 @@ internal sealed class PublishedEntry
         }
 
         CurrentVersionId = version.Id;
+    }
+
+    /// <summary>
+    /// Withdraws the entry (ARCHITECTURE §5.5; SPEC R-PUB-08, R-CTR-06): from every other state —
+    /// also a restricted one, whose moderation record stays — to <see cref="EntryState.Withdrawn"/>.
+    /// Nothing leads back: a withdrawn entry is never republished (MOD-06), the next publication
+    /// creates a new entry. No version changes; the personal content of an experience report is
+    /// the withdrawal service's content purge (PRV-10). Throws for an entry that is withdrawn.
+    /// </summary>
+    public void Withdraw(DateTimeOffset withdrawnAt)
+    {
+        if (State == EntryState.Withdrawn)
+        {
+            throw new InvalidOperationException("The entry is withdrawn already.");
+        }
+
+        State = EntryState.Withdrawn;
+        WithdrawnAt = withdrawnAt;
     }
 
     /// <summary>Drops the reference to the candidate product, when the Workspace removes it (ARCHITECTURE Y8).</summary>

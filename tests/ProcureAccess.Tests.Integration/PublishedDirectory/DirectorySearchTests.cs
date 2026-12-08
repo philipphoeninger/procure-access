@@ -486,7 +486,16 @@ public sealed class DirectorySearchTests(ApiFixture api) : IntegrationTest(api),
         await using var scope = Api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
         var entry = await db.PublishedEntries.SingleAsync(e => e.Id == entryId, Cancellation);
-        db.Entry(entry).Property(e => e.State).CurrentValue = state;
+        if (state == EntryState.Withdrawn)
+        {
+            // As the withdrawal does it: the state with its date (a CHECK constraint keeps them together, S8-11).
+            entry.Withdraw(Clock.GetUtcNow());
+        }
+        else
+        {
+            db.Entry(entry).Property(e => e.State).CurrentValue = state;
+        }
+
         await db.SaveChangesAsync(Cancellation);
     }
 
