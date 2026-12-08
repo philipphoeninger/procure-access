@@ -166,6 +166,13 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
     /// <summary><c>GET /directory/entries/{id}?configurationId=</c> with a list of A (S7-27b, TEN-03): every member of A.</summary>
     private const string CompareEntry = "compare-entry";
 
+    /// <summary>
+    /// <c>DELETE /directory/entries/{id}</c> of an entry published from the candidate of A under a
+    /// profile none of these users has (S8-11, TEN-10): Editor and Owner of A; the rights of the
+    /// profile's user are in <c>EntryWithdrawalTests</c>.
+    /// </summary>
+    private const string WithdrawEntry = "withdraw-entry";
+
     /// <summary>The revision of the one criterion of <see cref="_listOfA"/>; the domain needs no catalog for it.</summary>
     private const int RevisionOfListOfA = 1;
 
@@ -419,6 +426,12 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
         { TestUsers.OwnerB.Name, CompareEntry, HttpStatusCode.NotFound },
         { TestUsers.Member.Name, CompareEntry, HttpStatusCode.NotFound },
         { Anonymous, CompareEntry, HttpStatusCode.Unauthorized },
+        { TestUsers.OwnerA.Name, WithdrawEntry, HttpStatusCode.NoContent },
+        { TestUsers.EditorA.Name, WithdrawEntry, HttpStatusCode.NoContent },
+        { TestUsers.ReaderA.Name, WithdrawEntry, HttpStatusCode.Forbidden },
+        { TestUsers.OwnerB.Name, WithdrawEntry, HttpStatusCode.NotFound },
+        { TestUsers.Member.Name, WithdrawEntry, HttpStatusCode.NotFound },
+        { Anonymous, WithdrawEntry, HttpStatusCode.Unauthorized },
     };
 
     public async ValueTask InitializeAsync()
@@ -694,10 +707,19 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
             CompareEntry => await client.GetAsync(await ComparisonPathAsync(entryDetail: true), Cancellation),
             SetAssessment => await client.PutAsJsonAsync(
                 $"{CandidateOfAPath}/assessments/{RevisionOfListOfA}", new { value = "fulfilled" }, Cancellation),
+            WithdrawEntry => await client.DeleteAsync(await EntryOfCandidateOfAPathAsync(), Cancellation),
             PublishCandidate => await client.PostAsJsonAsync(
                 $"{CandidateOfAPath}/publication", new { clientRequestId = Guid.NewGuid() }, Cancellation),
             _ => await SendOrganizationRequestAsync(client, action, user),
         };
+    }
+
+    /// <summary>Stores an entry published from the candidate of A, under a profile of nobody here, and returns its path.</summary>
+    private async Task<string> EntryOfCandidateOfAPathAsync()
+    {
+        var published = DirectoryData.APublishedEntry().FromCandidate(_candidateOfA!.Id).Build();
+        await StoreAsync(published.Rows);
+        return $"/api/v1/directory/entries/{published.Entry.Id}";
     }
 
     /// <summary>The request of an organisation endpoint.</summary>

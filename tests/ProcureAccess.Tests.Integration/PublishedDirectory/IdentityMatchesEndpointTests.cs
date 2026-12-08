@@ -21,7 +21,7 @@ using static ProcureAccess.Tests.Shared.Builders.PublishedDirectory.DirectoryDat
 namespace ProcureAccess.Tests.Integration.PublishedDirectory;
 
 /// <summary>
-/// <c>GET /api/v1/directory/products/identity-matches</c> (S8-14a; SPEC §8.21, R-PUB-03; PUB-07):
+/// <c>GET /api/v1/directory/products/identity-matches</c> (S8-14a; SPEC §8.22, R-PUB-03; PUB-07):
 /// the endpoint answers what <see cref="ProductIdentityResolver"/> offers, to every signed-in user,
 /// never cached, and refuses a name of fewer than three or more than 200 characters. The order and
 /// the threshold of the matches are the resolver's (<c>ProductIdentityResolverTests</c>).

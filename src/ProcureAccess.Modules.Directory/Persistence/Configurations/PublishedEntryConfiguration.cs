@@ -12,7 +12,8 @@ namespace ProcureAccess.Modules.Directory.Persistence.Configurations;
 /// <summary>
 /// Table <c>directory."PublishedEntries"</c> (ARCHITECTURE §5.5, C42; S7-21). No
 /// <c>OrganizationId</c> (PRV-03). Channel, origin and state are stored by name; a CHECK constraint
-/// keeps Kanal 1 and the origin <c>VendorPublication</c> together (PUB-10).
+/// keeps Kanal 1 and the origin <c>VendorPublication</c> together (PUB-10), another the state
+/// <c>Withdrawn</c> and its date (S8-11).
 /// </summary>
 /// <remarks>
 /// <c>ContributorProfileId</c> (IdentityAccess) and <c>SourceCandidateProductId</c> (Workspace) are
@@ -27,6 +28,9 @@ internal sealed class PublishedEntryConfiguration : IEntityTypeConfiguration<Pub
     /// <summary>The CHECK constraint of PUB-10.</summary>
     public const string ChannelOriginCheck = "CK_PublishedEntries_Channel_OriginKind";
 
+    /// <summary>The CHECK constraint that a withdrawn entry, and only a withdrawn one, has its date (S8-11).</summary>
+    public const string WithdrawnAtCheck = "CK_PublishedEntries_State_WithdrawnAt";
+
     /// <summary>
     /// The foreign key from <c>CurrentVersionId</c> to the versions, written by hand in the
     /// migration <c>InitialDirectorySchema</c> because the model cannot hold it (see <see cref="Configure"/>).
@@ -36,9 +40,15 @@ internal sealed class PublishedEntryConfiguration : IEntityTypeConfiguration<Pub
 
     public void Configure(EntityTypeBuilder<PublishedEntry> builder)
     {
-        builder.ToTable(Table, table => table.HasCheckConstraint(
-            ChannelOriginCheck,
-            $"""("Channel" = '{nameof(Channel.VendorOrAuditor)}') = ("OriginKind" = '{nameof(OriginKind.VendorPublication)}')"""));
+        builder.ToTable(Table, table =>
+        {
+            table.HasCheckConstraint(
+                ChannelOriginCheck,
+                $"""("Channel" = '{nameof(Channel.VendorOrAuditor)}') = ("OriginKind" = '{nameof(OriginKind.VendorPublication)}')""");
+            table.HasCheckConstraint(
+                WithdrawnAtCheck,
+                $"""("State" = '{nameof(EntryState.Withdrawn)}') = ("WithdrawnAt" IS NOT NULL)""");
+        });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Channel).HasConversion<string>().HasMaxLength(32);

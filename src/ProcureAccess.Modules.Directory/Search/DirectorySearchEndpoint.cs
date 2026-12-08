@@ -76,6 +76,6 @@ internal static class DirectorySearchEndpoint
         }
 
         var response = await search.SearchAsync(request, filter, cancellationToken);
-        return DirectoryJsonAnswer.Create(response, jsonOptions.Value.SerializerOptions, context);
+        return DirectoryJsonAnswer.Create(response, jsonOptions.Value.SerializerOptions, context, DirectoryJsonAnswer.SearchCacheAge);
     }
 }

@@ -10,6 +10,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { AuthService } from '@features/identity/services/auth.service';
 import { SignOutService } from '@features/identity/services/sign-out.service';
@@ -57,6 +58,7 @@ export class MainNav {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly signOutService = inject(SignOutService);
+  private readonly announcer = inject(A11yAnnouncerService);
 
   private readonly navigationEnd = toSignal(
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)),
@@ -113,7 +115,9 @@ export class MainNav {
    * Makes another organisation the active one (R-SHL-03). On S21 the page follows: it opens S21 of
    * the chosen organisation, which loads its data and is announced as a page change. S14 reads the
    * active organisation and loads its lists (S5-20b), S30 its projects (S6-13); the compare select
-   * reads it when it is built (directory step).
+   * reads it when it is built (directory step). Anywhere else the switch is announced
+   * (`shell.org.switched`; owner decision O-S8-2, TD-66): the button's name changes and keeps the
+   * focus, which a screen reader does not read again.
    */
   protected async switchTo(organizationId: string): Promise<void> {
     this.navigated.emit();
@@ -124,6 +128,11 @@ export class MainNav {
     const segments = this.currentPath().split('/');
     if (segments.length === 4 && segments[1] === ORGANIZATION_PATH && segments[3] === MEMBERS_SEGMENT) {
       await this.router.navigate(['/', ORGANIZATION_PATH, organizationId, MEMBERS_SEGMENT]);
+      return;
+    }
+    const name = this.activeOrganization()?.name;
+    if (name !== undefined) {
+      void this.announcer.announce('shell.org.switched', { name });
     }
   }
 

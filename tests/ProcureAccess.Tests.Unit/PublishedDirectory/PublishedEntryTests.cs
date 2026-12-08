@@ -113,4 +113,40 @@ public class PublishedEntryTests
         published.Entry.CurrentVersionId.ShouldBe(published.Version.Id);
         published.Entry.State.ShouldBe(EntryState.Published);
     }
+
+    [Theory(DisplayName = "INV:MOD-06 " + nameof(Withdraw_FromEveryOtherState_IsWithdrawnWithItsDateAndKeepsEverythingElse))]
+    [Trait("Invariant", "MOD-06")]
+    [InlineData(nameof(EntryState.Published))]
+    [InlineData(nameof(EntryState.Flagged))]
+    [InlineData(nameof(EntryState.UnderReview))]
+    [InlineData(nameof(EntryState.Restricted))]
+    public void Withdraw_FromEveryOtherState_IsWithdrawnWithItsDateAndKeepsEverythingElse(string stateName)
+    {
+        var candidate = Guid.NewGuid();
+        var published = APublishedEntry().FromCandidate(candidate).Build();
+        typeof(PublishedEntry).GetProperty(nameof(PublishedEntry.State))!.SetValue(published.Entry, Enum.Parse<EntryState>(stateName));
+        var withdrawnAt = DefaultPublishedAt.AddDays(30);
+
+        published.Entry.Withdraw(withdrawnAt);
+
+        published.Entry.ShouldSatisfyAllConditions(
+            e => e.State.ShouldBe(EntryState.Withdrawn),
+            e => e.WithdrawnAt.ShouldBe(withdrawnAt),
+            e => e.CurrentVersionId.ShouldBe(published.Version.Id),
+            e => e.SourceCandidateProductId.ShouldBe(candidate),
+            e => e.FirstPublishedAt.ShouldBe(DefaultPublishedAt));
+    }
+
+    [Fact(DisplayName = "INV:MOD-06 " + nameof(Withdraw_WithdrawnEntry_ThrowsAndKeepsItsDate))]
+    [Trait("Invariant", "MOD-06")]
+    public void Withdraw_WithdrawnEntry_ThrowsAndKeepsItsDate()
+    {
+        var published = APublishedEntry().Build();
+        published.Entry.WithdrawnAt.ShouldBeNull();
+        published.Entry.Withdraw(DefaultPublishedAt.AddDays(1));
+
+        Should.Throw<InvalidOperationException>(() => published.Entry.Withdraw(DefaultPublishedAt.AddDays(2)));
+
+        published.Entry.WithdrawnAt.ShouldBe(DefaultPublishedAt.AddDays(1));
+    }
 }

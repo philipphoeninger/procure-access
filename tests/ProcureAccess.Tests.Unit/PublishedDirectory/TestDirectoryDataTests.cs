@@ -85,6 +85,23 @@ public class TestDirectoryDataTests
         Products.Max(p => p.Entries.Count).ShouldBeGreaterThan(2);
     }
 
+    /// <summary>
+    /// S8-11: one withdrawn test-result entry and one withdrawn report, each on a product that
+    /// keeps visible entries, withdrawn after its publication.
+    /// </summary>
+    [Fact]
+    public void Data_HasAWithdrawnEntryAndAWithdrawnReport_BesideVisibleOnes()
+    {
+        var withdrawn = Entries.Where(e => e.WithdrawnOn is not null).ToList();
+
+        withdrawn.Count(e => e.Origin == OriginKind.DirectContribution).ShouldBe(1);
+        withdrawn.Count(e => e.Origin != OriginKind.DirectContribution).ShouldBe(1);
+        withdrawn.ShouldAllBe(e => e.WithdrawnOn > e.Versions.Max(v => v.PublishedOn));
+        withdrawn.Single(e => e.Origin == OriginKind.DirectContribution).Versions.ShouldAllBe(v => v.Report != null && v.Assessed > 0);
+        Products.Where(p => p.Entries.Any(e => e.WithdrawnOn != null))
+            .ShouldAllBe(p => p.Entries.Any(e => e.WithdrawnOn == null));
+    }
+
     /// <summary>The cases of the ProductIdentities fixture (TESTING §6.2): one name of two vendors, a similar name without a vendor.</summary>
     [Fact]
     public void Data_HoldsTheIdentityCases()

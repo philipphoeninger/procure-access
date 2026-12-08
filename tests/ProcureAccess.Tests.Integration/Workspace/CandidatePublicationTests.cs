@@ -313,17 +313,18 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         (await directory.PublishedEntries.CountAsync(Cancellation)).ShouldBe(1);
     }
 
-    [Fact(DisplayName = "INV:PUB-15 " + nameof(Publish_AfterTheEntryWasWithdrawn_CreatesANewEntryAlsoUnderAnotherProfile))]
+    [Fact(DisplayName = "INV:PUB-15 INV:MOD-06 " + nameof(Publish_AfterTheEntryWasWithdrawn_CreatesANewEntryAlsoUnderAnotherProfile))]
     [Trait("Invariant", "PUB-15")]
+    [Trait("Invariant", "MOD-06")]
     public async Task Publish_AfterTheEntryWasWithdrawn_CreatesANewEntryAlsoUnderAnotherProfile()
     {
         var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
         using var owner = CreateClient(TestUsers.OwnerA);
         using var first = await PublishAsync(owner, candidate.Id, ProfileOfOwner, createNew: true);
         var withdrawn = await PublishedAsync(first);
-        // The withdrawal itself is S8-11; the state is what counts here.
-        await ExecuteAsync($"""UPDATE directory."PublishedEntries" SET "State" = '{EntryState.Withdrawn}' WHERE "Id" = '{withdrawn.EntryId}'""");
+        // By the Editor, who does not use the profile of the entry (R-PUB-07; the rights are EntryWithdrawalTests).
         using var editor = CreateClient(TestUsers.EditorA);
+        (await editor.DeleteAsync(EntryPath(withdrawn.EntryId), Cancellation)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         using var response = await PublishAsync(editor, candidate.Id, ProfileOfEditor);
 
@@ -715,11 +716,20 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         using var client = CreateClient(TestUsers.OwnerA);
         using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
         var published = await PublishedAsync(first);
-        // The withdrawal itself is S8-11; the workspace stores no copy of the state, so it shows at once.
-        await ExecuteAsync($"""UPDATE directory."PublishedEntries" SET "State" = '{EntryState.Withdrawn}' WHERE "Id" = '{published.EntryId}'""");
+        var before = await CandidateAsync(candidate.Id);
+
+        // The workspace stores no copy of the state, so the withdrawal shows at once.
+        (await client.DeleteAsync(EntryPath(published.EntryId), Cancellation)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         (await ViewAsync(client, candidate.Id))["publication"].ShouldBeNull();
         (await ProjectViewAsync(client, candidate))["publication"].ShouldBeNull();
+
+        // Withdrawing leaves the candidate untouched (PUB-05): its link to the product, its version, its dates.
+        (await CandidateAsync(candidate.Id)).ShouldSatisfyAllConditions(
+            c => c.SoftwareProductId.ShouldBe(published.SoftwareProductId),
+            c => c.Version.ShouldBe(before.Version),
+            c => c.ModifiedAt.ShouldBe(before.ModifiedAt),
+            c => c.StatementChangedAt.ShouldBe(before.StatementChangedAt));
     }
 
     [Fact(DisplayName = "INV:WSP-04 INV:PRV-03 " + nameof(RemoveCandidate_PublishedCandidate_TheEntryStaysVisibleAndForgetsTheCandidate))]
@@ -782,6 +792,8 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
     }
 
     private static string PublicationPath(Guid candidateId) => $"/api/v1/candidates/{candidateId}/publication";
+
+    private static string EntryPath(Guid entryId) => $"/api/v1/directory/entries/{entryId}";
 
     /// <summary>The candidate as <c>GET /candidates/{id}</c> answers it.</summary>
     private static async Task<JsonObject> ViewAsync(HttpClient client, Guid candidateId) =>
@@ -911,14 +923,6 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
     private WorkspaceDbContext Workspace() => new(
         new DbContextOptionsBuilder<WorkspaceDbContext>().UseNpgsql(Api.ConnectionString).Options,
         FixedOrganizationContext.Of(Fixture.A.Id, Fixture.B.Id));
-
-    private async Task ExecuteAsync(string sql)
-    {
-        await using var connection = new NpgsqlConnection(Api.ConnectionString);
-        await connection.OpenAsync(Cancellation);
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(Cancellation);
-    }
 
     private static List<string> ColumnsHolding(IReadOnlyList<(string Column, string Value)> stored, string text) =>
         [.. stored.Where(v => v.Value.Contains(text, StringComparison.OrdinalIgnoreCase)).Select(v => v.Column).Distinct().Order(StringComparer.Ordinal)];

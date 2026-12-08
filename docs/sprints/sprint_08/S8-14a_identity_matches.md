@@ -21,7 +21,7 @@
 | # | Finding | Consequence |
 |---|---|---|
 | F1 | **Contradiction.** SPRINT_08: S8-14 step 1 shows „the matches of the resolver“; the endpoint is in the row of S8-21 („the name-match endpoint `…/identity-matches` with its rate limit and length check“), which depends on S8-15 | Stopped; **decision 1**: split, the endpoint first |
-| F2 | ARCHITECTURE §7.2 lists `GET /api/v1/directory/products/identity-matches?name=&vendor=` „authenticated; trigram candidates for Flows B and E“; SPEC §8 had no contract, §7.3 no limit | SPEC §8.21 and the §7.3 row (v2.87), ARCHITECTURE C224; **decision 2** |
+| F2 | ARCHITECTURE §7.2 lists `GET /api/v1/directory/products/identity-matches?name=&vendor=` „authenticated; trigram candidates for Flows B and E“; SPEC §8 had no contract, §7.3 no limit | SPEC §8.22 and the §7.3 row (v2.89), ARCHITECTURE C226; **decision 2** |
 | F3 | The resolver has its 🔧 `NameSimilarity` 0.3 and `MaxMatches` 10, and never offers a merged product | Used unchanged |
 | F4 | `/products/{id:guid}` is mapped on the same group | The literal segment wins; mapped beside it |
 | F5 | `DirectoryReadContractTests` scans the answers of the directory endpoints listed in `Answers` | The new answer type joins it, so SIG-02 and the PRV scans cover it |
@@ -48,14 +48,14 @@
 
 **Tests:** `Integration/PublishedDirectory/IdentityMatchesEndpointTests` (15 cases), `RateLimitTests` (1 and the defaults), `DirectoryReadContractTests` (`Answers`).
 
-**Documents:** `TESTING_v144.md` (V536 – V539; v142 deleted), `ARCHITECTURE_v136.md` (C224, §7.2; v134 deleted), `SPEC_v2.md` v2.87 (§7.3, §8.21), `SPRINT_08.md` (rows S8-14 and S8-21), `TASK_PROMPTS.md` (S8-21), `docs/codebase/` (§2.153 in `directory-domain.md`, `README.md`, `layout.md`), the Handoff's sources. `CLAUDE.md` unchanged: no rule across the codebase. `TECHNICAL.md` unchanged: it names the rate limits by section, with their values in SPEC §7.3.
+**Documents:** `TESTING_v146.md` (V547 – V550; v144 deleted), `ARCHITECTURE_v138.md` (C226, §7.2; v136 deleted), `SPEC_v2.md` v2.89 (§7.3, §8.22), `SPRINT_08.md` (rows S8-14 and S8-21), `TASK_PROMPTS.md` (S8-21), `docs/codebase/` (§2.155 in `directory-domain.md`, `README.md`, `layout.md`), the Handoff's sources. `CLAUDE.md` unchanged: no rule across the codebase. `TECHNICAL.md` unchanged: it names the rate limits by section, with their values in SPEC §7.3.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
 | Point | Result |
 |---|---|
 | Security: sign-in, limit, input | `RequireAuthorization()`; authorization runs before the limiter, so an anonymous request never counts. 30 per minute per user (INV:API-05). The name and vendor reach PostgreSQL as parameters of EF's `similarity` and `%` functions, not as a `LIKE` pattern, so `%` and `_` are literal; a control character is refused before the query |
-| Tenancy | No organisation is read and no tenant data is answered; no TEN-05 row (V539) |
+| Tenancy | No organisation is read and no tenant data is answered; no TEN-05 row (V550) |
 | Privacy | The answer holds the product identity only — id, name, vendor, website. No user, no profile, no organisation, no entry. No log line |
 | No verdict (SIG) | No similarity value, no count, no statement; the answer type is in the SIG-02 scan |
 | N+1 queries | One query, through the trigram index on `Name` (S7-23) |
@@ -68,7 +68,7 @@
 | # | Finding | Sorting |
 |---|---|---|
 | R1 | The matches include products whose entries are all withdrawn or hidden by a moderator, which the public search does not list | **Won't fix:** an identity is not a statement. The resolver has to see every stored product, or a republication after a withdrawal would create a duplicate. Name, vendor and website are product facts, not personal data, and only signed-in users see them. P2 for step 7 |
-| R2 | No row in `AuthorizationMatrixTests` | **Won't fix:** the matrix covers organisation endpoints; who may call this one is tested in V538 |
+| R2 | No row in `AuthorizationMatrixTests` | **Won't fix:** the matrix covers organisation endpoints; who may call this one is tested in V549 |
 | R3 | `MaxMatches` is 10, not the 5 of the option text of decision 2 | **Won't fix:** the existing 🔧 value; deviation (1) |
 
 ## 4. Checks
@@ -92,7 +92,7 @@
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | **S8-14b:** S35 with the blocked states, the four steps, the return from S34b, the success page, the entry point on S34; the seven UX keys of decision 3 in a UX copy v56; both notices when both block (decision 4). Step 1 asks this endpoint only for a candidate name of at least 3 characters after trimming, otherwise it offers only „new product“; a 429 shows `errors.rateLimit` | Next session |
+| P1 | **S8-14b:** S35 with the blocked states, the four steps, the return from S34b, the success page, the entry point on S34; the seven UX keys of decision 3 in a UX copy v57; both notices when both block (decision 4). Step 1 asks this endpoint only for a candidate name of at least 3 characters after trimming, otherwise it offers only „new product“; a 429 shows `errors.rateLimit` | Next session |
 | P2 | A product whose entries are all withdrawn or restricted is still offered (R1) | Decide with the moderation states (step 7, MOD-01) whether a restriction of a whole product hides its identity too |
 | P3 | **TECH_DEBT §5 „Step 6 parts of the workspace“** names the endpoint with S8-21 | Correct the row with the next TECH_DEBT version (end of sprint) |
 | P4 | S8-21 keeps the hint `candidate.form.name.match` on S33 and „Merken“; it asks this endpoint (the row and its prompt now say so) | S8-21 |

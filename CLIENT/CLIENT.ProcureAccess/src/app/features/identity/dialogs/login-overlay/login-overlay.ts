@@ -35,7 +35,8 @@ export const LOGIN_OVERLAY_PANEL_CLASS = 'pa-dialog';
  * their in-memory data goes as after a sign-out and the start page shows with the focus on its H1.
  * „Schließen“ and Esc close with nothing; the session is then read again, so the header shows the
  * user signed out on the same page (R-AUTH-07). If that read shows another account — signed in in
- * another tab meanwhile — the page ends as for another account in the overlay (TD-63, S7-12).
+ * another tab meanwhile — the page ends as for another account in the overlay (TD-63, S7-12), with
+ * the notice why (#487, S8-05).
  *
  * The form is the one of S01 (`pa-login-form`, S5-09): error summary, „Passwort anzeigen“ and
  * „Passwort vergessen?“, with „Schließen“ before „Anmelden“.
@@ -99,7 +100,7 @@ export class LoginOverlay {
     await this.store.refreshSession();
     const userId = this.store.session()?.id ?? null;
     if (this.previousUserId !== null && userId !== null && userId !== this.previousUserId) {
-      await this.signOutService.anotherUserSignedIn();
+      await this.signOutService.anotherUserSignedInElsewhere();
     }
   }
 

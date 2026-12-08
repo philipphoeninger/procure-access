@@ -46,6 +46,7 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
     private const string Account = "/api/v1/account";
     private const string ExpiresAtHeader = SessionCookieEvents.ExpiresAtHeader;
     private const string AbsoluteExpiresAtHeader = SessionCookieEvents.AbsoluteExpiresAtHeader;
+    private const string MarkerHeader = SessionCookieEvents.MarkerHeader;
     private const string Email = "session@example.test";
     private const string Password = "Session-Test-1!";
     private const string SessionCookie = SessionRegistration.SessionCookieName;
@@ -368,6 +369,44 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
         logout.Headers.Contains(AbsoluteExpiresAtHeader).ShouldBeFalse();
     }
 
+    // Owner decision O-S8-2 (#484, ARCHITECTURE C225): a tab compares the marker of every answer
+    // with the one it saw before, so it must stay the same through a session's renewals, differ
+    // between two sessions also of one user, and tell nothing about the user.
+    [Fact(DisplayName = "INV:SEC-07 " + nameof(Responses_SignedIn_CarryTheMarkerOfTheirSessionAndOthersNone))]
+    [Trait("Invariant", "SEC-07")]
+    public async Task Responses_SignedIn_CarryTheMarkerOfTheirSessionAndOthersNone()
+    {
+        using var client = CreateClient(Host);
+        using var anonymous = await client.GetAsync(Probe, Cancellation);
+        using var login = await LoginAsync(client);
+        using var probe = await client.GetAsync(Probe, Cancellation);
+        _clock.Advance(TimeSpan.FromMinutes(20));
+        using var renewed = await client.GetAsync(Account, Cancellation);
+        using var missing = await client.GetAsync("/api/v1/nothing-here", Cancellation);
+        var userId = (await SessionUserAsync(client)).ShouldNotBeNull().GetProperty("id").GetString().ShouldNotBeNull();
+
+        using var secondClient = CreateClient(Host);
+        using var secondLogin = await LoginAsync(secondClient);
+        using var stillFirst = await client.GetAsync(Account, Cancellation);
+        using var logout = await client.PostAsync(Logout, null, Cancellation);
+        using var afterLogout = await client.GetAsync(Probe, Cancellation);
+
+        anonymous.Headers.Contains(MarkerHeader).ShouldBeFalse();
+        var marker = Marker(login).ShouldNotBeNull();
+        marker.Length.ShouldBe(22);
+        marker.ShouldNotContain(userId, Case.Insensitive);
+        marker.ShouldNotContain(Email, Case.Insensitive);
+        Marker(probe).ShouldBe(marker);
+        Marker(renewed).ShouldBe(marker);
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        Marker(missing).ShouldBe(marker);
+        var second = Marker(secondLogin).ShouldNotBeNull();
+        second.ShouldNotBe(marker);
+        Marker(stillFirst).ShouldBe(marker);
+        logout.Headers.Contains(MarkerHeader).ShouldBeFalse();
+        afterLogout.Headers.Contains(MarkerHeader).ShouldBeFalse();
+    }
+
     [Fact(DisplayName = "INV:SEC-07 " + nameof(Session_ActiveEveryTwentyMinutes_EndsAtTheAbsoluteLimit))]
     [Trait("Invariant", "SEC-07")]
     public async Task Session_ActiveEveryTwentyMinutes_EndsAtTheAbsoluteLimit()
@@ -555,12 +594,15 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
         anonymous.StatusCode.ShouldBe(HttpStatusCode.OK);
         anonymous.Headers.CacheControl.ShouldNotBeNull().Public.ShouldBeTrue();
         anonymous.Headers.Contains(ExpiresAtHeader).ShouldBeFalse();
+        // A public answer may be stored by a cache for everyone: it never names a session (#484).
+        anonymous.Headers.Contains(MarkerHeader).ShouldBeFalse();
         signedIn.StatusCode.ShouldBe(HttpStatusCode.OK);
         SetCookie(signedIn, SessionCookie).ShouldNotBeNull();
         signedIn.Headers.CacheControl.ShouldNotBeNull().ShouldSatisfyAllConditions(
             c => c.NoStore.ShouldBeTrue(),
             c => c.Public.ShouldBeFalse());
         signedIn.Headers.Contains(ExpiresAtHeader).ShouldBeTrue();
+        signedIn.Headers.Contains(MarkerHeader).ShouldBeTrue();
     }
 
     private ProcureAccessApiFactory NewHost()
@@ -603,6 +645,9 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
         value.ShouldEndWith("Z");
         return DateTimeOffset.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
     }
+
+    private static string? Marker(HttpResponseMessage response) =>
+        response.Headers.TryGetValues(MarkerHeader, out var values) ? values.Single() : null;
 
     private static string TokenOf(CookieContainer cookies) =>
         cookies.GetCookies(IntegrationTest.BaseAddress)[AntiforgeryHandler.TokenCookieName]!.Value;

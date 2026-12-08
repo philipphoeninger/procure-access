@@ -15,6 +15,7 @@ using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
 using ProcureAccess.Modules.Directory.Search;
 using ProcureAccess.Modules.Directory.Seeding;
+using ProcureAccess.Modules.Directory.Withdrawal;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
 
 namespace ProcureAccess.Modules.Directory;
@@ -29,7 +30,8 @@ namespace ProcureAccess.Modules.Directory;
 /// <c>GET /api/v1/directory/products</c>, since S7-27a the product page
 /// (<c>…/products/{id}</c> and <c>…/products/{id}/entries</c>), since S7-27b the entry detail and
 /// the comparison with a criteria list, since S8-10 the write path of Flow B behind
-/// <see cref="IPublicationGateway"/>, since S8-14a the identity matches of the resolver for the
+/// <see cref="IPublicationGateway"/>, since S8-11 the withdrawal of an entry
+/// (<c>DELETE …/entries/{id}</c>), since S8-14a the identity matches of the resolver for the
 /// signed-in user (<c>…/products/identity-matches</c>); Flows D and E follow with the next tasks of
 /// migration step 6.
 /// </summary>
@@ -66,6 +68,8 @@ public static class DirectoryModule
 
         // What the Workspace may know about the entries of its candidates (R-PUB-09, WSP-04; S8-10b).
         services.AddScoped<ICandidateEntries, CandidateEntries>();
+        // The withdrawal of an entry of any kind, with the content purge of a report (MOD-04, PRV-10; S8-11).
+        services.AddScoped<EntryWithdrawal>();
 
         // The public product search (S40, DIR-01, DIR-02).
         services.AddScoped<DirectorySearch>();
@@ -90,6 +94,7 @@ public static class DirectoryModule
         // Signed in, not public: the literal segment wins over the product page's {id:guid}.
         IdentityMatchesEndpoint.Map(directory);
         ProductPageEndpoints.Map(directory);
+        WithdrawalEndpoint.Map(directory);
         return routes;
     }
 

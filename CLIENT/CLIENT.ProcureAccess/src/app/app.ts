@@ -23,6 +23,7 @@ import { LoadingBar } from '@layout/loading-bar/loading-bar';
 import { injectWideLayout } from '@layout/shell/wide-layout';
 import { Notice } from '@app/shared/components/notice/notice';
 import { ConnectionStatus } from './core/errors/system-errors';
+import { OtherSessionWatch } from './core/session/other-session-watch.service';
 import { SessionWarningService } from './core/session/session-warning.service';
 
 /**
@@ -66,6 +67,7 @@ export class App {
 
   constructor() {
     inject(SessionWarningService).start();
+    inject(OtherSessionWatch).start();
   }
 
   /**

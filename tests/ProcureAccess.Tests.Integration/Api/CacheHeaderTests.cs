@@ -11,8 +11,11 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ProcureAccess.Modules.Configurator.Drafts;
 using ProcureAccess.Modules.Configurator.Settings;
+using ProcureAccess.Modules.Directory.Entries;
+using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Auth;
+using ProcureAccess.Tests.Shared.Builders.PublishedDirectory;
 using ProcureAccess.Tests.Shared.Fixtures;
 using Shouldly;
 using Xunit;
@@ -34,6 +37,7 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
 
     /// <summary>
     /// The public directory endpoints, which set their own public header (ARCHITECTURE §9.6; checked
+    /// in <see cref="PublicDirectory_SearchOneHour_ProductPageEntriesAndDetailTheConfiguredFiveMinutes"/>,
     /// in <c>DirectorySearchTests</c> and, signed in, in <c>CookieSessionTests</c>). Only these and the
     /// catalog are left out of the sweep below; a new public endpoint joins the list on purpose.
     /// </summary>
@@ -123,6 +127,47 @@ public sealed partial class CacheHeaderTests(ApiFixture api) : IntegrationTest(a
     /// whatever the status, with a random id in each route parameter. State-changing endpoints are
     /// not swept blindly (one would sign the client out); the matrix covers the workspace ones.
     /// </summary>
+    /// <summary>
+    /// Owner decision O-S8-4 (TD-106, #516; S8-11): the search may be an hour old; the product page,
+    /// its entries and the entry detail only the 🔧 <c>Directory:Entries:CacheAge</c>, five minutes —
+    /// so a withdrawal or a content purge reaches an anonymous reader at most that much later. All
+    /// four are public, carry an <c>ETag</c> and must be revalidated; signed in they are
+    /// <c>no-store</c> (<c>CookieSessionTests</c>).
+    /// </summary>
+    [Fact(DisplayName = "INV:TEN-04 " + nameof(PublicDirectory_SearchOneHour_ProductPageEntriesAndDetailTheConfiguredFiveMinutes))]
+    [Trait("Invariant", "TEN-04")]
+    public async Task PublicDirectory_SearchOneHour_ProductPageEntriesAndDetailTheConfiguredFiveMinutes()
+    {
+        var profile = ContributorProfile.Create("Stadt Beispielhausen", ContributorKind.Institution, Clock.GetUtcNow());
+        // Without assessments: the detail names every assessed criterion, and the builder's default rows are of no release.
+        var published = DirectoryData.APublishedEntry().PublishedBy(profile.Id).WithoutAssessments().Build();
+        await StoreAsync([profile, .. published.Rows]);
+        var configured = Api.Factory.Services.GetRequiredService<DirectoryEntrySettings>().CacheAge;
+        configured.ShouldBe(TimeSpan.FromMinutes(5), "the default of appsettings.json");
+        var product = $"/api/v1/directory/products/{published.Product.Id}";
+        var ages = new Dictionary<string, TimeSpan>(StringComparer.Ordinal)
+        {
+            ["/api/v1/directory/products"] = TimeSpan.FromHours(1),
+            [product] = configured,
+            [$"{product}/entries"] = configured,
+            [$"/api/v1/directory/entries/{published.Entry.Id}"] = configured,
+        };
+        using var client = CreateClient();
+
+        foreach (var (path, age) in ages)
+        {
+            using var response = await client.GetAsync(path, Cancellation);
+
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+            response.Headers.ETag.ShouldNotBeNull(path);
+            response.Headers.CacheControl.ShouldNotBeNull().ShouldSatisfyAllConditions(
+                c => c.Public.ShouldBeTrue(path),
+                c => c.MaxAge.ShouldBe(age, path),
+                c => c.MustRevalidate.ShouldBeTrue(path),
+                c => c.NoStore.ShouldBeFalse(path));
+        }
+    }
+
     [Theory(DisplayName = "INV:TEN-04 " + nameof(EveryGet_SignedInOrAnonymous_CarriesNoStore))]
     [Trait("Invariant", "TEN-04")]
     [InlineData(true)]

@@ -11,6 +11,7 @@ import { API_URL } from '@app/app.config';
 import { BACKGROUND_REQUEST } from '@app/core/errors/problem-details';
 import { LoginOverlayService } from '@app/core/session/login-overlay.service';
 import { SessionLimits } from '@app/core/session/session-limits';
+import { SessionMarker } from '@app/core/session/session-marker';
 import { authInterceptor, RETRIED_AFTER_SIGN_IN } from './auth.interceptor';
 
 describe('authInterceptor (expiry headers, 401 → login overlay and retry, ARCHITECTURE §8.3)', () => {
@@ -105,6 +106,46 @@ describe('authInterceptor (expiry headers, 401 → login overlay and retry, ARCH
 
     await expect(request).rejects.toMatchObject({ status });
     expect(requestSignIn).not.toHaveBeenCalled();
+  });
+
+  describe('session marker (C225, #484)', () => {
+    const answer = (marker: string) => ({ headers: { 'X-Session-Marker': marker } });
+
+    async function get(url: string, options: Parameters<ReturnType<HttpTestingController['expectOne']>['flush']>[1]) {
+      const request = firstValueFrom(http.get(url));
+      backend.expectOne(url).flush(options?.status ? '' : {}, options);
+      await request.catch(() => undefined);
+    }
+
+    it('Response_WithAnotherSessionsMarker_CountsAChange INV:SEC-07', async () => {
+      const marker = TestBed.inject(SessionMarker);
+
+      await get('/api/v1/account', answer('first'));
+      await get('/api/v1/account', answer('first'));
+      expect(marker.changed()).toBe(0);
+
+      await get('/api/v1/account', answer('second'));
+      expect(marker.changed()).toBe(1);
+    });
+
+    it('FailedResponse_WithAnotherSessionsMarker_CountsAChangeToo INV:SEC-07', async () => {
+      const marker = TestBed.inject(SessionMarker);
+      await get('/api/v1/account', answer('first'));
+
+      await get('/api/v1/projects/x', { status: 404, statusText: 'Not Found', ...answer('second') });
+
+      expect(marker.changed()).toBe(1);
+    });
+
+    it('keeps the marker when an answer carries none (a public, cacheable answer)', async () => {
+      const marker = TestBed.inject(SessionMarker);
+      await get('/api/v1/account', answer('first'));
+
+      await get('/api/v1/catalog/filter-options', {});
+      await get('/api/v1/account', answer('first'));
+
+      expect(marker.changed()).toBe(0);
+    });
   });
 
   describe('expiry headers (job 2, SEC-07)', () => {

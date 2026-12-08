@@ -96,18 +96,22 @@ internal static class ProductPageEndpoints
     private static async Task<IResult> GetProductAsync(
         Guid id,
         ProductPage page,
+        DirectoryEntrySettings settings,
         IOptions<HttpJsonOptions> jsonOptions,
         HttpContext context,
         CancellationToken cancellationToken)
     {
         var product = await page.FindProductAsync(id, cancellationToken);
-        return product is null ? NotFound() : DirectoryJsonAnswer.Create(product, jsonOptions.Value.SerializerOptions, context);
+        return product is null
+            ? NotFound()
+            : DirectoryJsonAnswer.Create(product, jsonOptions.Value.SerializerOptions, context, settings.CacheAge);
     }
 
     private static async Task<IResult> GetEntriesAsync(
         Guid id,
         ProductPage page,
         ComparisonLoader comparisons,
+        DirectoryEntrySettings settings,
         IOptions<HttpJsonOptions> jsonOptions,
         HttpContext context,
         CancellationToken cancellationToken)
@@ -119,13 +123,14 @@ internal static class ProductPageEndpoints
         }
 
         var entries = await page.FindEntriesAsync(id, comparison.List, cancellationToken);
-        return Answer(entries, comparison, jsonOptions, context);
+        return Answer(entries, comparison, settings, jsonOptions, context);
     }
 
     private static async Task<IResult> GetEntryAsync(
         Guid id,
         ProductPage page,
         ComparisonLoader comparisons,
+        DirectoryEntrySettings settings,
         IOptions<HttpJsonOptions> jsonOptions,
         HttpContext context,
         CancellationToken cancellationToken)
@@ -150,7 +155,7 @@ internal static class ProductPageEndpoints
         }
 
         var entry = await page.FindEntryAsync(id, version, comparison.List, cancellationToken);
-        return Answer(entry, comparison, jsonOptions, context);
+        return Answer(entry, comparison, settings, jsonOptions, context);
     }
 
     /// <summary>
@@ -184,10 +189,11 @@ internal static class ProductPageEndpoints
     }
 
     /// <summary>
-    /// 404, the public cached answer, or — for a comparison — a plain 200 that keeps the platform's
-    /// <c>no-store</c> and gets no <c>ETag</c>.
+    /// 404, the public answer cached for the 🔧 age of the entry reads (O-S8-4), or — for a
+    /// comparison — a plain 200 that keeps the platform's <c>no-store</c> and gets no <c>ETag</c>.
     /// </summary>
-    private static IResult Answer<T>(T? response, ComparisonRequest comparison, IOptions<HttpJsonOptions> jsonOptions, HttpContext context)
+    private static IResult Answer<T>(
+        T? response, ComparisonRequest comparison, DirectoryEntrySettings settings, IOptions<HttpJsonOptions> jsonOptions, HttpContext context)
         where T : class
     {
         if (response is null)
@@ -197,7 +203,7 @@ internal static class ProductPageEndpoints
 
         return comparison.IsComparison
             ? TypedResults.Ok(response)
-            : DirectoryJsonAnswer.Create(response, jsonOptions.Value.SerializerOptions, context);
+            : DirectoryJsonAnswer.Create(response, jsonOptions.Value.SerializerOptions, context, settings.CacheAge);
     }
 
     private static IResult Invalid(string parameter, string message) =>
