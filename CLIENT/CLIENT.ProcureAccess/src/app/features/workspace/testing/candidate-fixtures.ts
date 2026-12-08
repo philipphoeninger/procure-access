@@ -49,6 +49,7 @@ export const TEST_CANDIDATE: Candidate = {
   modifiedAt: '2026-11-18T09:00:00Z',
   progress: { done: 36, total: 46 },
   fulfillment: { fulfilled: 22, slightRestriction: 3, restriction: 6, barrier: 2, blockade: 1, notApplicable: 2, unknown: 10 },
+  publication: null,
 };
 
 export const TEST_CRITERIA: CandidateCriteria = {

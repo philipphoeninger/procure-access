@@ -115,4 +115,28 @@ describe('DirectoryApiService', () => {
     expect(compared.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
     compared.flush({});
   });
+
+  it('INV:PUB-07 asks the identity matches for the trimmed name and vendor and answers the list (SPEC §8.22, R-PUB-03)', async () => {
+    const match = { id: 'prod-1', name: 'BewerberPro', vendor: 'Beispiel GmbH', websiteUrl: null };
+    const answer = api.identityMatches('  BewerberPro ', ' Beispiel GmbH ');
+
+    const request = backend.expectOne((r) => r.url === '/api/v1/directory/products/identity-matches');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('name')).toBe('BewerberPro');
+    expect(request.request.params.get('vendor')).toBe('Beispiel GmbH');
+    expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
+    request.flush({ matches: [match] });
+    await expect(answer).resolves.toEqual([match]);
+  });
+
+  it('leaves out an empty vendor and asks nothing for a name of fewer than three characters after trimming', async () => {
+    const answer = api.identityMatches('Abc', '  ');
+    const request = backend.expectOne((r) => r.url === '/api/v1/directory/products/identity-matches');
+    expect(request.request.params.keys()).toEqual(['name']);
+    request.flush({ matches: [] });
+    await answer;
+
+    await expect(api.identityMatches(' ab ', null)).resolves.toEqual([]);
+    backend.expectNone((r) => r.url === '/api/v1/directory/products/identity-matches');
+  });
 });

@@ -6,7 +6,21 @@ SPDX-License-Identifier: MIT
 
 @if (shown(); as shown) {
   <pa-breadcrumb [items]="breadcrumb()" />
-  <h1 class="pa-candidate__title">{{ shown.candidate.name }}</h1>
+  <div class="pa-candidate__head">
+    <h1 class="pa-candidate__title">{{ shown.candidate.name }}</h1>
+    @if (publishLink(); as link) {
+      <!-- R-PUB-01: always enabled; S35 explains what is missing (Handoff §6.1, 7f V4) -->
+      <div class="pa-candidate__publish">
+        <a matButton="outlined" [routerLink]="link"
+          [attr.aria-describedby]="shown.candidate.testStatus === 'unknown' ? 'pa-candidate-publish-hint' : null">
+          {{ 'candidate.publish.cta' | translate }}
+        </a>
+        @if (shown.candidate.testStatus === 'unknown') {
+          <p id="pa-candidate-publish-hint" class="pa-candidate__hint">{{ 'candidate.publish.cta.hint' | translate }}</p>
+        }
+      </div>
+    }
+  </div>
   @if (shown.candidate.vendor) {
     <p class="pa-candidate__meta">{{ 'candidate.vendorLine' | translate: { vendor: shown.candidate.vendor } }}</p>
   }

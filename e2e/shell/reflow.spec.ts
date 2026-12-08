@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the publication S35 (blocked, steps 1, 2 and 4) since S8-14. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -993,6 +993,75 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.getByRole('radiogroup')).toHaveAccessibleDescription('Bitte wählen Sie eine Option.');
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S50 with the error summary at 320 px');
+  });
+
+  test('S35 blocked, and its steps 1, 2 and 4 with the error summary, need no horizontal scrolling', async ({ page }, testInfo) => {
+    // Nothing is published: step 4 is only sent without the confirmation, which the client refuses
+    const { projectId, candidateId } = await routeCandidate(page);
+    await page.route(/\/api\/v1\/directory\/products\/identity-matches/, (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          matches: [
+            {
+              id: '0e2e0000-0000-4000-8000-0000000000e1',
+              name: 'Bewerbermanagementsystem mit Stellenausschreibung und Terminplanung',
+              vendor: 'Beispiel Software Gesellschaft mit beschränkter Haftung',
+              websiteUrl: 'https://www.beispiel-software.de/produkte/bewerbermanagement/barrierefreiheit',
+            },
+            { id: '0e2e0000-0000-4000-8000-0000000000e2', name: 'Bewerbermanagement Cloud', vendor: null, websiteUrl: null },
+          ],
+        },
+      }),
+    );
+    await page.route('**/api/v1/contributor-profiles', (route) =>
+      route.fulfill({
+        status: 200,
+        json: [
+          {
+            id: '0e2e0000-0000-4000-8000-0000000000e3',
+            displayName: 'Beschaffungsstelle der Stadtwerke für Personalverwaltung',
+            kind: 'institution',
+            createdAt: '2026-12-01T09:00:00Z',
+          },
+        ],
+      }),
+    );
+    await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+    const publishPath = `/projekte/${projectId}/produkte/${candidateId}/veroeffentlichen`;
+
+    // Blocked while the test status is „Nicht bekannt“ (R-PUB-02, Figma `2023:633`)
+    await page.goto(publishPath);
+    await expect(main.getByRole('heading', { level: 1, name: 'Eintrag veröffentlichen' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Zum Prüfnachweis' })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S35 blocked at 320 px');
+
+    // The stepper once the test status is „Ja“; the later route answers first
+    await routeCandidate(page, { testStatus: 'tested', publication: null });
+    await page.goto(publishPath);
+    await expect(main.getByText('Schritt 1 von 4: Produkt zuordnen')).toBeVisible();
+    await expect(main.getByRole('radio')).toHaveCount(3);
+    await expectReflow(page);
+
+    await main.getByRole('radio', { name: /^Bewerbermanagement Cloud/ }).check();
+    await main.getByRole('button', { name: 'Weiter' }).click();
+    await expect(main.getByRole('heading', { level: 2, name: 'Inhalt prüfen' })).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S35 step 2 at 320 px');
+
+    await main.getByRole('button', { name: 'Weiter' }).click();
+    await expect(main.getByRole('heading', { level: 2, name: 'Unter welchem Namen?' })).toBeFocused();
+    await main.getByRole('radio', { name: /^Beschaffungsstelle der Stadtwerke/ }).check();
+    await expectReflow(page);
+    await main.getByRole('button', { name: 'Weiter' }).click();
+    await expect(main.getByRole('heading', { level: 2, name: 'Bestätigen' })).toBeFocused();
+
+    await main.getByRole('button', { name: 'Eintrag veröffentlichen' }).click();
+    await expect(main.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S35 step 4 with the error summary at 320 px');
   });
 
   test('S60 needs no horizontal scrolling', async ({ page }, testInfo) => {

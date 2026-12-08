@@ -39,6 +39,10 @@ export const PROBLEM_TYPE_KEYS: Readonly<Record<string, string>> = {
   'sole-owner': 'account.delete.soleOwner',
   'project-archived': 'projects.archived.note',
   'display-name-taken': 'contribute.profile.name.taken',
+  // Publication (SPEC §8.19, UX copy §6.3); S35 shows them in place, the interceptor only elsewhere
+  'test-status-unknown': 'publish.blocked.testStatus',
+  'no-criteria-list': 'publish.blocked.noCriteria',
+  'profile-mismatch': 'publish.error.profileMismatch',
 };
 
 /**

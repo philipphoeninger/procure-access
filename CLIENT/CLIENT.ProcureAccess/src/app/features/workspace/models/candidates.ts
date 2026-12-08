@@ -48,6 +48,30 @@ export function editCandidatePath(projectId: string, candidateId: string): strin
   return `${candidatePath(projectId, candidateId)}/${EDIT_CANDIDATE_SEGMENT}`;
 }
 
+/** S35 „Eintrag veröffentlichen“ below a candidate's S34 address (Handoff §5.1: `…/veroeffentlichen`). */
+export const PUBLISH_SEGMENT = 'veroeffentlichen';
+
+/** The address of S35 for a candidate. */
+export function publishPath(projectId: string, candidateId: string): string {
+  return `${candidatePath(projectId, candidateId)}/${PUBLISH_SEGMENT}`;
+}
+
+/**
+ * The navigation state S35 sends with a link into S34 (R-PUB-02, R-PUB-04): „Zum Prüfnachweis“
+ * asks S34a to move the focus to the radio group of the test status after the page has opened.
+ */
+export interface CandidateNavigationState {
+  focusTestStatus?: boolean;
+}
+
+/**
+ * The navigation state of „Zurück zum Veröffentlichen“ (`publish.backToPublish`, R-PUB-04): S35
+ * opens at step 2 with the form as the user left it. Without it S35 starts a new form.
+ */
+export interface PublishNavigationState {
+  resumePublish?: boolean;
+}
+
 /**
  * The field limits of S33 as the server checks them (SPEC §7.2; `CandidateProduct`,
  * `CandidatePrivateSection`), counted like its `string.Length` after trimming.
@@ -156,6 +180,47 @@ export interface Candidate {
   progress: AssessmentProgress | null;
   /** Null while the project has no list (S6-18). */
   fulfillment: CandidateFulfillment | null;
+  /** The entry the candidate was published as; null while it has none that is not withdrawn (SPEC §8.20). */
+  publication: CandidatePublication | null;
+}
+
+/**
+ * The published state of a candidate (SPEC §8.20; S8-10b). S35 reads only that an entry exists:
+ * the next publication is a new version of it, so step 1 is skipped (R-PUB-03). The card of S34
+ * with the other members follows in S8-15.
+ */
+export interface CandidatePublication {
+  softwareProductId: string;
+  entryId: string;
+  firstPublishedAt: string;
+  publishedAt: string;
+  versionNumber: number;
+  /** Null when the profile is gone. */
+  profileDisplayName: string | null;
+  /** Whether the entry's contributor profile is the caller's: only then may the caller publish it again (PUB-15). */
+  ownProfile: boolean;
+  /** Only with `ownProfile` (PRV-04). */
+  contributorProfileId: string | null;
+  changedSince: boolean;
+}
+
+/**
+ * Body of `POST /api/v1/candidates/{id}/publication` (SPEC §8.19, R-PUB-06): always „Unabhängige
+ * Angaben“, so no channel. `productIdentity` names a product of the directory or asks for a new one;
+ * it is left out when step 1 is skipped. `clientRequestId` is one UUID per form instance (PUB-06).
+ */
+export interface PublicationRequest {
+  contributorProfileId: string;
+  productIdentity?: { softwareProductId: string } | { createNew: true };
+  clientRequestId: string;
+}
+
+/** What was published: the entry S42 shows (`publish.success.view`). */
+export interface PublicationResult {
+  softwareProductId: string;
+  entryId: string;
+  versionNumber: number;
+  publishedAt: string;
 }
 
 /**

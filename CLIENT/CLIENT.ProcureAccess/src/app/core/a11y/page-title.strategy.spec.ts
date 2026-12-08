@@ -66,7 +66,19 @@ class Shell {
   protected readonly loginOpen = signal(false);
 }
 
+/** Asks for the focus on its field instead of the H1 while it is created, as S34a opened from S35 does. */
+@Component({
+  template: '<h1>Prüfnachweis</h1><input id="pa-test-field" aria-label="Feld" />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class PageWithFocusTarget {
+  constructor() {
+    inject(PageTitleStrategy).focusOnOpen(() => document.getElementById('pa-test-field'));
+  }
+}
+
 const ROUTES: Routes = [
+  { path: 'pruefnachweis', component: PageWithFocusTarget, data: { [PAGE_TITLE_KEY]: 'pageTitle.legal.imprint' } },
   { path: 'home', component: PageWithoutHeading, data: { [PAGE_TITLE_KEY]: 'pageTitle.home' } },
   { path: 'impressum', component: PageWithHeading, data: { [PAGE_TITLE_KEY]: 'pageTitle.legal.imprint' } },
   { path: 'settings', component: PageWithoutHeading, data: { [PAGE_TITLE_KEY]: 'pageTitle.settings' } },
@@ -163,6 +175,34 @@ describe('PageTitleStrategy', () => {
     expect(heading.getAttribute('tabindex')).toBe('-1');
     expect(document.title).toBe('Impressum – ProcureAccess');
     await vi.waitFor(() => expect(announced).toEqual(['Impressum – ProcureAccess']));
+  });
+
+  it('RouteChangeToPageWithFocusTarget_FocusOnItsTargetAndTitleAnnounced INV:A11Y-03', async () => {
+    const fixture = await startOn('/settings');
+    await settle(fixture);
+
+    await TestBed.inject(Router).navigateByUrl('/pruefnachweis');
+    await settle(fixture);
+
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Feld' }));
+    await vi.waitFor(() => expect(announced).toEqual(['Impressum – ProcureAccess']));
+  });
+
+  it('FocusTarget_UsedOnce_NextRouteChangeFocusesTheH1', async () => {
+    const fixture = await startOn('/settings');
+    await settle(fixture);
+    const skipLink = screen.getByRole('link', { name: 'Zum Inhalt springen' });
+    TestBed.inject(PageTitleStrategy).focusOnOpen(() => skipLink);
+
+    await TestBed.inject(Router).navigateByUrl('/impressum');
+    await settle(fixture);
+    expect(document.activeElement).toBe(skipLink);
+
+    await TestBed.inject(Router).navigateByUrl('/settings');
+    await settle(fixture);
+    await TestBed.inject(Router).navigateByUrl('/impressum');
+    await settle(fixture);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Impressum' }));
   });
 
   it('RouteChangeToPageWithoutH1_FocusOnMainAndTitleAnnounced INV:A11Y-03', async () => {

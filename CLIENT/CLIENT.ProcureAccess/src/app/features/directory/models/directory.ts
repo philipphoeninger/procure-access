@@ -106,3 +106,20 @@ export interface DirectorySearchResponse {
   pageSize: number;
   items: DirectoryProductSummary[];
 }
+
+/**
+ * The shortest name the identity matches are asked for (SPEC §8.22): 3 characters after trimming;
+ * a shorter name is refused with 400, so the caller asks nothing and offers only „new product“.
+ */
+export const IDENTITY_MATCH_NAME_MIN_LENGTH = 3;
+
+/**
+ * A product of the directory with a name similar to the one asked for (SPEC §8.22, R-PUB-03,
+ * PUB-07): the facts of its identity only — nothing about its accessibility (SIG-01).
+ */
+export interface ProductIdentityMatch {
+  id: string;
+  name: string;
+  vendor: string | null;
+  websiteUrl: string | null;
+}

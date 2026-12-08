@@ -10,6 +10,43 @@
   inline-size: 100%;
 }
 
+// Title row (Figma S34 `2097:2627`): H1, then the publish button with its hint; stacked below
+// 600 px, side by side from there with the button at the end. DOM order = visual order.
+.pa-candidate__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--pa-space-md);
+  }
+}
+
+.pa-candidate__publish {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+
+  @media (min-width: 37.5em) {
+    align-items: flex-end;
+    max-inline-size: 20rem;
+  }
+}
+
+.pa-candidate__hint {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  @media (min-width: 37.5em) {
+    text-align: end;
+  }
+}
+
 // H1: headline-small below 600 px, headline-large from 600 px (Handoff §1.3)
 .pa-candidate__title {
   margin: 0;

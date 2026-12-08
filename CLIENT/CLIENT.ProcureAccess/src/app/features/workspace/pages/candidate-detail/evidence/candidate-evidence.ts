@@ -29,6 +29,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
@@ -44,7 +45,7 @@ import { ConflictDialog } from '@app/shared/components/conflict-dialog/conflict-
 import { ChangedGroup, changesText, EditConflict } from '@app/shared/components/conflict-dialog/edit-conflict';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
-import { Candidate, EVIDENCE_LIMITS, TEST_PROCEDURES, TestEvidence, TestStatus } from '../../../models/candidates';
+import { Candidate, CandidateNavigationState, EVIDENCE_LIMITS, TEST_PROCEDURES, TestEvidence, TestStatus } from '../../../models/candidates';
 import { CandidatesApiService } from '../../../services/api/candidates-api.service';
 import { candidateTabTitle } from '../candidate-detail';
 import { CandidateLoad, isProjectEditor } from '../candidate-load';
@@ -94,7 +95,9 @@ const STATUSES: readonly TestStatus[] = ['tested', 'notTested', 'unknown'];
  *   and the display headings `candidate.evidence.version.heading`, `.url.heading` (a link) and
  *   `.qualification.heading` for the optional ones, which are left out when empty; the private
  *   note keeps its text „Nur für Ihre Organisation: …“ (PRV-01). No input, no hint that asks for
- *   one. The publish button comes with step 6.
+ *   one. The publish button sits in the title row of S34 (S8-14).
+ * - Opened by „Zum Prüfnachweis“ of S35 (R-PUB-02, navigation state `focusTestStatus`), the focus
+ *   goes to the chosen option of the test status instead of the H1; the title is announced as always.
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2022-267
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2144-3508
@@ -190,6 +193,11 @@ export class CandidateEvidence {
       if (candidate === null || candidate.id === this.filledFor) return;
       untracked(() => this.fill(candidate));
     });
+    // „Zum Prüfnachweis“ of S35 (R-PUB-02): the focus goes to the chosen option of the test status, not the H1
+    const state = inject(Router).currentNavigation()?.extras.state as CandidateNavigationState | undefined;
+    if (state?.focusTestStatus) {
+      this.pageTitle.focusOnOpen(() => this.document.getElementById(`${this.statusId(this.status.value)}-input`));
+    }
   }
 
   protected statusId(status: TestStatus): string {
