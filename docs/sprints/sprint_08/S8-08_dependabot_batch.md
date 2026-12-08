@@ -44,11 +44,11 @@ Shipped: Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 in the Directory module (P
 
 `actions/setup-node` 7.1.0 → 7.2.0 (MIT, development tool), eight `uses:` lines in `ci.yml`, `deploy-staging.yml`, `release-check.yml`, pinned by commit; the SHA 8fccf151 is the tag v7.2.0 (checked through the API). No change needed. Rebased to f8a08bef on 04ffadee; CI 18/18 green; merged by the owner at 8f8a31fb.
 
-### 2.3 #537 (angular)
+### 2.3 #537 (angular) — merged 2026-12-08 17:45 UTC
 
-Angular 22.3.0 → **22.3.2** (cdk, common, compiler, compiler-cli, core, forms, material, platform-browser, router; MIT; patches). No change needed.
+Angular 22.3.0 → **22.3.2** (cdk, common, compiler, compiler-cli, core, forms, material, platform-browser, router; MIT; patches). No change needed. Rebased to 655e7184 on 8f8a31fb; CI 18/18 green; merged by the owner at 4a1f384e.
 
-### 2.4 #538 (other)
+### 2.4 #538 (other) — merged 2026-12-08 17:59 UTC
 
 marked 18.3.0 → **18.4.0** (shipped as the peer of ngx-markdown, MIT, in `3rdpartylicenses.txt`), material-symbols 0.49.0 → **0.50.0** (Apache-2.0; the subset ships, REUSE.toml and the client Dockerfile name its licence), prettier 3.10.1 → 3.10.2 (development tool, MIT).
 
@@ -56,9 +56,11 @@ marked 18.3.0 → **18.4.0** (shipped as the peer of ngx-markdown, MIT, in `3rdp
 |---|---|
 | aa4628eb | `scripts/subset-material-symbols.sh`: `material-symbols-outlined.woff2` from 0.50.0, the same 8 icons, 5 828 → 5 812 bytes; the manifest names 0.50.0 and the new hash |
 
-### 2.5 #523 (client) — alert 19
+Rebased to 926ca82b on 4a1f384e without a conflict: git merged the lock-file hunks of #537 and #538 as text, so the merged lock was checked locally before the merge (`npm ci`, `npm ls` without an invalid, missing or unmet entry, Angular 22.3.2 next to marked 18.4.0, material-symbols 0.50.0 and prettier 3.10.2, `check-icons`, lint, `ng test` 1460/1460, `build:release`). CI 18/18 green; merged by the owner at b91ac951.
 
-minimatch 11.0.9 → 11.0.10 in the client lock file (BlueOak-1.0.0, OSI-approved; development scope). No change needed.
+### 2.5 #523 (client) — alert 19, merged 2026-12-08 18:12 UTC
+
+minimatch 11.0.9 → **11.0.11** in the client lock file (BlueOak-1.0.0, OSI-approved). After the merge of #538 Dependabot recreated the pull request itself (17:59:26 UTC) with 11.0.11 instead of 11.0.10; the dependencies are those of 11.0.9 and 11.0.11 is above the first patched version 11.0.10. Development only: eslint and typescript-eslint pull it, `npm ls minimatch --omit=dev` is empty. No change needed. Rebased to 89878d89 on b91ac951; CI 18/18 green; merged by the owner at d9026051.
 
 ### 2.6 #536 (e2e)
 
