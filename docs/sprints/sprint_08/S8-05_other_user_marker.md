@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-05 (P0, G-P, 1.5 points; GP.f) · **Issues:** #484 (TECH_DEBT_v7 §3.2), #487 (§3.1); TECH_DEBT TD-66
 > **Requirements / invariants:** SPEC R-AUTH-07, R-SHL-03, §8.8 (v2.87); SEC-07 gains the session marker, TEN-04 that a public answer never carries it; SEC-08 and A11Y-03 stay green; no invariant changes status. New versions `ARCHITECTURE_v136.md` (C224; v134 deleted), `TESTING_v144.md` (V536 – V538; v142 deleted), `ux_copy_procureaccess_v56.md` (U213, U214; v54 deleted), Design handoff 1.58.
-> **Status:** done — pull request open (2026-12-08)
+> **Status:** done — pull request #540 open (2026-12-08)
 > **Scope:** exactly the row of S8-05. No EF migration, no new package or project, no new problem type, no endpoint. Two new UX keys.
 > **Owner decisions (Philipp, 2026-12-08, at the plan):** **O-S8-2** — (1) the marker is a **random value per session** in the response header `X-Session-Marker`, kept in the cookie ticket; the client asks the probe when it changes · (2) the wording as proposed in `SPRINT_08.md`: `shell.session.otherAccount` „Sie wurden in einem anderen Tab mit einem anderen Konto angemeldet. Die Seite wurde neu geladen.“, shown **only when another tab caused the change** (not after a sign-in with another account in this tab's login overlay); `shell.org.switched` „Organisation gewechselt: {{name}}“ · (3) the notice is a **visible snackbar** that is also announced, not an announcement alone.
 
