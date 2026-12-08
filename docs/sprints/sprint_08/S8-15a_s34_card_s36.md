@@ -90,7 +90,7 @@
 | `npm run lint` (client) | clean |
 | `npm run build:release` | complete, no warning |
 | `e2e`: `npm run typecheck`, `npm run lint` | clean |
-| E2E | **left to CI**: another session used the local E2E stack (owner's instruction); the new reflow test runs there first |
+| E2E | **left to CI**: another session used the local E2E stack (owner's instruction). CI round 1: 198 of 199 passed on each of the five browser projects; the new reflow test failed at its first check on S34, because it counted the tab „Einschätzung“, which scrolls inside the tab bar at 320 px — the other S34 reflow tests pass `scrollingTabBars: true` (TESTING V356). Fixed in the test; no product change |
 | .NET | no change; not run |
 | `node scripts/check-invariants.mjs` | passed (TESTING v148) |
 | `node scripts/check-figma-links.mjs` | 22 checked, 4 not built yet, 0 pending |

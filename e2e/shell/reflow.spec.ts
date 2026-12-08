@@ -1098,7 +1098,8 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.getByText(`Veröffentlicht unter dem Beitragsprofil „${profileName}“.`)).toBeVisible();
     await expect(main.getByText(/^Sie haben seit der Veröffentlichung Änderungen vorgenommen\./)).toBeVisible();
     await expect(main.getByRole('link', { name: 'Eintrag aktualisieren' })).toBeVisible();
-    await expectReflow(page);
+    // The tabs of S34 scroll inside their bar at 320 px, never the page (TESTING V356)
+    await expectReflow(page, { scrollingTabBars: true });
     await expectNoAxeViolations(page, testInfo, 'S34 with its entry at 320 px');
 
     // S36: the routed 409 keeps the dialog open with its error notice (R-PUB-08)
@@ -1107,7 +1108,7 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
     await dialog.getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
     await expect(dialog.getByText('Veröffentlichung nicht zurückgezogen')).toBeVisible();
-    await expectReflow(page);
+    await expectReflow(page, { scrollingTabBars: true });
     await expectNoAxeViolations(page, testInfo, 'S36 with its error notice at 320 px');
     await dialog.getByRole('button', { name: 'Eintrag behalten' }).click();
     await expect(dialog).toBeHidden();
