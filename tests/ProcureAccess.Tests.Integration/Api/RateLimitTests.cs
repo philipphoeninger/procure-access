@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: MIT
 
 using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Tests.Integration.Infrastructure;
 using ProcureAccess.Tests.Shared.Auth;
@@ -19,7 +22,7 @@ namespace ProcureAccess.Tests.Integration.Api;
 /// <c>retryAfterMinutes</c>, counted per client IP as the trusted proxies forward it; since S5-12a
 /// also the registration (per client IP) and the confirmation resend (per signed-in user); since S6-26
 /// the sign-in per client IP and the organisation creation per user (the sign-in per address is in
-/// <c>SignInRateLimitTests</c>). Runs on an API
+/// <c>SignInRateLimitTests</c>); since S8-13 the two windows of the experience report per user. Runs on an API
 /// host of its own with a limit of <see cref="PermitLimit"/>, on the shared database.
 /// </summary>
 public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
@@ -73,6 +76,11 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
                 ["RateLimits:WorkspacePublication:Window"] = WindowSetting,
                 ["RateLimits:IdentityMatches:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:IdentityMatches:Window"] = WindowSetting,
+                ["RateLimits:ExperienceReport:PermitLimit"] = $"{PermitLimit}",
+                ["RateLimits:ExperienceReport:Window"] = WindowSetting,
+                // The second window of the report: smaller than the first, so it is the one that refuses.
+                ["RateLimits:ExperienceReportDaily:PermitLimit"] = "1",
+                ["RateLimits:ExperienceReportDaily:Window"] = "1.00:00:00",
             },
             configureServices: TestRemoteAddress.AddTo);
         return ValueTask.CompletedTask;
@@ -337,6 +345,70 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
+    [Fact(DisplayName = "INV:API-05 " + nameof(PublishExperienceReport_OneMoreThanTheHourlyLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task PublishExperienceReport_OneMoreThanTheHourlyLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // The first window of SPEC §7.3 „Experience report“ (S8-13), per signed-in user, on the
+        // endpoint: it counts every request. Any product: the limit counts before it is looked up.
+        await Api.ResetDatabaseAsync();
+        await StoreAsync(TestAccounts.Of(TestUsers.OwnerA, confirmed: true), TestAccounts.Of(TestUsers.OwnerB, confirmed: true));
+        using var client = Host.CreateDefaultClient(BaseAddress);
+        const string sharedAddress = "203.0.113.140";
+        var path = ContributionsPath(Guid.NewGuid());
+
+        // Refused requests count too: these carry no antiforgery token and answer 400.
+        for (var i = 0; i < PermitLimit; i++)
+        {
+            using var allowed = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+            allowed.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, $"request {i + 1}");
+        }
+
+        using var limited = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+        using var otherUser = await PostAsUserAsync(client, path, TestUsers.OwnerB.Name, sharedAddress);
+
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
+        otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact(DisplayName = "INV:API-05 " + nameof(PublishExperienceReport_OneMoreThanTheDailyLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task PublishExperienceReport_OneMoreThanTheDailyLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // The second window (20 per day 🔧, here 1): asked by the endpoint with the user's id once
+        // the body is in order, so a body that is refused takes no permit of the day.
+        await Api.ResetDatabaseAsync();
+        var now = Clock.GetUtcNow();
+        var profileOfA = ContributorProfile.Create("Nutzerin A", ContributorKind.Individual, now);
+        var profileOfB = ContributorProfile.Create("Nutzer B", ContributorKind.Individual, now);
+        await StoreAsync(
+            TestAccounts.Of(TestUsers.OwnerA, confirmed: true),
+            TestAccounts.Of(TestUsers.OwnerB, confirmed: true),
+            profileOfA,
+            profileOfB,
+            UserContributorLink.Create(TestUsers.OwnerA.Id, profileOfA),
+            UserContributorLink.Create(TestUsers.OwnerB.Id, profileOfB));
+        // The product does not exist: the report is refused with 404 after the permit of the day is taken.
+        var path = ContributionsPath(Guid.NewGuid());
+        using var userA = ReportClient(TestUsers.OwnerA, "203.0.113.150");
+        using var userB = ReportClient(TestUsers.OwnerB, "203.0.113.150");
+
+        using var first = await userA.PostAsJsonAsync(path, ReportBody(profileOfA.Id), Cancellation);
+        using var limited = await userA.PostAsJsonAsync(path, ReportBody(profileOfA.Id), Cancellation);
+        using var refusedBody = await userB.PostAsJsonAsync(path, ReportBody(profileOfB.Id, narrative: " "), Cancellation);
+        using var otherUser = await userB.PostAsJsonAsync(path, ReportBody(profileOfB.Id), Cancellation);
+
+        first.StatusCode.ShouldBe(HttpStatusCode.NotFound, await first.Content.ReadAsStringAsync(Cancellation));
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(24 * 60);
+        limited.Headers.RetryAfter.ShouldNotBeNull().Delta.ShouldBe(TimeSpan.FromDays(1));
+        refusedBody.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        otherUser.StatusCode.ShouldBe(HttpStatusCode.NotFound, "the refused body of this user took no permit, and user A's count is not theirs");
+    }
+
     [Fact]
     public async Task CreateOrganization_UnconfirmedUser_Returns403AndDoesNotCount()
     {
@@ -400,6 +472,11 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         // S8-14a, owner decision 2.
         configuration["RateLimits:IdentityMatches:PermitLimit"].ShouldBe("30");
         configuration["RateLimits:IdentityMatches:Window"].ShouldBe("00:01:00");
+        // S8-13: the two windows of „Experience report“.
+        configuration["RateLimits:ExperienceReport:PermitLimit"].ShouldBe("5");
+        configuration["RateLimits:ExperienceReport:Window"].ShouldBe("01:00:00");
+        configuration["RateLimits:ExperienceReportDaily:PermitLimit"].ShouldBe("20");
+        configuration["RateLimits:ExperienceReportDaily:Window"].ShouldBe("1.00:00:00");
 
         configuration["ForwardedHeaders:ForwardLimit"].ShouldBe("2");
         configuration["Health:ReadyConcurrentChecks"].ShouldBe("2");
@@ -409,6 +486,26 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     /// <summary>A request from <paramref name="remote"/> with an <c>X-Forwarded-For</c> of <paramref name="forwardedFor"/>.</summary>
+    private static string ContributionsPath(Guid productId) => $"/api/v1/directory/products/{productId}/contributions";
+
+    /// <summary>A client of <paramref name="user"/> that sends the antiforgery token, so its requests reach the endpoint.</summary>
+    private HttpClient ReportClient(TestUser user, string remote)
+    {
+        var cookies = new CookieContainer();
+        var client = Host.CreateDefaultClient(BaseAddress, new AntiforgeryHandler(cookies), new CookieContainerHandler(cookies));
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, user.Name);
+        client.DefaultRequestHeaders.Add(TestRemoteAddress.Header, remote);
+        return client;
+    }
+
+    private static object ReportBody(Guid profileId, string narrative = "Ein Bericht.") => new
+    {
+        contributorProfileId = profileId,
+        clientRequestId = Guid.NewGuid(),
+        narrative,
+        consent = new { given = true, textVersion = "2026-1" },
+    };
+
     private sealed record Request(string Remote, string? ForwardedFor);
 
     /// <summary>

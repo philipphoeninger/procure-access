@@ -62,16 +62,20 @@ internal static class RateLimitingRegistration
         RateLimitPolicies.OrganizationCreation,
         RateLimitPolicies.WorkspacePublication,
         RateLimitPolicies.IdentityMatches,
+        RateLimitPolicies.ExperienceReport,
     ];
 
     /// <summary>
-    /// The fixed-window policies partitioned by a key from the request body, which only the
-    /// endpoint can read (<see cref="IKeyedRateLimiter"/>, S5-13a).
+    /// The fixed-window policies partitioned by a key the endpoint passes
+    /// (<see cref="IKeyedRateLimiter"/>): one from the request body, which only the endpoint can
+    /// read (S5-13a), or the user's id for the second window of an endpoint, which can carry only
+    /// one policy of the middleware (S8-13).
     /// </summary>
     private static readonly string[] KeyedPolicies =
     [
         RateLimitPolicies.PasswordResetAddress,
         RateLimitPolicies.SignInAddress,
+        RateLimitPolicies.ExperienceReportDaily,
     ];
 
     public static IServiceCollection AddPlatformRateLimiting(this IServiceCollection services, IConfiguration configuration)

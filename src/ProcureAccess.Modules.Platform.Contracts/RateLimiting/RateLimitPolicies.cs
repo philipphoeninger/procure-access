@@ -80,4 +80,18 @@ public static class RateLimitPolicies
     /// (owner decision S8-14a 2; SPEC §7.3 „Identity matches“).
     /// </summary>
     public const string IdentityMatches = "IdentityMatches";
+
+    /// <summary>
+    /// <c>POST /api/v1/directory/products/{id}/contributions</c>: per signed-in user, 5 per hour 🔧
+    /// (SPEC §7.3 „Experience report“, first window; S8-13). Counts every request.
+    /// </summary>
+    public const string ExperienceReport = "ExperienceReport";
+
+    /// <summary>
+    /// <c>POST /api/v1/directory/products/{id}/contributions</c>: per signed-in user, 20 per day 🔧
+    /// (SPEC §7.3 „Experience report“, second window; S8-13). An endpoint carries one policy of the
+    /// rate-limit middleware, so the endpoint asks <see cref="IKeyedRateLimiter"/> with the user's
+    /// id, once the body is in order.
+    /// </summary>
+    public const string ExperienceReportDaily = "ExperienceReportDaily";
 }
