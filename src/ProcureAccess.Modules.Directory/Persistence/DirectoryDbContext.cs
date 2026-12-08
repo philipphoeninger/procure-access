@@ -50,6 +50,9 @@ internal sealed class DirectoryDbContext(DbContextOptions<DirectoryDbContext> op
 
     public DbSet<PublicationConsent> PublicationConsents => Set<PublicationConsent>();
 
+    /// <summary>Proposals of products that are not listed (Flow D, S8-13b); not public, and no read of the directory returns them.</summary>
+    public DbSet<ProductIdentityRequest> ProductIdentityRequests => Set<ProductIdentityRequest>();
+
     /// <summary>Whether a content purge is open on this context instance (<see cref="BeginContentPurge"/>).</summary>
     internal bool IsContentPurge { get; private set; }
 
@@ -97,6 +100,7 @@ internal sealed class DirectoryDbContext(DbContextOptions<DirectoryDbContext> op
         modelBuilder.ApplyConfiguration(new PublishedTestEvidenceConfiguration());
         modelBuilder.ApplyConfiguration(new ExperienceReportConfiguration());
         modelBuilder.ApplyConfiguration(new PublicationConsentConfiguration());
+        modelBuilder.ApplyConfiguration(new ProductIdentityRequestConfiguration());
     }
 
     private sealed class ContentPurgeScope(DirectoryDbContext context) : IDisposable

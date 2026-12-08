@@ -46,23 +46,15 @@ internal sealed class ContributionService(
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        // Known keys, and the exclusions of the active release (ARCHITECTURE §4.5 step 5).
-        var context = await filters.CheckAsync(new CatalogFilterQuery(null, input.AppTypeIds, []), cancellationToken);
-        if (context.Outcome != CatalogFilterCheckOutcome.Valid)
+        var offer = await OfferAsync(input.AppTypeIds, cancellationToken);
+        if (offer.Criteria is not { } offered)
         {
-            return new ContributionResult(
-                context.Outcome == CatalogFilterCheckOutcome.ExcludedValue ? ContributionOutcome.Excluded : ContributionOutcome.Invalid)
+            return new ContributionResult(offer.Outcome)
             {
                 // The catalog keys its errors by the list (`appTypeIds[1]`); the body has it inside `context`.
-                Errors = context.Errors.ToDictionary(
+                Errors = offer.Errors.ToDictionary(
                     e => e.Key.Replace("appTypeIds", AppTypesField, StringComparison.Ordinal), e => e.Value, StringComparer.Ordinal),
             };
-        }
-
-        var offered = await reportCriteria.GetAsync(context.AppTypeKeys, cancellationToken);
-        if (offered is null)
-        {
-            return new ContributionResult(ContributionOutcome.NoActiveRelease);
         }
 
         if (await resolver.ResolveAsync(productId, cancellationToken) is not { } product)
@@ -79,8 +71,8 @@ internal sealed class ContributionService(
                 CatalogReleaseVersion = offered.ReleaseVersion,
                 ClientRequestId = input.ClientRequestId,
                 // The product as the client named it: a merge between two sendings must not turn a replay into a conflict.
-                RequestHash = ContributionBodyReader.RequestHashOf(productId, input, context.AppTypeKeys),
-                AppTypeKeys = context.AppTypeKeys,
+                RequestHash = ContributionBodyReader.RequestHashOf(productId, input, offer.AppTypeKeys),
+                AppTypeKeys = offer.AppTypeKeys,
                 Scope = input.Assessments.Count == 0
                     ? null
                     : [.. offered.Criteria.Select(c => new PublicationScopeCriterion(c.RevisionId, ScopeRatings.Of(c.AllowedRatings)))],
@@ -111,6 +103,34 @@ internal sealed class ContributionService(
             default:
                 throw new InvalidOperationException($"Unknown outcome {result.Outcome} of a publication.");
         }
+    }
+
+    /// <summary>
+    /// What the catalog offers a report that states <paramref name="appTypeIds"/>: the checked app
+    /// types, the active release and the criteria with their levels. The one resolution of the
+    /// write path above and of the read that fills S51 (<c>ContributionCriteriaEndpoint</c>), so
+    /// what a form offers and what a report may contain cannot differ (CAT-15; S8-13b).
+    /// </summary>
+    /// <param name="appTypeIds">As sent; errors are keyed <c>appTypeIds[i]</c>.</param>
+    public async Task<ContributionOffer> OfferAsync(IReadOnlyList<string?> appTypeIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(appTypeIds);
+
+        // Known keys, and the exclusions of the active release (ARCHITECTURE §4.5 step 5).
+        var context = await filters.CheckAsync(new CatalogFilterQuery(null, appTypeIds, []), cancellationToken);
+        if (context.Outcome != CatalogFilterCheckOutcome.Valid)
+        {
+            return new ContributionOffer(
+                context.Outcome == CatalogFilterCheckOutcome.ExcludedValue ? ContributionOutcome.Excluded : ContributionOutcome.Invalid,
+                context.Errors,
+                [],
+                null);
+        }
+
+        var offered = await reportCriteria.GetAsync(context.AppTypeKeys, cancellationToken);
+        return offered is null
+            ? new ContributionOffer(ContributionOutcome.NoActiveRelease, context.Errors, [], null)
+            : new ContributionOffer(ContributionOutcome.Done, context.Errors, context.AppTypeKeys, offered);
     }
 
     /// <summary>
@@ -167,6 +187,17 @@ internal enum ContributionOutcome
     /// <summary>The request id was used for another request (C64).</summary>
     RequestConflict,
 }
+
+/// <summary>The answer of <see cref="ContributionService.OfferAsync"/>.</summary>
+/// <param name="Outcome"><see cref="ContributionOutcome.Done"/>, <c>Invalid</c>, <c>Excluded</c> or <c>NoActiveRelease</c>.</param>
+/// <param name="Errors">The field errors of a refused app type, keyed <c>appTypeIds[i]</c>.</param>
+/// <param name="AppTypeKeys">The stated app types, each once.</param>
+/// <param name="Criteria">Set exactly for <see cref="ContributionOutcome.Done"/>.</param>
+internal sealed record ContributionOffer(
+    ContributionOutcome Outcome,
+    IReadOnlyDictionary<string, string[]> Errors,
+    IReadOnlyList<string> AppTypeKeys,
+    CatalogReportCriteria? Criteria);
 
 /// <param name="Contribution">Set for <see cref="ContributionOutcome.Done"/>.</param>
 internal sealed record ContributionResult(ContributionOutcome Outcome, ContributionResponse? Contribution = null)

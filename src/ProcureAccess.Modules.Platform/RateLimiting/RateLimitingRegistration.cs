@@ -63,6 +63,7 @@ internal static class RateLimitingRegistration
         RateLimitPolicies.WorkspacePublication,
         RateLimitPolicies.IdentityMatches,
         RateLimitPolicies.ExperienceReport,
+        RateLimitPolicies.ProductIdentityRequest,
     ];
 
     /// <summary>

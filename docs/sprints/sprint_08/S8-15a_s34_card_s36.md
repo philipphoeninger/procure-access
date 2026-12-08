@@ -56,7 +56,7 @@
 
 **Tests:** `withdraw-dialog.spec.ts` (7), cases in `candidate-overview.spec.ts` (10), `candidate-detail.spec.ts` (5), `publish.spec.ts` (3), `candidate-assessment.spec.ts` (1 changed), `directory-api.service.spec.ts` (1); `e2e/shell/reflow.spec.ts` „S34 with its entry, S36 with its error notice and S35 updating need no horizontal scrolling“ (routed answers, axe in both appearances).
 
-**Documents:** UX copy v58 (U222 – U227; v56 deleted), `TESTING_v149.md` (V567 – V573; v147 deleted — S8-13a took v148 and V558 – V566 first, so this PR merged `main` and renumbered), `SPEC_v2.md` v2.92 (S8-13a took v2.91), Handoff 1.60 (row „S34 with an entry, S35 updating and S36 as built“), `docs/codebase/` (§2.159 in `workspace-candidates.md` — §2.158 is S8-13a's —, `README.md`, `layout.md`). Figma mapping unchanged (S36 has no frame, S34's tags stay). ARCHITECTURE unchanged (no architectural change). `TECHNICAL.md` unchanged: nothing an operator must know. CLAUDE.md unchanged: no rule across the codebase.
+**Documents:** UX copy v58 (U222 – U227; v56 deleted), `TESTING_v150.md` (V574 – V580; v148 deleted — S8-13a took v148 and S8-13b v149 first, so this PR merged `main` twice and renumbered), `SPEC_v2.md` v2.93 (S8-13a and S8-13b took v2.91, v2.92), Handoff 1.60 (row „S34 with an entry, S35 updating and S36 as built“), `docs/codebase/` (§2.160 in `workspace-candidates.md` — §2.158 and §2.159 are S8-13a's and S8-13b's —, `README.md`, `layout.md`). Figma mapping unchanged (S36 has no frame, S34's tags stay). ARCHITECTURE unchanged (no architectural change). `TECHNICAL.md` unchanged: nothing an operator must know. CLAUDE.md unchanged: no rule across the codebase.
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
@@ -92,7 +92,7 @@
 | `e2e`: `npm run typecheck`, `npm run lint` | clean |
 | E2E | **left to CI**: another session used the local E2E stack (owner's instruction). CI round 1: 198 of 199 passed on each of the five browser projects; the new reflow test failed at its first check on S34, because it counted the tab „Einschätzung“, which scrolls inside the tab bar at 320 px — the other S34 reflow tests pass `scrollingTabBars: true` (TESTING V356). Fixed in the test; no product change |
 | .NET | no change; not run |
-| `node scripts/check-invariants.mjs` | passed (TESTING v149) |
+| `node scripts/check-invariants.mjs` | passed (TESTING v150) |
 | `node scripts/check-figma-links.mjs` | 22 checked, 4 not built yet, 0 pending |
 | `node scripts/check-i18n.mjs` | 0 errors (UX copy v58) |
 | `node scripts/check-icons.mjs` | 0 errors |
