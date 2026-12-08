@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
@@ -32,8 +33,9 @@ namespace ProcureAccess.Modules.Directory;
 /// the comparison with a criteria list, since S8-10 the write path of Flow B behind
 /// <see cref="IPublicationGateway"/>, since S8-11 the withdrawal of an entry
 /// (<c>DELETE …/entries/{id}</c>), since S8-14a the identity matches of the resolver for the
-/// signed-in user (<c>…/products/identity-matches</c>); Flows D and E follow with the next tasks of
-/// migration step 6.
+/// signed-in user (<c>…/products/identity-matches</c>), since S8-13 the write path of Flow D
+/// (<c>POST …/products/{id}/contributions</c>); Flow E follows with the next tasks of migration
+/// step 6.
 /// </summary>
 public static class DirectoryModule
 {
@@ -66,6 +68,11 @@ public static class DirectoryModule
         // Flow B: the Workspace publishes a candidate through this gateway (PUB-15; S8-10).
         services.AddScoped<IPublicationGateway, PublicationService>();
 
+        // Flow D: the experience report of a signed-in user, without a workspace (PUB-03, PUB-16; S8-13);
+        // its 🔧 consent-text version stops the start when unusable.
+        services.AddSingleton(ContributionSettings.From(configuration));
+        services.AddScoped<ContributionService>();
+
         // What the Workspace may know about the entries of its candidates (R-PUB-09, WSP-04; S8-10b).
         services.AddScoped<ICandidateEntries, CandidateEntries>();
         // The withdrawal of an entry of any kind, with the content purge of a report (MOD-04, PRV-10; S8-11).
@@ -94,6 +101,7 @@ public static class DirectoryModule
         // Signed in, not public: the literal segment wins over the product page's {id:guid}.
         IdentityMatchesEndpoint.Map(directory);
         ProductPageEndpoints.Map(directory);
+        ContributionEndpoint.Map(directory);
         WithdrawalEndpoint.Map(directory);
         return routes;
     }
