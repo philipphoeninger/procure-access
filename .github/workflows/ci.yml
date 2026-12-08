@@ -59,7 +59,7 @@ jobs:
           dotnet format whitespace ProcureAccess.sln --verify-no-changes
           dotnet format style ProcureAccess.sln --verify-no-changes
           dotnet format analyzers ProcureAccess.sln --verify-no-changes
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: CLIENT/CLIENT.ProcureAccess/.nvmrc
           cache: npm
@@ -114,7 +114,7 @@ jobs:
         run: node --test scripts/smoke-deployment.test.mjs
       # Last in the job: e2e/ is type-checked on the Node of e2e/.nvmrc, as stage 6 runs it (#107).
       # The npm cache was already restored above (both lock files).
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: e2e/.nvmrc
       - name: TypeScript check (e2e)
@@ -159,7 +159,7 @@ jobs:
       # advisory doesn't block unrelated pull requests (Dependabot reports it; owner, 2026-11-05).
       - name: Build .NET solution
         run: dotnet build ProcureAccess.sln -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: CLIENT/CLIENT.ProcureAccess/.nvmrc
           cache: npm
@@ -228,7 +228,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: CLIENT/CLIENT.ProcureAccess/.nvmrc
           cache: npm
@@ -271,7 +271,7 @@ jobs:
           echo "::add-mask::$db_password"
           sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=${db_password}|" .env
           if grep -qE "^DB_PASSWORD=$" .env; then echo "::error::.env still has an empty secret"; exit 1; fi
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: e2e/.nvmrc
           cache: npm
@@ -376,7 +376,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: CLIENT/CLIENT.ProcureAccess/.nvmrc
       # Reads the catalogue from the highest docs/TESTING_v<n>.md (TESTING §8.3).
