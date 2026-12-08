@@ -78,6 +78,8 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
                 ["RateLimits:IdentityMatches:Window"] = WindowSetting,
                 ["RateLimits:ExperienceReport:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:ExperienceReport:Window"] = WindowSetting,
+                ["RateLimits:ProductIdentityRequest:PermitLimit"] = $"{PermitLimit}",
+                ["RateLimits:ProductIdentityRequest:Window"] = WindowSetting,
                 // The second window of the report: smaller than the first, so it is the one that refuses.
                 ["RateLimits:ExperienceReportDaily:PermitLimit"] = "1",
                 ["RateLimits:ExperienceReportDaily:Window"] = "1.00:00:00",
@@ -373,6 +375,34 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
+    [Fact(DisplayName = "INV:API-05 " + nameof(RequestProduct_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task RequestProduct_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // SPEC §7.3 „Product-identity request“ (S8-13b), per signed-in user; the endpoint needs a
+        // confirmed address, and authorization runs before the limiter.
+        await Api.ResetDatabaseAsync();
+        await StoreAsync(TestAccounts.Of(TestUsers.OwnerA, confirmed: true), TestAccounts.Of(TestUsers.OwnerB, confirmed: true));
+        using var client = Host.CreateDefaultClient(BaseAddress);
+        const string sharedAddress = "203.0.113.160";
+        const string path = "/api/v1/directory/product-identity-requests";
+
+        // Refused requests count too: these carry no antiforgery token and answer 400.
+        for (var i = 0; i < PermitLimit; i++)
+        {
+            using var allowed = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+            allowed.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, $"request {i + 1}");
+        }
+
+        using var limited = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+        using var otherUser = await PostAsUserAsync(client, path, TestUsers.OwnerB.Name, sharedAddress);
+
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
+        otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
     [Fact(DisplayName = "INV:API-05 " + nameof(PublishExperienceReport_OneMoreThanTheDailyLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
     [Trait("Invariant", "API-05")]
     public async Task PublishExperienceReport_OneMoreThanTheDailyLimitForOneUser_Returns429AndLeavesOtherUsersFree()
@@ -477,6 +507,9 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         configuration["RateLimits:ExperienceReport:Window"].ShouldBe("01:00:00");
         configuration["RateLimits:ExperienceReportDaily:PermitLimit"].ShouldBe("20");
         configuration["RateLimits:ExperienceReportDaily:Window"].ShouldBe("1.00:00:00");
+        // S8-13b.
+        configuration["RateLimits:ProductIdentityRequest:PermitLimit"].ShouldBe("5");
+        configuration["RateLimits:ProductIdentityRequest:Window"].ShouldBe("1.00:00:00");
 
         configuration["ForwardedHeaders:ForwardLimit"].ShouldBe("2");
         configuration["Health:ReadyConcurrentChecks"].ShouldBe("2");

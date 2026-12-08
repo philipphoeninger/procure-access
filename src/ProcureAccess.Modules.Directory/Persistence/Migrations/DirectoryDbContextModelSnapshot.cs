@@ -54,6 +54,44 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                     b.ToTable("ExperienceReports", "directory");
                 });
 
+            modelBuilder.Entity("ProcureAccess.Modules.Directory.Domain.ProductIdentityRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProposedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ProposedVendor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ProposedWebsiteUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("State", "CreatedAt");
+
+                    b.ToTable("ProductIdentityRequests", "directory");
+                });
+
             modelBuilder.Entity("ProcureAccess.Modules.Directory.Domain.PublicationConsent", b =>
                 {
                     b.Property<Guid>("PublishedEntryVersionId")

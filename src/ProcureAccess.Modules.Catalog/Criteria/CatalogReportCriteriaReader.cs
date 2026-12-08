@@ -42,8 +42,15 @@ internal sealed class CatalogReportCriteriaReader(CatalogReader reader) : ICatal
             AppTypes: stated.Count > 0 ? stated : [.. values.AppTypes.Select(a => a.Key)],
             ProductParts: [.. values.ProductParts.Select(p => p.Key)],
             TestTypes: []);
+        var partNames = values.ProductParts.ToDictionary(p => p.Key, p => p.NameDe, StringComparer.Ordinal);
         return [.. CriteriaResolver.ResolveCriteria(values, release, selection)
             .Select(c => new CatalogReportCriterion(
-                c.Criterion.RevisionId, c.Criterion.Rules.Key, stated.Count > 0 ? c.AllowedRatings : Rating.All))];
+                c.Criterion.RevisionId,
+                c.Criterion.Rules.Key,
+                c.Number,
+                c.Criterion.TitleDe,
+                c.Criterion.PlainLanguageDe,
+                c.ProductPart is null ? null : new CatalogValueName(c.ProductPart, partNames[c.ProductPart]),
+                stated.Count > 0 ? c.AllowedRatings : Rating.All))];
     }
 }
