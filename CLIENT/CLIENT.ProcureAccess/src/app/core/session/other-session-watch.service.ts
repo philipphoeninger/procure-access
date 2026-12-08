@@ -9,7 +9,7 @@ import { SignOutService } from '@features/identity/services/sign-out.service';
 import { SessionMarker } from './session-marker';
 
 /**
- * Lets a tab in use notice that another user signed in in another tab (ARCHITECTURE §8.3, C224;
+ * Lets a tab in use notice that another user signed in in another tab (ARCHITECTURE §8.3, C225;
  * owner decision O-S8-2, #484). The session warning asks the probe only when the tab was idle up to
  * its warning time (S7-12); a tab that keeps sending requests never gets there. So when an answer
  * carries the marker of another session ({@link SessionMarker}), this service asks the probe at

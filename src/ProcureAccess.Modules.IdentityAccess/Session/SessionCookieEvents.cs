@@ -35,7 +35,7 @@ namespace ProcureAccess.Modules.IdentityAccess.Session;
 /// <see cref="ExpiresAtHeader"/> and <see cref="AbsoluteExpiresAtHeader"/>, also the answer of a
 /// sign-in; a sign-out takes them away.</item>
 /// <item>The same answers carry <see cref="MarkerHeader"/>, a random value made at the sign-in and kept
-/// in the ticket (ARCHITECTURE §9.1, C224; owner decision O-S8-2, #484). It says nothing about the
+/// in the ticket (ARCHITECTURE §9.1, C225; owner decision O-S8-2, #484). It says nothing about the
 /// user: it is neither derived from the user id nor from the address, and every session has its
 /// own. A tab compares it with the one it saw before; a change means that the browser's session is
 /// another one now, signed in in another tab, and the tab asks the probe who it belongs to. Like

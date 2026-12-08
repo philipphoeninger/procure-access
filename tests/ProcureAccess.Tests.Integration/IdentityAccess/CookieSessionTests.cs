@@ -369,7 +369,7 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
         logout.Headers.Contains(AbsoluteExpiresAtHeader).ShouldBeFalse();
     }
 
-    // Owner decision O-S8-2 (#484, ARCHITECTURE C224): a tab compares the marker of every answer
+    // Owner decision O-S8-2 (#484, ARCHITECTURE C225): a tab compares the marker of every answer
     // with the one it saw before, so it must stay the same through a session's renewals, differ
     // between two sessions also of one user, and tell nothing about the user.
     [Fact(DisplayName = "INV:SEC-07 " + nameof(Responses_SignedIn_CarryTheMarkerOfTheirSessionAndOthersNone))]

@@ -30,6 +30,8 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
     private (string[] AppTypes, string[] UseCases)? _context;
     private bool _withoutContext;
     private List<PublishedTestEvidenceFacts>? _evidences;
+    private (string Narrative, string? AssistiveTechnology, string? ProductVersion) _report =
+        ("Mit dem Screenreader gut bedienbar.", "Screenreader", "Version 12");
 
     /// <summary>The product the entry is about; a new one unless set. Store it once when several entries share it.</summary>
     public PublishedEntryBuilder About(SoftwareProduct product)
@@ -117,6 +119,13 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
     }
 
     /// <summary>No assessment rows: a Flow E version without assessments (C54).</summary>
+    /// <summary>What an experience report says, instead of the default text (the content a purge removes, PRV-10).</summary>
+    public PublishedEntryBuilder Saying(string narrative, string? assistiveTechnology = null, string? productVersion = null)
+    {
+        _report = (narrative, assistiveTechnology, productVersion);
+        return this;
+    }
+
     public PublishedEntryBuilder WithoutAssessments()
     {
         _defaultAssessments = false;
@@ -169,7 +178,7 @@ internal sealed class PublishedEntryBuilder(OriginKind originKind) : Builder<Pub
                 }
 
                 version.AttachExperienceReport(
-                    "Mit dem Screenreader gut bedienbar.", "Screenreader", "Version 12", publishedAt, "2026-1");
+                    _report.Narrative, _report.AssistiveTechnology, _report.ProductVersion, publishedAt, "2026-1");
                 break;
         }
 

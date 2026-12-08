@@ -94,7 +94,10 @@ public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
         var entries = await directory.PublishedEntries.AsNoTracking().ToListAsync(Ct);
         entries.Select(e => e.OriginKind).Distinct().Order().ShouldBe(Enum.GetValues<OriginKind>().Order());
         entries.ShouldAllBe(e => (e.Channel == Channel.VendorOrAuditor) == (e.OriginKind == OriginKind.VendorPublication));
-        entries.ShouldAllBe(e => e.State == EntryState.Published && e.SourceCandidateProductId == null);
+        var withdrawnCount = TestDirectoryData.Products.SelectMany(p => p.Entries).Count(e => e.WithdrawnOn is not null);
+        entries.ShouldAllBe(e => e.SourceCandidateProductId == null);
+        entries.Count(e => e.State == EntryState.Withdrawn).ShouldBe(withdrawnCount);
+        entries.Count(e => e.State == EntryState.Published).ShouldBe(entries.Count - withdrawnCount);
 
         var versions = await directory.PublishedEntryVersions.AsNoTracking()
             .Select(v => new { v.PublishedEntryId, v.VersionNumber, v.WasTested, v.CatalogReleaseVersion, v.PublishedAt })
@@ -122,6 +125,66 @@ public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
     }
 
     /// <summary>
+    /// S8-11: the withdrawn entry and the withdrawn report went through the directory's withdrawal —
+    /// the date of the data, nothing deleted, the report's personal content purged on its version
+    /// (PRV-10), the test result's content kept —, the product page shows neither, and a second
+    /// start changes nothing of them.
+    /// </summary>
+    [Fact(DisplayName = "INV:SEC-06 INV:PRV-10 INV:MOD-04 " + nameof(Startup_E2E_SeedsAWithdrawnEntryAndAPurgedReportThroughTheWithdrawal))]
+    [Trait("Invariant", "SEC-06")]
+    [Trait("Invariant", "PRV-10")]
+    [Trait("Invariant", "MOD-04")]
+    public async Task Startup_E2E_SeedsAWithdrawnEntryAndAPurgedReportThroughTheWithdrawal()
+    {
+        await using var factory = CreateApi(TestCatalogSeedExtensions.E2EEnvironmentName);
+        using var client = factory.CreateDefaultClient(IntegrationTest.BaseAddress);
+        var data = TestDirectoryData.Products.SelectMany(p => p.Entries).Where(e => e.WithdrawnOn is not null).ToList();
+        var withdrawnDays = data.Select(e => e.WithdrawnOn!.Value).Order().ToList();
+
+        async Task<List<PublishedEntry>> WithdrawnAsync()
+        {
+            await using var context = CreateDirectoryContext();
+            return await context.PublishedEntries.AsNoTracking().Where(e => e.State == EntryState.Withdrawn).OrderBy(e => e.WithdrawnAt).ToListAsync(Ct);
+        }
+
+        var withdrawn = await WithdrawnAsync();
+        withdrawn.Select(e => DateOnly.FromDateTime(e.WithdrawnAt!.Value.UtcDateTime)).ShouldBe(withdrawnDays);
+        withdrawn.Select(e => e.OriginKind).Order().ShouldBe(data.Select(e => e.Origin).Order());
+        withdrawn.ShouldAllBe(e => e.CurrentVersionId != null);
+
+        await using var directory = CreateDirectoryContext();
+        var reportEntry = withdrawn.Single(e => e.OriginKind == OriginKind.DirectContribution);
+        var reportVersion = await directory.PublishedEntryVersions.AsNoTracking()
+            .Include(v => v.ExperienceReport).Include(v => v.Assessments)
+            .SingleAsync(v => v.PublishedEntryId == reportEntry.Id, Ct);
+        reportVersion.ExperienceReport.ShouldNotBeNull().ShouldSatisfyAllConditions(
+            r => r.NarrativeDe.ShouldBeNull(),
+            r => r.AssistiveTechnologyContext.ShouldBeNull(),
+            r => r.ProductVersionUsed.ShouldBeNull(),
+            r => r.ConsentTextVersion.ShouldBe(TestDirectoryData.ReportConsentTextVersion));
+        reportVersion.Assessments.ShouldNotBeEmpty();
+        reportVersion.Assessments.ShouldAllBe(a => a.EvidenceNote == null);
+        var purged = data.Single(e => e.Origin == OriginKind.DirectContribution).Versions.Single().Report!;
+        (await directory.ExperienceReports.CountAsync(r => r.NarrativeDe == purged.NarrativeDe, Ct)).ShouldBe(0);
+
+        // The other reports keep what they say, and the withdrawn test result keeps its rows.
+        (await directory.ExperienceReports.CountAsync(r => r.NarrativeDe == null, Ct)).ShouldBe(1);
+        var resultEntry = withdrawn.Single(e => e.OriginKind != OriginKind.DirectContribution);
+        (await directory.PublishedEntryVersions.Where(v => v.PublishedEntryId == resultEntry.Id).SelectMany(v => v.Assessments).CountAsync(Ct))
+            .ShouldBeGreaterThan(0);
+
+        // Neither shows on the product's page.
+        var page = await client.GetStringAsync($"/api/v1/directory/products/{reportEntry.SoftwareProductId}/entries", Ct);
+        page.ShouldNotContain(resultEntry.Id.ToString());
+        page.ShouldNotContain(reportEntry.Id.ToString());
+        page.ShouldNotContain(purged.NarrativeDe);
+
+        // A second start withdraws nothing again: the dates stay.
+        await StartApiAsync(TestCatalogSeedExtensions.E2EEnvironmentName);
+        (await WithdrawnAsync()).Select(e => (e.Id, e.WithdrawnAt)).ShouldBe(withdrawn.Select(e => (e.Id, e.WithdrawnAt)));
+    }
+
+    /// <summary>
     /// What S41 needs (S7-27a): every seeded product has a page, and its statements can be projected —
     /// the profiles, the release and the assessed criteria the seeder published are all found.
     /// </summary>
@@ -131,7 +194,9 @@ public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
         await using var factory = CreateApi(TestCatalogSeedExtensions.E2EEnvironmentName);
         using var client = factory.CreateDefaultClient(IntegrationTest.BaseAddress);
         await using var directory = CreateDirectoryContext();
-        var entriesOf = (await directory.PublishedEntries.AsNoTracking().ToListAsync(Ct)).ToLookup(e => e.SoftwareProductId);
+        // The visible ones: a withdrawn entry shows nowhere (S8-11).
+        var entriesOf = (await directory.PublishedEntries.AsNoTracking().Where(e => e.State != EntryState.Withdrawn).ToListAsync(Ct))
+            .ToLookup(e => e.SoftwareProductId);
         entriesOf.Count.ShouldBe(TestDirectoryData.Products.Count);
 
         foreach (var product in entriesOf)

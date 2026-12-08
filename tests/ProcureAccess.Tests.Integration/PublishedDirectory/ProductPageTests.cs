@@ -587,7 +587,8 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
         first.StatusCode.ShouldBe(HttpStatusCode.OK);
         first.Headers.CacheControl.ShouldNotBeNull().ShouldSatisfyAllConditions(
             c => c.Public.ShouldBeTrue(),
-            c => c.MaxAge.ShouldBe(TimeSpan.FromHours(1)),
+            // The 🔧 age of the entry reads (O-S8-4); its default is checked in CacheHeaderTests.
+            c => c.MaxAge.ShouldBe(Api.Factory.Services.GetRequiredService<DirectoryEntrySettings>().CacheAge),
             c => c.MustRevalidate.ShouldBeTrue(),
             c => c.NoStore.ShouldBeFalse());
         first.Headers.Contains("Set-Cookie").ShouldBeFalse();
@@ -648,7 +649,16 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
         await using var scope = Api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
         var entry = await db.PublishedEntries.SingleAsync(e => e.Id == entryId, Cancellation);
-        db.Entry(entry).Property(e => e.State).CurrentValue = state;
+        if (state == EntryState.Withdrawn)
+        {
+            // As the withdrawal does it: the state with its date (a CHECK constraint keeps them together, S8-11).
+            entry.Withdraw(Clock.GetUtcNow());
+        }
+        else
+        {
+            db.Entry(entry).Property(e => e.State).CurrentValue = state;
+        }
+
         await db.SaveChangesAsync(Cancellation);
     }
 

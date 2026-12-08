@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { SessionMarker } from './session-marker';
 
-describe('SessionMarker (the marker of the browser\'s session, C224, #484)', () => {
+describe('SessionMarker (the marker of the browser\'s session, C225, #484)', () => {
   it('counts a change only for a marker that differs from the one held', () => {
     const marker = TestBed.inject(SessionMarker);
 

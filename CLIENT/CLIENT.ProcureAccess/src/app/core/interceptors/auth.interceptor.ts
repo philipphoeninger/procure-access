@@ -34,7 +34,7 @@ export const RETRIED_AFTER_SIGN_IN = new HttpContextToken<boolean>(() => false);
  * without them (anonymous, a 401, the sign-out) changes nothing here: the store forgets the limits
  * with the session.
  *
- * Session marker (C224, #484): the same answers name their session in `X-Session-Marker`; it goes
+ * Session marker (C225, #484): the same answers name their session in `X-Session-Marker`; it goes
  * into {@link SessionMarker}, which tells when the browser's session became another one.
  *
  * 401: one from any endpoint opens the login overlay without navigation, holds the failed request

@@ -12,6 +12,7 @@ using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
+using ProcureAccess.Modules.Directory.Withdrawal;
 
 namespace ProcureAccess.Modules.Directory.Seeding;
 
@@ -31,6 +32,9 @@ namespace ProcureAccess.Modules.Directory.Seeding;
 /// (PUB-06). A product is found again by its name and vendor. A version whose data changed since it
 /// was stored is a <c>RequestConflict</c>: it is logged and skipped, the database keeps the old
 /// one. A request the factory rejects is a mistake in the data and stops the start.</para>
+/// <para><b>Withdrawn entries (S8-11):</b> an entry with <see cref="TestEntry.WithdrawnOn"/> is
+/// published like the others and then withdrawn through <see cref="EntryWithdrawal"/>, the service
+/// behind the withdrawal endpoint, on that day of the same clock — a report with its content purge.</para>
 /// <para><b>Candidates:</b> a workspace publication names no candidate product (decision S7-24
 /// 5 (a)): no project is seeded, as after the candidate was removed.</para>
 /// </remarks>
@@ -38,7 +42,8 @@ internal sealed class TestDirectorySeeder(
     DirectoryDbContext db,
     ICatalogSelectionResolver catalog,
     ProductIdentitySettings identitySettings,
-    ILogger<TestDirectorySeeder> logger)
+    ILogger<TestDirectorySeeder> logger,
+    ILogger<EntryWithdrawal> withdrawalLogger)
 {
     /// <summary>Days between a seeded test and the publication of its evidence, when the data names no test day.</summary>
     private const int DaysFromTestToPublication = 14;
@@ -67,6 +72,7 @@ internal sealed class TestDirectorySeeder(
         var clock = new SeedClock();
         var resolver = new ProductIdentityResolver(db, identitySettings, clock);
         var factory = new PublishedEntryFactory(db, clock);
+        var withdrawal = new EntryWithdrawal(db, clock, withdrawalLogger);
         var outcomes = new Dictionary<PublicationOutcome, int>();
 
         foreach (var product in TestDirectoryData.Products)
@@ -111,7 +117,20 @@ internal sealed class TestDirectorySeeder(
                         "reset the database to seed the current data",
                         entry.Key,
                         index + 1);
+                    entryId = null;
                     break;
+                }
+
+                if (entry.WithdrawnOn is { } withdrawnOn && entryId is { } withdrawnId)
+                {
+                    // Through the withdrawal of the directory, as its endpoint does (MOD-04, PRV-10);
+                    // on a second start the entry is withdrawn already and nothing changes.
+                    clock.Now = new DateTimeOffset(withdrawnOn.ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero);
+                    var outcome = await withdrawal.WithdrawAsync(withdrawnId, cancellationToken);
+                    if (outcome is not (WithdrawalOutcome.Withdrawn or WithdrawalOutcome.AlreadyWithdrawn))
+                    {
+                        throw new InvalidOperationException($"The test directory entry '{entry.Key}' could not be withdrawn: {outcome}.");
+                    }
                 }
             }
         }

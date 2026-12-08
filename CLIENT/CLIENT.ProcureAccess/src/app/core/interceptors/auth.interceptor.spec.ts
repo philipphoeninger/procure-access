@@ -108,7 +108,7 @@ describe('authInterceptor (expiry headers, 401 → login overlay and retry, ARCH
     expect(requestSignIn).not.toHaveBeenCalled();
   });
 
-  describe('session marker (C224, #484)', () => {
+  describe('session marker (C225, #484)', () => {
     const answer = (marker: string) => ({ headers: { 'X-Session-Marker': marker } });
 
     async function get(url: string, options: Parameters<ReturnType<HttpTestingController['expectOne']>['flush']>[1]) {

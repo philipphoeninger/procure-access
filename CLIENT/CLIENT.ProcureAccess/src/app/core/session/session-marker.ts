@@ -8,7 +8,7 @@ import { Injectable, signal } from '@angular/core';
 export const SESSION_MARKER_HEADER = 'X-Session-Marker';
 
 /**
- * The marker of the browser's session as the last answer told it (ARCHITECTURE §8.3, §9.1, C224;
+ * The marker of the browser's session as the last answer told it (ARCHITECTURE §8.3, §9.1, C225;
  * owner decision O-S8-2, #484). Every answer to a signed-in request carries a random value that the
  * server made at the sign-in. All tabs of a browser share the session cookie, so an answer with
  * another marker than the one before means that somebody signed in again in another tab — maybe
