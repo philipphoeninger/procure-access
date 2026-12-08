@@ -62,13 +62,15 @@ Rebased to 926ca82b on 4a1f384e without a conflict: git merged the lock-file hun
 
 minimatch 11.0.9 → **11.0.11** in the client lock file (BlueOak-1.0.0, OSI-approved). After the merge of #538 Dependabot recreated the pull request itself (17:59:26 UTC) with 11.0.11 instead of 11.0.10; the dependencies are those of 11.0.9 and 11.0.11 is above the first patched version 11.0.10. Development only: eslint and typescript-eslint pull it, `npm ls minimatch --omit=dev` is empty. No change needed. Rebased to 89878d89 on b91ac951; CI 18/18 green; merged by the owner at d9026051.
 
-### 2.6 #536 (e2e)
+### 2.6 #536 (e2e) — merged 2026-12-08 18:22 UTC
 
 `@playwright/test` 1.65.1 → 1.65.2 (Apache-2.0, development tool).
 
 | Commit | Change |
 |---|---|
 | 74bc4850 | `e2e/playwright-image/Dockerfile`: `mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3…71d2e5`; `docs/BASE_IMAGES.md` names the same tag. The digest is the `Docker-Content-Digest` of the image index (`curl -sI` with the OCI index `Accept` header, as in S6-08; this host has no `docker buildx`); the same request returns the 1.65.1 digest the file pinned before |
+
+Rebased to 5b266d54 (Dependabot's commit e3be46c9 and the image commit) on d9026051; CI 18/18 green, the five E2E jobs in the 1.65.2 image; merged by the owner at c5fe4069.
 
 ### 2.7 #524 (e2e) — alert 18
 
