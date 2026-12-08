@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-14, part b (of 4 points) · **Issues:** none
 > **Requirements / invariants:** R-PUB-01 – R-PUB-06 (UI); A11Y-01, A11Y-09 — no invariant changes status; A11Y-01, A11Y-09, PUB-06, PUB-07, PUB-09, PUB-15, PRV-02, SIG-10, SEC-10 and API-02 gain client cases
-> **Status:** done — pull request open (2026-12-08)
+> **Status:** done — pull request #545 open (2026-12-08)
 > **Scope:** the screen S35 at `/projekte/:id/produkte/:pid/veroeffentlichen` with its blocked states, the four steps and the success page; the entry point on S34; the focus on the test status of S34a; `publish.backToPublish` on S34b; S35 in `reflow.spec.ts`. **Client only:** no server change, no EF migration, no new package. **Not in part b:** the publication card of S34, the update mode with the fixed profile, S36 and J2 complete — S8-15.
 > **Owner decisions (2026-12-08, on the plan of S8-14, protocol S8-14a):** **3** the seven UX copy keys as proposed (UX copy v57 U215 – U220) · **4** both blocked notices one under the other, the test status first. No new decision in part b.
 
