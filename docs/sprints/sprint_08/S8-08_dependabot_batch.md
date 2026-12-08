@@ -31,18 +31,18 @@
 
 Each pull request was rebased with `gh pr update-branch <n> --rebase` (owner decision (2)); the fixes are plain commits on the Dependabot branch, pushed without force.
 
-### 2.1 #539 (dotnet) — successor of #493
+### 2.1 #539 (dotnet) — successor of #493, merged 2026-12-08 17:21 UTC
 
 | Commit | Change |
 |---|---|
 | ec3d3396 → 2f816c99 | Dependabot's commit, rebased on 30d57b92 |
 | e96da0f6 | `THIRD-PARTY-NOTICES.txt` regenerated (`check-api-notices.mjs --write`): Serilog 4.4.0 → **4.4.2**, Serilog.Sinks.Console 6.1.1 → **6.1.2** (its project URL moved into the Serilog repository); licences unchanged (Apache-2.0); 38 packages |
 
-Shipped: Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 in the Directory module (PostgreSQL licence; every other project had it since S7-03, so the image already shipped it), Serilog.Sinks.Console 6.1.2 and Serilog 4.4.2 (Apache-2.0). Test only: xunit.v3 4.0.4 (Apache-2.0). TD-95's last part (the Directory pin) is closed by this pull request.
+Shipped: Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 in the Directory module (PostgreSQL licence; every other project had it since S7-03, so the image already shipped it), Serilog.Sinks.Console 6.1.2 and Serilog 4.4.2 (Apache-2.0). Test only: xunit.v3 4.0.4 (Apache-2.0). TD-95's last part (the Directory pin) is closed by this pull request. CI 18/18 green at e96da0f6; merged by the owner at 04ffadee.
 
-### 2.2 #535 (actions)
+### 2.2 #535 (actions) — merged 2026-12-08 17:35 UTC
 
-`actions/setup-node` 7.1.0 → 7.2.0 (MIT, development tool), eight `uses:` lines in `ci.yml`, `deploy-staging.yml`, `release-check.yml`, pinned by commit; the SHA 8fccf151 is the tag v7.2.0 (checked through the API). No change needed.
+`actions/setup-node` 7.1.0 → 7.2.0 (MIT, development tool), eight `uses:` lines in `ci.yml`, `deploy-staging.yml`, `release-check.yml`, pinned by commit; the SHA 8fccf151 is the tag v7.2.0 (checked through the API). No change needed. Rebased to f8a08bef on 04ffadee; CI 18/18 green; merged by the owner at 8f8a31fb.
 
 ### 2.3 #537 (angular)
 
