@@ -71,6 +71,8 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
                 ["RateLimits:OrganizationCreation:Window"] = WindowSetting,
                 ["RateLimits:WorkspacePublication:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:WorkspacePublication:Window"] = WindowSetting,
+                ["RateLimits:IdentityMatches:PermitLimit"] = $"{PermitLimit}",
+                ["RateLimits:IdentityMatches:Window"] = WindowSetting,
             },
             configureServices: TestRemoteAddress.AddTo);
         return ValueTask.CompletedTask;
@@ -309,6 +311,32 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
+    [Fact(DisplayName = "INV:API-05 " + nameof(IdentityMatches_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task IdentityMatches_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // Per signed-in user (owner decision S8-14a 2); refused requests count too: these names are too short.
+        await Api.ResetDatabaseAsync();
+        await StoreAsync(TestAccounts.Of(TestUsers.OwnerA, confirmed: true), TestAccounts.Of(TestUsers.OwnerB, confirmed: true));
+        using var client = Host.CreateDefaultClient(BaseAddress);
+        const string sharedAddress = "203.0.113.130";
+        const string path = "/api/v1/directory/products/identity-matches?name=ab";
+
+        for (var i = 0; i < PermitLimit; i++)
+        {
+            using var allowed = await SendAsUserAsync(client, HttpMethod.Get, path, TestUsers.OwnerA.Name, sharedAddress);
+            allowed.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, $"request {i + 1}");
+        }
+
+        using var limited = await SendAsUserAsync(client, HttpMethod.Get, path, TestUsers.OwnerA.Name, sharedAddress);
+        using var otherUser = await SendAsUserAsync(client, HttpMethod.Get, path, TestUsers.OwnerB.Name, sharedAddress);
+
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
+        otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
     [Fact]
     public async Task CreateOrganization_UnconfirmedUser_Returns403AndDoesNotCount()
     {
@@ -369,6 +397,9 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         configuration["RateLimits:OrganizationCreation:Window"].ShouldBe("1.00:00:00");
         configuration["RateLimits:WorkspacePublication:PermitLimit"].ShouldBe("20");
         configuration["RateLimits:WorkspacePublication:Window"].ShouldBe("01:00:00");
+        // S8-14a, owner decision 2.
+        configuration["RateLimits:IdentityMatches:PermitLimit"].ShouldBe("30");
+        configuration["RateLimits:IdentityMatches:Window"].ShouldBe("00:01:00");
 
         configuration["ForwardedHeaders:ForwardLimit"].ShouldBe("2");
         configuration["Health:ReadyConcurrentChecks"].ShouldBe("2");
@@ -408,9 +439,12 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         return SendAndDisposeRequestAsync(client, message);
     }
 
-    private static Task<HttpResponseMessage> PostAsUserAsync(HttpClient client, string path, string testUser, string remote)
+    private static Task<HttpResponseMessage> PostAsUserAsync(HttpClient client, string path, string testUser, string remote) =>
+        SendAsUserAsync(client, HttpMethod.Post, path, testUser, remote);
+
+    private static Task<HttpResponseMessage> SendAsUserAsync(HttpClient client, HttpMethod method, string path, string testUser, string remote)
     {
-        var message = new HttpRequestMessage(HttpMethod.Post, path);
+        var message = new HttpRequestMessage(method, path);
         message.Headers.Add(TestRemoteAddress.Header, remote);
         message.Headers.Add(TestAuthHandler.UserHeader, testUser);
         return SendAndDisposeRequestAsync(client, message);

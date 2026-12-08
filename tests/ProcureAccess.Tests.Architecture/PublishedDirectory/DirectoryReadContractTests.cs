@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
 using ProcureAccess.Modules.Directory.Entries;
+using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Projection;
 using ProcureAccess.Modules.Directory.Search;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Contributors;
@@ -28,7 +29,10 @@ public partial class DirectoryReadContractTests
 
     /// <summary>The answers of the directory endpoints; a new endpoint adds its answer type here.</summary>
     private static readonly Type[] Answers =
-        [typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse)];
+    [
+        typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse),
+        typeof(IdentityMatchesResponse),
+    ];
 
     private static readonly string[] CountNames =
     [

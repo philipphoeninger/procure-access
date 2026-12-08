@@ -98,6 +98,7 @@ public sealed class ProcureAccessApiFactory(
         builder.UseSetting("RateLimits:SignInAddress:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:OrganizationCreation:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:WorkspacePublication:PermitLimit", RelaxedPermitLimit);
+        builder.UseSetting("RateLimits:IdentityMatches:PermitLimit", RelaxedPermitLimit);
 
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
