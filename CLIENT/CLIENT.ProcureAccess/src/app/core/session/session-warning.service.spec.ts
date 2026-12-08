@@ -24,7 +24,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
   let absoluteExpiresAt: ReturnType<typeof signal<string | null>>;
   let refreshSession: ReturnType<typeof vi.fn<() => Promise<SessionCheck>>>;
   let requestSignIn: ReturnType<typeof vi.fn>;
-  let anotherUserSignedIn: ReturnType<typeof vi.fn>;
+  let anotherUserSignedInElsewhere: ReturnType<typeof vi.fn>;
   let open: ReturnType<typeof vi.fn>;
   let close: ReturnType<typeof vi.fn>;
 
@@ -35,7 +35,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
     absoluteExpiresAt = signal<string | null>(at(absoluteMinutes));
     refreshSession = vi.fn<() => Promise<SessionCheck>>().mockResolvedValue('signedIn');
     requestSignIn = vi.fn().mockResolvedValue(true);
-    anotherUserSignedIn = vi.fn().mockResolvedValue(undefined);
+    anotherUserSignedInElsewhere = vi.fn().mockResolvedValue(undefined);
     close = vi.fn();
     open = vi.fn(() => {
       const closed = new Subject<void>();
@@ -54,7 +54,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
         { provide: ProcureAccessStore, useValue: store },
         { provide: MatDialog, useValue: { open } },
         { provide: LoginOverlayService, useValue: { requestSignIn } },
-        { provide: SignOutService, useValue: { anotherUserSignedIn } },
+        { provide: SignOutService, useValue: { anotherUserSignedInElsewhere } },
       ],
     });
     TestBed.inject(SessionWarningService).start();
@@ -192,13 +192,13 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
     await advance(25);
     TestBed.tick();
 
-    expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+    expect(anotherUserSignedInElsewhere).toHaveBeenCalledOnce();
     expect(open).not.toHaveBeenCalled();
     expect(requestSignIn).not.toHaveBeenCalled();
 
     await advance(20);
     expect(open).toHaveBeenCalledOnce();
-    expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+    expect(anotherUserSignedInElsewhere).toHaveBeenCalledOnce();
   });
 
   it('LimitPassed_AnotherUserSignedInInAnotherTab_ClosesTheWarningAndThePreviousUsersDataGoes (TD-63)', async () => {
@@ -215,7 +215,7 @@ describe('SessionWarningService (session warning, R-AUTH-06; A11Y-04)', () => {
     TestBed.tick();
 
     expect(close).toHaveBeenCalled();
-    expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+    expect(anotherUserSignedInElsewhere).toHaveBeenCalledOnce();
     expect(requestSignIn).not.toHaveBeenCalled();
   });
 

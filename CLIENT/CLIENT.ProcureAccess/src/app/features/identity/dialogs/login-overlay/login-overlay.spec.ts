@@ -26,6 +26,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
   let close: ReturnType<typeof vi.fn>;
   let refreshSession: ReturnType<typeof vi.fn<() => Promise<SessionCheck>>>;
   let anotherUserSignedIn: ReturnType<typeof vi.fn>;
+  let anotherUserSignedInElsewhere: ReturnType<typeof vi.fn>;
   let session: ReturnType<typeof signal<{ id: string } | null>>;
 
   /**
@@ -48,6 +49,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
     close = vi.fn();
     refreshSession = vi.fn<() => Promise<SessionCheck>>().mockResolvedValue('signedOut');
     anotherUserSignedIn = vi.fn().mockResolvedValue(undefined);
+    anotherUserSignedInElsewhere = vi.fn().mockResolvedValue(undefined);
     const rendered = await render(LoginOverlay, {
       routes: [],
       providers: [
@@ -55,7 +57,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
         { provide: ProcureAccessStore, useValue: { startSession, session, refreshSession } },
         { provide: A11yAnnouncerService, useValue: { announce } },
         { provide: MatDialogRef, useValue: { close } },
-        { provide: SignOutService, useValue: { anotherUserSignedIn } },
+        { provide: SignOutService, useValue: { anotherUserSignedIn, anotherUserSignedInElsewhere } },
         ...(signIn.data === undefined ? [] : [{ provide: MAT_DIALOG_DATA, useValue: signIn.data }]),
       ],
     });
@@ -127,6 +129,8 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
 
     expect(close).toHaveBeenCalledWith(false);
     expect(anotherUserSignedIn).toHaveBeenCalledOnce();
+    // Chosen in this tab: without the notice of another tab (O-S8-2, #487).
+    expect(anotherUserSignedInElsewhere).not.toHaveBeenCalled();
     expect(announce).not.toHaveBeenCalled();
   });
 
@@ -155,7 +159,8 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
     });
 
     fixture.destroy();
-    await vi.waitFor(() => expect(anotherUserSignedIn).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(anotherUserSignedInElsewhere).toHaveBeenCalledOnce());
+    expect(anotherUserSignedIn).not.toHaveBeenCalled();
   });
 
   it('OverlayOfTheSessionWarningClosed_AnotherUserSignedInInAnotherTab_ThePreviousUsersDataGoes (TD-63)', async () => {
@@ -167,7 +172,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
     });
 
     fixture.destroy();
-    await vi.waitFor(() => expect(anotherUserSignedIn).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(anotherUserSignedInElsewhere).toHaveBeenCalledOnce());
   });
 
   it('OverlayClosed_TheSameUserSignedInAgainInAnotherTab_KeepsThePage', async () => {
@@ -181,7 +186,7 @@ describe('LoginOverlay (login overlay after 401, R-AUTH-07)', () => {
     await vi.waitFor(() => expect(refreshSession).toHaveBeenCalledOnce());
     await Promise.resolve();
 
-    expect(anotherUserSignedIn).not.toHaveBeenCalled();
+    expect(anotherUserSignedInElsewhere).not.toHaveBeenCalled();
   });
 
   it('reads nothing again after a sign-in', async () => {

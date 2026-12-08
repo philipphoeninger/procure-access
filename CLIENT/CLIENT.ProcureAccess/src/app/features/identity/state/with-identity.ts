@@ -6,6 +6,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStoreFeature, withComputed, withMethods, withState } from '@ngrx/signals';
 
 import { SessionLimits } from '@app/core/session/session-limits';
+import { SessionMarker } from '@app/core/session/session-marker';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
 import { OrganizationApiService } from '@app/features/organization/services/api/organization-api.service';
 import { LOADING_INPUT } from '@app/shared/state/with-loading';
@@ -95,6 +96,7 @@ export const withIdentity = () =>
         authService = inject(AuthService),
         organizationApiService = inject(OrganizationApiService),
         limits = inject(SessionLimits),
+        marker = inject(SessionMarker),
       ) => {
         let firstProbe: Promise<User | null> | null = null;
 
@@ -109,6 +111,7 @@ export const withIdentity = () =>
 
         function clearSession(): void {
           limits.clear();
+          marker.forget();
           patchState(state, {
             user: null,
             session: null,
@@ -240,9 +243,12 @@ export const withIdentity = () =>
 
           /**
            * Signs in and reloads the session. Rejects with the `HttpErrorResponse` of the login
-           * (400 `validation` for a wrong address or password); the form shows it (R-AUTH-03).
+           * (400 `validation` for a wrong address or password); the form shows it (R-AUTH-03). The
+           * session marker is forgotten first: the new session is this tab's own, not one another
+           * tab began (#484); the login overlay decides what another account means here (D3 (b)).
            */
           async signIn(email: string, password: string): Promise<User | null> {
+            marker.forget();
             await authService.login(email, password);
             patchState(state, { user: null });
             return loadSession();

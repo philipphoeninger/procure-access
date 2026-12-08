@@ -11,6 +11,7 @@ import { withLoading } from '@app/shared/state/with-loading';
 import { API_URL } from '@app/app.config';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
 import { SessionLimits } from '@app/core/session/session-limits';
+import { SessionMarker } from '@app/core/session/session-marker';
 import { SessionResponse } from '../models/session';
 import { withIdentity } from './with-identity';
 
@@ -162,6 +163,25 @@ describe('withIdentity (session from GET /auth/session, ARCHITECTURE §8.3)', ()
     await expect(signingIn).resolves.toEqual(legacyUser);
 
     expect(store.signedIn()).toBe(true);
+  });
+
+  it('signIn() and signOut() forget the session marker: the next session is this tab\'s own (#484)', async () => {
+    const store = setUp();
+    const marker = TestBed.inject(SessionMarker);
+    marker.receive('session-of-the-user-before');
+
+    const signingIn = store.signIn('mod@example.test', 'secret');
+    marker.receive('session-of-the-moderator');
+    (await expectRequest(LOGIN)).flush(null, { status: 204, statusText: 'No Content' });
+    await answerProbe(moderator);
+    await signingIn;
+    expect(marker.changed()).toBe(0);
+
+    const signingOut = store.signOut();
+    (await expectRequest(LOGOUT)).flush(null, { status: 204, statusText: 'No Content' });
+    await signingOut;
+    marker.receive('session-of-the-next-user');
+    expect(marker.changed()).toBe(0);
   });
 
   it('signIn() rejects with the refused login and stays signed out', async () => {

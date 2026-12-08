@@ -6,7 +6,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { registerAccount } from '../support/accounts';
 import { SessionClock } from '../support/clock';
-import { accountMenuButton, signInThroughApi } from '../support/session';
+import { accountMenuButton, openAccountMenu, signInThroughApi } from '../support/session';
 import { CONFIRMED_USER, TEST_USER_PASSWORD } from '../support/users';
 
 /**
@@ -28,6 +28,9 @@ const overlay = (page: Page) => page.getByRole('dialog', { name: 'Sie wurden abg
 const announcement = (page: Page) => page.locator('.cdk-live-announcer-element');
 const dark = (page: Page) => page.getByRole('radio', { name: 'Dunkel' });
 const RESTORED = 'Sie sind wieder angemeldet. Ihre Eingaben sind erhalten.';
+const OTHER_ACCOUNT = 'Sie wurden in einem anderen Tab mit einem anderen Konto angemeldet. Die Seite wurde neu geladen.';
+/** The notice why the page changed (`shell.session.otherAccount`, #487): visible until closed, announced by the snackbar. */
+const otherAccountNotice = (page: Page) => page.locator('mat-snack-bar-container').filter({ hasText: OTHER_ACCOUNT });
 
 /**
  * Records every text of the live announcer from now on: after the sign-in in the overlay the
@@ -193,6 +196,8 @@ test.describe('J5 session (R-AUTH-06, R-AUTH-07)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${CONFIRMED_USER}`);
     expect(await announcements(page)).not.toContain(RESTORED);
+    // The user chose the other account in this tab: no notice of another tab (O-S8-2, #487).
+    await expect(otherAccountNotice(page)).toHaveCount(0);
   });
 
   // TD-63 (S7-12): the two tabs are two pages of one browser context, which share the session cookie.
@@ -216,6 +221,40 @@ test.describe('J5 session (R-AUTH-06, R-AUTH-07)', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${CONFIRMED_USER}`);
+    await expect(otherAccountNotice(page)).toBeVisible();
+    await expect(warning(page)).toHaveCount(0);
+    await expect(overlay(page)).toHaveCount(0);
+  });
+
+  // #484 (S8-05, O-S8-2): a tab in use never reaches its warning time, so the probe above never
+  // runs there; the session marker of its next answer tells it. Two pages of one browser context,
+  // as above: two contexts never share a cookie. The other account is this test's own, because the
+  // tab's request already runs as that account.
+  test('INV:SEC-07 another account signing in in another tab ends the page of a tab in use with its next answer, and a notice says why', async ({ page }, testInfo) => {
+    const other = `j5-other-${testInfo.project.name}-${testInfo.workerIndex}-${Date.now()}@example.invalid`;
+    await registerAccount(page.request, other, PASSWORD);
+    const { address } = await signedInOnSettings(page, testInfo);
+    await openSettings(page);
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${address}`);
+
+    const otherTab = await page.context().newPage();
+    await otherTab.setViewportSize(WIDE);
+    await signInThroughApi(otherTab, other, PASSWORD);
+    await otherTab.goto('/');
+    await expect(accountMenuButton(otherTab)).toHaveAccessibleName(`Konto, angemeldet als ${other}`);
+    // Nothing told the first tab yet: it sent no request.
+    await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${address}`);
+
+    // The first tab goes on working: S61 reads the account, and the answer belongs to another session.
+    const menu = await openAccountMenu(page);
+    await menu.getByRole('menuitem', { name: 'Konto', exact: true }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${other}`);
+    await expect(otherAccountNotice(page)).toBeVisible();
+    await expect(otherAccountNotice(page).locator('[aria-live]')).toContainText(OTHER_ACCOUNT);
     await expect(warning(page)).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0);
   });
