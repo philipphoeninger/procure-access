@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Buffers.Text;
 using System.Globalization;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -32,6 +34,13 @@ namespace ProcureAccess.Modules.IdentityAccess.Session;
 /// <item>Every answer to an authenticated request carries the two limits in
 /// <see cref="ExpiresAtHeader"/> and <see cref="AbsoluteExpiresAtHeader"/>, also the answer of a
 /// sign-in; a sign-out takes them away.</item>
+/// <item>The same answers carry <see cref="MarkerHeader"/>, a random value made at the sign-in and kept
+/// in the ticket (ARCHITECTURE §9.1, C225; owner decision O-S8-2, #484). It says nothing about the
+/// user: it is neither derived from the user id nor from the address, and every session has its
+/// own. A tab compares it with the one it saw before; a change means that the browser's session is
+/// another one now, signed in in another tab, and the tab asks the probe who it belongs to. Like
+/// the limits it is written only for an authenticated request, whose answer is never cached
+/// (TEN-04), so no public answer carries it.</item>
 /// </list>
 /// </remarks>
 internal sealed class SessionCookieEvents(TimeProvider clock, SessionSettings settings) : CookieAuthenticationEvents
@@ -44,6 +53,15 @@ internal sealed class SessionCookieEvents(TimeProvider clock, SessionSettings se
 
     /// <summary>Response header with the absolute limit of the session (ISO 8601 UTC, whole seconds).</summary>
     public const string AbsoluteExpiresAtHeader = "X-Session-Absolute-Expires-At";
+
+    /// <summary>Key of the session marker in <see cref="AuthenticationProperties.Items"/>.</summary>
+    public const string MarkerKey = "pa:marker";
+
+    /// <summary>Response header with the marker of the session (opaque, 22 characters base64url).</summary>
+    public const string MarkerHeader = "X-Session-Marker";
+
+    /// <summary>Random bytes of a marker: enough that two sessions never share one.</summary>
+    private const int MarkerBytes = 16;
 
     public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)
     {
@@ -61,7 +79,9 @@ internal sealed class SessionCookieEvents(TimeProvider clock, SessionSettings se
     {
         // Only a fresh sign-in sets the time; a renewal re-signs with the existing items.
         context.Properties.Items.TryAdd(SignedInUtcKey, clock.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
-        WriteExpiryHeaders(context.Response, context.Properties);
+        // A session from before the marker existed gets one with its first renewal.
+        context.Properties.Items.TryAdd(MarkerKey, Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(MarkerBytes)));
+        WriteSessionHeaders(context.Response, context.Properties);
         return base.SigningIn(context);
     }
 
@@ -69,6 +89,7 @@ internal sealed class SessionCookieEvents(TimeProvider clock, SessionSettings se
     {
         context.Response.Headers.Remove(ExpiresAtHeader);
         context.Response.Headers.Remove(AbsoluteExpiresAtHeader);
+        context.Response.Headers.Remove(MarkerHeader);
         return base.SigningOut(context);
     }
 
@@ -107,7 +128,7 @@ internal sealed class SessionCookieEvents(TimeProvider clock, SessionSettings se
             context.ShouldRenew = true;
         }
 
-        WriteExpiryHeaders(context.Response, context.Properties);
+        WriteSessionHeaders(context.Response, context.Properties);
     }
 
     /// <summary>
@@ -120,10 +141,18 @@ internal sealed class SessionCookieEvents(TimeProvider clock, SessionSettings se
         return Task.CompletedTask;
     }
 
-    private void WriteExpiryHeaders(HttpResponse response, AuthenticationProperties properties)
+    private void WriteSessionHeaders(HttpResponse response, AuthenticationProperties properties)
     {
         Write(ExpiresAtHeader, properties.ExpiresUtc);
         Write(AbsoluteExpiresAtHeader, AbsoluteExpiry(properties, settings));
+        if (properties.Items.TryGetValue(MarkerKey, out var marker) && !string.IsNullOrEmpty(marker))
+        {
+            response.Headers[MarkerHeader] = marker;
+        }
+        else
+        {
+            response.Headers.Remove(MarkerHeader);
+        }
 
         void Write(string name, DateTimeOffset? value)
         {

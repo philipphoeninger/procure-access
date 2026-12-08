@@ -39,8 +39,9 @@ const MINUTE = 60_000;
  *    failed probe only closes the warning, and the next request decides.
  * 4. A probe that shows another user than this tab held (they signed in in another tab) ends the
  *    previous user's page as the login overlay does for another account: their in-memory data goes
- *    and the start page shows (owner decision S5-30 D3 (b); TD-63, S7-12). The new session is
- *    planned like any other.
+ *    and the start page shows (owner decision S5-30 D3 (b); TD-63, S7-12), with the notice why
+ *    (#487, S8-05). The new session is planned like any other. A tab in use learns of it earlier,
+ *    through `OtherSessionWatch` (#484).
  *
  * Times are compared with the browser's clock; a wrong clock moves the warning (S5-30 open point).
  * A limit that has already passed when it is planned shows nothing: the next request answers 401
@@ -156,7 +157,7 @@ export class SessionWarningService {
     }
     if (check === 'otherUser') {
       this.closeWarning();
-      void this.signOutService.anotherUserSignedIn();
+      void this.signOutService.anotherUserSignedInElsewhere();
     }
     return false;
   }

@@ -11,6 +11,7 @@ import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { createShellDoubles, SHELL_TEST_ROUTES, TEST_ORGANIZATIONS } from '@app/testing/shell-test-doubles';
 import { OrganizationSummary } from '@app/features/organization/models/organization';
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { MainNav } from './main-nav';
 
 async function renderNav(layout: 'bar' | 'drawer' = 'bar', signedIn = false, organizations: OrganizationSummary[] = []) {
@@ -247,6 +248,32 @@ describe('MainNav', () => {
       await fixture.whenStable();
 
       expect(router.url).toBe('/organisation/org-v/mitglieder');
+    });
+
+    it('OrganisationSwitched_OutsideS21_IsAnnouncedWithItsName (TD-66, O-S8-2)', async () => {
+      const { fixture } = await renderNav('bar', true, TEST_ORGANIZATIONS);
+      const announce = vi.spyOn(TestBed.inject(A11yAnnouncerService), 'announce').mockResolvedValue();
+      await TestBed.inject(Router).navigateByUrl('/produkte');
+
+      screen.getByRole('button', { name: 'Organisation: Ämter Musterhausen' }).click();
+      await fixture.whenStable();
+      screen.getByRole('menuitemradio', { name: /Verein Beispiel/ }).click();
+      await fixture.whenStable();
+
+      expect(announce).toHaveBeenCalledExactlyOnceWith('shell.org.switched', { name: 'Verein Beispiel' });
+    });
+
+    it('OrganisationSwitched_OnS21_IsAnnouncedOnlyAsThePageChange (TD-66)', async () => {
+      const { fixture } = await renderNav('bar', true, TEST_ORGANIZATIONS);
+      const announce = vi.spyOn(TestBed.inject(A11yAnnouncerService), 'announce').mockResolvedValue();
+      await TestBed.inject(Router).navigateByUrl('/organisation/org-a/mitglieder');
+
+      screen.getByRole('button', { name: 'Organisation: Ämter Musterhausen' }).click();
+      await fixture.whenStable();
+      screen.getByRole('menuitemradio', { name: /Verein Beispiel/ }).click();
+      await fixture.whenStable();
+
+      expect(announce).not.toHaveBeenCalledWith('shell.org.switched', expect.anything());
     });
 
     it('stays on any other page when it switches', async () => {
