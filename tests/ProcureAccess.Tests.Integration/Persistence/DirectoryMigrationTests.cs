@@ -158,6 +158,39 @@ public sealed class DirectoryMigrationTests(ApiFixture api) : IAsyncDisposable
         }
     }
 
+    /// <summary>S8-11 in the schema: a withdrawn entry has its date, and no other entry has one.</summary>
+    [Theory]
+    [InlineData("Published", false, true)]
+    [InlineData("Restricted", false, true)]
+    [InlineData("Withdrawn", true, true)]
+    [InlineData("Withdrawn", false, false)]
+    [InlineData("Published", true, false)]
+    public async Task PublishedEntry_StateAndWithdrawalDate_OnlyTogether(string state, bool withDate, bool allowed)
+    {
+        var connectionString = await MigratedDatabaseAsync();
+        var product = Guid.NewGuid();
+        await ExecuteAsync(connectionString, $"""
+            INSERT INTO directory."SoftwareProducts" ("Id", "Name", "NormalizedKey", "CreatedAt")
+            VALUES ('{product}', 'Produkt', 'produkt', now())
+            """);
+        var insert = $"""
+            INSERT INTO directory."PublishedEntries"
+                ("Id", "SoftwareProductId", "Channel", "OriginKind", "ContributorProfileId", "State", "FirstPublishedAt", "WithdrawnAt")
+            VALUES ('{Guid.NewGuid()}', '{product}', 'Independent', 'DirectContribution', '{Guid.NewGuid()}', '{state}', now(), {(withDate ? "now()" : "NULL")})
+            """;
+
+        if (allowed)
+        {
+            await ExecuteAsync(connectionString, insert);
+        }
+        else
+        {
+            var refused = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(connectionString, insert));
+            refused.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+            refused.ConstraintName.ShouldBe("CK_PublishedEntries_State_WithdrawnAt");
+        }
+    }
+
     /// <summary>
     /// The unique indexes the write paths rely on: <c>ClientRequestId</c> on its own (PUB-06, C64)
     /// and the version number per entry (C42).

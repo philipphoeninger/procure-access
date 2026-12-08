@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -13,19 +14,23 @@ namespace ProcureAccess.Modules.Directory.Search;
 /// <summary>
 /// The 200 answer of a public directory endpoint with the HTTP caching of ARCHITECTURE §9.6
 /// (TEN-04, directory part): an <c>ETag</c> over language and body, 304 for a matching
-/// <c>If-None-Match</c>, and <c>public, max-age=3600, must-revalidate</c>. The answer names its
-/// language and varies by <c>Accept-Language</c> (API-06). The same shape as the catalog's
-/// <c>CatalogJsonAnswer</c>, which is internal to the Catalog module.
+/// <c>If-None-Match</c>, and <c>public, max-age=…, must-revalidate</c> with the age the endpoint
+/// names. The answer names its language and varies by <c>Accept-Language</c> (API-06). The same
+/// shape as the catalog's <c>CatalogJsonAnswer</c>, which is internal to the Catalog module.
 /// </summary>
 /// <remarks>
-/// A signed-in request still leaves with <c>no-cache,no-store</c>: the cookie handler sets it when
-/// it renews the session (ARCHITECTURE §9.6, C165). An anonymous reader may see a new publication
-/// or a withdrawal up to an hour late (S7-25 protocol, open points).
+/// <para><b>Two ages (owner decision O-S8-4, TD-106).</b> The search keeps
+/// <see cref="SearchCacheAge"/>, one hour. The product page, its entries and the entry detail get
+/// the 🔧 <c>Directory:Entries:CacheAge</c> (five minutes): what a withdrawal hides and what a
+/// content purge removed (PRV-10) reaches an anonymous reader at most that much later. The search
+/// may list a product up to an hour after its last entry was withdrawn; its page then answers 404.</para>
+/// <para>A signed-in request still leaves with <c>no-cache,no-store</c>: the cookie handler sets it
+/// when it renews the session (ARCHITECTURE §9.6, C165).</para>
 /// </remarks>
 internal static class DirectoryJsonAnswer
 {
-    /// <summary><c>Cache-Control</c> of a public directory answer (ARCHITECTURE §9.6).</summary>
-    public const string PublicCacheControl = "public, max-age=3600, must-revalidate";
+    /// <summary>How long the public search may be answered from a cache (ARCHITECTURE §9.6).</summary>
+    public static readonly TimeSpan SearchCacheAge = TimeSpan.FromHours(1);
 
     /// <summary>
     /// The language of every directory answer: its catalog names come from releases with German
@@ -36,7 +41,11 @@ internal static class DirectoryJsonAnswer
 
     private const string JsonContentType = "application/json; charset=utf-8";
 
-    public static IResult Create<T>(T response, JsonSerializerOptions options, HttpContext context)
+    /// <summary><c>Cache-Control</c> of a public directory answer that may be <paramref name="age"/> old.</summary>
+    public static string CacheControlOf(TimeSpan age) =>
+        string.Create(CultureInfo.InvariantCulture, $"public, max-age={(long)age.TotalSeconds}, must-revalidate");
+
+    public static IResult Create<T>(T response, JsonSerializerOptions options, HttpContext context, TimeSpan cacheAge)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(context);
@@ -44,7 +53,7 @@ internal static class DirectoryJsonAnswer
         var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(Hash(body))}\"");
 
         context.Response.GetTypedHeaders().ETag = etag;
-        context.Response.Headers.CacheControl = PublicCacheControl;
+        context.Response.Headers.CacheControl = CacheControlOf(cacheAge);
         context.Response.Headers.ContentLanguage = Language;
         context.Response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptLanguage);
 
