@@ -104,16 +104,18 @@ public partial class PublishedEntryConstructionTests
 
     /// <summary>
     /// ARC-07, second half (S8-10): who calls the factory and who creates a product identity. The
-    /// write paths are listed as they are built — Flow B's <c>PublicationService</c> today,
-    /// <c>ContributionService</c> (Flow D, which never creates a product) and
-    /// <c>VendorPublicationService</c> (Flow E) with their tasks — and beside them only the seeder
-    /// of the test directory, which runs in Development and E2E alone (S7-24, SEC-06).
+    /// write paths are listed as they are built — Flow B's <c>PublicationService</c>, since S8-13
+    /// Flow D's <c>ContributionService</c>, which publishes and never creates a product (PUB-03),
+    /// and <c>VendorPublicationService</c> (Flow E) with its task — and beside them only the
+    /// seeder of the test directory, which runs in Development and E2E alone (S7-24, SEC-06).
     /// </summary>
-    [Fact(DisplayName = "INV:ARC-07 " + nameof(FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths))]
+    [Fact(DisplayName = "INV:ARC-07 INV:PUB-03 " + nameof(FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths))]
     [Trait("Invariant", "ARC-07")]
+    [Trait("Invariant", "PUB-03")]
     public void FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths()
     {
-        string[] callers = [DirectoryModuleFolder + "/Publication/PublicationService.cs", DirectoryModuleFolder + "/Seeding/TestDirectorySeeder.cs"];
+        string[] creators = [DirectoryModuleFolder + "/Publication/PublicationService.cs", DirectoryModuleFolder + "/Seeding/TestDirectorySeeder.cs"];
+        string[] callers = [.. creators, DirectoryModuleFolder + "/Contribution/ContributionService.cs"];
 
         // Both types are internal to the module, so nothing outside it can call them.
         typeof(PublishedEntryFactory).IsPublic.ShouldBeFalse();
@@ -122,7 +124,7 @@ public partial class PublishedEntryConstructionTests
         sources.Where(file => CountMatches(file.FullPath, FactoryCall()) > 0).Select(file => file.Path)
             .ShouldBe(callers, ignoreOrder: true, "Only a write path publishes through PublishedEntryFactory (ARC-07).");
         sources.Where(file => CountMatches(file.FullPath, IdentityCreation()) > 0).Select(file => file.Path)
-            .ShouldBe(callers, ignoreOrder: true, "Only Flows B and E create a product identity (ARC-07, PUB-03).");
+            .ShouldBe(creators, ignoreOrder: true, "Only Flows B and E create a product identity (ARC-07, PUB-03).");
 
         // The forms the scan has to see, and one it must not take for a call.
         FactoryCall().Count("var result = await factory.PublishAsync(request, ct);").ShouldBe(1);

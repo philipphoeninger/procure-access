@@ -80,6 +80,9 @@ public static class CatalogModule
         services.AddScoped<ICatalogValueNames, CatalogValueNamesReader>();
         services.AddScoped<ICatalogCriterionTitles, CatalogCriterionTitles>();
 
+        // The criteria an experience report may assess, across all product parts (CAT-15, S8-13).
+        services.AddScoped<ICatalogReportCriteria, CatalogReportCriteriaReader>();
+
         return services;
     }
 

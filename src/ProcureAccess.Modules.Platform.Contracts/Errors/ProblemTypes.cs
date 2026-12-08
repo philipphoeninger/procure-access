@@ -112,6 +112,13 @@ public static class ProblemTypes
     /// </summary>
     public const string RequestConflict = "request-conflict";
 
+    /// <summary>
+    /// 422: an experience report without the consent of its author (SPEC §8.6, §8.23, R-CTR-02;
+    /// ARCHITECTURE C48; PRV-09; S8-13). Carries a field error at <c>consent</c>; the client shows
+    /// <c>contribute.report.consent.error</c> at the checkbox.
+    /// </summary>
+    public const string ConsentRequired = "consent-required";
+
     /// <summary>Every name above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -119,6 +126,6 @@ public static class ProblemTypes
         NoCriteriaList, ProfileMismatch, EntryWithdrawn, SelectionExcluded, ReleaseMismatch,
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
-        DisplayNameTaken, RequestConflict,
+        DisplayNameTaken, RequestConflict, ConsentRequired,
     ];
 }

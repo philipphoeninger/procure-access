@@ -5,6 +5,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Domain;
 using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
@@ -31,7 +32,7 @@ public partial class DirectoryReadContractTests
     private static readonly Type[] Answers =
     [
         typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse),
-        typeof(IdentityMatchesResponse),
+        typeof(IdentityMatchesResponse), typeof(ContributionResponse),
     ];
 
     private static readonly string[] CountNames =
