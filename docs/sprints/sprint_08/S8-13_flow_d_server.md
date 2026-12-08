@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-13, part a (of 3 points) · **Issues:** none
 > **Requirements / invariants:** R-CTR-02, R-CTR-03 and the first half of R-CTR-04 (server); **PUB-03**, **PUB-16**, **PRV-09** → `active`; Flow D cases for PUB-04, PUB-06, CAT-15, ARC-07, SEC-10, API-05, PRV-03, PRV-04, PRV-10, SIG-06, SIG-12
-> **Status:** done — pull request open (2026-12-08)
+> **Status:** done — pull request #548 open (2026-12-08)
 > **Scope:** `POST /api/v1/directory/products/{id}/contributions` — the experience report through `PublishedEntryFactory`, with its two rate limits, the consent-text setting and the catalog contract for the criteria a report may assess. **Not in part a (S8-13b):** the product request (S52: entity, Directory migration, endpoint, its rate limit) and the read `GET …/contribution-criteria` that serves the offered criteria to S51. **No EF migration**, no new package, project or project reference, no UI string, no client change.
 > **Owner decisions (2026-12-08, on the plan):** **O-S8-10** a report is never updated — withdrawn and written anew —, earlier versions are shown nowhere · **1 (a)** the same profile may publish a second report about the same product · **3 (a)** the server accepts only the 🔧 configured version of the consent text · **4 (a)** the read of the offered criteria belongs to S8-13 (part b) · **5 (a)** the product request needs a confirmed address (part b) · **6 (a)** split into S8-13a and S8-13b · the new problem type `consent-required` and the 404 for an unknown product as planned. **Decision 2 — who a product request names, the user or a profile — is open** (discussion started; needed for S8-13b only).
 
