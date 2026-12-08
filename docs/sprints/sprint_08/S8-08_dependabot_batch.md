@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-08 (0.5 points) · **Pull requests:** #539 (successor of #493), #535, #537, #538, #523, #536, #524; Dependabot alerts 18 and 19; TECH_DEBT_v7 TD-95 (the Npgsql pin of the Directory module), §7 „Open Dependabot PRs“, §9.4 (first weekly run after S7-03)
 > **Requirements / invariants:** none; every test level stays green; no invariant flipped, no new TESTING version
-> **Status:** done by Claude Code (2026-12-08). The fixes are commits on the Dependabot branches; each pull request is reported to the owner, who merges one at a time (not merged here). This pull request (protocol, CODEBASE) open, not merged. **E2E left to CI:** another session used the local E2E stack, so it was not started; CI ran the five browser jobs on every pull request of the batch.
+> **Status:** done by Claude Code (2026-12-08). The seven Dependabot pull requests merged by the owner one at a time (17:21 – 18:36 UTC), each rebased on the previous merge and green in CI (18/18); afterwards no open Dependabot alert and no open Dependabot pull request. This pull request (#546: protocol, CODEBASE) open, not merged. **E2E left to CI:** another session used the local E2E stack, so it was not started; CI ran the five browser jobs on every pull request of the batch.
 > **Scope:** exactly the row of S8-08. No EF migration, no .NET or client code, no screen, no UI string, no new package (only new versions of existing ones).
 > **Owner decisions (2026-12-08, in the session):** (1) #539 counts as the successor of #493; (2) Claude rebases each pull request with `gh pr update-branch <n> --rebase` after the owner's previous merge.
 
@@ -72,13 +72,13 @@ minimatch 11.0.9 → **11.0.11** in the client lock file (BlueOak-1.0.0, OSI-app
 
 Rebased to 5b266d54 (Dependabot's commit e3be46c9 and the image commit) on d9026051; CI 18/18 green, the five E2E jobs in the 1.65.2 image; merged by the owner at c5fe4069.
 
-### 2.7 #524 (e2e) — alert 18
+### 2.7 #524 (e2e) — alert 18, merged 2026-12-08 18:36 UTC
 
-minimatch 11.0.9 → 11.0.10 in `e2e/package-lock.json`. No change needed (F7).
+minimatch 11.0.9 → 11.0.10 in `e2e/package-lock.json` (development tool). No change needed. Dependabot recreated it after the merge of #536 (18:23:13 UTC, still 11.0.10); rebased to 05165b0f on c5fe4069. CI 18/18 green, so also `Write_InsertSentAndFailed_DoesNotStoreTheBatchAgain` on a `main` with S8-01 (F7). Merged by the owner at 8e1a2f5d.
 
 ### 2.8 This branch
 
-The protocol and CODEBASE §2.157 (`quality.md`, README row and summary entry). No lock file, no workflow, no `dependabot.yml` change.
+The protocol and CODEBASE §2.157 (`quality.md`, README row and summary entry). No lock file, no workflow, no `dependabot.yml` change. `main` 8e1a2f5d merged in after the last Dependabot merge (the branch was pushed, so a merge, not a rebase).
 
 ## 3. Self-review
 
@@ -107,10 +107,16 @@ No correctness or security finding that affects current behaviour.
 | #536 locally (74bc4850): `npm ci`, `typecheck`, `lint` (`e2e/`), `npx playwright --version`, `check-base-images` | Green; 1.65.2; 7 images match |
 | #535: the pinned SHA against the tag v7.2.0 | Same commit |
 | CI on 30d57b92 + the fixes: #539 (e96da0f6), #537 (c5a03b73), #538 (aa4628eb), #536 (74bc4850) | 18/18 green each |
+| CI at the merged heads, each on the previous merge: #539 e96da0f6, #535 f8a08bef, #537 655e7184, #538 926ca82b, #523 89878d89, #536 5b266d54, #524 05165b0f | 18/18 green each |
+| #538 after its rebase on #537 (926ca82b) locally: `npm ci`, `npm ls`, `check-icons`, lint, `ng test`, `build:release` | Green; 1460/1460 |
+| `main` 8e1a2f5d after the batch: `npm audit --package-lock-only` (client, `e2e/`; all and `--omit=dev`) | 0 each |
+| `main` 8e1a2f5d: `dotnet list ProcureAccess.sln package --vulnerable --include-transitive` | No vulnerable package in any project |
+| GitHub after #524: open Dependabot alerts, open Dependabot pull requests | 0, 0 (alerts 18 and 19 `fixed`) |
 | This branch: `check-invariants`, `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images` | Green |
 | `reuse lint-file` on the changed files (Docker; in a worktree the full `reuse lint` also scans build output) | No finding |
 | E2E | Not run locally: another session used the local E2E stack; CI ran the five E2E jobs on every pull request of the batch |
 
 ## 5. Open points
 
-1. **TECH_DEBT (next version, sprint close-out):** TD-95 done with #539 (its last part); §7 „Open Dependabot PRs“ and the §9.4 watch item „the first weekly Dependabot run after S7-03“ done (F2); alerts 18 and 19 closed through #523/#524 once merged.
+1. **TECH_DEBT (next version, sprint close-out):** TD-95 done with #539 (its last part); §7 „Open Dependabot PRs“ and the §9.4 watch item „the first weekly Dependabot run after S7-03“ done (F2); alerts 18 and 19 fixed through #523/#524.
+2. **Dependabot recreates a pending pull request after a merge into the same lock file** (#523 after #538, #524 after #536), and may pick a newer patch while doing so (#523: 11.0.10 → 11.0.11). The commit on the pull request is then Dependabot's new one; check the version and the head at merge time (as TECH_DEBT_v7 §9.4 „Dependabot rebases a PR after the CI review“ says). Nothing to change.
