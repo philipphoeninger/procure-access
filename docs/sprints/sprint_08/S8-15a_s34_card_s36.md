@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-15, part a (of 3 points) · **Issues:** none
 > **Requirements / invariants:** R-CAN-04, R-CAN-09, R-PUB-05, R-PUB-07 – R-PUB-09 (UI); no invariant changes status — PUB-15 and WSP-04 gain their client cases, A11Y-01 and A11Y-09 the new states; WSP-04 is complete with it (server since TESTING v144, the note of the removal now)
-> **Status:** done — pull request open (2026-12-08)
+> **Status:** done — pull request #547 open (2026-12-08)
 > **Scope:** the card „Veröffentlichung“ of S34, „Eintrag aktualisieren“ in the title row, S35 in update mode, the withdrawal dialog S36 as one component for S34 and S53, the note of a removal of a published candidate; the reflow test of these states. **Client only:** no server change, no EF migration, no new package. **Not in part a:** J2 complete (keyboard only, five browser projects, A11Y-02) and the s40 search counts that J2's entry would change — S8-15b.
 > **Owner decisions (2026-12-08, on the plan of S8-15):** „Go on with your recommendations“ — **D1 (a)** the profile on the card, new key `candidate.published.profile` · **D2 (a)** own texts for S35 updating (`publish.update.*`, `pageTitle.publish.update*`) and `publish.step3.fixed` · **D3 (a)** an error notice in S36, `publish.withdraw.error.title` · **D4 (a)** `candidate.published.changed` only together with „Eintrag aktualisieren“ · **D5 (a)** the row „Im Produktverzeichnis“ with the linked product and S8-14b P2 in S8-21; meanwhile the row is left out while the candidate has an entry · **D6 (a)** s40 compares its counts with the answer the page received (S8-15b) · **split** into S8-15a (this) and S8-15b (J2).
 
