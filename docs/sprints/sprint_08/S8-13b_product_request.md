@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-13, part b (of 3 points) · **Issues:** none
 > **Requirements / invariants:** R-CTR-04 (server) and the server source of R-CTR-03; no invariant changes status — **PUB-03** gains the product request, **CAT-15** the read of a report's criteria and its agreement with the report endpoint, **PRV-03** its one named exception; cases for PUB-04, SEC-10, API-05, PRV-04, TEN-01, OPS-03
-> **Status:** done — pull request open (2026-12-09)
+> **Status:** done — pull request #549 open (2026-12-09)
 > **Scope:** `POST /api/v1/directory/product-identity-requests` with the entity `ProductIdentityRequest`, its Directory migration and its rate limit; `GET /api/v1/directory/contribution-criteria`. Part a (the experience report): `docs/sprints/sprint_08/S8-13_flow_d_server.md`, PR #548, merged. **Not in this task:** S81's list, accept, reject and the e-mails (S8-22); the account deletion and the export of step 6 (S8-24); S51 and S52 (S8-16). **One EF migration** (Directory: `AddProductIdentityRequests`); no new package, project or project reference, no UI string, no client change.
 > **Owner decisions:** from the plan of S8-13 (2026-12-08): **2 (a)** a product request names the account that asked, not a contributor profile (taken 2026-12-09 after the discussion) · **4 (a)** the read of the offered criteria belongs to S8-13 · **5 (a)** the request needs a confirmed address. On the plan of this part (2026-12-09): **1 (a)** the criteria read is for every signed-in user, never cached, without a rate limit of its own · **2 (a)** the same proposal sent twice is stored twice.
 
