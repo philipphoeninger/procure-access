@@ -137,7 +137,7 @@ RBush.Signed 4.0.0
   Project: https://github.com/viceroypenguin/RBush
   Texts: [2]
 
-Serilog 4.4.0
+Serilog 4.4.2
   Licence: Apache-2.0
   Copyright: Copyright © Serilog Contributors
   Project: https://serilog.net/
@@ -179,10 +179,10 @@ Serilog.Settings.Configuration 10.0.0
   Project: https://github.com/serilog/serilog-settings-configuration
   Texts: [7]
 
-Serilog.Sinks.Console 6.1.1
+Serilog.Sinks.Console 6.1.2
   Licence: Apache-2.0
   Authors: Serilog Contributors
-  Project: https://github.com/serilog/serilog-sinks-console
+  Project: https://github.com/serilog/serilog/tree/main/src/Serilog.Sinks.Console
   Texts: [7]
 
 Serilog.Sinks.Debug 3.0.0
@@ -2873,7 +2873,7 @@ OR MODIFICATIONS.
 
 
 [7] Apache-2.0 licence
-    Applies to: Serilog 4.4.0, Serilog.AspNetCore 10.0.0, Serilog.Enrichers.Environment 3.0.1, Serilog.Extensions.Hosting 10.0.0, Serilog.Extensions.Logging 10.0.0, Serilog.Formatting.Compact 3.0.0, Serilog.Settings.Configuration 10.0.0, Serilog.Sinks.Console 6.1.1, Serilog.Sinks.Debug 3.0.0, Serilog.Sinks.File 7.0.0, SixLabors.Fonts 1.0.0, Swashbuckle.AspNetCore.SwaggerUI 11.0.1
+    Applies to: Serilog 4.4.2, Serilog.AspNetCore 10.0.0, Serilog.Enrichers.Environment 3.0.1, Serilog.Extensions.Hosting 10.0.0, Serilog.Extensions.Logging 10.0.0, Serilog.Formatting.Compact 3.0.0, Serilog.Settings.Configuration 10.0.0, Serilog.Sinks.Console 6.1.2, Serilog.Sinks.Debug 3.0.0, Serilog.Sinks.File 7.0.0, SixLabors.Fonts 1.0.0, Swashbuckle.AspNetCore.SwaggerUI 11.0.1
 
 Apache License
 Version 2.0, January 2004
