@@ -60,7 +60,7 @@ import { Project, projectPath, PROJECTS_PATH } from '../../models/projects';
 import { CandidatesApiService } from '../../services/api/candidates-api.service';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { NEW_PRODUCT, PublishDraft, PublishDraftService } from '../../services/publish-draft.service';
-import { blockedBy, choosesProduct, loadPublishView, PublishLoad, publishState } from './publish-load';
+import { blockedBy, choosesProduct, loadPublishView, PublishLoad, PublishView, publishState, publishTitleKey, updatesEntry } from './publish-load';
 
 /** The UX copy keys of the four step names, in order (`pageTitle.publish.step`'s `{{step}}`). */
 const STEP_NAME_KEYS = ['publish.step1.name', 'publish.step2.name', 'publish.step3.name', 'publish.step4.name'] as const;
@@ -107,6 +107,13 @@ type SubmitFailure = { kind: 'notice'; text: TextKey } | { kind: 'unconfirmed' }
  * - **Success** in place: H1 `publish.success.title` with the focus and its page title,
  *   „Eintrag ansehen“ → S42 and „Zurück zum Produkt“.
  * - A Reader gets „Kein Zugriff“ in place, an archived project its note (R-PRJ-05).
+ * - **Update mode** (S8-15; R-PUB-05, R-PUB-07, PUB-15) for a candidate with an entry, opened by
+ *   „Eintrag aktualisieren“ on S34: H1, page titles, the button and the success page say
+ *   „aktualisieren“ (`publish.update.*`, `pageTitle.publish.update*`; UX copy U224, U225); step 1
+ *   is skipped; step 3 renders no chooser but `publish.step3.fixed` with the profile of the first
+ *   publication, which the request sends. When the entry belongs to another user's profile (the
+ *   page reached by its address), step 3 shows `publish.error.profileMismatch` instead and offers
+ *   no way on, as the server would refuse every profile.
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2023-633
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2053-2438
@@ -177,6 +184,15 @@ export class PublishPage {
     const shown = this.shown();
     return shown === null ? null : blockedBy(shown.project, shown.candidate);
   });
+  /** A new version of the candidate's entry (S8-15): step 1 skipped, the profile fixed. */
+  protected readonly update = computed(() => {
+    const shown = this.shown();
+    return shown !== null && updatesEntry(shown.candidate);
+  });
+  /** In update mode the profile of the first publication when it is the user's own; else null (PUB-15). */
+  protected readonly fixedProfile = computed(() => fixedProfileOf(this.view()));
+  /** In update mode an entry under another user's profile: no profile can be sent (R-PUB-07). */
+  protected readonly otherProfile = computed(() => this.update() && this.fixedProfile() === null);
   /** Step 1 shows unless the candidate has an entry (R-PUB-03). */
   protected readonly withProductStep = computed(() => {
     const shown = this.shown();
@@ -240,7 +256,7 @@ export class PublishPage {
     this.draft = (resume ? this.drafts.resume(candidateId) : null) ?? this.drafts.start(candidateId);
     if (resume && this.draft.step === PRODUCT_STEP) this.draft = { ...this.draft, step: CONTENT_STEP };
     this.product.set(this.draft.product);
-    this.profileId.set(this.draft.profileId);
+    this.profileId.set(profileOf(view, this.draft.profileId));
     this.confirmed.set(this.draft.confirmed);
     // „Zurück zum Veröffentlichen“ returns to step 2 (R-PUB-04); without step 1 the stepper starts there
     this.firstStep.set(view.kind === 'publish' && !choosesProduct(view.candidate) ? Math.max(this.draft.step, CONTENT_STEP) : this.draft.step);
@@ -329,10 +345,10 @@ export class PublishPage {
     this.stepper()?.previous();
   }
 
-  /** „Weiter“ of step 3: a profile must be chosen (R-PUB-05). */
+  /** „Weiter“ of step 3: a profile must be chosen (R-PUB-05); with another user's entry there is none to choose (R-PUB-07). */
   protected nextFromProfile(): void {
     if (this.profileId() === null) {
-      this.profileError.set({ key: 'errors.field.requiredChoice' });
+      if (!this.otherProfile()) this.profileError.set({ key: 'errors.field.requiredChoice' });
       this.focusProfile();
       return;
     }
@@ -361,7 +377,7 @@ export class PublishPage {
     const profileId = this.profileId();
     if (profileId === null) {
       this.goToStep(PROFILE_STEP, () => this.focusProfile());
-      this.profileError.set({ key: 'errors.field.requiredChoice' });
+      if (!this.otherProfile()) this.profileError.set({ key: 'errors.field.requiredChoice' });
       return;
     }
 
@@ -378,7 +394,7 @@ export class PublishPage {
       if (this.destroyed) return;
       this.drafts.clear();
       this.result.set(result);
-      this.pageTitle.changePageInPlace('pageTitle.publish.success');
+      this.pageTitle.changePageInPlace(this.update() ? 'pageTitle.publish.update.success' : 'pageTitle.publish.success');
     } catch (error: unknown) {
       if (!this.destroyed) await this.refused(error);
     } finally {
@@ -442,10 +458,11 @@ export class PublishPage {
       this.firstStep.set(first);
       this.currentStep.set(first);
       this.load.view.set(view);
+      this.profileId.set(profileOf(view, this.profileId()));
     } finally {
       this.store.decrementLoadingCount();
     }
-    this.pageTitle.changePageInPlace(this.state() === 'steps' ? 'pageTitle.publish.step' : 'pageTitle.publish');
+    this.pageTitle.changePageInPlace(publishTitleKey(this.view(), this.state() === 'steps'));
   }
 
   /** Shows a refused publication where it belongs (SPEC §8.19, UX copy §6.3). */
@@ -523,9 +540,26 @@ export class PublishPage {
     input?.focus();
   }
 
-  /** What the error summary of the chooser links to: its first option, or its button without a profile. */
+  /** What the error summary of the chooser links to: its first option, or its button without a profile; without a chooser the mismatch notice. */
   private focusProfile(): void {
+    if (this.otherProfile()) {
+      this.mismatchNotice()?.nativeElement.focus();
+      return;
+    }
     const id = this.profileChooser()?.focusId();
     if (id) this.document.getElementById(id)?.focus();
   }
+}
+
+/** The user's own profile that an update keeps (SPEC §8.20: its id only for its own user); null otherwise. */
+function fixedProfileOf(view: PublishView): { id: string; displayName: string } | null {
+  const publication = view.kind === 'publish' ? view.candidate.publication : null;
+  if (publication == null || !publication.ownProfile || publication.contributorProfileId === null) return null;
+  return { id: publication.contributorProfileId, displayName: publication.profileDisplayName ?? '' };
+}
+
+/** The profile the form starts with: an update's fixed one (none for another user's entry), else the one chosen before. */
+function profileOf(view: PublishView, chosen: string | null): string | null {
+  if (view.kind === 'publish' && updatesEntry(view.candidate)) return fixedProfileOf(view)?.id ?? null;
+  return chosen;
 }

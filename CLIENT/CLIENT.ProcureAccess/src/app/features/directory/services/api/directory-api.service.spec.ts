@@ -139,4 +139,15 @@ describe('DirectoryApiService', () => {
     await expect(api.identityMatches(' ab ', null)).resolves.toEqual([]);
     backend.expectNone((r) => r.url === '/api/v1/directory/products/identity-matches');
   });
+
+  it('withdraws an entry with DELETE and no body, and leaves every failure to the dialog (SPEC §8.21, R-PUB-08)', async () => {
+    const answer = api.withdraw('entry 1');
+
+    const request = backend.expectOne('/api/v1/directory/entries/entry%201');
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toBeNull();
+    expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(answer).resolves.toBeUndefined();
+  });
 });

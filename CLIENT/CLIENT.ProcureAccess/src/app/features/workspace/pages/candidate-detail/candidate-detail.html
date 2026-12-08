@@ -19,6 +19,17 @@ SPDX-License-Identifier: MIT
           <p id="pa-candidate-publish-hint" class="pa-candidate__hint">{{ 'candidate.publish.cta.hint' | translate }}</p>
         }
       </div>
+    } @else if (updateLink(); as link) {
+      <!-- R-PUB-07, R-PUB-09: in the place of the publish button; the changed-since hint describes it (S8-15 D4 (a)) -->
+      <div class="pa-candidate__publish">
+        <a matButton="outlined" [routerLink]="link"
+          [attr.aria-describedby]="shown.candidate.publication?.changedSince ? 'pa-candidate-changed-hint' : null">
+          {{ 'candidate.published.republish' | translate }}
+        </a>
+        @if (shown.candidate.publication?.changedSince) {
+          <p id="pa-candidate-changed-hint" class="pa-candidate__hint">{{ 'candidate.published.changed' | translate }}</p>
+        }
+      </div>
     }
   </div>
   @if (shown.candidate.vendor) {

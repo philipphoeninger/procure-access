@@ -14,7 +14,7 @@ import { ProcureAccessStore } from '@app/core/state/app.store';
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
-import { CandidateTab } from '../../models/candidates';
+import { CandidatePublication, CandidateTab } from '../../models/candidates';
 import { candidateView, TEST_CANDIDATE, TEST_PROJECT } from '../../testing/candidate-fixtures';
 import { CandidateDetailPage, candidateTabTitle } from './candidate-detail';
 import { CandidateLoad, CandidateView } from './candidate-load';
@@ -29,6 +29,19 @@ class TabStub {
     candidateTabTitle(inject(ActivatedRoute).snapshot.data['tab'] as CandidateTab);
   }
 }
+
+/** An entry under the user's own profile (SPEC §8.20). */
+const PUBLICATION: CandidatePublication = {
+  softwareProductId: 'prod-1',
+  entryId: 'e-1',
+  firstPublishedAt: '2026-12-07T09:00:00Z',
+  publishedAt: '2026-12-07T09:00:00Z',
+  versionNumber: 1,
+  profileDisplayName: 'Beschaffung Nord',
+  ownProfile: true,
+  contributorProfileId: 'cp-1',
+  changedSince: false,
+};
 
 describe('CandidateDetailPage (S34 with its tabs as routes, R-CAN-03)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
@@ -146,20 +159,54 @@ describe('CandidateDetailPage (S34 with its tabs as routes, R-CAN-03)', () => {
       expect(cta()).toBeNull();
     });
 
-    it('is not offered for a candidate with an entry: S8-15 adds „Eintrag aktualisieren“', async () => {
-      const publication = {
-        softwareProductId: 'prod-1',
-        entryId: 'e-1',
-        firstPublishedAt: '2026-12-07T09:00:00Z',
-        publishedAt: '2026-12-07T09:00:00Z',
-        versionNumber: 1,
-        profileDisplayName: 'Beschaffung Nord',
-        ownProfile: true,
-        contributorProfileId: 'cp-1',
-        changedSince: false,
-      };
-      await openPage(candidateView({ candidate: { ...TEST_CANDIDATE, publication } }), { role: 'owner' });
+    it('is not offered for a candidate with an entry', async () => {
+      await openPage(candidateView({ candidate: { ...TEST_CANDIDATE, publication: PUBLICATION } }), { role: 'owner' });
       expect(cta()).toBeNull();
+    });
+  });
+
+  describe('„Eintrag aktualisieren“ (S8-15; R-PUB-07, R-PUB-09)', () => {
+    const update = () => screen.queryByRole('link', { name: 'Eintrag aktualisieren' });
+    const changed = 'Sie haben seit der Veröffentlichung Änderungen vorgenommen. Möchten Sie den Eintrag aktualisieren?';
+    const withEntry = (publication: CandidatePublication, project = TEST_PROJECT) =>
+      candidateView({ project, candidate: { ...TEST_CANDIDATE, testStatus: 'tested', publication } });
+
+    it('INV:PUB-15 takes the place of the publish button for the profile\'s user: a link to S35 in update mode, on every tab', async () => {
+      await openPage(withEntry(PUBLICATION), { role: 'editor' });
+
+      expect(update()?.getAttribute('href')).toBe('/projekte/p-1/produkte/c-1/veroeffentlichen');
+      expect(update()?.getAttribute('aria-describedby')).toBeNull();
+      expect(screen.queryByText(changed)).toBeNull();
+      await expectNoAxeViolations();
+
+      await TestBed.inject(Router).navigateByUrl('/projekte/p-1/produkte/c-1/einschaetzung');
+      expect(update()).not.toBeNull();
+    });
+
+    it('is described by the changed-since hint when a published field changed (R-PUB-09)', async () => {
+      await openPage(withEntry({ ...PUBLICATION, changedSince: true }), { role: 'owner' });
+
+      const hint = screen.getByText(changed);
+      expect(update()?.getAttribute('aria-describedby')).toBe(hint.id);
+      await expectNoAxeViolations();
+    });
+
+    it('INV:PUB-15 is not offered for an entry of another user\'s profile, nor the changed-since question (R-PUB-07, S8-15 D4 (a))', async () => {
+      await openPage(withEntry({ ...PUBLICATION, ownProfile: false, contributorProfileId: null, changedSince: true }), { role: 'editor' });
+
+      expect(update()).toBeNull();
+      expect(screen.queryByText(changed)).toBeNull();
+    });
+
+    it('is not offered to a Reader, nor the changed-since question', async () => {
+      await openPage(withEntry({ ...PUBLICATION, changedSince: true }), { role: 'reader' });
+      expect(update()).toBeNull();
+      expect(screen.queryByText(changed)).toBeNull();
+    });
+
+    it('is not offered in an archived project (R-PRJ-05)', async () => {
+      await openPage(withEntry(PUBLICATION, { ...TEST_PROJECT, status: 'archived' }), { role: 'owner' });
+      expect(update()).toBeNull();
     });
   });
 

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -12,10 +12,12 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { problemTypeName } from '@app/core/errors/problem-details';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { WithdrawDialog } from '@app/features/directory/dialogs/withdraw-dialog/withdraw-dialog';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { Notice } from '@app/shared/components/notice/notice';
 import { RatingLegend } from '@app/shared/components/rating-legend/rating-legend';
 import { FulfillmentBreakdown } from '@app/shared/components/signals/fulfillment-breakdown/fulfillment-breakdown';
+import { injectServerDay } from '@app/shared/date/server-day';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { Candidate, candidatePath, editCandidatePath, TestEvidence, testStatusKey } from '../../../models/candidates';
@@ -31,6 +33,19 @@ interface Overview {
   criteria: CandidateCriteria | null;
 }
 
+/** What the card „Veröffentlichung“ shows for a candidate with an entry (R-CAN-04, R-PUB-07 – R-PUB-09). */
+interface PublishedCard {
+  entryId: string;
+  /** The day of the version the directory shows (`publishedAt`), in the server's time zone. */
+  date: string;
+  /** `candidate.published.profile`: the profile's name, unless the other-profile hint names it or the profile is gone. */
+  profileName: string | null;
+  /** `candidate.published.otherProfile`, where the title row would offer „Eintrag aktualisieren“ to the profile's user: the other profile's name. */
+  otherProfileName: string | null;
+  /** „Veröffentlichung zurückziehen“ where the server allows it (SPEC §8.21, TEN-10). */
+  canWithdraw: boolean;
+}
+
 /**
  * S34 Überblick, the default tab of `/projekte/:id/produkte/:pid` (R-CAN-04; Handoff §5.1, Figma 360
  * `2134:3184`, desktop `2097:2627`): facts and the ways to the other tabs, no verdict.
@@ -44,8 +59,18 @@ interface Overview {
  *   as on S32) and „Zum Prüfnachweis“; Einschätzung nach Kriterien with the progress line, K1 in
  *   the workspace scope with seven rows, the rating legend and „Zur Einschätzung“. Without a list
  *   `projects.detail.noCriteria` instead of progress and K1. Two columns from an 840 px container.
- * - „Veröffentlichung“: `candidate.overview.publication.none` and `.explain`; the published states
- *   come in step 6 (`candidate.published.*`).
+ * - „Veröffentlichung“: `candidate.overview.publication.none` and `.explain`; for a candidate with
+ *   an entry instead (S8-15, SPEC §8.20) `candidate.published.status` with the day of the version
+ *   the directory shows (Figma `2097:2627`) and `candidate.published.profile` with the profile's
+ *   name; „Eintrag aktualisieren“ is in the title row of S34 (PUB-15). Another Editor or Owner of
+ *   a project that is not archived gets the hint `candidate.published.otherProfile` instead of
+ *   the profile line, which names the profile (R-PUB-07). „Veröffentlichung zurückziehen“ (S36)
+ *   for every Editor and Owner — also of an archived project, a withdrawal changes nothing in it
+ *   — and for the profile's user (TEN-10). After the withdrawal
+ *   the card shows the candidate unpublished at once (`publication` is null then, SPEC §8.20),
+ *   `publish.withdraw.done` is announced and the card's heading takes the focus. The line „Im
+ *   Produktverzeichnis“ of „Produktangaben“ is left out while the candidate has an entry: its
+ *   product comes with S8-21 (S8-15 D5 (a)).
  * - „Nur für Ihre Organisation“ on surface-container-low: `candidate.form.privateSection.text`, the
  *   contacts and internal notes; „Bearbeiten“ → S33. Never part of a publication (PRV-02).
  *
@@ -58,7 +83,8 @@ interface Overview {
  * announced. A product another session removed meanwhile counts as removed. Any other failure
  * shows the error interceptor's text (a stale tag the general one, owner decision D3 (a)); the
  * product is then read again, so the tab shows what is stored and the next try carries its tag.
- * `candidate.remove.publishedNote` comes with the publication of step 6.
+ * For a candidate with an entry the confirmation adds `candidate.remove.publishedNote` with the
+ * profile's name: the entry stays, and afterwards only the profile's user can withdraw it (WSP-04).
  *
  * Progress and K1 are the server's (S6-18, owner decision S6-16 D3 (b)): requirement criteria
  * only, never „Geprüft nach …“ (CAT-17), seven counts without `notCovered` (SIG-13); the copy is
@@ -67,7 +93,7 @@ interface Overview {
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2134-3184
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2097-2627
  * @spec docs/SPEC_v2.md R-CAN-04; docs/design_handoff_procureaccess_v1.md §5.1
- * @invariants SIG-08, SIG-13, PRV-02
+ * @invariants SIG-08, SIG-13, PRV-02, PUB-15, TEN-10, WSP-04
  */
 @Component({
   selector: 'pa-candidate-overview',
@@ -84,9 +110,14 @@ export class CandidateOverview {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly announcer = inject(A11yAnnouncerService);
+  private readonly injector = inject(Injector);
+  private readonly serverDay = injectServerDay();
+  private readonly publicationTitle = viewChild<ElementRef<HTMLElement>>('publicationTitle');
 
   /** A removal is on its way: a second click does nothing. */
   private removing = false;
+  /** The withdrawal dialog is open: a second click does nothing. */
+  private withdrawing = false;
 
   constructor() {
     candidateTabTitle('overview');
@@ -103,6 +134,27 @@ export class CandidateOverview {
   protected readonly canEdit = computed(() => {
     const overview = this.overview();
     return overview !== null && overview.project.status !== 'archived' && isProjectEditor(this.store.organizations(), overview.project);
+  });
+
+  /** Editor or Owner of the project's organisation, archived or not. */
+  private readonly isEditor = computed(() => {
+    const overview = this.overview();
+    return overview !== null && isProjectEditor(this.store.organizations(), overview.project);
+  });
+
+  /** The card „Veröffentlichung“ of a candidate with an entry; null without one. */
+  protected readonly published = computed<PublishedCard | null>(() => {
+    const overview = this.overview();
+    const publication = overview?.candidate.publication;
+    if (overview == null || publication == null) return null;
+    const otherProfileName = this.canEdit() && !publication.ownProfile ? publication.profileDisplayName : null;
+    return {
+      entryId: publication.entryId,
+      date: this.serverDay(publication.publishedAt),
+      profileName: otherProfileName === null ? publication.profileDisplayName : null,
+      otherProfileName,
+      canWithdraw: this.isEditor() || publication.ownProfile,
+    };
   });
 
   /** Changes when the texts arrive (a direct load may open the page first), so {@link testedStatus} follows. */
@@ -130,10 +182,13 @@ export class CandidateOverview {
     const { project, candidate } = overview;
     this.removing = true;
     try {
+      const profile = candidate.publication?.profileDisplayName;
       const confirmed = await ConfirmDialog.confirm(this.dialog, {
         titleKey: 'candidate.remove.title',
         bodyKey: 'candidate.remove.body',
         bodyParams: { product: candidate.name },
+        // WSP-04: the entry stays; named only while its profile exists
+        note: profile == null ? undefined : { key: 'candidate.remove.publishedNote', params: { displayName: profile } },
         confirmKey: 'candidate.remove.confirm',
       });
       if (!confirmed) return;
@@ -150,6 +205,27 @@ export class CandidateOverview {
     } finally {
       this.removing = false;
     }
+  }
+
+  /**
+   * „Veröffentlichung zurückziehen“ (R-PUB-08): S36 withdraws the entry; then the candidate has no
+   * publication any more (SPEC §8.20; the candidate itself and its tag are unchanged), the card's
+   * heading takes the focus in place of the button that is gone, and the withdrawal is announced.
+   */
+  protected async withdraw(overview: Overview, entryId: string): Promise<void> {
+    if (this.withdrawing) return;
+    this.withdrawing = true;
+    try {
+      if (!(await WithdrawDialog.withdraw(this.dialog, { entryId }))) return;
+    } finally {
+      this.withdrawing = false;
+    }
+    const candidateId = overview.candidate.id;
+    this.load.view.update((view) =>
+      view.kind === 'candidate' && view.candidate?.id === candidateId ? { ...view, candidate: { ...view.candidate, publication: null } } : view,
+    );
+    afterNextRender(() => this.publicationTitle()?.nativeElement.focus(), { injector: this.injector });
+    void this.announcer.announce('publish.withdraw.done');
   }
 
   /** After a refused removal: what is stored now, with its tag. A failed read keeps what is shown. */

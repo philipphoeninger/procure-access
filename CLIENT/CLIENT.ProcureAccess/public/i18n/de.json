@@ -297,7 +297,10 @@
     "candidate.new": "Produkt hinzufügen – {{project}} – Beschaffungsprojekte",
     "candidate.edit": "Produkt bearbeiten – {{product}} – {{project}}",
     "contribute.profile": "Beitragsprofil anlegen",
-    "publish.success": "Eintrag veröffentlicht – {{product}}"
+    "publish.success": "Eintrag veröffentlicht – {{product}}",
+    "publish.update": "Eintrag aktualisieren – {{product}}",
+    "publish.update.step": "Schritt {{n}} von 4: {{step}} – Eintrag aktualisieren – {{product}}",
+    "publish.update.success": "Eintrag aktualisiert – {{product}}"
   },
   "home": {
     "title": "Barrierefreie Software beschaffen – Schritt für Schritt",
@@ -992,7 +995,8 @@
       "changed": "Sie haben seit der Veröffentlichung Änderungen vorgenommen. Möchten Sie den Eintrag aktualisieren?",
       "republish": "Eintrag aktualisieren",
       "otherProfile": "Dieser Eintrag wurde unter dem Beitragsprofil „{{displayName}}“ veröffentlicht. Aktualisieren kann ihn nur, wer dieses Profil nutzt. Sie können die Veröffentlichung zurückziehen und den Eintrag danach unter Ihrem Profil neu veröffentlichen.",
-      "withdraw": "Veröffentlichung zurückziehen"
+      "withdraw": "Veröffentlichung zurückziehen",
+      "profile": "Veröffentlicht unter dem Beitragsprofil „{{displayName}}“."
     },
     "remove": "Produkt aus dem Projekt entfernen",
     "remove.title": "Produkt entfernen?",
@@ -1239,7 +1243,8 @@
       "name": "Unter welchem Namen?",
       "question": "Unter welchem Beitragsprofil soll der Eintrag erscheinen?",
       "hint": "Angezeigt wird nur der Anzeigename des Profils, nicht Ihr Name und nicht Ihre Organisation.",
-      "sourceNote": "Ihr Eintrag wird als „Unabhängige Angaben“ gekennzeichnet."
+      "sourceNote": "Ihr Eintrag wird als „Unabhängige Angaben“ gekennzeichnet.",
+      "fixed": "Der Eintrag wird weiter unter dem Beitragsprofil „{{displayName}}“ veröffentlicht. Beim Aktualisieren lässt sich das Profil nicht ändern."
     },
     "title": "Eintrag veröffentlichen",
     "intro": "Wenn Sie Ihre Angaben zu diesem Produkt veröffentlichen, helfen Sie anderen Organisationen bei ihrer Beschaffung. Die Veröffentlichung ist freiwillig.",
@@ -1292,7 +1297,17 @@
       "body": "Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihre Angaben im Projekt bleiben erhalten.",
       "confirm": "Veröffentlichung zurückziehen",
       "keep": "Eintrag behalten",
-      "done": "Die Veröffentlichung wurde zurückgezogen."
+      "done": "Die Veröffentlichung wurde zurückgezogen.",
+      "error": {
+        "title": "Veröffentlichung nicht zurückgezogen"
+      }
+    },
+    "update": {
+      "title": "Eintrag aktualisieren",
+      "submit": "Eintrag aktualisieren",
+      "success": {
+        "title": "Eintrag aktualisiert"
+      }
     }
   }
 }

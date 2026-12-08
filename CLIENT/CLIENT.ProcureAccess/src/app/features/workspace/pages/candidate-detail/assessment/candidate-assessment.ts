@@ -262,16 +262,19 @@ export class CandidateAssessment {
 
   /**
    * Saves what still waits, then reads progress and counts of each changed candidate again for
-   * Überblick. Only these two: the candidate's tag and fields stay as the other tabs read them
-   * (an assessment never changes them, SPEC v2.59-3). A failed read keeps the older counts.
+   * Überblick, and its published state, whose `changedSince` an assessment can set (R-PUB-09,
+   * S8-15). Only these: the candidate's tag and fields stay as the other tabs read them (an
+   * assessment never changes them, SPEC v2.59-3). A failed read keeps the older values.
    */
   private async leave(): Promise<void> {
     await this.store.flushAssessments();
     for (const id of this.changed) {
       try {
-        const { progress, fulfillment } = await this.api.get(id);
+        const { progress, fulfillment, publication } = await this.api.get(id);
         this.load.view.update((view) =>
-          view.kind === 'candidate' && view.candidate?.id === id ? { ...view, candidate: { ...view.candidate, progress, fulfillment } } : view,
+          view.kind === 'candidate' && view.candidate?.id === id
+            ? { ...view, candidate: { ...view.candidate, progress, fulfillment, publication } }
+            : view,
         );
       } catch {
         // Überblick keeps the counts it has

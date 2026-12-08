@@ -36,7 +36,22 @@ export class PublishLoad {
 
 /** Whether the candidate needs step 1: it has no entry, whose product the next version keeps (SPEC §8.19). */
 export function choosesProduct(candidate: Candidate): boolean {
-  return candidate.publication == null;
+  return !updatesEntry(candidate);
+}
+
+/**
+ * Whether S35 publishes a new version of the candidate's entry („Eintrag aktualisieren“, S8-15):
+ * the profile of the first publication is fixed then (R-PUB-05, PUB-15) and step 1 is skipped.
+ */
+export function updatesEntry(candidate: Candidate): boolean {
+  return candidate.publication != null;
+}
+
+/** The page title of S35 for the view: with the stepper or without it, publishing or updating (UX copy U91, U225). */
+export function publishTitleKey(view: PublishView, withSteps: boolean): string {
+  const update = view.kind === 'publish' && updatesEntry(view.candidate);
+  if (update) return withSteps ? 'pageTitle.publish.update.step' : 'pageTitle.publish.update';
+  return withSteps ? 'pageTitle.publish.step' : 'pageTitle.publish';
 }
 
 /** Whether the test status or the criteria list blocks the stepper (R-PUB-02; SIG-10, PUB-14). */

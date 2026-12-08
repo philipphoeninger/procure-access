@@ -58,6 +58,19 @@ const TITLES = [
 /** Longer than the 800 ms of the autosave. */
 const afterAutosave = () => new Promise((resolve) => setTimeout(resolve, 850));
 
+/** An entry whose published fields changed since (SPEC §8.20). */
+const PUBLISHED = {
+  softwareProductId: 'prod-1',
+  entryId: 'e-1',
+  firstPublishedAt: '2026-12-07T09:00:00Z',
+  publishedAt: '2026-12-07T09:00:00Z',
+  versionNumber: 1,
+  profileDisplayName: 'Beschaffung Nord',
+  ownProfile: true,
+  contributorProfileId: 'cp-1',
+  changedSince: true,
+};
+
 describe('CandidateAssessment (S34b „Einschätzung nach Kriterien“, R-CAN-06, R-CAN-07)', () => {
   let backend: HttpTestingController;
   let announce: ReturnType<typeof vi.fn>;
@@ -208,7 +221,7 @@ describe('CandidateAssessment (S34b „Einschätzung nach Kriterien“, R-CAN-06
     put.flush({});
   });
 
-  it('saves a change at once when the tab is left, then reads progress and counts again for Überblick, keeping the candidate’s tag', async () => {
+  it('saves a change at once when the tab is left, then reads progress, counts and the published state again for Überblick, keeping the candidate’s tag (R-PUB-09)', async () => {
     const { fixture } = await openTab();
 
     screen.getAllByRole('radio', { name: 'Blockade' })[2].click();
@@ -220,7 +233,13 @@ describe('CandidateAssessment (S34b „Einschätzung nach Kriterien“, R-CAN-06
     await new Promise((resolve) => setTimeout(resolve));
     const read = backend.expectOne('/api/v1/candidates/c-1');
     read.flush(
-      { ...bodyOf(TEST_CANDIDATE), name: 'Umbenannt', progress: { done: 37, total: 46 }, fulfillment: { ...TEST_CANDIDATE.fulfillment!, blockade: 2, unknown: 9 } },
+      {
+        ...bodyOf(TEST_CANDIDATE),
+        name: 'Umbenannt',
+        progress: { done: 37, total: 46 },
+        fulfillment: { ...TEST_CANDIDATE.fulfillment!, blockade: 2, unknown: 9 },
+        publication: PUBLISHED,
+      },
       { headers: { ETag: '"1-9"' } },
     );
     await new Promise((resolve) => setTimeout(resolve));
@@ -230,6 +249,7 @@ describe('CandidateAssessment (S34b „Einschätzung nach Kriterien“, R-CAN-06
       ...TEST_CANDIDATE,
       progress: { done: 37, total: 46 },
       fulfillment: { ...TEST_CANDIDATE.fulfillment!, blockade: 2, unknown: 9 },
+      publication: PUBLISHED,
     });
   });
 
