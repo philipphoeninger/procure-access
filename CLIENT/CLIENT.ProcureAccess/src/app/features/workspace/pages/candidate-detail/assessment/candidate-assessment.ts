@@ -22,7 +22,8 @@ import {
   ProcedureAnswer,
   SAVED_ANNOUNCEMENT_INTERVAL_MS,
 } from '../../../models/assessments';
-import { candidatePath } from '../../../models/candidates';
+import { candidatePath, publishPath, PublishNavigationState } from '../../../models/candidates';
+import { PublishDraftService } from '../../../services/publish-draft.service';
 import { CandidatesApiService } from '../../../services/api/candidates-api.service';
 import { candidateTabTitle } from '../candidate-detail';
 import { CandidateLoad, isProjectEditor } from '../candidate-load';
@@ -65,6 +66,9 @@ const RESULTS_THROTTLE_MS = 1000;
  *   the title in K6's title style, the derived value `assessment.procedure.derived.*` on its own
  *   line, `assessment.procedure.derived.hint` and the link „Prüfnachweis bearbeiten“ to S34a,
  *   described by the title (R-CAN-07, CAT-17: no input, never counted).
+ * - Opened from step 2 of S35 („Einschätzungen und Begründungen bearbeiten“, R-PUB-04), the text
+ *   button `publish.backToPublish` comes first and returns to step 2 with the form as it was;
+ *   it is gone once the tab is left (S8-14).
  * - Without a list, `projects.detail.noCriteria` (as Überblick). A failed read shows the S80
  *   server text as an error notice in place.
  * - Only Editor and Owner of a project that is not archived assess (R-PRJ-05). A Reader, and
@@ -77,7 +81,7 @@ const RESULTS_THROTTLE_MS = 1000;
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2136-3127
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2022-841
- * @spec docs/SPEC_v2.md R-CAN-06, R-CAN-07, R-CAN-08, R-CAN-10; docs/design_handoff_procureaccess_v1.md §4.6, §4.11, §5.1
+ * @spec docs/SPEC_v2.md R-CAN-06, R-CAN-07, R-CAN-08, R-CAN-10, R-PUB-04; docs/design_handoff_procureaccess_v1.md §4.6, §4.11, §5.1
  * @invariants CAT-15, CAT-17, A11Y-01, A11Y-09
  */
 @Component({
@@ -94,6 +98,7 @@ export class CandidateAssessment {
   private readonly announcer = inject(A11yAnnouncerService);
   private readonly translate = inject(TranslateService);
   private readonly wide = injectWideLayout();
+  private readonly drafts = inject(PublishDraftService);
 
   protected readonly noteLimit = ASSESSMENT_NOTE_LIMIT;
   protected readonly layout = computed(() => (this.wide() ? 'radios' : 'compact'));
@@ -110,6 +115,14 @@ export class CandidateAssessment {
     return shown !== null && shown.project.status !== 'archived' && isProjectEditor(this.store.organizations(), shown.project);
   });
   protected readonly hasList = computed(() => this.shown()?.project.criteriaList != null);
+
+  /** „Zurück zum Veröffentlichen“ while S35 waits for this candidate (R-PUB-04): its address, else null. */
+  protected readonly publishReturn = computed(() => {
+    const shown = this.shown();
+    return shown !== null && this.drafts.returning(shown.candidate.id) ? publishPath(shown.project.id, shown.candidate.id) : null;
+  });
+  /** S35 opens at step 2 with the form as the user left it. */
+  protected readonly resumePublish: PublishNavigationState = { resumePublish: true };
 
   /** The assessments of the shown candidate, once read. */
   protected readonly assessments = computed(() => {
@@ -174,7 +187,11 @@ export class CandidateAssessment {
       if (id !== null) untracked(() => void this.store.loadAssessments(id));
     });
 
-    inject(DestroyRef).onDestroy(() => void this.leave());
+    inject(DestroyRef).onDestroy(() => {
+      const shown = this.shown();
+      if (shown !== null) this.drafts.stopReturning(shown.candidate.id);
+      void this.leave();
+    });
   }
 
   protected title(criterion: AssessmentCriterion): string {

@@ -4,19 +4,21 @@
 
 import { ChangeDetectionStrategy, Component, computed, effect, inject, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterOutlet } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
 import { Notice } from '@app/shared/components/notice/notice';
 
 import { CandidateTabs } from '../../components/candidate-tabs/candidate-tabs';
-import { CandidateTab } from '../../models/candidates';
+import { CandidateTab, publishPath } from '../../models/candidates';
 import { projectPath, PROJECTS_PATH } from '../../models/projects';
-import { CandidateLoad } from './candidate-load';
+import { CandidateLoad, isProjectEditor } from './candidate-load';
 
 /**
  * The page title of a tab of S34, „{{tab}} – {{product}} – {{project}}“ (`pageTitle.candidate`,
@@ -41,8 +43,10 @@ export function candidateTabTitle(tab: CandidateTab, error?: Signal<boolean>): v
  * S34 „Produkt im Projekt“ at `/projekte/:id/produkte/:pid` (R-CAN-03; Handoff §5.1, Figma 360
  * `2134:3184`, desktop `2097:2627`): the frame around the three tabs.
  *
- * - Title row: the product name as H1. The button „Eintrag veröffentlichen“ with its hint joins
- *   with S35 in step 6 (plan of S6-16).
+ * - Title row: the product name as H1 and „Im Produktverzeichnis veröffentlichen“ (`candidate.publish.cta`,
+ *   a link to S35; R-PUB-01): always enabled, for Editor and Owner of a project that is not
+ *   archived, while the candidate has no entry; `candidate.publish.cta.hint` under it and in its
+ *   `aria-describedby` only while the test status is „Nicht bekannt“. S8-15 adds the published state.
  * - The vendor line `candidate.vendorLine` („Anbieter: …“, owner decision S6-16 D6 (a)), left out
  *   without a vendor; `projects.archived.note` for an archived project (R-PRJ-05).
  * - `pa-candidate-tabs` with the tabs as routes: Überblick (no suffix, default), Prüfnachweis
@@ -55,12 +59,12 @@ export function candidateTabTitle(tab: CandidateTab, error?: Signal<boolean>): v
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2134-3184
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2097-2627
- * @spec docs/SPEC_v2.md R-CAN-03, R-CAN-04; docs/design_handoff_procureaccess_v1.md §5.1
+ * @spec docs/SPEC_v2.md R-CAN-03, R-CAN-04, R-PUB-01; docs/design_handoff_procureaccess_v1.md §5.1
  * @invariants TEN-01, A11Y-09
  */
 @Component({
   selector: 'pa-candidate-detail',
-  imports: [Breadcrumb, CandidateTabs, ErrorPage, Notice, RouterOutlet, TranslatePipe],
+  imports: [Breadcrumb, CandidateTabs, ErrorPage, MatButtonModule, Notice, RouterLink, RouterOutlet, TranslatePipe],
   templateUrl: './candidate-detail.html',
   styleUrl: './candidate-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +72,7 @@ export function candidateTabTitle(tab: CandidateTab, error?: Signal<boolean>): v
 export class CandidateDetailPage {
   private readonly load = inject(CandidateLoad);
   private readonly translate = inject(TranslateService);
+  private readonly store = inject(ProcureAccessStore);
 
   protected readonly view = this.load.view;
 
@@ -75,6 +80,16 @@ export class CandidateDetailPage {
   protected readonly shown = computed(() => {
     const view = this.view();
     return view.kind === 'candidate' && view.candidate !== null ? { project: view.project, candidate: view.candidate } : null;
+  });
+
+  /**
+   * „Im Produktverzeichnis veröffentlichen“ → S35 (R-PUB-01): for Editor and Owner of a project that
+   * is not archived, while the candidate has no entry (S8-15 adds „Eintrag aktualisieren“); else null.
+   */
+  protected readonly publishLink = computed(() => {
+    const shown = this.shown();
+    if (shown === null || shown.project.status === 'archived' || shown.candidate.publication != null) return null;
+    return isProjectEditor(this.store.organizations(), shown.project) ? publishPath(shown.project.id, shown.candidate.id) : null;
   });
 
   protected readonly breadcrumb = computed<BreadcrumbItem[]>(() => {

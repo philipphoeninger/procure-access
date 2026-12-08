@@ -11,7 +11,15 @@ import { ifMatch, withEtag } from '@app/core/concurrency/etag';
 import { CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 
 import { AssessmentRow, CandidateAssessments } from '../../models/assessments';
-import { Candidate, CandidateRequest, TestEvidence, TestEvidenceRequest, TestStatus } from '../../models/candidates';
+import {
+  Candidate,
+  CandidateRequest,
+  PublicationRequest,
+  PublicationResult,
+  TestEvidence,
+  TestEvidenceRequest,
+  TestStatus,
+} from '../../models/candidates';
 
 /**
  * Problem types of saving S33 that the form shows itself (SPEC §8.6), as S20 does: field errors,
@@ -29,6 +37,23 @@ export const SAVE_CANDIDATE_PROBLEMS: readonly string[] = ['validation', 'antifo
  * session changed the status meanwhile.
  */
 export const SAVE_TEST_STATUS_PROBLEMS: readonly string[] = [...SAVE_CANDIDATE_PROBLEMS, 'test-status-conflict'];
+
+/**
+ * Problem types of publishing that S35 shows itself (SPEC §8.19, UX copy §6.3): the field errors
+ * of step 1 and step 3, `profile-mismatch` in step 3, the blocked states (`test-status-unknown`,
+ * `no-criteria-list`: S35 reads the candidate again and shows them), the unconfirmed address,
+ * antiforgery, and `conflict` / `request-conflict` in the error notice of step 4.
+ */
+export const PUBLISH_PROBLEMS: readonly string[] = [
+  'validation',
+  'antiforgery',
+  'email-unconfirmed',
+  'profile-mismatch',
+  'test-status-unknown',
+  'no-criteria-list',
+  'conflict',
+  'request-conflict',
+];
 
 /**
  * Client of the candidate endpoints of the Workspace module (ARCHITECTURE §7.2; S6-15). S34 shows a
@@ -155,6 +180,20 @@ export class CandidatesApiService {
       this.http.put<unknown>(`${this.apiUrl}/v1/candidates/${encodeURIComponent(candidateId)}/assessments/${criterionRevisionId}`, {
         value: row.value,
         note: row.note === null || row.note.trim() === '' ? null : row.note,
+      }),
+    );
+  }
+
+  /**
+   * Publishes the candidate into the directory (SPEC §8.19, R-PUB-06; Flow B): Editor or Owner,
+   * confirmed address, not archived. Sending the same body with the same `clientRequestId` again
+   * publishes nothing new and answers the same (PUB-06). S35 shows {@link PUBLISH_PROBLEMS} itself;
+   * `project-archived`, the rate limit and every other failure keep the error interceptor's texts.
+   */
+  publish(candidateId: string, body: PublicationRequest): Promise<PublicationResult> {
+    return lastValueFrom(
+      this.http.post<PublicationResult>(`${this.apiUrl}/v1/candidates/${encodeURIComponent(candidateId)}/publication`, body, {
+        context: formContext(PUBLISH_PROBLEMS),
       }),
     );
   }

@@ -1,0 +1,208 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let current = state();
+@if (shown(); as shown) {
+  @if (current !== 'forbidden') {
+    <pa-breadcrumb [items]="breadcrumb()" />
+  }
+  @if (result(); as published) {
+    <!-- Success in place (R-PUB-06): the H1 takes the focus with the page title of U220 -->
+    <h1 class="pa-publish__title">{{ 'publish.success.title' | translate }}</h1>
+    <p class="pa-publish__text">{{ 'publish.success.text' | translate }}</p>
+    <div class="pa-publish__actions">
+      <a matButton="filled" [routerLink]="entryLink(published)">{{ 'publish.success.view' | translate }}</a>
+      <a matButton [routerLink]="candidateLink()">{{ 'publish.backToCandidate' | translate }}</a>
+    </div>
+  } @else if (current === 'steps' || current === 'blocked' || current === 'archived') {
+    <h1 class="pa-publish__title">{{ 'publish.title' | translate }}</h1>
+    <p class="pa-publish__intro">{{ 'publish.intro' | translate }}</p>
+
+    @if (current === 'archived') {
+      <pa-notice kind="info">
+        <p>{{ 'projects.archived.note' | translate }}</p>
+      </pa-notice>
+      <div>
+        <a matButton [routerLink]="candidateLink()">{{ 'publish.backToCandidate' | translate }}</a>
+      </div>
+    } @else if (current === 'blocked') {
+      <!-- R-PUB-02: why and one clear action instead of a disabled stepper (Handoff §5.4); both when both apply -->
+      @if (blocked()?.testStatus) {
+        <div class="pa-publish__blocked">
+          <pa-notice kind="attention" [title]="'publish.blocked.title' | translate">
+            <p>{{ 'publish.blocked.testStatus' | translate }}</p>
+          </pa-notice>
+          <div>
+            <a matButton="filled" [routerLink]="evidenceLink()" [state]="focusTestStatus">{{ 'publish.blocked.testStatus.cta' | translate }}</a>
+          </div>
+        </div>
+      }
+      @if (blocked()?.noCriteria) {
+        <div class="pa-publish__blocked">
+          <pa-notice kind="attention" [title]="'publish.blocked.noCriteria.title' | translate">
+            <p>{{ 'publish.blocked.noCriteria' | translate }}</p>
+          </pa-notice>
+          <div>
+            <button matButton="outlined" type="button" (click)="chooseList(shown.project)">
+              {{ 'projects.detail.noCriteria.cta' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+      <p class="pa-publish__text">{{ 'publish.blocked.nextSteps' | translate }}</p>
+      <div>
+        <a matButton [routerLink]="candidateLink()">{{ 'publish.backToCandidate' | translate }}</a>
+      </div>
+    } @else {
+      <pa-stepper linear stepLabelKey="criteria.select.stepLabel" [selectedIndex]="firstStep()" (selectionChange)="stepChanged($event.selectedIndex)">
+        <!-- 1 Produkt zuordnen (R-PUB-03, PUB-07); done and skipped when the candidate has an entry -->
+        <cdk-step [label]="stepNameKeys[0] | translate" [completed]="!withProductStep() || product() !== null">
+          <mat-card class="pa-step" appearance="outlined">
+            <h2 class="pa-step__title">{{ stepNameKeys[0] | translate }}</h2>
+            <fieldset #productGroup class="pa-step__group"
+              [attr.aria-describedby]="productError() ? 'pa-publish-product-error' : null">
+              <legend class="pa-step__legend">{{ 'publish.step1.question' | translate }}</legend>
+              @if (shown.matches.length > 0) {
+                <p class="pa-step__text">{{ 'publish.step1.matches' | translate }}</p>
+              }
+              @if (productError(); as error) {
+                <p class="pa-step__error" id="pa-publish-product-error">{{ error.key | translate: error.params }}</p>
+              }
+              <mat-radio-group class="pa-step__options" name="pa-publish-product" [value]="product()"
+                (change)="chooseProduct($event.value)">
+                @for (match of shown.matches; track match.id) {
+                  <mat-radio-button [id]="productOptionId(match.id)" [value]="match.id">
+                    <span class="pa-step__option">
+                      <!-- &ngsp; keeps a space between the lines in the accessible name -->
+                      <span class="pa-step__option-name">{{ match.name }}</span>
+                      @if (matchVendor(match.vendor); as vendor) {
+                        &ngsp;<span class="pa-step__option-detail">{{ vendor.key | translate: vendor.params }}</span>
+                      }
+                      @if (match.websiteUrl) {
+                        &ngsp;<span class="pa-step__option-detail">{{ match.websiteUrl }}</span>
+                      }
+                    </span>
+                  </mat-radio-button>
+                }
+                <mat-radio-button [id]="productOptionId(newProduct)" [value]="newProduct">
+                  {{ 'publish.step1.newProduct' | translate: { name: shown.candidate.name } }}
+                </mat-radio-button>
+              </mat-radio-group>
+            </fieldset>
+          </mat-card>
+          <div class="pa-step__actions">
+            <button matButton="filled" type="button" class="pa-step__next" (click)="nextFromProduct()">{{ 'common.actions.next' | translate }}</button>
+          </div>
+        </cdk-step>
+
+        <!-- 2 Inhalt prüfen (R-PUB-04; PRV-01, PRV-02): Figma `2053:2438` -->
+        <cdk-step [label]="stepNameKeys[1] | translate" [completed]="true">
+          <mat-card class="pa-step" appearance="outlined">
+            <h2 class="pa-step__title">{{ stepNameKeys[1] | translate }}</h2>
+            <div class="pa-step__boxes">
+              <section class="pa-step__box">
+                <h3 class="pa-step__box-title">{{ 'publish.step2.shown' | translate }}</h3>
+                <ul class="pa-step__list">
+                  @for (item of ('publish.step2.shownList' | translate).split(' · '); track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              </section>
+              <section class="pa-step__box">
+                <h3 class="pa-step__box-title">{{ 'publish.step2.hidden' | translate }}</h3>
+                <ul class="pa-step__list">
+                  @for (item of ('publish.step2.hiddenList' | translate).split(' · '); track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              </section>
+            </div>
+            <pa-notice kind="attention">
+              <p>{{ 'publish.step2.checkNotes' | translate }}</p>
+            </pa-notice>
+            <div>
+              <a matButton [routerLink]="assessmentLink()" (click)="leaveForAssessments()">{{ 'publish.step2.editAssessments' | translate }}</a>
+            </div>
+          </mat-card>
+          <div class="pa-step__actions">
+            @if (withProductStep()) {
+              <button matButton type="button" (click)="previous()">{{ 'common.actions.back' | translate }}</button>
+            }
+            <button matButton="filled" type="button" class="pa-step__next" (click)="next()">{{ 'common.actions.next' | translate }}</button>
+          </div>
+        </cdk-step>
+
+        <!-- 3 Unter welchem Namen? (R-PUB-05, PUB-09): always „Unabhängige Angaben“ -->
+        <cdk-step [label]="stepNameKeys[2] | translate" [completed]="profileId() !== null">
+          <mat-card class="pa-step" appearance="outlined">
+            <h2 class="pa-step__title">{{ stepNameKeys[2] | translate }}</h2>
+            @if (profileMismatch()) {
+              <div #mismatchNotice tabindex="-1">
+                <pa-notice kind="error" [title]="'publish.error.title' | translate">
+                  <p>{{ 'publish.error.profileMismatch' | translate }}</p>
+                </pa-notice>
+              </div>
+            }
+            <pa-profile-chooser legendKey="publish.step3.question" hintKey="publish.step3.hint" [error]="profileError()"
+              [value]="profileId()" (valueChange)="chooseProfile($event)" />
+            <pa-notice kind="info">
+              <p>{{ 'publish.step3.sourceNote' | translate }}</p>
+            </pa-notice>
+          </mat-card>
+          <div class="pa-step__actions">
+            <button matButton type="button" (click)="previous()">{{ 'common.actions.back' | translate }}</button>
+            <button matButton="filled" type="button" class="pa-step__next" (click)="nextFromProfile()">{{ 'common.actions.next' | translate }}</button>
+          </div>
+        </cdk-step>
+
+        <!-- 4 Bestätigen (R-PUB-06; PUB-06: one clientRequestId per form) -->
+        <cdk-step [label]="stepNameKeys[3] | translate">
+          <mat-card class="pa-step" appearance="outlined">
+            <h2 class="pa-step__title">{{ stepNameKeys[3] | translate }}</h2>
+            <pa-error-summary [items]="summary()" />
+            <mat-checkbox [id]="confirmId" [checked]="confirmed()" (change)="confirmChanged($event.checked)"
+              [aria-describedby]="confirmError() ? 'pa-publish-confirm-error' : ''">
+              {{ 'publish.step4.confirm' | translate }}
+            </mat-checkbox>
+            @if (confirmError()) {
+              <p class="pa-step__error" id="pa-publish-confirm-error">{{ 'publish.step4.confirm.error' | translate }}</p>
+            }
+            <p class="pa-step__text">{{ 'publish.step4.snapshotNote' | translate }}</p>
+            @if (failure(); as failed) {
+              @if (failed.kind === 'unconfirmed') {
+                <!-- The gate refused the unconfirmed address (SEC-10); focused when it appears -->
+                <div #confirmNotice tabindex="-1">
+                  <pa-confirm-required-notice />
+                </div>
+              } @else {
+                <div #failureNotice tabindex="-1">
+                  <pa-notice kind="error" [title]="'publish.error.title' | translate">
+                    <p>{{ failed.text.key | translate: failed.text.params }}</p>
+                  </pa-notice>
+                </div>
+              }
+            }
+          </mat-card>
+          <div class="pa-step__actions">
+            <button matButton type="button" (click)="previous()">{{ 'common.actions.back' | translate }}</button>
+            <!-- While the server publishes: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+            <button matButton="filled" type="button" class="pa-step__next pa-step__submit" [attr.aria-disabled]="submitting() ? 'true' : null"
+              (click)="submit()">
+              @if (submitting()) {
+                <mat-progress-spinner class="pa-step__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+              }
+              {{ 'publish.submit' | translate }}
+            </button>
+          </div>
+        </cdk-step>
+      </pa-stepper>
+    }
+  } @else {
+    <pa-error-page [kind]="errorKind()" />
+  }
+} @else {
+  <pa-error-page [kind]="errorKind()" />
+}

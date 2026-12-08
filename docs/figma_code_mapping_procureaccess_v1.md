@@ -105,7 +105,7 @@ Screens are not linked by Dev Mode documentation links. This table is the refere
 | S13 Export-Dialog | **360: `2134:3825`**; `2021:225`, `2039:1944` (error) | `features/configurator/dialogs/export-dialog/` |
 | S32 Projekt – Übersicht | **360: `2148:4697`**; `2148:3877` | `features/workspace/pages/project-detail/`; its dialog „Kriterienliste zuordnen / ersetzen“ `features/workspace/dialogs/assign-criteria-list-dialog/` has no frame (Handoff §5.3 S32 list dialog, 1.37, S7-07) |
 | S34 Produkt im Projekt (Überblick, Prüfnachweis, Einschätzung) | **360: `2134:3184` (Überblick), `2136:3127` (Einschätzung)**; `2097:2627`, `2022:267`, `2094:2525` (S34a-J), `2144:3508` (S34a-L, several evidences), `2022:841` | `features/workspace/pages/candidate-detail/` (child routes `pruefnachweis`, `einschaetzung`); S34a in `evidence/candidate-evidence.ts` |
-| S35 Eintrag veröffentlichen | `2023:633` (gesperrt), `2053:2438` (Schritt 2) | `features/workspace/pages/publish/` |
+| S35 Eintrag veröffentlichen | `2023:633` (gesperrt), `2053:2438` (Schritt 2) | `features/workspace/pages/publish/` (`PublishPage`, built S8-14b; steps 1, 3, 4 and the success page have no frame, Handoff §5.3 „S35 as built“) |
 | S37 Bearbeitungskonflikt | `2056:2519` | `shared/components/conflict-dialog/conflict-dialog.ts` (`ConflictDialog`; built S6-21a, used by „Projekt bearbeiten“, S33, S34a; S11 and S10 of a saved list since S6-21b) |
 | S40 Produktsuche | **360: `2134:2905`**; `2053:2051`, `2142:3850` (S40-V, use case selected) | `features/directory/pages/product-search/` (`ProductSearch`, built S7-26) |
 | S41 Produktseite | `2025:676`, `2039:2139` (320 px) | `features/directory/pages/product-detail/` |

@@ -33,7 +33,10 @@ class TabStub {
 describe('CandidateDetailPage (S34 with its tabs as routes, R-CAN-03)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
 
-  async function openPage(view: CandidateView = candidateView(), { url = '/projekte/p-1/produkte/c-1', wide = true } = {}) {
+  async function openPage(
+    view: CandidateView = candidateView(),
+    { url = '/projekte/p-1/produkte/c-1', wide = true, role }: { url?: string; wide?: boolean; role?: string } = {},
+  ) {
     setPageTitleState = vi.fn();
     const load = new CandidateLoad();
     load.view.set(view);
@@ -52,7 +55,7 @@ describe('CandidateDetailPage (S34 with its tabs as routes, R-CAN-03)', () => {
         provideTestTranslations(),
         { provide: CandidateLoad, useValue: load },
         { provide: PageTitleStrategy, useValue: { setPageTitleState } },
-        { provide: ProcureAccessStore, useValue: { organizations: signal([]) } },
+        { provide: ProcureAccessStore, useValue: { organizations: signal(role ? [{ id: 'org-1', name: 'Personalamt', role }] : []) } },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: wide }), isMatched: () => wide } },
       ],
     });
@@ -110,6 +113,54 @@ describe('CandidateDetailPage (S34 with its tabs as routes, R-CAN-03)', () => {
 
     expect(screen.queryByText(/^Anbieter:/)).toBeNull();
     expect(screen.getByText(/^Dieses Projekt ist archiviert\./)).toBeTruthy();
+  });
+
+  describe('„Im Produktverzeichnis veröffentlichen“ (R-PUB-01)', () => {
+    const cta = () => screen.queryByRole('link', { name: 'Im Produktverzeichnis veröffentlichen' });
+
+    it('INV:A11Y-09 is a link to S35 for an Editor, always enabled, described by its hint while the test status is „Nicht bekannt“', async () => {
+      await openPage(candidateView(), { role: 'editor' });
+
+      const link = cta();
+      expect(link?.getAttribute('href')).toBe('/projekte/p-1/produkte/c-1/veroeffentlichen');
+      expect(link?.getAttribute('aria-disabled')).toBeNull();
+      const hint = screen.getByText('Erst möglich, wenn angegeben ist, ob das Produkt geprüft wurde.');
+      expect(link?.getAttribute('aria-describedby')).toBe(hint.id);
+      await expectNoAxeViolations();
+    });
+
+    it('has no hint once the test status is „Ja“ or „Nein“', async () => {
+      await openPage(candidateView({ candidate: { ...TEST_CANDIDATE, testStatus: 'notTested' } }), { role: 'owner' });
+
+      expect(cta()?.getAttribute('aria-describedby')).toBeNull();
+      expect(screen.queryByText('Erst möglich, wenn angegeben ist, ob das Produkt geprüft wurde.')).toBeNull();
+    });
+
+    it('is not offered to a Reader', async () => {
+      await openPage(candidateView(), { role: 'reader' });
+      expect(cta()).toBeNull();
+    });
+
+    it('is not offered in an archived project', async () => {
+      await openPage(candidateView({ project: { ...TEST_PROJECT, status: 'archived' } }), { role: 'owner' });
+      expect(cta()).toBeNull();
+    });
+
+    it('is not offered for a candidate with an entry: S8-15 adds „Eintrag aktualisieren“', async () => {
+      const publication = {
+        softwareProductId: 'prod-1',
+        entryId: 'e-1',
+        firstPublishedAt: '2026-12-07T09:00:00Z',
+        publishedAt: '2026-12-07T09:00:00Z',
+        versionNumber: 1,
+        profileDisplayName: 'Beschaffung Nord',
+        ownProfile: true,
+        contributorProfileId: 'cp-1',
+        changedSince: false,
+      };
+      await openPage(candidateView({ candidate: { ...TEST_CANDIDATE, publication } }), { role: 'owner' });
+      expect(cta()).toBeNull();
+    });
   });
 
   it('INV:TEN-01 shows „Seite nicht gefunden“ in place, without tabs', async () => {

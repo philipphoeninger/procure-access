@@ -24,6 +24,7 @@ import { provideTestTranslations } from '@app/testing/provide-test-translations'
 import { provideLayout } from '@app/testing/shell-test-doubles';
 
 import { CandidateAssessments } from '../../../models/assessments';
+import { PublishDraftService } from '../../../services/publish-draft.service';
 import { withWorkspace } from '../../../state/with-workspace';
 import { bodyOf, candidateView, TEST_ASSESSMENTS, TEST_CANDIDATE, TEST_PROJECT } from '../../../testing/candidate-fixtures';
 import { CandidateLoad, CandidateView } from '../candidate-load';
@@ -99,6 +100,25 @@ describe('CandidateAssessment (S34b „Einschätzung nach Kriterien“, R-CAN-06
     rememberAssessmentLegend.mockReset();
   });
   afterEach(() => backend.verify());
+
+  describe('„Zurück zum Veröffentlichen“ (R-PUB-04)', () => {
+    it('comes first while S35 waits for the candidate, returns to it with the form kept, and goes when the tab is left', async () => {
+      const { fixture } = await openTab();
+      expect(screen.queryByRole('link', { name: 'Zurück zum Veröffentlichen' })).toBeNull();
+      const drafts = TestBed.inject(PublishDraftService);
+      drafts.start(TEST_CANDIDATE.id);
+      drafts.leaveForAssessments(TEST_CANDIDATE.id);
+      await fixture.whenStable();
+
+      const back = screen.getByRole('link', { name: 'Zurück zum Veröffentlichen' });
+      expect(back.getAttribute('href')).toBe('/projekte/p-1/produkte/c-1/veroeffentlichen');
+      await expectNoAxeViolations();
+
+      fixture.destroy();
+      expect(drafts.returning(TEST_CANDIDATE.id)).toBe(false);
+      expect(drafts.resume(TEST_CANDIDATE.id)).not.toBeNull();
+    });
+  });
 
   it('shows the intro, one K6 per requirement criterion with its allowed levels, and the derived rows (INV:CAT-15)', async () => {
     await openTab();

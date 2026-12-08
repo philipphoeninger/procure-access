@@ -10,11 +10,14 @@ import { authGuard } from '@app/core/guards/auth.guard';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
+import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 
-import { CANDIDATE_TAB_SEGMENTS, EDIT_CANDIDATE_SEGMENT, NEW_CANDIDATE_SEGMENT } from '../../models/candidates';
+import { CANDIDATE_TAB_SEGMENTS, EDIT_CANDIDATE_SEGMENT, NEW_CANDIDATE_SEGMENT, PUBLISH_SEGMENT } from '../../models/candidates';
 import { CandidatesApiService } from '../../services/api/candidates-api.service';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { CandidateFormPage } from '../candidate-form/candidate-form';
+import { PublishPage } from '../publish/publish';
+import { loadPublishView, PublishLoad, publishState } from '../publish/publish-load';
 import { CandidateApis, CandidateLoad, CandidateView, isProjectEditor, loadCandidateView, paramOf } from './candidate-load';
 import { CandidateAssessment } from './assessment/candidate-assessment';
 import { CandidateDetailPage } from './candidate-detail';
@@ -78,9 +81,40 @@ export const candidateFormResolver: ResolveFn<string> = async (route) => {
 };
 
 /**
+ * Loads project, candidate and — for step 1 — the resolver's matches before S35 shows, so the route
+ * change titles, focuses and announces with the product's name (A11Y-03): „Eintrag veröffentlichen –
+ * {{product}}“ for the blocked and archived page, „Schritt {{n}} von 4: … – Eintrag veröffentlichen –
+ * {{product}}“ with the stepper. A Reader gets „Kein Zugriff“ in place (R-PUB-01: Editor and Owner).
+ */
+export const publishResolver: ResolveFn<string> = async (route) => {
+  const load = inject(PublishLoad);
+  const store = inject(ProcureAccessStore);
+  const sources = { ...apis(), directory: inject(DirectoryApiService) };
+  store.incrementLoadingCount();
+  try {
+    load.view.set(await loadPublishView(sources, store.organizations(), paramOf(route, 'id'), paramOf(route, 'pid')));
+  } finally {
+    store.decrementLoadingCount();
+  }
+  switch (publishState(load.view(), store.organizations())) {
+    case 'notFound':
+      return 'pageTitle.notFound';
+    case 'server':
+      return 'pageTitle.server';
+    case 'forbidden':
+      return 'pageTitle.forbidden';
+    case 'steps':
+      return 'pageTitle.publish.step';
+    default:
+      return 'pageTitle.publish';
+  }
+};
+
+/**
  * The candidates of a project below `/projekte/:id/produkte` (lazy, signed in only): S33 „neu“ and
- * „:pid/bearbeiten“, S34 at `:pid` with its tabs as child routes (R-CAN-03; Figma mapping §2:
- * `pruefnachweis`, `einschaetzung`). The tabs share the shell's {@link CandidateLoad}.
+ * „:pid/bearbeiten“, S35 „:pid/veroeffentlichen“ (S8-14), S34 at `:pid` with its tabs as child
+ * routes (R-CAN-03; Figma mapping §2: `pruefnachweis`, `einschaetzung`). The tabs share the
+ * shell's {@link CandidateLoad}.
  */
 export const CANDIDATE_ROUTES: Routes = [
   {
@@ -96,6 +130,13 @@ export const CANDIDATE_ROUTES: Routes = [
     canActivate: [authGuard],
     providers: [CandidateLoad],
     resolve: { [PAGE_TITLE_KEY]: candidateFormResolver },
+  },
+  {
+    path: `:pid/${PUBLISH_SEGMENT}`,
+    component: PublishPage,
+    canActivate: [authGuard],
+    providers: [PublishLoad],
+    resolve: { [PAGE_TITLE_KEY]: publishResolver },
   },
   {
     path: ':pid',

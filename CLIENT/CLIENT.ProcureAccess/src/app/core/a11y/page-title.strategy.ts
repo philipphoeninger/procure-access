@@ -67,6 +67,8 @@ export class PageTitleStrategy extends TitleStrategy {
   private updates = 0;
   /** The title update started last, so the announcement waits for the title the page set last. */
   private latestTitle: Promise<string | undefined> = Promise.resolve(undefined);
+  /** What the opening page focuses instead of its H1 ({@link focusOnOpen}). */
+  private focusTarget: (() => HTMLElement | null) | undefined;
 
   constructor() {
     super();
@@ -75,6 +77,9 @@ export class PageTitleStrategy extends TitleStrategy {
   }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
+    // Only for the navigation during which a page asked for it
+    const focusTarget = this.focusTarget;
+    this.focusTarget = undefined;
     const login = loginRoute(snapshot.root);
     const primary = primaryPath(snapshot.root);
     const path = `${primary}${login ? `(${LOGIN_OUTLET}:${branchPath(login)})` : ''}`;
@@ -94,7 +99,9 @@ export class PageTitleStrategy extends TitleStrategy {
     if (firstPage) return;
     afterNextRender(
       () => {
-        this.focusMainHeading();
+        const target = focusTarget?.();
+        if (target) target.focus();
+        else this.focusMainHeading();
         // The page may have filled its parameters while it rendered: announce the newest title.
         void this.settledTitle().then((text) => (text ? this.announcer.announcePageTitle(text) : undefined));
       },
@@ -110,6 +117,16 @@ export class PageTitleStrategy extends TitleStrategy {
   setPageTitleState(state: PageTitleState): void {
     this.pageState = state;
     void this.applyTitle();
+  }
+
+  /**
+   * The page that opens with the current navigation moves the focus to the element `target` finds
+   * instead of its H1; the title is announced as always. Call it while the page is created — S34a
+   * opened by „Zum Prüfnachweis“ of S35 focuses its test status (R-PUB-02). Used once: the next
+   * route change, also one that changes no page, forgets it; without an element the H1 gets the focus.
+   */
+  focusOnOpen(target: () => HTMLElement | null): void {
+    this.focusTarget = target;
   }
 
   /**

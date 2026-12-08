@@ -5,6 +5,12 @@ SPDX-License-Identifier: MIT
 -->
 
 @if (shown()) {
+  @if (publishReturn(); as path) {
+    <!-- From step 2 of S35 (R-PUB-04): back with the form as it was -->
+    <div class="pa-assessment__return">
+      <a matButton [routerLink]="path" [state]="resumePublish">{{ 'publish.backToPublish' | translate }}</a>
+    </div>
+  }
   @if (!hasList()) {
     <pa-notice kind="info">
       <p>{{ 'projects.detail.noCriteria' | translate }}</p>

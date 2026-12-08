@@ -296,7 +296,8 @@
     "project.criteria": "Kriterienliste – {{project}} – Beschaffungsprojekte",
     "candidate.new": "Produkt hinzufügen – {{project}} – Beschaffungsprojekte",
     "candidate.edit": "Produkt bearbeiten – {{product}} – {{project}}",
-    "contribute.profile": "Beitragsprofil anlegen"
+    "contribute.profile": "Beitragsprofil anlegen",
+    "publish.success": "Eintrag veröffentlicht – {{product}}"
   },
   "home": {
     "title": "Barrierefreie Software beschaffen – Schritt für Schritt",
@@ -1239,6 +1240,59 @@
       "question": "Unter welchem Beitragsprofil soll der Eintrag erscheinen?",
       "hint": "Angezeigt wird nur der Anzeigename des Profils, nicht Ihr Name und nicht Ihre Organisation.",
       "sourceNote": "Ihr Eintrag wird als „Unabhängige Angaben“ gekennzeichnet."
+    },
+    "title": "Eintrag veröffentlichen",
+    "intro": "Wenn Sie Ihre Angaben zu diesem Produkt veröffentlichen, helfen Sie anderen Organisationen bei ihrer Beschaffung. Die Veröffentlichung ist freiwillig.",
+    "breadcrumb": "Veröffentlichen",
+    "blocked": {
+      "title": "Prüfstatus fehlt noch",
+      "testStatus": "Bevor Sie veröffentlichen, geben Sie bitte an, ob das Produkt auf Barrierefreiheit geprüft wurde. Im Produktverzeichnis wird diese Angabe immer angezeigt, deshalb ist „Nicht bekannt“ dort nicht möglich.",
+      "testStatus.cta": "Zum Prüfnachweis",
+      "noCriteria": "Bevor Sie veröffentlichen, ordnen Sie dem Projekt eine Kriterienliste zu. Der Eintrag zeigt dann, wie das Produkt diese Kriterien erfüllt.",
+      "noCriteria.title": "Kriterienliste fehlt noch",
+      "nextSteps": "Danach folgen: Produkt zuordnen, Inhalt prüfen, Namen wählen, bestätigen."
+    },
+    "backToCandidate": "Zurück zum Produkt",
+    "error": {
+      "testStatus": "Bitte wählen Sie Ja oder Nein. „Nicht bekannt“ kann nicht veröffentlicht werden.",
+      "profileMismatch": "Dieser Eintrag ist unter einem anderen Beitragsprofil veröffentlicht. Aktualisieren können Sie ihn nur unter diesem Profil. Wenn Sie unter einem anderen Profil veröffentlichen möchten, ziehen Sie die bisherige Veröffentlichung zuerst zurück.",
+      "title": "Eintrag nicht veröffentlicht",
+      "busy": "Der Eintrag wird gerade an anderer Stelle geändert. Bitte versuchen Sie es gleich noch einmal."
+    },
+    "step1": {
+      "name": "Produkt zuordnen",
+      "question": "Welches Produkt im Verzeichnis ist gemeint?",
+      "matches": "Diese Produkte im Verzeichnis haben einen ähnlichen Namen:",
+      "newProduct": "Keines davon – „{{name}}“ neu ins Verzeichnis aufnehmen"
+    },
+    "step2": {
+      "name": "Inhalt prüfen",
+      "shown": "Das wird veröffentlicht",
+      "shownList": "Produktname und Anbieter · ob und wie das Produkt geprüft wurde · Ihre Einschätzungen je Kriterium mit Begründung · Katalogversion und Datum",
+      "hidden": "Das wird nicht veröffentlicht",
+      "hiddenList": "Ansprechpersonen und Kontaktdaten · interne Notizen · Ihre Notiz zur Qualifikation der prüfenden Stelle · der Name Ihrer Organisation",
+      "editAssessments": "Einschätzungen und Begründungen bearbeiten",
+      "checkNotes": "Bitte prüfen Sie die Begründungen Ihrer Einschätzungen: Sie werden veröffentlicht. Formulieren Sie sachlich und nennen Sie überprüfbare Tatsachen."
+    },
+    "backToPublish": "Zurück zum Veröffentlichen",
+    "step4": {
+      "name": "Bestätigen",
+      "confirm": "Ich bestätige, dass meine Angaben nach bestem Wissen zutreffen.",
+      "confirm.error": "Bitte bestätigen Sie, dass Ihre Angaben nach bestem Wissen zutreffen.",
+      "snapshotNote": "Veröffentlicht wird der jetzige Stand. Spätere Änderungen in Ihrem Projekt werden erst übernommen, wenn Sie den Eintrag aktualisieren. Sie können die Veröffentlichung jederzeit zurückziehen – hier im Projekt oder unter „Meine Beiträge“."
+    },
+    "submit": "Eintrag veröffentlichen",
+    "success": {
+      "title": "Eintrag veröffentlicht",
+      "text": "Vielen Dank. Ihr Eintrag ist jetzt im Produktverzeichnis sichtbar.",
+      "view": "Eintrag ansehen"
+    },
+    "withdraw": {
+      "title": "Veröffentlichung zurückziehen?",
+      "body": "Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihre Angaben im Projekt bleiben erhalten.",
+      "confirm": "Veröffentlichung zurückziehen",
+      "keep": "Eintrag behalten",
+      "done": "Die Veröffentlichung wurde zurückgezogen."
     }
   }
 }

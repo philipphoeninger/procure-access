@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { Router, RouterOutlet } from '@angular/router';
 import { fireEvent } from '@testing-library/dom';
 import { render, screen, within } from '@testing-library/angular';
 
@@ -542,5 +544,53 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
       expect(screen.getByRole('heading', { level: 3, name: 'Prüfnachweis 1: BIT inklusiv Software-Test' })).toBeTruthy();
       expectNoInput(container);
     });
+  });
+});
+
+/** The shell's outlet, in which the router opens S34a. */
+@Component({ selector: 'pa-test-outlet', imports: [RouterOutlet], template: '<router-outlet />' })
+class Outlet {}
+
+describe('CandidateEvidence opened by „Zum Prüfnachweis“ of S35 (R-PUB-02)', () => {
+  async function openFromS35(state: Record<string, unknown> | undefined) {
+    const focusOnOpen = vi.fn();
+    const load = new CandidateLoad();
+    load.view.set(candidateView());
+    const rendered = await render(Outlet, {
+      routes: [{ path: 'pruefnachweis', component: CandidateEvidence }],
+      providers: [
+        provideTestTranslations(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: CandidateLoad, useValue: load },
+        { provide: CandidatesApiService, useValue: {} },
+        { provide: A11yAnnouncerService, useValue: { announce: vi.fn() } },
+        { provide: PageTitleStrategy, useValue: { setPageTitleState: vi.fn(), focusOnOpen } },
+        {
+          provide: ProcureAccessStore,
+          useValue: {
+            organizations: signal([{ id: 'org-1', name: 'Personalamt', type: 'publicBody', role: 'editor' }]),
+            incrementLoadingCount: vi.fn(),
+            decrementLoadingCount: vi.fn(),
+          },
+        },
+      ],
+    });
+    await TestBed.inject(Router).navigateByUrl('/pruefnachweis', state ? { state } : {});
+    await rendered.fixture.whenStable();
+    return focusOnOpen;
+  }
+
+  it('INV:A11Y-01 asks the page title strategy to focus the chosen option of the test status instead of the H1', async () => {
+    const focusOnOpen = await openFromS35({ focusTestStatus: true });
+
+    expect(focusOnOpen).toHaveBeenCalledTimes(1);
+    const [target] = focusOnOpen.mock.lastCall as [() => HTMLElement | null];
+    expect(target()).toBe(screen.getByRole('radio', { name: 'Nicht bekannt' }));
+  });
+
+  it('leaves the focus to the H1 when opened another way', async () => {
+    const focusOnOpen = await openFromS35(undefined);
+
+    expect(focusOnOpen).not.toHaveBeenCalled();
   });
 });
