@@ -1396,7 +1396,9 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.getByRole('searchbox', { name: 'In Kriterien suchen' })).toBeVisible();
     await expect(main.locator('pa-assessment-input').first()).toBeVisible();
     // Material adds `mat-form-field-animations-enabled` 300 ms after a field starts (see register.spec.ts)
-    await expect(main.locator('mat-form-field.mat-form-field-animations-enabled', { has: main.getByRole('textbox', { name: 'Ihre Erfahrung' }) })).toHaveCount(1);
+    // `has` is queried inside each form field, so it starts from `page`, not from `main`
+    const narrative = main.locator('mat-form-field', { has: page.getByRole('textbox', { name: 'Ihre Erfahrung' }) });
+    await expect(narrative).toHaveClass(/mat-form-field-animations-enabled/);
     await expectReflow(page);
 
     await main.getByRole('button', { name: 'Erfahrungsbericht veröffentlichen' }).click();
