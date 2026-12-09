@@ -1285,7 +1285,16 @@
     "mine.withdraw.testResultNote": "Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihr Beitragsprofil bleibt bestehen.",
     "mine.kind.experienceReport": "Erfahrungsbericht",
     "mine.kind.testResult": "Prüfergebnis",
-    "mine.kind.projectEntry": "Eintrag aus einem Beschaffungsprojekt"
+    "mine.kind.projectEntry": "Eintrag aus einem Beschaffungsprojekt",
+    "productRequest": {
+      "title": "Produkt zur Aufnahme vorschlagen",
+      "intro": "Das Produkt, zu dem Sie schreiben möchten, ist noch nicht im Verzeichnis? Schlagen Sie es vor. Das Team von ProcureAccess nimmt es auf, und Sie erhalten eine Nachricht, sobald Sie Ihren Bericht schreiben können.",
+      "name": "Produktname",
+      "vendor": "Anbieter",
+      "website": "Webseite des Produkts (optional)",
+      "submit": "Vorschlag senden",
+      "sent": "Danke. Wir prüfen Ihren Vorschlag, in der Regel innerhalb von {{days}} Werktagen."
+    }
   },
   "publish": {
     "step3": {

@@ -190,6 +190,29 @@ describe('PageTitleStrategy', () => {
     await vi.waitFor(() => expect(announced).toEqual(['Impressum – ProcureAccess']));
   });
 
+  it('AfterTitleAnnouncement_RouteChange_SettlesOnlyOnceTheNewTitleIsAnnounced INV:A11Y-03', async () => {
+    const fixture = await startOn('/settings');
+    await settle(fixture);
+    const strategy = TestBed.inject(PageTitleStrategy);
+    const order: string[] = [];
+
+    await TestBed.inject(Router).navigateByUrl('/impressum');
+    // S51 waits here after its navigation to S41, then announces its thanks (S8-16b)
+    const waited = strategy.afterTitleAnnouncement().then(() => order.push('after the title'));
+    expect(order).toEqual([]);
+    await settle(fixture);
+    await waited;
+
+    expect(announced).toEqual(['Impressum – ProcureAccess']);
+    expect(order).toEqual(['after the title']);
+  });
+
+  it('AfterTitleAnnouncement_FirstPageLoad_SettlesAtOnce', async () => {
+    await startOn('/impressum');
+
+    await expect(TestBed.inject(PageTitleStrategy).afterTitleAnnouncement()).resolves.toBeUndefined();
+  });
+
   it('RouteChangeToPageWithFocusTarget_FocusOnItsTargetAndTitleAnnounced INV:A11Y-03', async () => {
     const fixture = await startOn('/settings');
     await settle(fixture);

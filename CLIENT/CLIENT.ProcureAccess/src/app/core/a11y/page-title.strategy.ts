@@ -69,6 +69,8 @@ export class PageTitleStrategy extends TitleStrategy {
   private latestTitle: Promise<string | undefined> = Promise.resolve(undefined);
   /** What the opening page focuses instead of its H1 ({@link focusOnOpen}). */
   private focusTarget: (() => HTMLElement | null) | undefined;
+  /** Settles when the title of the latest route change is in the live region ({@link afterTitleAnnouncement}). */
+  private titleAnnounced: Promise<void> = Promise.resolve();
 
   constructor() {
     super();
@@ -102,9 +104,12 @@ export class PageTitleStrategy extends TitleStrategy {
 
     void this.applyTitle();
     if (firstPage) {
+      this.titleAnnounced = Promise.resolve();
       this.forgetLateFocusTarget();
       return;
     }
+    let announced!: () => void;
+    this.titleAnnounced = new Promise<void>((resolve) => (announced = resolve));
     afterNextRender(
       () => {
         const asked = this.focusTarget ?? askedEarly;
@@ -113,10 +118,21 @@ export class PageTitleStrategy extends TitleStrategy {
         if (target) target.focus();
         else this.focusMainHeading();
         // The page may have filled its parameters while it rendered: announce the newest title.
-        void this.settledTitle().then((text) => (text ? this.announcer.announcePageTitle(text) : undefined));
+        void this.settledTitle()
+          .then((text) => (text ? this.announcer.announcePageTitle(text) : undefined))
+          .finally(announced);
       },
       { injector: this.injector },
     );
+  }
+
+  /**
+   * Settles when the title of the latest route change is in the live region. A page that navigates
+   * and then announces the outcome on the new page (S51's thanks on S41) waits for it, so its message
+   * follows the title instead of being replaced by it (S8-16b).
+   */
+  afterTitleAnnouncement(): Promise<void> {
+    return this.titleAnnounced;
   }
 
   /**

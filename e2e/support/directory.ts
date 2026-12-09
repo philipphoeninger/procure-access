@@ -9,8 +9,10 @@ import { expect, type Page } from '@playwright/test';
  * (S7-24, TESTING §6.3 „Directory“; `src/ProcureAccess.Modules.Directory/Seeding/TestDirectoryData.cs`).
  * Change both together.
  *
- * One journey publishes: J2 (`journeys/j2-workspace.spec.ts`) puts a product of its own with an
- * entry for „HR-Anwendung“ into the directory and withdraws it at its end (S8-15b). On a local
+ * Two journeys publish: J2 (`journeys/j2-workspace.spec.ts`) puts a product of its own with an
+ * entry for „HR-Anwendung“ into the directory and withdraws it at its end (S8-15b); J3
+ * (`journeys/j3-contribution.spec.ts`) writes an experience report about {@link URLAUBSPLANER_PRODUCT},
+ * which no spec counts, and withdraws it at its end (S8-16b). On a local
  * stack the five browser projects share one directory and run side by side, so while J2 runs the
  * plain search and the use case find more than the seeded products. A spec that shows such a count
  * therefore compares it with the answer its page received ({@link nextSearchTotal}; owner decision
@@ -50,6 +52,12 @@ export const HR_USE_CASE = { name: 'HR-Anwendung', count: 4 } as const;
  * entry of the vendor, one entry of an institution (Flow B) and two experience reports.
  */
 export const OFFICE_PRODUCT = { name: 'Beispiel Office', vendor: 'Beispiel GmbH', reports: 2 } as const;
+
+/**
+ * „Urlaubsplaner Beispiel“: the product J3 reports on. No other spec reads its entries or counts, so
+ * the reports of the five browser projects that run J3 side by side change nothing they check.
+ */
+export const URLAUBSPLANER_PRODUCT = { name: 'Urlaubsplaner Beispiel' } as const;
 
 /** „Zeiterfassung Kontor“: one independent entry, no Kanal-1 entry — its vendor section is empty. */
 export const KONTOR_PRODUCT = { name: 'Zeiterfassung Kontor' } as const;

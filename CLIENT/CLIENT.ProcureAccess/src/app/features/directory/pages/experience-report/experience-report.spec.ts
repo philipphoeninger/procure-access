@@ -79,12 +79,14 @@ describe('ExperienceReportPage (S51, R-CTR-02, R-CTR-03)', () => {
   let contributionCriteria: ReturnType<typeof vi.fn>;
   let setPageTitleState: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
+  let afterTitleAnnouncement: ReturnType<typeof vi.fn>;
 
   async function openPage(shown: ExperienceReportView = FORM, { profiles = [PROFILE] }: { profiles?: ContributorProfile[] } = {}) {
     contribute = vi.fn().mockResolvedValue(RESULT);
     contributionCriteria = vi.fn().mockReturnValue(of(criteria(1, 2)));
     setPageTitleState = vi.fn();
     announce = vi.fn().mockResolvedValue(undefined);
+    afterTitleAnnouncement = vi.fn().mockResolvedValue(undefined);
     const load = new ExperienceReportLoad();
     load.view = shown;
     const rendered = await render(Outlet, {
@@ -95,7 +97,7 @@ describe('ExperienceReportPage (S51, R-CTR-02, R-CTR-03)', () => {
       providers: [
         provideTestTranslations(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
-        { provide: PageTitleStrategy, useValue: { setPageTitleState } },
+        { provide: PageTitleStrategy, useValue: { setPageTitleState, afterTitleAnnouncement } },
         { provide: A11yAnnouncerService, useValue: { announce } },
         {
           provide: ProcureAccessStore,
@@ -243,6 +245,8 @@ describe('ExperienceReportPage (S51, R-CTR-02, R-CTR-03)', () => {
     expect(url).toBe('/produkte/prod-1');
     expect(extras.state).toEqual({ reportPublished: true });
     expect(announce).toHaveBeenCalledWith('contribute.report.success', { product: 'BewerberPro' });
+    // After S41's title is in the live region, so the title does not replace the thanks (S8-16b)
+    expect(afterTitleAnnouncement.mock.invocationCallOrder[0]).toBeLessThan(announce.mock.invocationCallOrder.at(-1)!);
   });
 
   it('INV:CAT-15 reads the offered criteria when the list opens and again for other app types; sends only assessed ones', async () => {

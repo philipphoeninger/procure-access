@@ -139,15 +139,20 @@ test.describe('S40 Produktverzeichnis', () => {
     await expect(main(page).getByText(`1 – 20 von ${all}`)).toBeVisible();
   });
 
-  test('INV:A11Y-01 INV:A11Y-08 shows the empty state without „Produkt vorschlagen“ until S52 (R-DIR-07)', async ({ page }, testInfo) => {
+  test('INV:A11Y-01 INV:A11Y-08 shows the empty state with „Produkt vorschlagen“, which leads a signed-out user to the sign-in for S52 (R-DIR-07, R-CTR-04)', async ({ page }, testInfo) => {
     await openPage(page, WIDE, `/produkte?q=${EMPTY_SEARCH_TERM}`);
 
     await expect(main(page).getByText(/^Kein Produkt gefunden\. Prüfen Sie die Schreibweise/)).toBeVisible();
     await expect(results(page)).toHaveCount(0);
-    await expect(main(page).getByRole('button', { name: 'Produkt vorschlagen' })).toHaveCount(0);
-    await expect(main(page).getByRole('link', { name: 'Produkt vorschlagen' })).toHaveCount(0);
+    const suggest = main(page).getByRole('link', { name: 'Produkt vorschlagen' });
+    await expect(suggest).toHaveAttribute('href', '/beitragen/produkt-vorschlagen');
     await fieldsSettled(page);
     await expectNoAxeViolations(page, testInfo, 'S40 without a result');
+
+    // S52 is for signed-in users only (owner decision S8-16 7 (a), as S51): the sign-in first
+    await tabTo(page, suggest);
+    await page.keyboard.press('Enter');
+    await expect(main(page).getByRole('heading', { level: 1, name: 'Anmelden' })).toBeVisible();
   });
 
   test('INV:A11Y-01 INV:A11Y-08 at 360 px the filters and the sort sit in the closed disclosure, which counts the active filters (Handoff §2.2)', async ({ page }, testInfo) => {

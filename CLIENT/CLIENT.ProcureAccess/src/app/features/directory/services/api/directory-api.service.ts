@@ -12,6 +12,7 @@ import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse, IDENTITY_
 import { ContributionCriteria, ContributionRequest, ContributionResult } from '../../models/experience-report';
 import { MyContribution, MyContributions } from '../../models/my-contributions';
 import { DirectoryProduct, EntryDetail, ProductEntries } from '../../models/product-page';
+import { ProductRequest, ProductRequestResult } from '../../models/product-request';
 
 /**
  * Problem types of an experience report that S51 shows itself (SPEC §8.23, UX copy §6.3 U233): the
@@ -27,6 +28,13 @@ export const REPORT_PROBLEMS: readonly string[] = [
   'antiforgery',
   'request-conflict',
 ];
+
+/**
+ * Problem types of a product request that S52 shows itself (SPEC §8.24): the field errors, the
+ * unconfirmed address and antiforgery. The rate limit keeps the error interceptor's
+ * `errors.rateLimit` (S8-16 plan).
+ */
+export const PRODUCT_REQUEST_PROBLEMS: readonly string[] = ['validation', 'email-unconfirmed', 'antiforgery'];
 
 /**
  * How a read of the product page meets the browser cache. A public answer may be kept for five
@@ -161,6 +169,19 @@ export class DirectoryApiService {
       }),
     );
     return answer.items;
+  }
+
+  /**
+   * `POST /api/v1/directory/product-identity-requests` (S52, SPEC §8.24, R-CTR-04): proposes a
+   * product that is not in the directory; 201 with the working days of its review. S52 shows the
+   * problems of {@link PRODUCT_REQUEST_PROBLEMS} itself.
+   */
+  requestProduct(body: ProductRequest): Promise<ProductRequestResult> {
+    return firstValueFrom(
+      this.http.post<ProductRequestResult>(`${this.apiUrl}/v1/directory/product-identity-requests`, body, {
+        context: new HttpContext().set(CALLER_HANDLES_PROBLEMS, PRODUCT_REQUEST_PROBLEMS),
+      }),
+    );
   }
 
   /**

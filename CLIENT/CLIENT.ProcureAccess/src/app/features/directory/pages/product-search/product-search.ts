@@ -14,7 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { debounceTime, Subject } from 'rxjs';
 
@@ -40,6 +40,7 @@ import {
   SEARCH_DEBOUNCE_MS,
   SEARCH_MAX_LENGTH,
 } from '../../models/directory';
+import { PRODUCT_REQUEST_PATH } from '../../models/product-request';
 import { activeFilterCount, channelOf, paramsFromQuery, queryFromParams, sameQuery } from '../../state/directory-query';
 
 /** One option of the multi-selects „Anwendungstyp“ and „Prüfverfahren“. */
@@ -93,7 +94,8 @@ const MATCHES_THROTTLE_MS = 1000;
  *   announces `directory.sort.updated`, a page change only the paginator's range. One info notice:
  *   `directory.results.orderNote`, after `directory.results.useCaseNote` while a use case is
  *   filtered (S40-V). Results are `pa-product-result` cards; `mat-paginator` only above 20.
- * - No result: `directory.empty`; „Produkt vorschlagen“ comes with S52 (owner decision S7-26 2 (a)).
+ * - No result: `directory.empty` and the link „Produkt vorschlagen“ to S52 (R-CTR-04; owner decisions
+ *   S7-26 2 (a), S8-16 7 (a)), which asks a signed-out user to sign in first.
  *   A failed search shows the S80 server text in place.
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2134-2905
@@ -118,6 +120,7 @@ const MATCHES_THROTTLE_MS = 1000;
     Notice,
     ProductResult,
     ReactiveFormsModule,
+    RouterLink,
     TranslatePipe,
     TranslatePluralPipe,
   ],
@@ -139,6 +142,8 @@ export class ProductSearch {
   private readonly alternatives = new Intl.ListFormat(this.language, { type: 'disjunction' });
   /** Joins the higher values a reset names. */
   private readonly together = new Intl.ListFormat(this.language, { type: 'conjunction' });
+  /** S52 from the empty state (R-CTR-04). */
+  protected readonly productRequestLink = `/${PRODUCT_REQUEST_PATH}`;
 
   protected readonly wide = injectWideLayout();
   /**

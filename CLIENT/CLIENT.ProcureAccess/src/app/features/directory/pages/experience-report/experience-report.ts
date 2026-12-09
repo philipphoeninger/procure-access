@@ -322,6 +322,8 @@ export class ExperienceReportPage {
     }
     const state: ReportPublishedState = { reportPublished: true };
     await this.router.navigateByUrl(productPath(product.id), { state });
+    // After S41's title, which the route change announces once S41 has rendered (S8-16b)
+    await this.pageTitle.afterTitleAnnouncement();
     void this.announcer.announce('contribute.report.success', { product: product.name });
   }
 

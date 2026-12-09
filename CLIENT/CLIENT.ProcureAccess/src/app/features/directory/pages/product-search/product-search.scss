@@ -140,6 +140,11 @@
   font: var(--mat-sys-title-small);
 }
 
+// „Produkt vorschlagen“ below the empty state (S8-16b)
+.pa-product-search__suggest {
+  margin: 0;
+}
+
 .pa-product-search__notice p {
   margin: 0;
 

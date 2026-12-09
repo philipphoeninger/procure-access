@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1456,6 +1456,23 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.getByText('Bitte beschreiben Sie Ihre Erfahrung. Ein oder zwei Sätze genügen.', { exact: true }).last()).toBeVisible();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S51 with the criteria list and the error summary at 320 px');
+  });
+
+  test('S52 with the error summary needs no horizontal scrolling', async ({ page }, testInfo) => {
+    // Only submitted empty: nothing is stored, the seeded user sends no proposal
+    await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
+    await page.goto('/beitragen/produkt-vorschlagen');
+    await expect(page.getByRole('heading', { level: 1, name: 'Produkt zur Aufnahme vorschlagen' })).toBeVisible();
+    const main = page.getByRole('main');
+    // Material adds `mat-form-field-animations-enabled` 300 ms after a field starts (see register.spec.ts)
+    await expect(main.locator('mat-form-field.mat-form-field-animations-enabled')).toHaveCount(3);
+    await expectReflow(page);
+
+    await main.getByRole('button', { name: 'Vorschlag senden' }).click();
+    await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expect(main.locator('mat-error')).toHaveText(['Bitte geben Sie Produktname an.', 'Bitte geben Sie Anbieter an.']);
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S52 with the error summary at 320 px');
   });
 
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {

@@ -167,6 +167,13 @@ SPDX-License-Identifier: MIT
         }
       </div>
 
+      @if (answer.total === 0) {
+        <!-- S52 (R-CTR-04; owner decision S8-16 7 (a)); signed out the route asks for the sign-in first -->
+        <p class="pa-product-search__suggest">
+          <a matButton="outlined" [routerLink]="productRequestLink">{{ 'directory.empty.suggest' | translate }}</a>
+        </p>
+      }
+
       @if (answer.total > 0) {
         <pa-notice kind="info" class="pa-product-search__notice">
           @if (resultUseCase(); as useCase) {
