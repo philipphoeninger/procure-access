@@ -8,7 +8,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { distinctUntilChanged, skip, Subscription } from 'rxjs';
 
@@ -26,7 +26,8 @@ import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 import { EntryCard } from '../../components/entry-card/entry-card';
 import { EntryRow } from '../../components/entry-row/entry-row';
 import { ReportCard } from '../../components/report-card/report-card';
-import { DIRECTORY_PATH, productPath } from '../../models/directory';
+import { DIRECTORY_PATH, productPath, reportPath } from '../../models/directory';
+import { ReportPublishedState } from '../../models/experience-report';
 import { ProductEntries } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { ProductPageLoad, ProductPageView } from './product-page-load';
@@ -62,8 +63,12 @@ import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, Pro
  * - Experience reports only under the H3 „Erfahrungsberichte“ with `directory.product.reports.note`,
  *   as `pa-report-card`s (E13, SIG-12, SIG-14).
  * - Each card links to S42: „Eintrag ansehen“ and K1's „Einschätzung je Kriterium anzeigen“ (S7-29).
- * - Not here: „Zu einem Projekt hinzufügen“ (R-ENT-11, sprint 08), „Erfahrungsbericht schreiben“
- *   (S51; owner decision 6 (a)).
+ * - „Erfahrungsbericht schreiben“ (`directory.product.writeReport`, R-CTR-02) last in „Unabhängige
+ *   Angaben“: a link to S51, which asks a signed-out user to sign in first (owner decision S8-16
+ *   1 (a)). After S51 published a report it opens this page with {@link ReportPublishedState}: the
+ *   notice `contribute.report.success` shows below the H1 until the page is left (6 (a)); S51
+ *   announces it. Signed in, the resolver reads past the browser cache, so the report is there.
+ * - Not here: „Zu einem Projekt hinzufügen“ (R-ENT-11, sprint 08).
  * - A product without a page shows „Seite nicht gefunden“ in place, a failed read the S80 text.
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2025-676
@@ -84,6 +89,7 @@ import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, Pro
     Notice,
     RatingLegend,
     ReportCard,
+    RouterLink,
     TranslatePipe,
   ],
   templateUrl: './product-detail.html',
@@ -109,6 +115,10 @@ export class ProductDetailPage {
   /** The ids of the entries whose card is open. */
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
   protected readonly copyFailed = signal(false);
+  /** S51 published a report just before this page opened (owner decision S8-16 6 (a)). */
+  protected readonly reportPublished = signal(
+    (inject(Router).currentNavigation()?.extras.state as ReportPublishedState | undefined)?.reportPublished === true,
+  );
 
   /** The lists the compare select offers after „Keine“ (R-ENT-04). */
   protected readonly options = signal<readonly CompareOption[]>([]);
@@ -138,6 +148,12 @@ export class ProductDetailPage {
     sortStatements(this.entries()?.entries.filter((entry) => entry.channel === 'independent') ?? [], this.sort(), this.collator),
   );
   protected readonly reports = computed(() => sortStatements(this.entries()?.experienceReports ?? [], this.sort(), this.collator));
+
+  /** S51 for this product (R-CTR-02). */
+  protected readonly reportLink = computed(() => {
+    const product = this.product();
+    return product === null ? null : reportPath(product.id);
+  });
 
   protected readonly breadcrumb = computed<BreadcrumbItem[]>(() => [
     { label: this.translate.instant('shell.nav.directory') as string, link: `/${DIRECTORY_PATH}` },
@@ -298,6 +314,7 @@ export class ProductDetailPage {
     this.comparedIn = this.compared() === null ? null : (this.store.activeOrganization()?.id ?? null);
     this.expanded.set(new Set());
     this.copyFailed.set(false);
+    this.reportPublished.set(false);
   }
 
   private entriesOf(view: ProductPageView): ProductEntries | null {

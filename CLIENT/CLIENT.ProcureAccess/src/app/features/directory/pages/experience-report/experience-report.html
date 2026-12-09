@@ -1,0 +1,134 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@if (product; as product) {
+  <pa-breadcrumb [items]="breadcrumb" />
+  <h1 class="pa-report__title">{{ 'contribute.report.title' | translate: { product: product.name } }}</h1>
+  <p class="pa-report__intro">{{ 'contribute.report.intro' | translate }}</p>
+
+  <form class="pa-report__form" novalidate (submit)="submit($event)">
+    <div class="pa-report__card">
+      <p class="pa-report__required">{{ 'common.requiredNote' | translate }}</p>
+      @if (summary().length > 0) {
+        <!-- Only with lines: an empty one would add a gap to the card -->
+        <pa-error-summary [items]="summary()" />
+      }
+
+      @if (noProfile()) {
+        <p class="pa-report__text">{{ 'contribute.report.noProfile' | translate }}</p>
+      }
+      <pa-profile-chooser legendKey="contribute.report.profile" hintKey="publish.step3.hint" [error]="profileError()"
+        [value]="profileId()" (valueChange)="profileChosen($event)" />
+
+      <!-- Required; the hint is long: the field grows with it -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'contribute.report.narrative' | translate }}</mat-label>
+        <textarea matInput [id]="ids.narrative" name="narrative" required cdkTextareaAutosize cdkAutosizeMinRows="5"
+          [formControl]="narrative" [errorStateMatcher]="errorState"></textarea>
+        <mat-hint>{{ 'contribute.report.narrative.hint' | translate }}</mat-hint>
+        @if (narrativeMessage(); as message) {
+          <mat-error>{{ message.key | translate: message.params }}</mat-error>
+        }
+      </mat-form-field>
+
+      <!-- The long question is the visible label above, the short label only visual (Handoff v1.12, U31, U59) -->
+      <div class="pa-report__question-field">
+        <p class="pa-report__question" [id]="ids.atQuestion">{{ 'contribute.report.at' | translate }}</p>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'contribute.report.at.short' | translate }}</mat-label>
+          <input matInput type="text" autocomplete="off" [id]="ids.at" name="assistiveTechnologyContext"
+            [attr.aria-labelledby]="ids.atQuestion" [formControl]="at" [errorStateMatcher]="errorState" />
+          <mat-hint>{{ 'contribute.report.at.hint' | translate }}</mat-hint>
+          @if (atMessage(); as message) {
+            <mat-error>{{ message.key | translate: message.params }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="pa-report__question-field">
+        <p class="pa-report__question" [id]="ids.versionQuestion">{{ 'contribute.report.version' | translate }}</p>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'contribute.report.version.short' | translate }}</mat-label>
+          <input matInput type="text" autocomplete="off" [id]="ids.version" name="productVersionUsed"
+            [attr.aria-labelledby]="ids.versionQuestion" [formControl]="version" [errorStateMatcher]="errorState" />
+          @if (versionMessage(); as message) {
+            <mat-error>{{ message.key | translate: message.params }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <!-- Optional, several, always offered; they decide the criteria of the list (D5, R-CTR-03) -->
+      <div class="pa-report__question-field">
+        <p class="pa-report__question" [id]="ids.appTypeQuestion">{{ 'contribute.report.appType' | translate }}</p>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'contribute.report.appType.short' | translate }}</mat-label>
+          <mat-select [id]="ids.appTypes" multiple [aria-labelledby]="ids.appTypeQuestion" [formControl]="appTypes"
+            [errorStateMatcher]="errorState">
+            @for (option of appTypeOptions; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'common.multiSelect.hint' | translate }}</mat-hint>
+          @if (appTypesMessage(); as message) {
+            <mat-error>{{ message.key | translate: message.params }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <div class="pa-report__assessments">
+        <button matButton type="button" class="pa-report__assessments-toggle" [attr.aria-expanded]="assessmentsOpen()"
+          [attr.aria-controls]="ids.assessments" (click)="toggleAssessments()">
+          {{ 'contribute.report.assessment' | translate }}
+        </button>
+        <div class="pa-report__assessments-panel" [id]="ids.assessments" [hidden]="!assessmentsOpen()">
+          @if (criteria(); as offered) {
+            <pa-report-assessments [criteria]="offered" [layout]="layout()" [assessments]="assessments()"
+              (assessmentsChange)="assessments.set($event)" />
+          }
+        </div>
+      </div>
+
+      <!-- Always shown and required, directly before the actions (C48, PRV-09 ⚖️) -->
+      <div class="pa-report__consent">
+        <mat-checkbox [id]="ids.consent" name="consent" required [formControl]="consent" [aria-describedby]="consentDescribedBy()">
+          {{ 'contribute.report.consent' | translate }}
+        </mat-checkbox>
+        @if (consentError(); as message) {
+          <p class="pa-report__error" [id]="ids.consentError">{{ message.key | translate: message.params }}</p>
+        }
+        <p class="pa-report__hint" [id]="ids.consentHint">{{ 'contribute.report.consent.withdraw' | translate }}</p>
+      </div>
+    </div>
+
+    @if (failure(); as failed) {
+      @if (failed.kind === 'unconfirmed') {
+        <!-- The gate refused the unconfirmed address (SEC-10); focused when it appears -->
+        <div #confirmNotice class="pa-report__failure" tabindex="-1">
+          <pa-confirm-required-notice />
+        </div>
+      } @else {
+        <div #failureNotice class="pa-report__failure" tabindex="-1">
+          <pa-notice kind="error" [title]="'contribute.report.error.title' | translate">
+            <p>{{ failed.text.key | translate: failed.text.params }}</p>
+          </pa-notice>
+        </div>
+      }
+    }
+
+    <div class="pa-report__actions">
+      <a matButton [routerLink]="productLink">{{ 'common.actions.cancel' | translate }}</a>
+      <!-- While the server publishes: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+      <button matButton="filled" type="submit" class="pa-report__submit" [attr.aria-disabled]="busy() || null">
+        @if (busy()) {
+          <mat-progress-spinner class="pa-report__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+        }
+        {{ 'contribute.report.submit' | translate }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <pa-error-page [kind]="view.kind === 'server' ? 'server' : 'notFound'" />
+}

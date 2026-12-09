@@ -1,0 +1,34 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// The K6 list of S51 (Handoff §4.6, §5.1): the note, the search, then one group per product part,
+// each an H2 with its K6 inputs below; one column on every width.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-report-assessments__search {
+  inline-size: 100%;
+}
+
+.pa-report-assessments__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-report-assessments__group-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  overflow-wrap: anywhere;
+}
+
+.pa-report-assessments__empty {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}

@@ -26,7 +26,8 @@ export const productPageResolver: ResolveFn<string> = async (route) => {
   const api = inject(DirectoryApiService);
   store.incrementLoadingCount();
   try {
-    load.view = await loadProductPage(api, route.paramMap.get('id') ?? '', comparedList(store), () => store.forgetComparison());
+    // Signed in past the browser cache: the reader's own report or withdrawal shows at once (S8-16a)
+    load.view = await loadProductPage(api, route.paramMap.get('id') ?? '', comparedList(store), () => store.forgetComparison(), store.signedIn());
   } finally {
     store.decrementLoadingCount();
   }

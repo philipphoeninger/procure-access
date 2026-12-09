@@ -8,7 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { API_URL } from '@app/app.config';
-import { CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
+import { CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 
 import { DirectorySearchResponse, EMPTY_DIRECTORY_QUERY } from '../../models/directory';
 import { DirectoryApiService } from './directory-api.service';
@@ -98,6 +98,52 @@ describe('DirectoryApiService', () => {
     expect(compared.request.params.get('configurationId')).toBe('list-1');
     expect(compared.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
     compared.flush({});
+  });
+
+  it('reads the product and the public entries past the browser cache when asked (`no-cache`, S8-16a)', () => {
+    void api.product('p-1');
+    expect(backend.expectOne('/api/v1/directory/products/p-1').request.cache).toBeUndefined();
+    void api.product('p-1', true);
+    expect(backend.expectOne('/api/v1/directory/products/p-1').request.cache).toBe('no-cache');
+
+    api.entries('p-1', null, true, true).subscribe();
+    expect(backend.expectOne((r) => r.url === '/api/v1/directory/products/p-1/entries').request.cache).toBe('no-cache');
+  });
+
+  it('INV:CAT-15 reads the criteria a report may assess for the stated app types, with [] (SPEC §8.25, R-CTR-03)', () => {
+    api.contributionCriteria(['web', 'mobileOpen']).subscribe();
+    const request = backend.expectOne((r) => r.url === '/api/v1/directory/contribution-criteria');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.getAll('appTypeIds[]')).toEqual(['web', 'mobileOpen']);
+    request.flush({ release: 'T.1', criteria: [] });
+
+    api.contributionCriteria([]).subscribe();
+    expect(backend.expectOne((r) => r.url === '/api/v1/directory/contribution-criteria').request.params.keys()).toEqual([]);
+  });
+
+  it('INV:PRV-09 sends a report with POST and shows its own problems (SPEC §8.23, R-CTR-02)', async () => {
+    const body = {
+      contributorProfileId: 'cp-1',
+      clientRequestId: 'r-1',
+      narrative: 'Nur mit der Maus.',
+      consent: { given: true, textVersion: '2026-1' },
+    };
+    const answer = api.contribute('p 1', body);
+
+    const request = backend.expectOne('/api/v1/directory/products/p%201/contributions');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    expect(request.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual([
+      'validation',
+      'consent-required',
+      'email-unconfirmed',
+      'rate-limit',
+      'antiforgery',
+      'request-conflict',
+    ]);
+    const result = { softwareProductId: 'p 1', entryId: 'e-1', versionNumber: 1, publishedAt: '2026-12-09T10:00:00Z' };
+    request.flush(result);
+    await expect(answer).resolves.toEqual(result);
   });
 
   it('reads an entry of S42, an earlier version with `version`, the comparison with `configurationId` (SPEC §8.16)', async () => {

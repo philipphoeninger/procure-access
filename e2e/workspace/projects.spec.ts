@@ -47,7 +47,7 @@ test.describe('Procurement projects S30, S31, S32', () => {
     await signInThroughApi(page, ORG_READER, TEST_USER_PASSWORD);
     await page.goto('/');
 
-    await expect(mainNav(page).getByRole('link')).toHaveText(['Kriterien', 'Projekte', 'Produkte']);
+    await expect(mainNav(page).getByRole('link')).toHaveText(['Kriterien', 'Projekte', 'Produkte', 'Beitragen']);
     await mainNav(page).getByRole('link', { name: 'Projekte' }).press('Enter');
 
     await expect(page).toHaveURL(/\/projekte$/);

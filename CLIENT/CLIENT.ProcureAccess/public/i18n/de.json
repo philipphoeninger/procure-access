@@ -300,7 +300,8 @@
     "publish.success": "Eintrag veröffentlicht – {{product}}",
     "publish.update": "Eintrag aktualisieren – {{product}}",
     "publish.update.step": "Schritt {{n}} von 4: {{step}} – Eintrag aktualisieren – {{product}}",
-    "publish.update.success": "Eintrag aktualisiert – {{product}}"
+    "publish.update.success": "Eintrag aktualisiert – {{product}}",
+    "contribute.productRequest": "Produkt zur Aufnahme vorschlagen"
   },
   "home": {
     "title": "Barrierefreie Software beschaffen – Schritt für Schritt",
@@ -1220,7 +1221,34 @@
   },
   "contribute": {
     "report": {
-      "typeNote": "Erfahrungsbericht – beschreibt die eigene Nutzung, keine Prüfung auf Barrierefreiheit."
+      "typeNote": "Erfahrungsbericht – beschreibt die eigene Nutzung, keine Prüfung auf Barrierefreiheit.",
+      "title": "Erfahrungsbericht zu {{product}}",
+      "breadcrumb": "Erfahrungsbericht",
+      "intro": "Beschreiben Sie, wie gut Sie mit der Software arbeiten konnten. Ihr Bericht erscheint als einzelner Beitrag unter Ihrem Anzeigenamen und wird nicht mit anderen Berichten zusammengefasst.",
+      "profile": "Veröffentlichen als",
+      "narrative": "Ihre Erfahrung",
+      "narrative.error": "Bitte beschreiben Sie Ihre Erfahrung. Ein oder zwei Sätze genügen.",
+      "narrative.hint": "Was hat gut funktioniert, was nicht? Beschreiben Sie konkrete Situationen, zum Beispiel: „Das Formular für Urlaubsanträge lässt sich nur mit der Maus absenden.“ Bitte keine Namen von anderen Personen.",
+      "at": "Mit welchen Hilfsmitteln haben Sie die Software genutzt? (optional)",
+      "at.short": "Hilfsmittel",
+      "at.hint": "Zum Beispiel Screenreader, Bildschirmlupe, Spracheingabe oder nur Tastatur. Diese Angabe hilft anderen einzuschätzen, ob Ihre Erfahrung auf sie übertragbar ist. Eine Behinderung müssen Sie nicht nennen.",
+      "version": "Welche Version der Software haben Sie genutzt? (optional)",
+      "version.short": "Version",
+      "appType": "Wie haben Sie die Software genutzt? (optional)",
+      "appType.short": "Anwendungstyp",
+      "assessment": "Zusätzlich einzelne Kriterien einschätzen",
+      "assessment.note": "Ihre Einschätzungen erscheinen als Liste bei Ihrem Bericht. Sie werden nicht gezählt und nicht mit anderen Berichten zusammengefasst.",
+      "assessment.generalPart": "Allgemeine Kriterien",
+      "consent": "Ich willige ein, dass mein Bericht mit allen Angaben veröffentlicht wird. Ich weiß, dass daraus Rückschlüsse auf meine Gesundheit möglich sind, zum Beispiel über die genannten Hilfsmittel.",
+      "consent.withdraw": "Ihr Bericht ist öffentlich sichtbar. Sie können die Einwilligung jederzeit widerrufen, indem Sie den Bericht unter „Meine Beiträge“ zurückziehen. Text und Angaben zu Hilfsmitteln werden dann gelöscht.",
+      "consent.error": "Bitte willigen Sie in die Veröffentlichung ein. Ohne Einwilligung können wir den Bericht nicht veröffentlichen.",
+      "submit": "Erfahrungsbericht veröffentlichen",
+      "success": "Vielen Dank für Ihren Bericht. Er ist jetzt beim Produkt {{product}} sichtbar.",
+      "rateLimited": "Sie haben in kurzer Zeit sehr viele Beiträge veröffentlicht. Bitte warten Sie {{minutes}} Minuten und versuchen Sie es dann erneut.",
+      "error": {
+        "title": "Bericht nicht veröffentlicht"
+      },
+      "noProfile": "Um einen Bericht zu veröffentlichen, legen Sie zuerst ein Beitragsprofil an. Das dauert eine Minute."
     },
     "profile": {
       "title": "Beitragsprofil anlegen",

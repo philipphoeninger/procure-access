@@ -3,7 +3,7 @@
 > **Sprint:** 08 · **Task:** S8-18, part b (of 3 points; part a: `S8-18_s53_my_contributions.md`) · **Issues:** none
 > **Requirements / invariants:** R-CTR-05, R-CTR-06, R-SHL-02, R-CTR-01 (S50's return); no invariant changes status — **A11Y-01** and **A11Y-09** gain S53 and S36 opened from it (the part V605 deferred); **TEN-10** stays green through its server cases, the client asks nothing of it
 > **Status:** done — pull request #555 open (2026-12-09)
-> **Scope:** S53 at `/beitragen` with `pa-contribution-item`, the S36 text per kind, „Beitragen“ in the main navigation, S50's return to S53, S53 in `reflow.spec.ts`, UX copy v59. **Not in this part:** „Neues Prüfergebnis veröffentlichen“ (S8-20) and `contribute.mine.vendorCta` (S8-19), owner decision S8-18 D3 (a); the end of journey J3 (P3). No server change, no EF migration, no new package.
+> **Scope:** S53 at `/beitragen` with `pa-contribution-item`, the S36 text per kind, „Beitragen“ in the main navigation, S50's return to S53, S53 in `reflow.spec.ts`, UX copy v60. **Not in this part:** „Neues Prüfergebnis veröffentlichen“ (S8-20) and `contribute.mine.vendorCta` (S8-19), owner decision S8-18 D3 (a); the end of journey J3 (P3). No server change, no EF migration, no new package.
 > **Owner decisions** (on the plan, 2026-12-09): from part a **D1 (a)** „Beitragen“ in every header state, **D2 (a)** a new S36 text for a test result, **D3 (a)** republish and the vendor link wait for S55. In this part: **1 (a)** the wording of `contribute.mine.withdraw.testResultNote` as proposed — „Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihr Beitragsprofil bleibt bestehen.“ · **2 (a)** three new keys for the kind words of the item title, `contribute.mine.kind.experienceReport` / `.testResult` / `.projectEntry`, with the wording the UX copy already gave in a note · **3 (a)** a restricted item offers neither „Eintrag ansehen“ nor „Veröffentlichung zurückziehen“, as Handoff §4.10 says (nothing sets the state before step 7) · **4 (a)** E2E is left to CI.
 
 ## 0. Plan (written before the code)
@@ -13,13 +13,13 @@
 - **Tests:** Vitest for the item, the page, S36, the navigation, S50, the API call; `reflow.spec.ts` with axe in both appearances; TESTING v155.
 - **Migration:** none. **Sessions:** one.
 
-**Deviations from the plan.** (1) The link „Neues Beitragsprofil anlegen“ stands **below** the list, not after the intro: the frame `2056:2334` goes from the intro straight to H2 and the list, and the vendor link takes the place below the list with S8-19. (2) S53 passes no return address to S50: S50's default became S53, which is the same target with less state. (3) The planned `INV:TEN-10` tag on the page's withdrawal test was dropped: TEN-10 is the server's rule of who may withdraw, which a client test does not check.
+**Deviations from the plan.** (1) The link „Neues Beitragsprofil anlegen“ stands **below** the list, not after the intro: the frame `2056:2334` goes from the intro straight to H2 and the list, and the vendor link takes the place below the list with S8-19. (2) S53 passes no return address to S50: S50's default became S53, which is the same target with less state. (3) The planned `INV:TEN-10` tag on the page's withdrawal test was dropped: TEN-10 is the server's rule of who may withdraw, which a client test does not check. (4) **Merge of `main` after S8-16a (#554)**, which took UX copy v59, TESTING v155 (V606 – V610), SPEC v2.97, Handoff 1.61, Figma mapping 1.43 and `docs/codebase` §2.165: this part now records UX copy v60 (v58 deleted; rows U234 – U236 unchanged), TESTING v156 with V611 – V613 (v154 deleted), SPEC v2.98, Handoff 1.62, Figma mapping 1.44 and §2.166; `directory-api.service.ts` and the AREAS of `check-i18n.mjs` keep both parts. No content changed. (5) **CI's first run** failed in E2E, the same two tests in every browser: the S53 reflow test looked for „Beitragen“ in the navigation at 320 px, where it sits in the closed compact menu (the assertion is dropped; the unit tests cover the item), and `workspace/projects.spec.ts` listed the header's links without „Beitragen“ (added).
 
 ## 1. Starting point
 
 | # | Finding | Consequence |
 |---|---|---|
-| F1 | UX copy §5.12 names the kind words of `contribute.mine.item.title` only in a note, without keys | **Decision 2 (a):** three keys in v59 (U235) |
+| F1 | UX copy §5.12 names the kind words of `contribute.mine.item.title` only in a note, without keys | **Decision 2 (a):** three keys in v60 (U235) |
 | F2 | `publish.withdraw.body` names „Ihre Angaben im Projekt“, wrong for a test result; a report has `contribute.mine.withdraw.reportNote` | **Decision 1 (a):** `contribute.mine.withdraw.testResultNote` (U234); S36 takes an optional `bodyKey`, S34 keeps its text |
 | F3 | Handoff §4.10: view and withdraw „only while visible“; a restricted entry would offer neither | **Decision 3 (a):** as written |
 | F4 | `contribute.mine.item.version` „nur Prüfergebnisse mit mehr als einer Fassung“ — answers part a's P5 | „Version n“ only for a test result with `versionNumber > 1` |
@@ -44,7 +44,7 @@
 - `contribution-item.spec.ts` (8), `my-contributions.spec.ts` (10), cases in `withdraw-dialog.spec.ts`, `main-nav.spec.ts`, `contributor-profile-page.spec.ts`, `directory-api.service.spec.ts`.
 - `e2e/shell/reflow.spec.ts`: S53 with three kinds, a withdrawn item and long names, and S36 from S53 with the report note, at 320 px with axe in both appearances (routed list; nothing withdrawn).
 
-**Documents:** UX copy v59 (U234 – U236; v57 deleted); SPEC v2.97 (v2.97-1 – 5, notes on R-CTR-05 and R-SHL-02); TESTING v155 (V606 – V608; v153 deleted); Handoff 1.61 (§4.10 as built, §5.3 row „S53 as built“); Figma mapping 1.43 (`pa-contribution-item` and S53 built); `docs/codebase/directory-client.md` §2.165, `README.md` (row, index, summary), `layout.md`. Not changed: ARCHITECTURE (no module, contract or flow changes; C231 covers the endpoint), TECHNICAL.md (nothing for an operator), CLAUDE.md (no rule across the codebase).
+**Documents:** UX copy v60 (U234 – U236; v58 deleted); SPEC v2.98 (v2.98-1 – 5, notes on R-CTR-05 and R-SHL-02); TESTING v156 (V611 – V613; v154 deleted); Handoff 1.62 (§4.10 as built, §5.3 row „S53 as built“); Figma mapping 1.44 (`pa-contribution-item` and S53 built); `docs/codebase/directory-client.md` §2.166, `README.md` (row, index, summary), `layout.md`. Not changed: ARCHITECTURE (no module, contract or flow changes; C231 covers the endpoint), TECHNICAL.md (nothing for an operator), CLAUDE.md (no rule across the codebase).
 
 **Figma.** Before building, the frames `2056:2334` (S53) and `2056:593` (item) were seen again through the Figma connection. The result was compared **by structure** — card per item, title and status tag in one row (the tag wraps below the title when narrow; DOM order = visual order), meta line with „(Anbieter)“, „· Version 2“ and „· zurückgezogen am …“, text buttons in the frame's order, withdrawn item without buttons, „Beitragen“ current after „Produkte“ in the state SignedInNoOrg. **No browser screenshot:** a private preview needs the database, API and client, and the local stack was left to another session (decision 4 (a)); CI's reflow run renders the page at 320 px in both appearances.
 
@@ -71,9 +71,9 @@ Security: no new endpoint, no request member names an account or a profile; the 
 | `npm run lint` (client) | all files pass |
 | `npm run build:release` | complete |
 | `e2e`: `npm run typecheck`, `npm run lint` | passed |
-| `node scripts/check-invariants.mjs` (TESTING v155) | passed |
+| `node scripts/check-invariants.mjs` (TESTING v156) | passed |
 | `check-figma-links.mjs` | 24 checked, 2 not built yet, 0 pending (S53 and `pa-contribution-item` now checked) |
-| `check-i18n.mjs` | passed (UX copy v59) |
+| `check-i18n.mjs` | passed (UX copy v60) |
 | Script self-tests (`check-i18n`, `check-figma-links`, `check-invariants`) | passed |
 | `reuse lint-file` on the new files (Docker image; the full `reuse lint` scans build output in a worktree) | compliant |
 | Backend build and tests | not run: no server file changed |
@@ -87,5 +87,5 @@ Security: no new endpoint, no request member names an account or a profile; the 
 | P2 | `contribute.mine.vendorCta` below the list, above or beside the S50 link (S55 link) | S8-19 |
 | P3 | J3 ends with the withdrawal under „Meine Beiträge“: it needs S51 (S8-16a, #554) — whichever of S8-16b and this part merges later adds it | S8-16b |
 | P4 | A restricted item offers no withdrawal (decision 3 (a)); look at it again when moderation sets the state | step 7 |
-| P5 | PR #554 also writes UX copy v59: the later merge renumbers to v60 (this part's rows U234 – U236 stay) | whichever merges later |
+| P5 | ~~PR #554 also writes UX copy v59~~ — done: #554 merged first, this part moved to v60 (deviation 4) | — |
 | P6 | A merged product (S8-22) is linked by its stored id; S41 should fold it (part a's P2) | S8-22 |
