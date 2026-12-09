@@ -31,7 +31,7 @@ export interface ConfirmDialogData {
   imports: [MatButtonModule, MatDialogModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="pa-confirm-dialog__content">
       <p class="pa-confirm-dialog__body">{{ data.bodyKey | translate: data.bodyParams }}</p>
       @if (data.note; as note) {
         <p class="pa-confirm-dialog__body pa-confirm-dialog__note">{{ note.key | translate: note.params }}</p>
@@ -43,6 +43,15 @@ export interface ConfirmDialogData {
     </mat-dialog-actions>
   `,
   styles: `
+    // One scroll for the whole panel, with the actions inside it (as the session warning, O-S8-1,
+    // #502): a long text at 400 % zoom never scrolls on its own, where nothing could be focused
+    // (axe \`scrollable-region-focusable\`); the focused action scrolls it with the panel.
+    .mat-mdc-dialog-content.pa-confirm-dialog__content {
+      flex: 1 0 auto;
+      max-height: none;
+      overflow: visible;
+    }
+
     .pa-confirm-dialog__body {
       margin: 0;
       font: var(--mat-sys-body-large);

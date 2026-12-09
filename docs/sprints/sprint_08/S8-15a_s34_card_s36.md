@@ -14,7 +14,7 @@
 
 **Deviations from the plan.**
 1. **„Eintrag aktualisieren“ is in the title row, not on the card.** The plan put it on the card. The Figma frame S34 desktop `2097:2627`, compared before building, already shows the published state: „Eintrag aktualisieren“ (outlined) in the place of „Im Produktverzeichnis veröffentlichen“, and the card with the status line only. The Handoff row S34 says the same („`candidate.published.otherProfile` replaces the button `candidate.published.republish`“). So the link is in the title row on all three tabs, and `candidate.published.changed` is its hint under it, in its `aria-describedby`, as `candidate.publish.cta.hint` is (UX copy U223 records it). The hint about another user's profile and the withdrawal stay on the card.
-2. **`ConfirmDialog` gains an optional `note`.** It is the second paragraph of the removal's confirmation (`candidate.remove.publishedNote`); no other caller changes.
+2. **`ConfirmDialog` gains an optional `note`.** It is the second paragraph of the removal's confirmation (`candidate.remove.publishedNote`); no other caller changes. Since CI round 2 it also scrolls as one panel with its actions (see §4).
 3. **The assessment tab reads `publication` again when it is left** (review finding R1 below), not planned.
 4. **The S34 route waits for `serverTimeZoneGuard`**, because the card names a day of the server (S8-07).
 5. The UX copy keys are ten, not nine: `pageTitle.publish.update.step` comes with `pageTitle.publish.update` as the plan's „(plus `.step`)“ said.
@@ -90,7 +90,7 @@
 | `npm run lint` (client) | clean |
 | `npm run build:release` | complete, no warning |
 | `e2e`: `npm run typecheck`, `npm run lint` | clean |
-| E2E | **left to CI**: another session used the local E2E stack (owner's instruction). CI round 1: 198 of 199 passed on each of the five browser projects; the new reflow test failed at its first check on S34, because it counted the tab „Einschätzung“, which scrolls inside the tab bar at 320 px — the other S34 reflow tests pass `scrollingTabBars: true` (TESTING V356). Fixed in the test; no product change |
+| E2E | **left to CI**: another session used the local E2E stack (owner's instruction). CI round 1: 198 of 199 passed on each of the five browser projects; the new reflow test failed at its first check on S34, because it counted the tab „Einschätzung“, which scrolls inside the tab bar at 320 px — the other S34 reflow tests pass `scrollingTabBars: true` (TESTING V356). Fixed in the test; no product change. CI round 2 (after merging `main` twice): again 1 failure per project, now axe `scrollable-region-focusable` on S36 with its error notice at 320 × 256 px: the dialog's content scrolled on its own and held nothing focusable. **Fixed in the product** as the session warning (O-S8-1, #502): one scroll for the whole panel, the actions inside it — in S36 and, because the note of a removal makes it longer, in `ConfirmDialog`; the reflow test now also checks the removal's confirmation with its note |
 | .NET | no change; not run |
 | `node scripts/check-invariants.mjs` | passed (TESTING v150) |
 | `node scripts/check-figma-links.mjs` | 22 checked, 4 not built yet, 0 pending |

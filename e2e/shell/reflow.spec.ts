@@ -1064,7 +1064,7 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expectNoAxeViolations(page, testInfo, 'S35 step 4 with the error summary at 320 px');
   });
 
-  test('S34 with its entry, S36 with its error notice and S35 updating need no horizontal scrolling', async ({ page }, testInfo) => {
+  test('S34 with its entry, S36 with its error notice, the removal with its note and S35 updating need no horizontal scrolling', async ({ page }, testInfo) => {
     // Nothing is published or withdrawn: the candidate's entry and the refused withdrawal are routed answers
     const profileName = 'Beschaffungsstelle der Stadtwerke für Personalverwaltung';
     const { projectId, candidateId } = await routeCandidate(page, {
@@ -1112,6 +1112,16 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expectNoAxeViolations(page, testInfo, 'S36 with its error notice at 320 px');
     await dialog.getByRole('button', { name: 'Eintrag behalten' }).click();
     await expect(dialog).toBeHidden();
+
+    // The removal's confirmation with the note that the entry stays (WSP-04); „Abbrechen“ removes nothing
+    await main.getByRole('button', { name: 'Produkt aus dem Projekt entfernen' }).click();
+    const removal = page.getByRole('dialog', { name: 'Produkt entfernen?' });
+    await expect(removal.getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(removal.getByText(`Zurückziehen kann ihn danach nur, wer das Beitragsprofil „${profileName}“ nutzt.`, { exact: false })).toBeVisible();
+    await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34 removal with the note on the entry at 320 px');
+    await removal.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(removal).toBeHidden();
 
     // S35 updating: step 1 skipped, step 3 names the fixed profile (R-PUB-05, PUB-15)
     await page.goto(`/projekte/${projectId}/produkte/${candidateId}/veroeffentlichen`);

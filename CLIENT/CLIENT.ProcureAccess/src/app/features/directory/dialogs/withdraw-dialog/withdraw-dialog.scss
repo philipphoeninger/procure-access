@@ -5,10 +5,18 @@
 // S36 (Handoff §5.3: S13 dialog rules): the size of the dialog is set by the panel class
 // `pa-dialog` in styles/main.scss; here only its content.
 
-.pa-withdraw__content {
+// One scroll for the whole panel, with the actions inside it (as the session warning, owner
+// decision O-S8-1, #502): at 400 % zoom the text and the error notice do not fit, and a content
+// that scrolls on its own has nothing to focus (axe `scrollable-region-focusable`). Material's
+// surface (`overflow-y: auto`) is that scroll, so the focused action scrolls title, text and
+// notice with it. The content still grows, so the actions stay at the bottom while everything fits.
+.mat-mdc-dialog-content.pa-withdraw__content {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--pa-space-md);
+  max-height: none;
+  overflow: visible;
 }
 
 .pa-withdraw__body,
