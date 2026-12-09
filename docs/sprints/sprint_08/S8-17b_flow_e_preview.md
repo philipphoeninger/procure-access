@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-17, part b (of 4 points) · **Issues:** none
 > **Requirements / invariants:** R-VEN-06 (server; the preview); no invariant changes status; cases for SIG-03, PUB-05, PUB-08, PUB-11, PUB-14, PUB-15, MOD-06, PRV-08, SEC-10, API-05
-> **Status:** done — pull request open (2026-12-10)
+> **Status:** done — pull request #553 open (2026-12-10)
 > **Scope:** `POST /api/v1/directory/vendor-publications/preview` and `POST …/vendor-publications/{entryId}/preview` — the entry card of the product page for a vendor publication that is not stored. **No EF migration**, no new package, project or project reference, no UI string, no client change. Part a (the publication and the republication) is `S8-17_flow_e_server.md`, merged with pull request #552.
 > **Owner decisions:** none new. **S8-17 6 (a)** (2026-12-09, on the plan of part a): the preview takes the publication body without `consent` and `clientRequestId`, has no rate limit of its own, and its entry `id` is the entry's for a republication and all zeros for a new one.
 
