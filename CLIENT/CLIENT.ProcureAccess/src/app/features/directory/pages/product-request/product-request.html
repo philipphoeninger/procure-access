@@ -7,7 +7,8 @@ SPDX-License-Identifier: MIT
 <h1 class="pa-product-request__title">{{ 'contribute.productRequest.title' | translate }}</h1>
 <p class="pa-product-request__intro">{{ 'contribute.productRequest.intro' | translate }}</p>
 
-@if (sentDays(); as days) {
+@let days = sentDays();
+@if (days !== null) {
   <!-- After the send (owner decision S8-16 6 (a)): the confirmation in place of the form, focused -->
   <div #sentNotice class="pa-product-request__sent" tabindex="-1">
     <pa-notice kind="info">
