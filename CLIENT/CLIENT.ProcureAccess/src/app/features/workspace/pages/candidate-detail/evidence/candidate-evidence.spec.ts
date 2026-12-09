@@ -547,17 +547,20 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
   });
 });
 
-/** The shell's outlet, in which the router opens S34a. */
+/** The shell's outlet, in which the router opens S34a; nested, S34's outlet, created when S34 renders. */
 @Component({ selector: 'pa-test-outlet', imports: [RouterOutlet], template: '<router-outlet />' })
 class Outlet {}
 
 describe('CandidateEvidence opened by „Zum Prüfnachweis“ of S35 (R-PUB-02)', () => {
-  async function openFromS35(state: Record<string, unknown> | undefined) {
+  /** With `nested`, S34a sits in the outlet of a page the navigation creates, as below S34 (S8-15b). */
+  async function openFromS35(state: Record<string, unknown> | undefined, nested = false) {
     const focusOnOpen = vi.fn();
     const load = new CandidateLoad();
     load.view.set(candidateView());
     const rendered = await render(Outlet, {
-      routes: [{ path: 'pruefnachweis', component: CandidateEvidence }],
+      routes: nested
+        ? [{ path: 'produkt', component: Outlet, children: [{ path: 'pruefnachweis', component: CandidateEvidence }] }]
+        : [{ path: 'pruefnachweis', component: CandidateEvidence }],
       providers: [
         provideTestTranslations(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
@@ -575,13 +578,21 @@ describe('CandidateEvidence opened by „Zum Prüfnachweis“ of S35 (R-PUB-02)'
         },
       ],
     });
-    await TestBed.inject(Router).navigateByUrl('/pruefnachweis', state ? { state } : {});
+    await TestBed.inject(Router).navigateByUrl(nested ? '/produkt/pruefnachweis' : '/pruefnachweis', state ? { state } : {});
     await rendered.fixture.whenStable();
     return focusOnOpen;
   }
 
   it('INV:A11Y-01 asks the page title strategy to focus the chosen option of the test status instead of the H1', async () => {
     const focusOnOpen = await openFromS35({ focusTestStatus: true });
+
+    expect(focusOnOpen).toHaveBeenCalledTimes(1);
+    const [target] = focusOnOpen.mock.lastCall as [() => HTMLElement | null];
+    expect(target()).toBe(screen.getByRole('radio', { name: 'Nicht bekannt' }));
+  });
+
+  it('INV:A11Y-01 asks for it also when S34 creates the tab after the navigation has ended', async () => {
+    const focusOnOpen = await openFromS35({ focusTestStatus: true }, true);
 
     expect(focusOnOpen).toHaveBeenCalledTimes(1);
     const [target] = focusOnOpen.mock.lastCall as [() => HTMLElement | null];

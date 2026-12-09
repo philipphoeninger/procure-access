@@ -77,8 +77,21 @@ class PageWithFocusTarget {
   }
 }
 
+/** A page with a nested outlet, as S34 with its tabs: the outlet and its page exist only once this page has rendered. */
+@Component({
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class PageWithTabs {}
+
 const ROUTES: Routes = [
   { path: 'pruefnachweis', component: PageWithFocusTarget, data: { [PAGE_TITLE_KEY]: 'pageTitle.legal.imprint' } },
+  {
+    path: 'produkt',
+    component: PageWithTabs,
+    children: [{ path: 'pruefnachweis', component: PageWithFocusTarget, data: { [PAGE_TITLE_KEY]: 'pageTitle.legal.imprint' } }],
+  },
   { path: 'home', component: PageWithoutHeading, data: { [PAGE_TITLE_KEY]: 'pageTitle.home' } },
   { path: 'impressum', component: PageWithHeading, data: { [PAGE_TITLE_KEY]: 'pageTitle.legal.imprint' } },
   { path: 'settings', component: PageWithoutHeading, data: { [PAGE_TITLE_KEY]: 'pageTitle.settings' } },
@@ -186,6 +199,33 @@ describe('PageTitleStrategy', () => {
 
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Feld' }));
     await vi.waitFor(() => expect(announced).toEqual(['Impressum – ProcureAccess']));
+  });
+
+  it('RouteChangeToNestedPageWithFocusTarget_CreatedByItsParentsRender_FocusOnItsTarget INV:A11Y-03', async () => {
+    // S35 → S34a: S34 renders its outlet after the navigation, so S34a asks after `updateTitle` (S8-15b)
+    const fixture = await startOn('/settings');
+    await settle(fixture);
+
+    await TestBed.inject(Router).navigateByUrl('/produkt/pruefnachweis');
+    await settle(fixture);
+
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Feld' }));
+    await vi.waitFor(() => expect(announced).toEqual(['Impressum – ProcureAccess']));
+  });
+
+  it('FocusTargetOfAPageOpenedWithoutPageChange_ForgottenBeforeTheNextRouteChange', async () => {
+    const fixture = await startOn('/settings');
+    await settle(fixture);
+    const strategy = TestBed.inject(PageTitleStrategy);
+
+    // The same page again (no focus move): a target asked for during its render is not kept
+    await TestBed.inject(Router).navigateByUrl('/settings?x=1');
+    strategy.focusOnOpen(() => screen.getByRole('link', { name: 'Zum Inhalt springen' }));
+    await settle(fixture);
+    await TestBed.inject(Router).navigateByUrl('/impressum');
+    await settle(fixture);
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Impressum' }));
   });
 
   it('FocusTarget_UsedOnce_NextRouteChangeFocusesTheH1', async () => {

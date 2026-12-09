@@ -98,6 +98,8 @@ const STATUSES: readonly TestStatus[] = ['tested', 'notTested', 'unknown'];
  *   one. The publish button sits in the title row of S34 (S8-14).
  * - Opened by „Zum Prüfnachweis“ of S35 (R-PUB-02, navigation state `focusTestStatus`), the focus
  *   goes to the chosen option of the test status instead of the H1; the title is announced as always.
+ *   S34 creates this tab when it renders, after that navigation, so the state is also read from the
+ *   last successful navigation and `PageTitleStrategy` takes the target after the render (S8-15b).
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2022-267
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2144-3508
@@ -193,8 +195,10 @@ export class CandidateEvidence {
       if (candidate === null || candidate.id === this.filledFor) return;
       untracked(() => this.fill(candidate));
     });
-    // „Zum Prüfnachweis“ of S35 (R-PUB-02): the focus goes to the chosen option of the test status, not the H1
-    const state = inject(Router).currentNavigation()?.extras.state as CandidateNavigationState | undefined;
+    // „Zum Prüfnachweis“ of S35 (R-PUB-02): the focus goes to the chosen option of the test status, not the H1.
+    // S34's outlet is created when S34 renders, after the navigation from S35: then it is the last successful one (S8-15b).
+    const router = inject(Router);
+    const state = (router.currentNavigation() ?? router.lastSuccessfulNavigation())?.extras.state as CandidateNavigationState | undefined;
     if (state?.focusTestStatus) {
       this.pageTitle.focusOnOpen(() => this.document.getElementById(`${this.statusId(this.status.value)}-input`));
     }

@@ -5,14 +5,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { chooseFirstOption } from '../support/combobox';
-import { EMPTY_SEARCH_TERM, HR_USE_CASE, OFFICE_SEARCH, SEEDED_PRODUCT_COUNT } from '../support/directory';
+import { EMPTY_SEARCH_TERM, HR_USE_CASE, nextSearchTotal, OFFICE_SEARCH, SEEDED_PRODUCT_COUNT } from '../support/directory';
 import { arrowToOption, settled, tabTo } from '../support/keyboard';
 
 /**
  * S40 „Produktverzeichnis“ (S7-26; R-DIR-01 – R-DIR-07) on the seeded test directory of the E2E
  * stack (S7-24), keyboard only, with axe in both appearances (A11Y-01, A11Y-08). The URL holds the
  * search (R-DIR-03): a reload and the back button show the same results. The directory is only
- * read here, so the seeded counts of `support/directory.ts` hold.
+ * read here; J2 publishes into it while it runs, so a count that J2's product can change is
+ * compared with the answer the page received, and the seeded number is the least it may be
+ * (`support/directory.ts`, S8-15 D6 (a)).
  */
 const WIDE = { width: 1280, height: 900 };
 const COMPACT = { width: 360, height: 780 };
@@ -22,6 +24,12 @@ const searchField = (page: Page) => page.getByRole('textbox', { name: 'Produkt o
 const useCaseField = (page: Page) => page.getByRole('combobox', { name: 'Verwendungszweck' });
 const count = (page: Page, text: string) => main(page).getByText(text, { exact: true });
 const results = (page: Page) => main(page).getByRole('list').getByRole('listitem');
+
+/** The plain search of a page: no text, no filter. */
+const plain = (page: string) => (params: URLSearchParams) =>
+  !params.has('q') && !params.has('useCase') && !params.has('channel') && params.get('page') === page;
+/** The search for the use case, on its first page. */
+const withUseCase = (params: URLSearchParams) => params.has('useCase') && params.get('page') === '1';
 
 async function openPage(page: Page, viewport: { width: number; height: number }, path = '/produkte'): Promise<void> {
   await page.setViewportSize(viewport);
@@ -43,14 +51,17 @@ test.describe('S40 Produktverzeichnis', () => {
     await page.goto('/');
     const link = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Produkte' });
     await tabTo(page, link);
+    const searched = nextSearchTotal(page, plain('1'));
     await page.keyboard.press('Enter');
+    const total = await searched;
 
     await expect(page).toHaveURL(/\/produkte$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
     await expect(link).toHaveAttribute('aria-current', 'page');
-    await expect(count(page, `${SEEDED_PRODUCT_COUNT} Produkte gefunden.`)).toBeVisible();
+    expect(total).toBeGreaterThanOrEqual(SEEDED_PRODUCT_COUNT);
+    await expect(count(page, `${total} Produkte gefunden.`)).toBeVisible();
     await expect(results(page)).toHaveCount(20);
-    await expect(main(page).getByText(`1 – 20 von ${SEEDED_PRODUCT_COUNT}`)).toBeVisible();
+    await expect(main(page).getByText(`1 – 20 von ${total}`)).toBeVisible();
     await expect(main(page).getByText(/Die Reihenfolge richtet sich nur nach Name/)).toBeVisible();
     await fieldsSettled(page);
     await expectNoAxeViolations(page, testInfo, 'S40 with every seeded product');
@@ -78,9 +89,12 @@ test.describe('S40 Produktverzeichnis', () => {
 
     await useCaseField(page).focus();
     await page.keyboard.type('HR');
+    const searched = nextSearchTotal(page, withUseCase);
     await chooseFirstOption(page, useCaseField(page), HR_USE_CASE.name);
+    const total = await searched;
 
-    await expect(count(page, `${HR_USE_CASE.count} Produkte gefunden.`)).toBeVisible();
+    expect(total).toBeGreaterThanOrEqual(HR_USE_CASE.count);
+    await expect(count(page, `${total} Produkte gefunden.`)).toBeVisible();
     await expect(page).toHaveURL(/useCase=/);
     const notice = main(page).locator('pa-notice');
     await expect(notice).toHaveCount(1);
@@ -90,9 +104,12 @@ test.describe('S40 Produktverzeichnis', () => {
     await fieldsSettled(page);
     await expectNoAxeViolations(page, testInfo, 'S40 with a use case');
 
+    const back = nextSearchTotal(page, plain('1'));
     await page.goBack();
+    const all = await back;
 
-    await expect(count(page, `${SEEDED_PRODUCT_COUNT} Produkte gefunden.`)).toBeVisible();
+    expect(all).toBeGreaterThanOrEqual(SEEDED_PRODUCT_COUNT);
+    await expect(count(page, `${all} Produkte gefunden.`)).toBeVisible();
     await expect(useCaseField(page)).toHaveValue('');
   });
 
@@ -101,20 +118,25 @@ test.describe('S40 Produktverzeichnis', () => {
 
     const nextPage = main(page).getByRole('button', { name: 'Nächste Seite' });
     await tabTo(page, nextPage);
+    const second = nextSearchTotal(page, plain('2'));
     await page.keyboard.press('Enter');
-    await expect(main(page).getByText(`21 – ${SEEDED_PRODUCT_COUNT} von ${SEEDED_PRODUCT_COUNT}`)).toBeVisible();
+    const total = await second;
+    expect(total).toBeGreaterThanOrEqual(SEEDED_PRODUCT_COUNT);
+    await expect(main(page).getByText(`21 – ${total} von ${total}`)).toBeVisible();
     await expect(page).toHaveURL(/\?page=2$/);
-    await expect(results(page)).toHaveCount(SEEDED_PRODUCT_COUNT - 20);
+    await expect(results(page)).toHaveCount(total - 20);
 
     const sort = main(page).getByRole('combobox', { name: 'Sortieren nach' });
     await sort.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('listbox').getByRole('option')).toHaveText(['Name', 'Zuletzt veröffentlicht', 'Anzahl der Einträge']);
     await arrowToOption(page, 'Anzahl der Einträge');
+    const sorted = nextSearchTotal(page, (params) => params.get('sort') === 'entries');
     await page.keyboard.press('Enter');
+    const all = await sorted;
 
     await expect(page).toHaveURL(/\?sort=entries$/);
-    await expect(main(page).getByText(`1 – 20 von ${SEEDED_PRODUCT_COUNT}`)).toBeVisible();
+    await expect(main(page).getByText(`1 – 20 von ${all}`)).toBeVisible();
   });
 
   test('INV:A11Y-01 INV:A11Y-08 shows the empty state without „Produkt vorschlagen“ until S52 (R-DIR-07)', async ({ page }, testInfo) => {
