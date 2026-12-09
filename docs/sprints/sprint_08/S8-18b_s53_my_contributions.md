@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-18, part b (of 3 points; part a: `S8-18_s53_my_contributions.md`) · **Issues:** none
 > **Requirements / invariants:** R-CTR-05, R-CTR-06, R-SHL-02, R-CTR-01 (S50's return); no invariant changes status — **A11Y-01** and **A11Y-09** gain S53 and S36 opened from it (the part V605 deferred); **TEN-10** stays green through its server cases, the client asks nothing of it
-> **Status:** in review — pull request open (2026-12-09)
+> **Status:** done — pull request #555 open (2026-12-09)
 > **Scope:** S53 at `/beitragen` with `pa-contribution-item`, the S36 text per kind, „Beitragen“ in the main navigation, S50's return to S53, S53 in `reflow.spec.ts`, UX copy v59. **Not in this part:** „Neues Prüfergebnis veröffentlichen“ (S8-20) and `contribute.mine.vendorCta` (S8-19), owner decision S8-18 D3 (a); the end of journey J3 (P3). No server change, no EF migration, no new package.
 > **Owner decisions** (on the plan, 2026-12-09): from part a **D1 (a)** „Beitragen“ in every header state, **D2 (a)** a new S36 text for a test result, **D3 (a)** republish and the vendor link wait for S55. In this part: **1 (a)** the wording of `contribute.mine.withdraw.testResultNote` as proposed — „Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihr Beitragsprofil bleibt bestehen.“ · **2 (a)** three new keys for the kind words of the item title, `contribute.mine.kind.experienceReport` / `.testResult` / `.projectEntry`, with the wording the UX copy already gave in a note · **3 (a)** a restricted item offers neither „Eintrag ansehen“ nor „Veröffentlichung zurückziehen“, as Handoff §4.10 says (nothing sets the state before step 7) · **4 (a)** E2E is left to CI.
 
