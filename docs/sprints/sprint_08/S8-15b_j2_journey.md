@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-15, part b (of 3 points) · **Issues:** none
 > **Requirements / invariants:** R-PUB-02 – R-PUB-09, R-CAN-04, R-ENT-01 (journey); no invariant changes status — **A11Y-02** gains J2 complete (the publication part), A11Y-01 and A11Y-08 its states, PRV-02 the end-to-end check on S41 and S42, A11Y-03 a page of a nested outlet with its own focus target
-> **Status:** done — pull request open (2026-12-09)
+> **Status:** done — pull request #550 open (2026-12-09)
 > **Scope:** journey J2 complete, keyboard only, on all five browser projects: publish blocked by „Nicht bekannt“ → status set → publish → the entry on S42 and S41 → update → withdraw; the E2E counts of S40 that J2's entry changes (S8-15 D6 (a)); the fix of the focus J2 found. **No server change, no EF migration, no new package, no new UX key.**
 > **Owner decisions:** S8-15 D6 (a) and the split into a/b (2026-12-08, on the plan of S8-15) · on the plan of S8-15b (2026-12-09): „Go on with your recommendations“ — **Q1 (a)** J2's publication as a second test in the same file, set up through the API · **Q2 (a)** E2E locally on Chromium, Firefox and mobile Chrome, WebKit and mobile Safari in CI · on the bug J2 found (2026-12-09): **fix it here** (§0 deviation 1)
 
