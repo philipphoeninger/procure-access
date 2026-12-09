@@ -96,6 +96,7 @@ services:
       RateLimits__SignInAddress__PermitLimit: "10000"
       RateLimits__OrganizationCreation__PermitLimit: "10000"
       RateLimits__WorkspacePublication__PermitLimit: "10000"
+      RateLimits__VendorPublication__PermitLimit: "10000"
       RateLimits__IdentityMatches__PermitLimit: "10000"
       RateLimits__ExperienceReport__PermitLimit: "10000"
       RateLimits__ExperienceReportDaily__PermitLimit: "10000"

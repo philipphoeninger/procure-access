@@ -106,15 +106,21 @@ public partial class PublishedEntryConstructionTests
     /// ARC-07, second half (S8-10): who calls the factory and who creates a product identity. The
     /// write paths are listed as they are built — Flow B's <c>PublicationService</c>, since S8-13
     /// Flow D's <c>ContributionService</c>, which publishes and never creates a product (PUB-03),
-    /// and <c>VendorPublicationService</c> (Flow E) with its task — and beside them only the
-    /// seeder of the test directory, which runs in Development and E2E alone (S7-24, SEC-06).
+    /// and since S8-17 Flow E's <c>VendorPublicationService</c>, which may create one like Flow B —
+    /// the three services of ARC-07 — and beside them only the seeder of the test directory,
+    /// which runs in Development and E2E alone (S7-24, SEC-06).
     /// </summary>
     [Fact(DisplayName = "INV:ARC-07 INV:PUB-03 " + nameof(FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths))]
     [Trait("Invariant", "ARC-07")]
     [Trait("Invariant", "PUB-03")]
     public void FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths()
     {
-        string[] creators = [DirectoryModuleFolder + "/Publication/PublicationService.cs", DirectoryModuleFolder + "/Seeding/TestDirectorySeeder.cs"];
+        string[] creators =
+        [
+            DirectoryModuleFolder + "/Publication/PublicationService.cs",
+            DirectoryModuleFolder + "/VendorPublications/VendorPublicationService.cs",
+            DirectoryModuleFolder + "/Seeding/TestDirectorySeeder.cs",
+        ];
         string[] callers = [.. creators, DirectoryModuleFolder + "/Contribution/ContributionService.cs"];
 
         // Both types are internal to the module, so nothing outside it can call them.

@@ -11,6 +11,7 @@ using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Projection;
 using ProcureAccess.Modules.Directory.Search;
+using ProcureAccess.Modules.Directory.VendorPublications;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Contributors;
 using ProcureAccess.Tests.Architecture.Modules;
 using Shouldly;
@@ -33,7 +34,7 @@ public partial class DirectoryReadContractTests
     [
         typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse),
         typeof(IdentityMatchesResponse), typeof(ContributionResponse), typeof(ContributionCriteriaResponse),
-        typeof(ProductRequestResponse),
+        typeof(ProductRequestResponse), typeof(VendorPublicationResponse),
     ];
 
     private static readonly string[] CountNames =
