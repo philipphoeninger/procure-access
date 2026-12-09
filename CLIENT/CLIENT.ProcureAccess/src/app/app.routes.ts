@@ -17,6 +17,7 @@ import { SHARED_PATH } from './features/configurator/models/share-links';
 import { ACCOUNT_PATH } from './features/identity/models/account';
 import { CONTRIBUTOR_PROFILE_PATH } from './features/identity/models/contributor-profile';
 import { MY_CONTRIBUTIONS_PATH } from './features/directory/models/my-contributions';
+import { PRODUCT_REQUEST_PATH } from './features/directory/models/product-request';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
 import { DIRECTORY_PATH, ENTRY_PATH, REPORT_SEGMENT } from './features/directory/models/directory';
@@ -221,6 +222,16 @@ export const routes: Routes = [
       import('./features/identity/pages/contributor-profile/contributor-profile-page').then((m) => m.ContributorProfilePage),
     canActivate: [authGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.contribute.profile' },
+  },
+  // S52 „Produkt zur Aufnahme vorschlagen“ (R-CTR-04, S8-16b): signed in only, no organisation
+  // needed; reached from the empty state of S40 (owner decision S8-16 7 (a)). Before S53, whose
+  // prefix matches `beitragen/produkt-vorschlagen` too.
+  {
+    path: PRODUCT_REQUEST_PATH,
+    pathMatch: 'full',
+    loadComponent: () => import('./features/directory/pages/product-request/product-request').then((m) => m.ProductRequestPage),
+    canActivate: [authGuard],
+    data: { [PAGE_TITLE_KEY]: 'pageTitle.contribute.productRequest' },
   },
   // S53 „Beitragen – Meine Beiträge“ (R-CTR-05, S8-18b): signed in only, no organisation needed;
   // „Beitragen“ in the header leads here, an anonymous visitor through the sign-in (owner decision

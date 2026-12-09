@@ -415,14 +415,13 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
     expect(cards()).toHaveLength(5);
   });
 
-  it('shows the empty state without „Produkt vorschlagen“ until S52 (R-DIR-07, owner decision S7-26 2 (a))', async () => {
+  it('INV:A11Y-01 shows the empty state with „Produkt vorschlagen“, a link to S52 (R-DIR-07, R-CTR-04; owner decision S8-16 7 (a))', async () => {
     await openPage('/produkte?q=Quarkwerk');
 
     expect(screen.getByText(/^Kein Produkt gefunden\. Prüfen Sie die Schreibweise/)).toBeTruthy();
     expect(screen.queryByRole('list')).toBeNull();
     expect(document.querySelector('pa-notice')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Produkt vorschlagen' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Produkt vorschlagen' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Produkt vorschlagen' }).getAttribute('href')).toBe('/beitragen/produkt-vorschlagen');
     expect(announce).toHaveBeenCalledWith('directory.results.zero', { count: 0 }, { throttleMs: 1000, throttleKey: 'directory.results' });
     await expectNoAxeViolations();
   });

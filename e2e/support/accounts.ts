@@ -51,6 +51,24 @@ export async function createOrganizationThroughApi(page: Page, name: string): Pr
   return ((await response.json()) as { id: string }).id;
 }
 
+/**
+ * Creates a contributor profile for the user `page` is signed in as (S50's endpoint, SPEC §8.18) and
+ * returns its id: for journeys whose subject is not S50, such as J3. The display name must be unique
+ * across all profiles (case and spaces aside), so callers pass one with the test's suffix.
+ */
+export async function createProfileThroughApi(
+  page: Page,
+  displayName: string,
+  kind: 'individual' | 'institution' | 'vendor' | 'auditor' = 'individual',
+): Promise<string> {
+  const response = await page.request.post('/api/v1/contributor-profiles', {
+    headers: { 'X-XSRF-TOKEN': await xsrfToken(page.request) },
+    data: { displayName, kind },
+  });
+  expect(response.status(), `creating the profile ${displayName}`).toBe(201);
+  return ((await response.json()) as { id: string }).id;
+}
+
 /** Invites `email` into the organisation as the Owner `page` is signed in as. */
 export async function inviteThroughApi(page: Page, organizationId: string, email: string, role: string): Promise<void> {
   const response = await page.request.post(`/api/v1/organizations/${organizationId}/invitations`, {

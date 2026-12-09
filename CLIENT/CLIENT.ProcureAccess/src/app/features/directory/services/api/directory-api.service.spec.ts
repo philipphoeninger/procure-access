@@ -146,6 +146,17 @@ describe('DirectoryApiService', () => {
     await expect(answer).resolves.toEqual(result);
   });
 
+  it('INV:PUB-03 sends a product request with POST and shows its field errors, the unconfirmed address and antiforgery (SPEC §8.24, R-CTR-04)', async () => {
+    const answer = api.requestProduct({ name: 'Urlaubsplaner Neu', vendor: 'Beispiel GmbH' });
+
+    const request = backend.expectOne('/api/v1/directory/product-identity-requests');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'Urlaubsplaner Neu', vendor: 'Beispiel GmbH' });
+    expect(request.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual(['validation', 'email-unconfirmed', 'antiforgery']);
+    request.flush({ id: 'r-1', reviewWorkingDays: 5 }, { status: 201, statusText: 'Created' });
+    await expect(answer).resolves.toEqual({ id: 'r-1', reviewWorkingDays: 5 });
+  });
+
   it('reads an entry of S42, an earlier version with `version`, the comparison with `configurationId` (SPEC §8.16)', async () => {
     const current = api.entry('e 1');
     const first = backend.expectOne((r) => r.url === '/api/v1/directory/entries/e%201');
