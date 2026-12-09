@@ -10,6 +10,12 @@ SPDX-License-Identifier: MIT
   @let product = shown.product;
   <pa-breadcrumb [items]="breadcrumb()" />
   <h1 class="pa-product__title">{{ product.name }}</h1>
+  @if (reportPublished()) {
+    <!-- After S51 (owner decision S8-16 6 (a)); S51 announced it, the route change focused the H1 -->
+    <pa-notice kind="info">
+      <p>{{ 'contribute.report.success' | translate: { product: product.name } }}</p>
+    </pa-notice>
+  }
 
   @if (product.vendor || product.websiteUrl) {
     <p class="pa-product__vendor">
@@ -117,6 +123,12 @@ SPDX-License-Identifier: MIT
           <li class="pa-product__entry"><pa-report-card [report]="report" /></li>
         }
       </ul>
+    }
+    @if (reportLink(); as link) {
+      <!-- S51 (R-CTR-02); signed out the route asks for the sign-in first (owner decision S8-16 1 (a)) -->
+      <p class="pa-product__write-report">
+        <a matButton="outlined" [routerLink]="link">{{ 'directory.product.writeReport' | translate }}</a>
+      </p>
     }
   </section>
 } @else if (shown.kind !== 'product') {

@@ -18,7 +18,7 @@ import { ACCOUNT_PATH } from './features/identity/models/account';
 import { CONTRIBUTOR_PROFILE_PATH } from './features/identity/models/contributor-profile';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
-import { DIRECTORY_PATH, ENTRY_PATH } from './features/directory/models/directory';
+import { DIRECTORY_PATH, ENTRY_PATH, REPORT_SEGMENT } from './features/directory/models/directory';
 
 // Every page that shows a date of the server (S14, a saved list with S15, S30, S40 – S42) waits
 // for the server's time zone (`serverTimeZoneGuard`, S8-07), so its days are the server's days.
@@ -155,6 +155,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/directory/pages/product-search/product-search').then((m) => m.ProductSearch),
     canActivate: [serverTimeZoneGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.directory' },
+  },
+  // S51 „Erfahrungsbericht“ (R-CTR-02, R-CTR-03, S8-16a): signed in only (owner decision S8-16 1 (a));
+  // „Erfahrungsbericht schreiben“ on S41 leads here. Before S41's route, which would load its own
+  // chunk to look for the segment first. The resolver names the page title.
+  {
+    path: `${DIRECTORY_PATH}/:id/${REPORT_SEGMENT}`,
+    loadChildren: () => import('./features/directory/pages/experience-report/experience-report.routing').then((m) => m.EXPERIENCE_REPORT_ROUTES),
+    canActivate: [authGuard],
   },
   // S41 „Produktseite“ (R-ENT-01 – R-ENT-08, R-ENT-10, S7-28b): public; the results of S40 link
   // here, and its address is what „Teilen“ copies. The resolver names the page title.

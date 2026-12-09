@@ -123,3 +123,11 @@ export interface ProductIdentityMatch {
   vendor: string | null;
   websiteUrl: string | null;
 }
+
+/** The segment of S51 „Erfahrungsbericht“ below a product's page (R-CTR-02, UX copy §4). */
+export const REPORT_SEGMENT = 'erfahrungsbericht';
+
+/** S51 for a product: `/produkte/:id/erfahrungsbericht`, signed in only (owner decision S8-16 1 (a)). */
+export function reportPath(productId: string): string {
+  return `${productPath(productId)}/${REPORT_SEGMENT}`;
+}

@@ -1,0 +1,36 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<pa-notice kind="info">
+  <p>{{ 'contribute.report.assessment.note' | translate }}</p>
+</pa-notice>
+
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-report-assessments__search">
+  <mat-label>{{ 'criteria.list.search' | translate }}</mat-label>
+  <input matInput type="search" autocomplete="off" [id]="searchId" [value]="search()" (input)="searched($any($event.target).value)" />
+</mat-form-field>
+
+@for (group of groups(); track group.id) {
+  <div class="pa-report-assessments__group">
+    <h2 class="pa-report-assessments__group-title" [id]="groupHeadingId(group)">
+      {{ group.name ?? ('contribute.report.assessment.generalPart' | translate) }}
+    </h2>
+    @for (criterion of group.criteria; track criterion.criterionRevisionId) {
+      <pa-assessment-input
+        [criterionTitle]="title(criterion)"
+        [allowedValues]="criterion.allowedValues"
+        [layout]="layout()"
+        [noteMaxLength]="noteMaxLength"
+        [value]="valueOf(criterion)"
+        [note]="noteOf(criterion)"
+        (valueChange)="valueChanged(criterion, $event)"
+        (noteChange)="noteChanged(criterion, $event)"
+      />
+    }
+  </div>
+} @empty {
+  <p class="pa-report-assessments__empty">{{ 'criteria.list.emptyFilter' | translate }}</p>
+}

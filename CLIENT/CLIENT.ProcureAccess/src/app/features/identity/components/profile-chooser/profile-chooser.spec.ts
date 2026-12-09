@@ -4,6 +4,7 @@
 
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { By } from '@angular/platform-browser';
 import { render, screen } from '@testing-library/angular';
 import { fireEvent } from '@testing-library/dom';
 
@@ -60,6 +61,17 @@ describe('ProfileChooser (R-PUB-05, R-CTR-01)', () => {
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
   }
+
+  it.each([
+    { options: { profiles: [] as ContributorProfile[] }, empty: true },
+    { options: {}, empty: false },
+    // Without an answer nothing is known: the error interceptor shows the failure, the host no note
+    { options: { rejectList: true }, empty: false },
+  ])('tells the host whether the loaded profiles offer none, for its note (S51 `contribute.report.noProfile`; %o)', async ({ options, empty }) => {
+    const { fixture } = await openChooser(options);
+
+    expect((fixture.debugElement.query(By.directive(ProfileChooser)).componentInstance as ProfileChooser).empty()).toBe(empty);
+  });
 
   it('offers the profiles as radio buttons with name and kind, under the host\'s legend and hint, none preselected', async () => {
     const { fixture } = await openChooser();

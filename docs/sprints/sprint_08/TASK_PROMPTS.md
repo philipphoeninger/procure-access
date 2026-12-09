@@ -28,7 +28,7 @@ Prompts are listed in task-ID order; the working order is in "Running order (wav
 | S8-13 | Flow D, server: experience report and product request | none | after S8-11, S8-12 and O-S8-10 (attended) |
 | S8-14 | S35 „Im Produktverzeichnis veröffentlichen“: blocked states and the four steps | none | after S8-10, S8-12 |
 | S8-15 | Publication card of S34, update mode, withdraw dialog S36, removed candidates; journey J2 complete | none | after S8-14, S8-11 (local E2E) |
-| S8-16 | S51 experience report and S52 product request; journey J3 | none | after S8-13, S8-12 (local E2E) |
+| S8-16 | S51 experience report and S52 product request; journey J3 *(split 2026-12-09: S8-16a S51 — done, `S8-16a_s51.md`; S8-16b S52 and J3)* | none | after S8-13, S8-12 (local E2E) |
 | S8-17 | Flow E, server: vendor and auditor publication | none | after S8-13 (attended) |
 | S8-18 | S53 „Beitragen – Meine Beiträge“ | none | after S8-11, S8-13, S8-15 and O-S8-10 |
 | S8-19 | S55 „Prüfergebnis veröffentlichen“: steps 1 – 3 | none | after S8-17, S8-12 |
