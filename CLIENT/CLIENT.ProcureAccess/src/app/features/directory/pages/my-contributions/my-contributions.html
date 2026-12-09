@@ -1,0 +1,31 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let shown = view();
+@if (shown.kind === 'list') {
+  <h1 class="pa-my-contributions__title">{{ 'contribute.title' | translate }}</h1>
+  <p class="pa-my-contributions__intro">{{ 'contribute.intro' | translate }}</p>
+
+  <h2 class="pa-my-contributions__section">{{ 'contribute.mine' | translate }}</h2>
+  @if (shown.items.length > 0) {
+    <ul class="pa-my-contributions__list">
+      @for (contribution of shown.items; track contribution.entryId) {
+        <li>
+          <pa-contribution-item [contribution]="contribution" (withdraw)="withdraw(contribution)" />
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="pa-my-contributions__empty">{{ 'contribute.mine.empty' | translate }}</p>
+    <a matButton="filled" [routerLink]="directoryPath">{{ 'contribute.mine.cta' | translate }}</a>
+  }
+
+  <p class="pa-my-contributions__more">
+    <a [routerLink]="profilePath">{{ 'publish.step3.createProfile' | translate }}</a>
+  </p>
+} @else {
+  <pa-error-page [kind]="shown.kind" />
+}

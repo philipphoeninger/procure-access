@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 <h2 mat-dialog-title>{{ 'publish.withdraw.title' | translate }}</h2>
 <mat-dialog-content class="pa-withdraw__content">
-  <p class="pa-withdraw__body">{{ 'publish.withdraw.body' | translate }}</p>
+  <p class="pa-withdraw__body">{{ bodyKey | translate }}</p>
   @if (error(); as error) {
     <pa-notice kind="error" live="assertive" [title]="'publish.withdraw.error.title' | translate">
       <p>{{ error | translate }}</p>

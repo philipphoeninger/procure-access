@@ -27,8 +27,13 @@ SPDX-License-Identifier: MIT
         routerLinkActive="pa-main-nav__item--active" ariaCurrentWhenActive="page"
         (click)="navigated.emit()">{{ 'shell.nav.directory' | translate }}</a>
     </li>
-    <!-- „Beitragen“ (shell.nav.contribute) returns with S53 of step 6: its legacy target, the product
-         proposal, went with the proposals (S6-23, owner decision D1 (a) of 2026-11-18) -->
+    <!-- „Beitragen“ (R-SHL-02): S53 in every state after „Produkte“ as in Figma `2056:2334` — an
+         anonymous visitor signs in first (owner decision S8-18 D1 (a)); current on S53 and S50 -->
+    <li>
+      <a matButton class="pa-main-nav__item" [routerLink]="contributeLink"
+        routerLinkActive="pa-main-nav__item--active" ariaCurrentWhenActive="page"
+        (click)="navigated.emit()">{{ 'shell.nav.contribute' | translate }}</a>
+    </li>
   </ul>
 </nav>
 

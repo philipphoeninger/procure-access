@@ -10,19 +10,19 @@ import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { DirectoryApiService } from '../../services/api/directory-api.service';
-import { WithdrawDialog } from './withdraw-dialog';
+import { WithdrawDialog, WithdrawDialogData } from './withdraw-dialog';
 
 const problem = (status: number, name: string) =>
   new HttpErrorResponse({ status, error: { type: `https://procureaccess.de/problems/${name}`, status } });
 
 describe('WithdrawDialog (S36, R-PUB-08)', () => {
-  async function renderDialog(withdraw = vi.fn().mockResolvedValue(undefined)) {
+  async function renderDialog(withdraw = vi.fn().mockResolvedValue(undefined), data: WithdrawDialogData = { entryId: 'entry-1' }) {
     const ref = { close: vi.fn(), disableClose: false };
     const rendered = await render(WithdrawDialog, {
       providers: [
         provideTestTranslations(),
         { provide: MatDialogRef, useValue: ref },
-        { provide: MAT_DIALOG_DATA, useValue: { entryId: 'entry-1' } },
+        { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: DirectoryApiService, useValue: { withdraw } },
       ],
     });
@@ -41,6 +41,13 @@ describe('WithdrawDialog (S36, R-PUB-08)', () => {
     ).toBeTruthy();
     expect([...container.querySelectorAll('button')]).toEqual([keepButton(), confirmButton()]);
     await expectNoAxeViolations(container);
+  });
+
+  it('shows the text its opener names instead: on S53 the note of a test result (UX copy U234)', async () => {
+    await renderDialog(undefined, { entryId: 'entry-1', bodyKey: 'contribute.mine.withdraw.testResultNote' });
+
+    expect(screen.getByText('Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihr Beitragsprofil bleibt bestehen.')).toBeTruthy();
+    expect(screen.queryByText(/Ihre Angaben im Projekt/)).toBeNull();
   });
 
   it('withdraws the entry and closes with true', async () => {

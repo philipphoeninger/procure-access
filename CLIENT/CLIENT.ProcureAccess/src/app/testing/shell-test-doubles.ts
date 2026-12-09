@@ -24,6 +24,8 @@ export const SHELL_TEST_ROUTES: Routes = [
   'kriterien/ergebnis',
   'filters',
   'produkte',
+  'beitragen',
+  'beitragen/profil',
   'konto',
   'kriterienlisten',
   'projekte',

@@ -42,13 +42,14 @@ async function openAccountMenu(fixture: { whenStable(): Promise<unknown> }): Pro
 const mainNav = () => screen.getByRole('navigation', { name: 'Hauptnavigation' });
 
 describe('MainNav', () => {
-  it('lists Kriterien and Produkte in the main navigation (state Anonymous); „Beitragen“ follows with S53 (S6-23)', async () => {
+  it('lists Kriterien, Produkte and Beitragen in the main navigation (state Anonymous; S8-18 D1 (a))', async () => {
     await renderNav();
 
     const links = within(mainNav()).getAllByRole('link');
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       ['Kriterien', '/kriterien'],
       ['Produkte', '/produkte'],
+      ['Beitragen', '/beitragen'],
     ]);
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Einstellungen' })).toBeNull();
@@ -62,6 +63,16 @@ describe('MainNav', () => {
 
     expect(screen.getByRole('link', { name: 'Produkte' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Kriterien' }).hasAttribute('aria-current')).toBe(false);
+  });
+
+  it.each(['/beitragen', '/beitragen/profil'])('marks „Beitragen“ as current on %s (S53 and S50)', async (url) => {
+    const { fixture } = await renderNav();
+
+    await TestBed.inject(Router).navigateByUrl(url);
+    await fixture.whenStable();
+
+    expect(screen.getByRole('link', { name: 'Beitragen' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Produkte' }).hasAttribute('aria-current')).toBe(false);
   });
 
   it.each(['/kriterien', '/kriterien/ergebnis', '/filters'])(
@@ -110,6 +121,7 @@ describe('MainNav', () => {
           ['Kriterien', '/kriterien'],
           ['Projekte', '/projekte'],
           ['Produkte', '/produkte'],
+          ['Beitragen', '/beitragen'],
         ]);
       },
     );
@@ -194,6 +206,14 @@ describe('MainNav', () => {
     it.each(['bar', 'drawer'] as const)('shows no „Projekte“ without a membership in the layout %s (R-SHL-02)', async (layout) => {
       await renderNav(layout, true);
       expect(within(mainNav()).queryByRole('link', { name: 'Projekte' })).toBeNull();
+    });
+
+    it.each(['bar', 'drawer'] as const)('lists „Beitragen“ to S53 after Produkte also without a membership in the layout %s (S8-18b)', async (layout) => {
+      await renderNav(layout, true);
+
+      const links = within(mainNav()).getAllByRole('link');
+      expect(links.map((link) => link.textContent?.trim())).toEqual(['Kriterien', 'Produkte', 'Beitragen']);
+      expect(within(mainNav()).getByRole('link', { name: 'Beitragen' }).getAttribute('href')).toBe('/beitragen');
     });
 
     it('shows the organisation display and „Projekte“ as soon as the first membership is read', async () => {

@@ -1,0 +1,43 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let item = contribution();
+@let title = 'contribute.mine.item.title' | translate: { product: item.productName, kind: (kindKey() | translate) };
+<div class="pa-contribution-item__head">
+  <h3 class="pa-contribution-item__title" [id]="titleId()">{{ title }}</h3>
+  <!-- The status as text (never colour alone); the focus target after a withdrawal -->
+  <p #status class="pa-contribution-item__status" tabindex="-1">
+    {{ 'contribute.mine.status' | translate: { state: (stateKey() | translate) } }}
+  </p>
+</div>
+<!-- &ngsp; keeps the spaces around „·“ and before the profile's kind -->
+<p class="pa-contribution-item__meta">
+  {{ 'contribute.mine.item.meta' | translate: { date: published(), displayName: item.profile.displayName } }}
+  @if (profileKindKey(); as kindKey) {
+    &ngsp;({{ kindKey | translate }})
+  }
+  @if (version(); as n) {
+    &ngsp;·&ngsp;{{ 'contribute.mine.item.version' | translate: { n: n } }}
+  }
+  @if (withdrawnOn(); as day) {
+    &ngsp;·&ngsp;{{ 'contribute.mine.item.withdrawnAt' | translate: { date: day } }}
+  }
+</p>
+@if (visible()) {
+  <div class="pa-contribution-item__actions">
+    <a matButton [routerLink]="viewPath()">
+      {{ 'contribute.mine.view' | translate }}&ngsp;<span class="cdk-visually-hidden">{{ title }}</span>
+    </a>
+    @if (canRepublish()) {
+      <button matButton type="button" [attr.aria-describedby]="titleId()" (click)="republish.emit()">
+        {{ 'contribute.mine.update' | translate }}
+      </button>
+    }
+    <button matButton type="button" [attr.aria-describedby]="titleId()" (click)="withdraw.emit()">
+      {{ 'contribute.mine.withdraw' | translate }}
+    </button>
+  </div>
+}

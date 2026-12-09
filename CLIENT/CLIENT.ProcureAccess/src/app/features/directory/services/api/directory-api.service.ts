@@ -10,6 +10,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse, IDENTITY_MATCH_NAME_MIN_LENGTH, ProductIdentityMatch } from '../../models/directory';
 import { ContributionCriteria, ContributionRequest, ContributionResult } from '../../models/experience-report';
+import { MyContribution, MyContributions } from '../../models/my-contributions';
 import { DirectoryProduct, EntryDetail, ProductEntries } from '../../models/product-page';
 
 /**
@@ -40,7 +41,8 @@ function cacheOf(fresh: boolean): RequestCache | undefined {
 /**
  * Client of the directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the search of
  * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16), the entry detail S42 (§8.16), the
- * withdrawal of S36 (§8.21) and the experience report of S51 (§8.23, §8.25). The search and the entries answer an
+ * withdrawal of S36 (§8.21), the experience report of S51 (§8.23, §8.25) and the list „Meine
+ * Beiträge“ of S53 (§8.28). The search and the entries answer an
  * Observable, so a newer request can cancel the one still running (R-DIR-01, R-ENT-04). Failures
  * are the error interceptor's (offline, S80), except where the caller handles them.
  */
@@ -145,6 +147,20 @@ export class DirectoryApiService {
         context: new HttpContext().set(CALLER_HANDLES_PROBLEMS, REPORT_PROBLEMS),
       }),
     );
+  }
+
+  /**
+   * `GET /api/v1/directory/my-contributions` (S53, SPEC §8.28, R-CTR-05): everything the signed-in
+   * account published under its own contributor profiles, withdrawn entries included, the newest
+   * publication first; never cached. S53 shows every failure itself.
+   */
+  async myContributions(): Promise<MyContribution[]> {
+    const answer = await firstValueFrom(
+      this.http.get<MyContributions>(`${this.apiUrl}/v1/directory/my-contributions`, {
+        context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
+      }),
+    );
+    return answer.items;
   }
 
   /**

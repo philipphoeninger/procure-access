@@ -16,6 +16,7 @@ import { SAVED_LISTS_PATH } from './features/configurator/models/saved-lists';
 import { SHARED_PATH } from './features/configurator/models/share-links';
 import { ACCOUNT_PATH } from './features/identity/models/account';
 import { CONTRIBUTOR_PROFILE_PATH } from './features/identity/models/contributor-profile';
+import { MY_CONTRIBUTIONS_PATH } from './features/directory/models/my-contributions';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
 import { DIRECTORY_PATH, ENTRY_PATH, REPORT_SEGMENT } from './features/directory/models/directory';
@@ -212,7 +213,7 @@ export const routes: Routes = [
     loadChildren: () => import('./features/organization/pages/members/members.routing').then((m) => m.MEMBERS_ROUTES),
   },
   // S50 „Beitragsprofil anlegen“ (R-CTR-01, S8-12): signed in only, no organisation needed
-  // (PUB-04); reached from the profile chooser's hosts and, from S8-18, from „Meine Beiträge“
+  // (PUB-04); reached from the profile chooser's hosts and from „Meine Beiträge“, where it returns
   {
     path: CONTRIBUTOR_PROFILE_PATH,
     pathMatch: 'full',
@@ -220,6 +221,16 @@ export const routes: Routes = [
       import('./features/identity/pages/contributor-profile/contributor-profile-page').then((m) => m.ContributorProfilePage),
     canActivate: [authGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.contribute.profile' },
+  },
+  // S53 „Beitragen – Meine Beiträge“ (R-CTR-05, S8-18b): signed in only, no organisation needed;
+  // „Beitragen“ in the header leads here, an anonymous visitor through the sign-in (owner decision
+  // S8-18 D1 (a)). The resolver loads the list, so the title names the page at the route change.
+  // After S50: a visit of S50 must not load this chunk first (its prefix matches `beitragen/profil`).
+  {
+    path: MY_CONTRIBUTIONS_PATH,
+    loadChildren: () =>
+      import('./features/directory/pages/my-contributions/my-contributions.routing').then((m) => m.MY_CONTRIBUTIONS_ROUTES),
+    canActivate: [authGuard, serverTimeZoneGuard],
   },
   // S80 error pages (R-SHL-08); the page title is the H1
   {

@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// Handoff §4.10 (Figma 2056:593): a card like pa-product-result — surface-container-lowest, 1 px
+// outline-variant, corner-medium; the title title/medium, the status in a surface-container tag at
+// the end of the title row (below it when the row is too narrow; DOM order = visual order), the
+// meta line body/medium, the actions as text buttons.
+:host {
+  display: block;
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 37.5em) {
+    padding: var(--pa-space-md) var(--pa-space-lg);
+  }
+}
+
+.pa-contribution-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pa-space-xs) var(--pa-space-md);
+}
+
+.pa-contribution-item__title {
+  flex: 1 1 16rem;
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.pa-contribution-item__status {
+  margin: 0;
+  padding: var(--pa-space-xs) var(--pa-space-sm);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container);
+  font: var(--mat-sys-label-large);
+}
+
+.pa-contribution-item__meta {
+  margin: var(--pa-space-xs) 0 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Text buttons are 40 px high in M3; here 48 px to touch (CLAUDE §9), and a long label wraps at 320 px
+.pa-contribution-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-xs);
+  margin-block-start: var(--pa-space-sm);
+
+  a,
+  button {
+    min-block-size: 3rem;
+    white-space: normal;
+    text-align: start;
+  }
+}
