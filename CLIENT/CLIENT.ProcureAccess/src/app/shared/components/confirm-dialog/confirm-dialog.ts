@@ -12,12 +12,14 @@ export interface ConfirmDialogData {
   titleKey: string;
   bodyKey: string;
   bodyParams?: Record<string, string>;
+  /** A second paragraph under the text, e.g. `candidate.remove.publishedNote` (WSP-04). */
+  note?: { key: string; params?: Record<string, string> };
   confirmKey: string;
 }
 
 /**
  * A confirmation before an action that cannot be undone (Handoff §5.3 „as S36“, S13 dialog rules):
- * title, text, „Abbrechen“ (`common.actions.cancel`) and the action. Opens with the focus on the
+ * title, text (with an optional second paragraph), „Abbrechen“ (`common.actions.cancel`) and the action. Opens with the focus on the
  * title, so the question is read first; Escape and „Abbrechen“ close it with `false`, the action
  * with `true`, and MatDialog returns the focus to the opener. First users: removing a member and
  * leaving an organisation on S21 (S5-16b, UX copy U129, U130).
@@ -29,8 +31,11 @@ export interface ConfirmDialogData {
   imports: [MatButtonModule, MatDialogModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="pa-confirm-dialog__content">
       <p class="pa-confirm-dialog__body">{{ data.bodyKey | translate: data.bodyParams }}</p>
+      @if (data.note; as note) {
+        <p class="pa-confirm-dialog__body pa-confirm-dialog__note">{{ note.key | translate: note.params }}</p>
+      }
     </mat-dialog-content>
     <mat-dialog-actions class="pa-confirm-dialog__actions">
       <button matButton type="button" [mat-dialog-close]="false">{{ 'common.actions.cancel' | translate }}</button>
@@ -38,9 +43,22 @@ export interface ConfirmDialogData {
     </mat-dialog-actions>
   `,
   styles: `
+    // One scroll for the whole panel, with the actions inside it (as the session warning, O-S8-1,
+    // #502): a long text at 400 % zoom never scrolls on its own, where nothing could be focused
+    // (axe \`scrollable-region-focusable\`); the focused action scrolls it with the panel.
+    .mat-mdc-dialog-content.pa-confirm-dialog__content {
+      flex: 1 0 auto;
+      max-height: none;
+      overflow: visible;
+    }
+
     .pa-confirm-dialog__body {
       margin: 0;
       font: var(--mat-sys-body-large);
+    }
+
+    .pa-confirm-dialog__note {
+      margin-block-start: var(--pa-space-sm);
     }
 
     // DOM order = visual order (Handoff §2.2): below 600 px stacked, the action last (S10-M)

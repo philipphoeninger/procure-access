@@ -11,11 +11,13 @@ import { render, screen, within } from '@testing-library/angular';
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 import { OrganizationRole } from '@app/features/organization/models/organization';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
-import { Candidate, TestEvidence } from '../../../models/candidates';
+import { Candidate, CandidatePublication, TestEvidence } from '../../../models/candidates';
 import { CandidatesApiService } from '../../../services/api/candidates-api.service';
 import { candidateView, TEST_CANDIDATE, TEST_PROJECT } from '../../../testing/candidate-fixtures';
 import { CandidateLoad, CandidateView } from '../candidate-load';
@@ -34,25 +36,45 @@ const EVIDENCE: TestEvidence = {
   etag: '"1-1"',
 };
 
+/** An entry under the user's own profile (SPEC §8.20). */
+const PUBLICATION: CandidatePublication = {
+  softwareProductId: 'prod-1',
+  entryId: 'entry-1',
+  firstPublishedAt: '2026-12-07T09:00:00+00:00',
+  publishedAt: '2026-12-09T23:30:00+00:00',
+  versionNumber: 2,
+  profileDisplayName: 'Beschaffung Nord',
+  ownProfile: true,
+  contributorProfileId: 'profile-1',
+  changedSince: false,
+};
+
+/** The same entry under another user's profile: no profile id (PRV-04). */
+const OTHER_PUBLICATION: CandidatePublication = { ...PUBLICATION, ownProfile: false, contributorProfileId: null };
+
 describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
   let api: { get: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
+  let directory: { withdraw: ReturnType<typeof vi.fn> };
   let load: CandidateLoad;
 
   async function openTab(view: CandidateView = candidateView(), role: OrganizationRole = 'editor') {
     setPageTitleState = vi.fn();
     announce = vi.fn().mockResolvedValue(undefined);
     api = { get: vi.fn(), remove: vi.fn().mockResolvedValue(undefined) };
+    directory = { withdraw: vi.fn().mockResolvedValue(undefined) };
     load = new CandidateLoad();
     load.view.set(view);
     const rendered = await render(CandidateOverview, {
       routes: [{ path: '**', children: [] }],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: CandidateLoad, useValue: load },
         { provide: CandidatesApiService, useValue: api },
+        { provide: DirectoryApiService, useValue: directory },
         { provide: A11yAnnouncerService, useValue: { announce } },
         { provide: PageTitleStrategy, useValue: { setPageTitleState } },
         { provide: ProcureAccessStore, useValue: { organizations: signal([{ id: 'org-1', name: 'Personalamt', type: 'publicBody', role }]) } },
@@ -246,7 +268,7 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
       expect(api.remove).toHaveBeenCalledWith('c-1', '"1-1"');
       expect(navigate).toHaveBeenCalledWith('/projekte/p-1');
       expect(announce).toHaveBeenCalledWith('candidate.removed', { product: 'BewerberPro' });
-      // The note about a published entry comes with the publication (step 6)
+      // Without an entry there is nothing to say about one (WSP-04)
       expect(document.body.textContent).not.toContain('Beitragsprofil');
     });
 
@@ -306,6 +328,117 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
     it('is not offered for an archived project (R-PRJ-05)', async () => {
       await openTab(candidateView({ project: { ...TEST_PROJECT, status: 'archived' } }), 'owner');
       expect(screen.queryByRole('button', { name: 'Produkt aus dem Projekt entfernen' })).toBeNull();
+    });
+  });
+  describe('„Veröffentlichung“ with an entry (R-CAN-04, R-PUB-07 – R-PUB-09)', () => {
+    const card = () => screen.getByRole('heading', { level: 2, name: 'Veröffentlichung' }).closest('section')!;
+    const withPublication = (publication: CandidatePublication, project = TEST_PROJECT) =>
+      candidateView({ project, candidate: { ...TEST_CANDIDATE, testStatus: 'tested', publication } });
+
+    it("names the day in the server's time zone and the profile, and offers the withdrawal; „Eintrag aktualisieren“ is in the title row", async () => {
+      const { container } = await openTab(withPublication(PUBLICATION));
+
+      // 23:30 UTC is the next day in Berlin, the server's 🔧 App:TimeZone (S8-07)
+      expect(
+        within(card()).getByText('Veröffentlicht am 10.12.2026. Spätere Änderungen hier werden nicht automatisch übernommen.'),
+      ).toBeTruthy();
+      expect(within(card()).getByText('Veröffentlicht unter dem Beitragsprofil „Beschaffung Nord“.')).toBeTruthy();
+      expect(within(card()).queryByRole('link')).toBeNull();
+      expect(within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeTruthy();
+      expect(card().textContent).not.toContain('Noch nicht im Produktverzeichnis veröffentlicht.');
+      expect(card().textContent).not.toContain('Wenn Sie veröffentlichen');
+      expect(card().textContent).not.toContain('Sie haben seit der Veröffentlichung');
+      // Linked to a product of the directory: „Nicht verknüpft“ would be wrong; the row comes with S8-21 (S8-15 D5 (a))
+      expect(facts(container, 'Produktangaben').map(([term]) => term)).not.toContain('Im Produktverzeichnis');
+      await expectNoAxeViolations();
+    });
+
+    it('INV:PUB-15 shows another Editor the hint about the other profile, and the withdrawal (R-PUB-07)', async () => {
+      await openTab(withPublication({ ...OTHER_PUBLICATION, changedSince: true }));
+
+      expect(
+        within(card()).getByText(
+          'Dieser Eintrag wurde unter dem Beitragsprofil „Beschaffung Nord“ veröffentlicht. Aktualisieren kann ihn nur, wer dieses Profil nutzt. Sie können die Veröffentlichung zurückziehen und den Eintrag danach unter Ihrem Profil neu veröffentlichen.',
+        ),
+      ).toBeTruthy();
+      expect(within(card()).queryByRole('link', { name: 'Eintrag aktualisieren' })).toBeNull();
+      expect(within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeTruthy();
+      // The profile is named once
+      expect(card().textContent).not.toContain('Veröffentlicht unter dem Beitragsprofil');
+      await expectNoAxeViolations();
+    });
+
+    it('offers a Reader no action', async () => {
+      await openTab(withPublication({ ...OTHER_PUBLICATION, changedSince: true }), 'reader');
+
+      expect(within(card()).getByText('Veröffentlicht unter dem Beitragsprofil „Beschaffung Nord“.')).toBeTruthy();
+      expect(within(card()).queryByRole('link')).toBeNull();
+      expect(within(card()).queryByRole('button')).toBeNull();
+    });
+
+    it("offers the profile's user as a Reader only the withdrawal (SPEC §8.21)", async () => {
+      await openTab(withPublication(PUBLICATION), 'reader');
+
+      expect(within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeTruthy();
+    });
+
+    it('offers the withdrawal and no hint about updating in an archived project (a withdrawal changes nothing in it)', async () => {
+      await openTab(withPublication(OTHER_PUBLICATION, { ...TEST_PROJECT, status: 'archived' }), 'owner');
+
+      expect(within(card()).getByText('Veröffentlicht unter dem Beitragsprofil „Beschaffung Nord“.')).toBeTruthy();
+      expect(card().textContent).not.toContain('Aktualisieren kann ihn nur');
+      expect(within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeTruthy();
+    });
+
+    it('names no profile that is gone', async () => {
+      await openTab(withPublication({ ...OTHER_PUBLICATION, profileDisplayName: null }));
+
+      expect(card().textContent).not.toContain('Beitragsprofil');
+      expect(within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeTruthy();
+    });
+
+    it('withdraws through S36: the card shows the product unpublished, its heading takes the focus and the withdrawal is announced (R-PUB-08)', async () => {
+      const { fixture } = await openTab(withPublication(PUBLICATION));
+
+      within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
+      const dialog = await screen.findByRole('dialog', { name: 'Veröffentlichung zurückziehen?' });
+      within(dialog).getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
+      await vi.waitFor(() => expect(announce).toHaveBeenCalledWith('publish.withdraw.done'));
+      await fixture.whenStable();
+
+      expect(directory.withdraw).toHaveBeenCalledWith('entry-1');
+      expect(within(card()).getByText('Noch nicht im Produktverzeichnis veröffentlicht.')).toBeTruthy();
+      expect(within(card()).queryByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeNull();
+      await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Veröffentlichung' })));
+      const view = load.view();
+      expect(view.kind === 'candidate' ? view.candidate?.publication : undefined).toBeNull();
+    });
+
+    it('keeps the entry when the user chooses „Eintrag behalten“', async () => {
+      const { fixture } = await openTab(withPublication(PUBLICATION));
+
+      within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
+      within(await screen.findByRole('dialog', { name: 'Veröffentlichung zurückziehen?' }))
+        .getByRole('button', { name: 'Eintrag behalten' })
+        .click();
+      await fixture.whenStable();
+
+      expect(directory.withdraw).not.toHaveBeenCalled();
+      expect(announce).not.toHaveBeenCalled();
+      expect(within(card()).getByRole('button', { name: 'Veröffentlichung zurückziehen' })).toBeTruthy();
+    });
+
+    it("INV:WSP-04 says in the removal's confirmation that the entry stays and who can withdraw it afterwards (R-CAN-09)", async () => {
+      const { fixture } = await openTab(withPublication(OTHER_PUBLICATION));
+
+      screen.getByRole('button', { name: 'Produkt aus dem Projekt entfernen' }).click();
+      const dialog = await screen.findByRole('dialog', { name: 'Produkt entfernen?' });
+      expect(dialog.textContent).toContain(
+        'Der veröffentlichte Eintrag bleibt im Produktverzeichnis sichtbar. Zurückziehen kann ihn danach nur, wer das Beitragsprofil „Beschaffung Nord“ nutzt.',
+      );
+      await expectNoAxeViolations(dialog);
+      within(dialog).getByRole('button', { name: 'Abbrechen' }).click();
+      await fixture.whenStable();
     });
   });
 });

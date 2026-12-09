@@ -1,0 +1,25 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 mat-dialog-title>{{ 'publish.withdraw.title' | translate }}</h2>
+<mat-dialog-content class="pa-withdraw__content">
+  <p class="pa-withdraw__body">{{ 'publish.withdraw.body' | translate }}</p>
+  @if (error(); as error) {
+    <pa-notice kind="error" live="assertive" [title]="'publish.withdraw.error.title' | translate">
+      <p>{{ error | translate }}</p>
+    </pa-notice>
+  }
+</mat-dialog-content>
+<mat-dialog-actions class="pa-withdraw__actions">
+  <button matButton type="button" (click)="keep()">{{ 'publish.withdraw.keep' | translate }}</button>
+  <!-- While the entry is withdrawn: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+  <button matButton="filled" type="button" [attr.aria-disabled]="busy() ? 'true' : null" (click)="confirm()">
+    @if (busy()) {
+      <mat-progress-spinner class="pa-withdraw__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+    }
+    {{ 'publish.withdraw.confirm' | translate }}
+  </button>
+</mat-dialog-actions>

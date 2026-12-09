@@ -7,6 +7,7 @@ import { ResolveFn, Routes } from '@angular/router';
 
 import { PAGE_TITLE_KEY } from '@app/core/a11y/page-title.strategy';
 import { authGuard } from '@app/core/guards/auth.guard';
+import { serverTimeZoneGuard } from '@app/core/guards/server-time-zone.guard';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
@@ -17,7 +18,7 @@ import { CandidatesApiService } from '../../services/api/candidates-api.service'
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { CandidateFormPage } from '../candidate-form/candidate-form';
 import { PublishPage } from '../publish/publish';
-import { loadPublishView, PublishLoad, publishState } from '../publish/publish-load';
+import { loadPublishView, PublishLoad, publishState, publishTitleKey } from '../publish/publish-load';
 import { CandidateApis, CandidateLoad, CandidateView, isProjectEditor, loadCandidateView, paramOf } from './candidate-load';
 import { CandidateAssessment } from './assessment/candidate-assessment';
 import { CandidateDetailPage } from './candidate-detail';
@@ -84,7 +85,8 @@ export const candidateFormResolver: ResolveFn<string> = async (route) => {
  * Loads project, candidate and — for step 1 — the resolver's matches before S35 shows, so the route
  * change titles, focuses and announces with the product's name (A11Y-03): „Eintrag veröffentlichen –
  * {{product}}“ for the blocked and archived page, „Schritt {{n}} von 4: … – Eintrag veröffentlichen –
- * {{product}}“ with the stepper. A Reader gets „Kein Zugriff“ in place (R-PUB-01: Editor and Owner).
+ * {{product}}“ with the stepper — „Eintrag aktualisieren“ instead for a candidate with an entry (S8-15,
+ * UX copy U225). A Reader gets „Kein Zugriff“ in place (R-PUB-01: Editor and Owner).
  */
 export const publishResolver: ResolveFn<string> = async (route) => {
   const load = inject(PublishLoad);
@@ -96,17 +98,17 @@ export const publishResolver: ResolveFn<string> = async (route) => {
   } finally {
     store.decrementLoadingCount();
   }
-  switch (publishState(load.view(), store.organizations())) {
+  const view = load.view();
+  const state = publishState(view, store.organizations());
+  switch (state) {
     case 'notFound':
       return 'pageTitle.notFound';
     case 'server':
       return 'pageTitle.server';
     case 'forbidden':
       return 'pageTitle.forbidden';
-    case 'steps':
-      return 'pageTitle.publish.step';
     default:
-      return 'pageTitle.publish';
+      return publishTitleKey(view, state === 'steps');
   }
 };
 
@@ -141,7 +143,8 @@ export const CANDIDATE_ROUTES: Routes = [
   {
     path: ':pid',
     component: CandidateDetailPage,
-    canActivate: [authGuard],
+    // The card „Veröffentlichung“ names a day of the server (S8-15, S8-07)
+    canActivate: [authGuard, serverTimeZoneGuard],
     providers: [CandidateLoad],
     resolve: { [PAGE_TITLE_KEY]: candidateResolver },
     children: [

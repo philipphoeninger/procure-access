@@ -46,10 +46,13 @@ SPDX-License-Identifier: MIT
           }
         </dd>
       </div>
-      <div>
-        <dt>{{ 'candidate.overview.directory' | translate }}</dt>
-        <dd>{{ 'candidate.overview.directory.none' | translate }}</dd>
-      </div>
+      @if (overview.candidate.publication == null) {
+        <!-- With an entry the candidate is linked; its row with the product comes with S8-21 (S8-15 D5 (a)) -->
+        <div>
+          <dt>{{ 'candidate.overview.directory' | translate }}</dt>
+          <dd>{{ 'candidate.overview.directory.none' | translate }}</dd>
+        </div>
+      }
     </dl>
   </section>
 
@@ -87,9 +90,26 @@ SPDX-License-Identifier: MIT
   </section>
 
   <section class="pa-overview__card">
-    <h2 class="pa-overview__card-title">{{ 'candidate.overview.publication.title' | translate }}</h2>
-    <p>{{ 'candidate.overview.publication.none' | translate }}</p>
-    <p>{{ 'candidate.overview.publication.explain' | translate }}</p>
+    <!-- Takes the focus after a withdrawal, whose button is then gone -->
+    <h2 #publicationTitle class="pa-overview__card-title" tabindex="-1">{{ 'candidate.overview.publication.title' | translate }}</h2>
+    @if (published(); as card) {
+      <!-- R-CAN-04, R-PUB-07: the published state replaces the text of an unpublished candidate; „Eintrag aktualisieren“ is in the title row -->
+      <p>{{ 'candidate.published.status' | translate: { date: card.date } }}</p>
+      @if (card.profileName; as displayName) {
+        <p>{{ 'candidate.published.profile' | translate: { displayName } }}</p>
+      }
+      @if (card.otherProfileName; as displayName) {
+        <pa-notice kind="info">
+          <p>{{ 'candidate.published.otherProfile' | translate: { displayName } }}</p>
+        </pa-notice>
+      }
+      @if (card.canWithdraw) {
+        <button matButton type="button" (click)="withdraw(overview, card.entryId)">{{ 'candidate.published.withdraw' | translate }}</button>
+      }
+    } @else {
+      <p>{{ 'candidate.overview.publication.none' | translate }}</p>
+      <p>{{ 'candidate.overview.publication.explain' | translate }}</p>
+    }
   </section>
 
   <!-- Private (PRV-02): never part of a publication -->

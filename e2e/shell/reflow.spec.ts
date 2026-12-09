@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the publication S35 (blocked, steps 1, 2 and 4) since S8-14. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1062,6 +1062,76 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S35 step 4 with the error summary at 320 px');
+  });
+
+  test('S34 with its entry, S36 with its error notice, the removal with its note and S35 updating need no horizontal scrolling', async ({ page }, testInfo) => {
+    // Nothing is published or withdrawn: the candidate's entry and the refused withdrawal are routed answers
+    const profileName = 'Beschaffungsstelle der Stadtwerke für Personalverwaltung';
+    const { projectId, candidateId } = await routeCandidate(page, {
+      testStatus: 'tested',
+      publication: {
+        softwareProductId: '0e2e0000-0000-4000-8000-0000000000e1',
+        entryId: '0e2e0000-0000-4000-8000-0000000000e4',
+        firstPublishedAt: '2026-12-01T09:00:00Z',
+        publishedAt: '2026-12-02T09:00:00Z',
+        versionNumber: 2,
+        profileDisplayName: profileName,
+        ownProfile: true,
+        contributorProfileId: '0e2e0000-0000-4000-8000-0000000000e3',
+        changedSince: true,
+      },
+    });
+    await page.route('**/api/v1/directory/entries/*', (route) =>
+      route.request().method() === 'DELETE'
+        ? route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            json: { type: 'https://procureaccess.de/problems/conflict', title: 'Conflict', status: 409, editorDisplayName: null },
+          })
+        : route.continue(),
+    );
+    await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+
+    // S34 Überblick with the card „Veröffentlichung“ (R-CAN-04, R-PUB-07, R-PUB-09)
+    await page.goto(`/projekte/${projectId}/produkte/${candidateId}`);
+    await expect(main.getByText(`Veröffentlicht unter dem Beitragsprofil „${profileName}“.`)).toBeVisible();
+    await expect(main.getByText(/^Sie haben seit der Veröffentlichung Änderungen vorgenommen\./)).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Eintrag aktualisieren' })).toBeVisible();
+    // The tabs of S34 scroll inside their bar at 320 px, never the page (TESTING V356)
+    await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34 with its entry at 320 px');
+
+    // S36: the routed 409 keeps the dialog open with its error notice (R-PUB-08)
+    await main.getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Veröffentlichung zurückziehen?' });
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
+    await expect(dialog.getByText('Veröffentlichung nicht zurückgezogen')).toBeVisible();
+    await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S36 with its error notice at 320 px');
+    await dialog.getByRole('button', { name: 'Eintrag behalten' }).click();
+    await expect(dialog).toBeHidden();
+
+    // The removal's confirmation with the note that the entry stays (WSP-04); „Abbrechen“ removes nothing
+    await main.getByRole('button', { name: 'Produkt aus dem Projekt entfernen' }).click();
+    const removal = page.getByRole('dialog', { name: 'Produkt entfernen?' });
+    await expect(removal.getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(removal.getByText(`Zurückziehen kann ihn danach nur, wer das Beitragsprofil „${profileName}“ nutzt.`, { exact: false })).toBeVisible();
+    await expectReflow(page, { scrollingTabBars: true });
+    await expectNoAxeViolations(page, testInfo, 'S34 removal with the note on the entry at 320 px');
+    await removal.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(removal).toBeHidden();
+
+    // S35 updating: step 1 skipped, step 3 names the fixed profile (R-PUB-05, PUB-15)
+    await page.goto(`/projekte/${projectId}/produkte/${candidateId}/veroeffentlichen`);
+    await expect(main.getByRole('heading', { level: 1, name: 'Eintrag aktualisieren' })).toBeVisible();
+    await expect(main.getByText('Schritt 2 von 4: Inhalt prüfen')).toBeVisible();
+    await main.getByRole('button', { name: 'Weiter' }).click();
+    await expect(main.getByRole('heading', { level: 2, name: 'Unter welchem Namen?' })).toBeFocused();
+    await expect(main.getByText(`Der Eintrag wird weiter unter dem Beitragsprofil „${profileName}“ veröffentlicht.`, { exact: false })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S35 step 3 updating at 320 px');
   });
 
   test('S60 needs no horizontal scrolling', async ({ page }, testInfo) => {

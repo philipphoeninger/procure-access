@@ -11,14 +11,14 @@ SPDX-License-Identifier: MIT
   }
   @if (result(); as published) {
     <!-- Success in place (R-PUB-06): the H1 takes the focus with the page title of U220 -->
-    <h1 class="pa-publish__title">{{ 'publish.success.title' | translate }}</h1>
+    <h1 class="pa-publish__title">{{ (update() ? 'publish.update.success.title' : 'publish.success.title') | translate }}</h1>
     <p class="pa-publish__text">{{ 'publish.success.text' | translate }}</p>
     <div class="pa-publish__actions">
       <a matButton="filled" [routerLink]="entryLink(published)">{{ 'publish.success.view' | translate }}</a>
       <a matButton [routerLink]="candidateLink()">{{ 'publish.backToCandidate' | translate }}</a>
     </div>
   } @else if (current === 'steps' || current === 'blocked' || current === 'archived') {
-    <h1 class="pa-publish__title">{{ 'publish.title' | translate }}</h1>
+    <h1 class="pa-publish__title">{{ (update() ? 'publish.update.title' : 'publish.title') | translate }}</h1>
     <p class="pa-publish__intro">{{ 'publish.intro' | translate }}</p>
 
     @if (current === 'archived') {
@@ -139,15 +139,21 @@ SPDX-License-Identifier: MIT
         <cdk-step [label]="stepNameKeys[2] | translate" [completed]="profileId() !== null">
           <mat-card class="pa-step" appearance="outlined">
             <h2 class="pa-step__title">{{ stepNameKeys[2] | translate }}</h2>
-            @if (profileMismatch()) {
+            @if (profileMismatch() || otherProfile()) {
               <div #mismatchNotice tabindex="-1">
                 <pa-notice kind="error" [title]="'publish.error.title' | translate">
                   <p>{{ 'publish.error.profileMismatch' | translate }}</p>
                 </pa-notice>
               </div>
             }
-            <pa-profile-chooser legendKey="publish.step3.question" hintKey="publish.step3.hint" [error]="profileError()"
-              [value]="profileId()" (valueChange)="chooseProfile($event)" />
+            @if (!update()) {
+              <pa-profile-chooser legendKey="publish.step3.question" hintKey="publish.step3.hint" [error]="profileError()"
+                [value]="profileId()" (valueChange)="chooseProfile($event)" />
+            } @else if (fixedProfile(); as fixed) {
+              <!-- An update keeps the profile of the first publication (R-PUB-05, PUB-15): no choice -->
+              <p class="pa-step__text">{{ 'publish.step3.fixed' | translate: { displayName: fixed.displayName } }}</p>
+              <p class="pa-step__text">{{ 'publish.step3.hint' | translate }}</p>
+            }
             <pa-notice kind="info">
               <p>{{ 'publish.step3.sourceNote' | translate }}</p>
             </pa-notice>
@@ -194,7 +200,7 @@ SPDX-License-Identifier: MIT
               @if (submitting()) {
                 <mat-progress-spinner class="pa-step__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
               }
-              {{ 'publish.submit' | translate }}
+              {{ (update() ? 'publish.update.submit' : 'publish.submit') | translate }}
             </button>
           </div>
         </cdk-step>

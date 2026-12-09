@@ -13,7 +13,8 @@ import { DirectoryProduct, EntryDetail, ProductEntries } from '../../models/prod
 
 /**
  * Client of the directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the search of
- * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16) and the entry detail S42 (§8.16). The search and the entries answer an
+ * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16), the entry detail S42 (§8.16) and the
+ * withdrawal of S36 (§8.21). The search and the entries answer an
  * Observable, so a newer request can cancel the one still running (R-DIR-01, R-ENT-04). Failures
  * are the error interceptor's (offline, S80), except where the caller handles them.
  */
@@ -90,6 +91,18 @@ export class DirectoryApiService {
       this.http.get<{ matches: ProductIdentityMatch[] }>(`${this.apiUrl}/v1/directory/products/identity-matches`, { params }),
     );
     return answer.matches;
+  }
+
+  /**
+   * `DELETE /api/v1/directory/entries/{id}` (S36, SPEC §8.21, R-PUB-08): withdraws an entry of any
+   * kind; 204 also when it was withdrawn before. The dialog shows every failure itself.
+   */
+  async withdraw(entryId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<void>(`${this.apiUrl}/v1/directory/entries/${encodeURIComponent(entryId)}`, {
+        context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
+      }),
+    );
   }
 }
 

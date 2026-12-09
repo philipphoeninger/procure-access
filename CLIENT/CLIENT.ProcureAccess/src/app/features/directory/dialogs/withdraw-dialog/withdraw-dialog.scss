@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// S36 (Handoff §5.3: S13 dialog rules): the size of the dialog is set by the panel class
+// `pa-dialog` in styles/main.scss; here only its content.
+
+// One scroll for the whole panel, with the actions inside it (as the session warning, owner
+// decision O-S8-1, #502): at 400 % zoom the text and the error notice do not fit, and a content
+// that scrolls on its own has nothing to focus (axe `scrollable-region-focusable`). Material's
+// surface (`overflow-y: auto`) is that scroll, so the focused action scrolls title, text and
+// notice with it. The content still grows, so the actions stay at the bottom while everything fits.
+.mat-mdc-dialog-content.pa-withdraw__content {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  max-height: none;
+  overflow: visible;
+}
+
+.pa-withdraw__body,
+.pa-withdraw__content pa-notice p {
+  margin: 0;
+}
+
+.pa-withdraw__body {
+  font: var(--mat-sys-body-large);
+}
+
+// Button spinner (Handoff §6.2): 20 px before the label, in the label colour.
+.pa-withdraw__spinner {
+  margin-inline-end: var(--pa-space-xs);
+  --mat-progress-spinner-active-indicator-color: currentColor;
+}
+
+// Below 600 px the actions are stacked at full width in DOM order, the action last (Handoff §2.3, S13-M).
+.pa-withdraw__actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pa-space-sm);
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}

@@ -32,7 +32,7 @@ import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { PublishDraft, PublishDraftService } from '../../services/publish-draft.service';
 import { TEST_CANDIDATE, TEST_PROJECT } from '../../testing/candidate-fixtures';
 import { PublishPage } from './publish';
-import { PublishLoad, PublishView } from './publish-load';
+import { PublishLoad, publishTitleKey, PublishView } from './publish-load';
 
 @Component({ selector: 'pa-test-page', template: '' })
 class PageStub {}
@@ -490,6 +490,65 @@ describe('PublishPage (S35, R-PUB-01 – R-PUB-06)', () => {
       await click(screen.getByRole('button', { name: 'Eintrag veröffentlichen' }), fixture);
 
       expect(document.activeElement?.querySelector('pa-confirm-required-notice')).not.toBeNull();
+    });
+  });
+  describe('update mode (S8-15; R-PUB-05, R-PUB-07, PUB-15)', () => {
+    const OTHER: CandidatePublication = { ...PUBLISHED, ownProfile: false, contributorProfileId: null };
+
+    it('INV:PUB-15 says „Eintrag aktualisieren“, shows the profile of the first publication without a choice and sends it', async () => {
+      // A profile kept in an older form does not count: an update keeps the entry's profile
+      const { fixture, draft } = await openPage(view({ candidate: { publication: PUBLISHED } }), { draft: { step: 2, profileId: 'cp-other' } });
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Eintrag aktualisieren' })).toBeTruthy();
+      expect(heading2().textContent?.trim()).toBe('Unter welchem Namen?');
+      expect(
+        screen.getByText(
+          'Der Eintrag wird weiter unter dem Beitragsprofil „Beschaffung Nord“ veröffentlicht. Beim Aktualisieren lässt sich das Profil nicht ändern.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText('Angezeigt wird nur der Anzeigename des Profils, nicht Ihr Name und nicht Ihre Organisation.')).toBeTruthy();
+      expect(screen.getByText('Ihr Eintrag wird als „Unabhängige Angaben“ gekennzeichnet.')).toBeTruthy();
+      expect(screen.queryByRole('group', { name: 'Unter welchem Beitragsprofil soll der Eintrag erscheinen?' })).toBeNull();
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Neues Beitragsprofil anlegen' })).toBeNull();
+      await expectNoAxeViolations();
+
+      await click(screen.getByRole('button', { name: 'Weiter' }), fixture);
+      expect(heading2().textContent?.trim()).toBe('Bestätigen');
+      await click(screen.getByRole('checkbox', { name: /^Ich bestätige/ }), fixture);
+      await click(screen.getByRole('button', { name: 'Eintrag aktualisieren' }), fixture);
+
+      expect(publish).toHaveBeenCalledWith('c-1', { contributorProfileId: 'cp-1', clientRequestId: draft?.clientRequestId });
+      expect(screen.getByRole('heading', { level: 1, name: 'Eintrag aktualisiert' })).toBeTruthy();
+      expect(changePageInPlace).toHaveBeenCalledWith('pageTitle.publish.update.success');
+      await expectNoAxeViolations();
+    });
+
+    it('INV:PUB-15 shows the refusal for an entry of another user\'s profile instead of a choice; „Weiter“ focuses it and nothing can be sent (R-PUB-07)', async () => {
+      // A profile kept in an older form is not sent either
+      const { fixture } = await openPage(view({ candidate: { publication: OTHER } }), { draft: { step: 2, profileId: 'cp-1' } });
+
+      const text = screen.getByText(/^Dieser Eintrag ist unter einem anderen Beitragsprofil veröffentlicht\./);
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect(screen.queryByText(/^Der Eintrag wird weiter unter dem Beitragsprofil/)).toBeNull();
+
+      await click(screen.getByRole('button', { name: 'Weiter' }), fixture);
+
+      expect(heading2().textContent?.trim()).toBe('Unter welchem Namen?');
+      expect(document.activeElement?.contains(text)).toBe(true);
+      expect(screen.queryByText('Bitte wählen Sie eine Option.')).toBeNull();
+      expect(screen.getByText('Bestätigen', { exact: false, selector: '.pa-stepper__label' }).textContent).not.toContain('erledigt');
+      expect(publish).not.toHaveBeenCalled();
+      await expectNoAxeViolations();
+    });
+
+    it('names the step in the title as „Eintrag aktualisieren“ does (UX copy U225)', () => {
+      const updating = view({ candidate: { publication: PUBLISHED } });
+      expect(publishTitleKey(updating, true)).toBe('pageTitle.publish.update.step');
+      expect(publishTitleKey(updating, false)).toBe('pageTitle.publish.update');
+      expect(publishTitleKey(view(), true)).toBe('pageTitle.publish.step');
+      expect(publishTitleKey(view(), false)).toBe('pageTitle.publish');
+      expect(publishTitleKey({ kind: 'notFound' }, false)).toBe('pageTitle.publish');
     });
   });
 });

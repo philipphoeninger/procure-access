@@ -46,7 +46,10 @@ export function candidateTabTitle(tab: CandidateTab, error?: Signal<boolean>): v
  * - Title row: the product name as H1 and „Im Produktverzeichnis veröffentlichen“ (`candidate.publish.cta`,
  *   a link to S35; R-PUB-01): always enabled, for Editor and Owner of a project that is not
  *   archived, while the candidate has no entry; `candidate.publish.cta.hint` under it and in its
- *   `aria-describedby` only while the test status is „Nicht bekannt“. S8-15 adds the published state.
+ *   `aria-describedby` only while the test status is „Nicht bekannt“. With an entry under the
+ *   user's own profile „Eintrag aktualisieren“ (`candidate.published.republish`, S35 in update
+ *   mode; S8-15) in its place, described by `candidate.published.changed` while a published field
+ *   changed since (R-PUB-09).
  * - The vendor line `candidate.vendorLine` („Anbieter: …“, owner decision S6-16 D6 (a)), left out
  *   without a vendor; `projects.archived.note` for an archived project (R-PRJ-05).
  * - `pa-candidate-tabs` with the tabs as routes: Überblick (no suffix, default), Prüfnachweis
@@ -84,12 +87,30 @@ export class CandidateDetailPage {
 
   /**
    * „Im Produktverzeichnis veröffentlichen“ → S35 (R-PUB-01): for Editor and Owner of a project that
-   * is not archived, while the candidate has no entry (S8-15 adds „Eintrag aktualisieren“); else null.
+   * is not archived, while the candidate has no entry; else null.
    */
   protected readonly publishLink = computed(() => {
     const shown = this.shown();
-    if (shown === null || shown.project.status === 'archived' || shown.candidate.publication != null) return null;
-    return isProjectEditor(this.store.organizations(), shown.project) ? publishPath(shown.project.id, shown.candidate.id) : null;
+    if (shown === null || shown.candidate.publication != null || !this.mayPublish()) return null;
+    return publishPath(shown.project.id, shown.candidate.id);
+  });
+
+  /**
+   * „Eintrag aktualisieren“ → S35 in update mode (S8-15; R-PUB-07, PUB-15; Figma `2097:2627`): in its
+   * place for a candidate with an entry under the user's own profile, for Editor and Owner of a
+   * project that is not archived; else null. Another user's entry gets the hint
+   * `candidate.published.otherProfile` on the card „Veröffentlichung“ of Überblick instead.
+   */
+  protected readonly updateLink = computed(() => {
+    const shown = this.shown();
+    if (shown === null || shown.candidate.publication?.ownProfile !== true || !this.mayPublish()) return null;
+    return publishPath(shown.project.id, shown.candidate.id);
+  });
+
+  /** Editor or Owner of a project that is not archived: may publish (R-PUB-01, R-PRJ-05). */
+  private readonly mayPublish = computed(() => {
+    const shown = this.shown();
+    return shown !== null && shown.project.status !== 'archived' && isProjectEditor(this.store.organizations(), shown.project);
   });
 
   protected readonly breadcrumb = computed<BreadcrumbItem[]>(() => {
