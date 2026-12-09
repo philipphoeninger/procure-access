@@ -119,6 +119,14 @@ public static class ProblemTypes
     /// </summary>
     public const string ConsentRequired = "consent-required";
 
+    /// <summary>
+    /// 403: a test result of the vendor side under a contributor profile of the caller that is
+    /// neither a vendor's nor an auditor's (SPEC §8.6, §8.26, R-VEN-01; PUB-08; S8-17). The client
+    /// offers only such profiles and leads to the profile creation first, so it has no text of its
+    /// own (owner decision S8-17 2 (a)).
+    /// </summary>
+    public const string ProfileKind = "profile-kind";
+
     /// <summary>Every name above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -126,6 +134,6 @@ public static class ProblemTypes
         NoCriteriaList, ProfileMismatch, EntryWithdrawn, SelectionExcluded, ReleaseMismatch,
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
-        DisplayNameTaken, RequestConflict, ConsentRequired,
+        DisplayNameTaken, RequestConflict, ConsentRequired, ProfileKind,
     ];
 }

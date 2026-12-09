@@ -74,6 +74,8 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
                 ["RateLimits:OrganizationCreation:Window"] = WindowSetting,
                 ["RateLimits:WorkspacePublication:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:WorkspacePublication:Window"] = WindowSetting,
+                ["RateLimits:VendorPublication:PermitLimit"] = $"{PermitLimit}",
+                ["RateLimits:VendorPublication:Window"] = WindowSetting,
                 ["RateLimits:IdentityMatches:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:IdentityMatches:Window"] = WindowSetting,
                 ["RateLimits:ExperienceReport:PermitLimit"] = $"{PermitLimit}",
@@ -321,6 +323,46 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
+    [Fact(DisplayName = "INV:API-05 " + nameof(PublishVendorTestResult_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task PublishVendorTestResult_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // SPEC §7.3 „Vendor publication“ (S8-17), per signed-in user: the publication and the
+        // republication share one window, so the requests alternate between the two endpoints.
+        await Api.ResetDatabaseAsync();
+        await StoreAsync(TestAccounts.Of(TestUsers.OwnerA, confirmed: true), TestAccounts.Of(TestUsers.OwnerB, confirmed: true));
+        using var client = Host.CreateDefaultClient(BaseAddress);
+        const string sharedAddress = "203.0.113.160";
+        const string path = "/api/v1/directory/vendor-publications";
+        var republication = $"{path}/{Guid.NewGuid()}";
+
+        // Refused requests count too: these carry no antiforgery token and answer 400.
+        for (var i = 0; i < PermitLimit; i++)
+        {
+            using var allowed = i % 2 == 0
+                ? await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress)
+                : await SendAsUserAsync(client, HttpMethod.Put, republication, TestUsers.OwnerA.Name, sharedAddress);
+            allowed.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, $"request {i + 1}");
+        }
+
+        using var limited = await PostAsUserAsync(client, path, TestUsers.OwnerA.Name, sharedAddress);
+        using var limitedRepublication = await SendAsUserAsync(client, HttpMethod.Put, republication, TestUsers.OwnerA.Name, sharedAddress);
+        using var otherUser = await PostAsUserAsync(client, path, TestUsers.OwnerB.Name, sharedAddress);
+
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
+        limitedRepublication.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+
+        // The preview stores nothing and takes no permit of this window, nor has one of its own
+        // (owner decision S8-17 6 (a)): the user who is limited above still gets it answered.
+        using var preview = await PostAsUserAsync(client, $"{path}/preview", TestUsers.OwnerA.Name, sharedAddress);
+        using var previewOfAnUpdate = await PostAsUserAsync(client, $"{republication}/preview", TestUsers.OwnerA.Name, sharedAddress);
+        preview.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        previewOfAnUpdate.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
     [Fact(DisplayName = "INV:API-05 " + nameof(IdentityMatches_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
     [Trait("Invariant", "API-05")]
     public async Task IdentityMatches_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree()
@@ -499,6 +541,9 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         configuration["RateLimits:OrganizationCreation:Window"].ShouldBe("1.00:00:00");
         configuration["RateLimits:WorkspacePublication:PermitLimit"].ShouldBe("20");
         configuration["RateLimits:WorkspacePublication:Window"].ShouldBe("01:00:00");
+        // S8-17: SPEC §7.3 „Vendor publication“.
+        configuration["RateLimits:VendorPublication:PermitLimit"].ShouldBe("20");
+        configuration["RateLimits:VendorPublication:Window"].ShouldBe("01:00:00");
         // S8-14a, owner decision 2.
         configuration["RateLimits:IdentityMatches:PermitLimit"].ShouldBe("30");
         configuration["RateLimits:IdentityMatches:Window"].ShouldBe("00:01:00");

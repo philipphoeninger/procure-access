@@ -17,6 +17,7 @@ using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
 using ProcureAccess.Modules.Directory.Search;
 using ProcureAccess.Modules.Directory.Seeding;
+using ProcureAccess.Modules.Directory.VendorPublications;
 using ProcureAccess.Modules.Directory.Withdrawal;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
 
@@ -78,6 +79,9 @@ public static class DirectoryModule
         // The product request of Flow D (S52, PUB-03; S8-13b); its 🔧 review time stops the start when unusable.
         services.AddSingleton(ProductRequestSettings.From(configuration));
 
+        // Flow E: the test result of a vendor or an auditor, without an organisation or a project (PUB-04, PUB-08; S8-17).
+        services.AddScoped<VendorPublicationService>();
+
         // What the Workspace may know about the entries of its candidates (R-PUB-09, WSP-04; S8-10b).
         services.AddScoped<ICandidateEntries, CandidateEntries>();
         // The withdrawal of an entry of any kind, with the content purge of a report (MOD-04, PRV-10; S8-11).
@@ -111,6 +115,7 @@ public static class DirectoryModule
         ContributionEndpoint.Map(directory);
         ContributionCriteriaEndpoint.Map(directory);
         ProductRequestEndpoint.Map(directory);
+        VendorPublicationEndpoints.Map(directory);
         WithdrawalEndpoint.Map(directory);
         MyContributionsEndpoint.Map(directory);
         return routes;

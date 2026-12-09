@@ -98,6 +98,7 @@ public sealed class ProcureAccessApiFactory(
         builder.UseSetting("RateLimits:SignInAddress:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:OrganizationCreation:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:WorkspacePublication:PermitLimit", RelaxedPermitLimit);
+        builder.UseSetting("RateLimits:VendorPublication:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:IdentityMatches:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:ExperienceReport:PermitLimit", RelaxedPermitLimit);
         builder.UseSetting("RateLimits:ExperienceReportDaily:PermitLimit", RelaxedPermitLimit);

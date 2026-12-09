@@ -15,14 +15,14 @@
 - **Migration:** none — the index on `ContributorProfileId` exists (S7-21).
 - **Sessions:** two (decision D4 (a)).
 
-**Deviations from the plan.** (1) The item names its profile through the product page's `ContributorResponse` (display name, kind) instead of a type of its own: one type for „who published this“, already pinned by the PRV-04 reflection test. (2) The kind is named `projectEntry` / `testResult` / `experienceReport` — the words of `contribute.mine.item.title` — not by the origin wire names of the product page (`workspacePublication` …), so the client maps one name to one UX text.
+**Deviations from the plan.** (1) The item names its profile through the product page's `ContributorResponse` (display name, kind) instead of a type of its own: one type for „who published this“, already pinned by the PRV-04 reflection test. (2) The kind is named `projectEntry` / `testResult` / `experienceReport` — the words of `contribute.mine.item.title` — not by the origin wire names of the product page (`workspacePublication` …), so the client maps one name to one UX text. (3) **Merge of `main` after S8-17a and S8-17b (#552, #553):** both took the numbers this part had used first (SPEC v2.94 and §8.26, ARCHITECTURE v141 and C229, TESTING v152 and V586 – V589, `docs/codebase` §2.162). This part now records SPEC v2.96 with §8.28, ARCHITECTURE v143 with C231 (v141 deleted), TESTING v154 with V602 – V605 (v152 deleted) and §2.164; `MyContributionsResponse` joins the read-contract list after the two vendor-publication answers. No content changed.
 
 ## 1. Starting point
 
 | # | Finding | Consequence |
 |---|---|---|
 | F1 | The Directory knows profiles by id only and must never learn an account (PRV-04); the list needs the caller's profiles | `ICallerContributorProfiles.OfCallerAsync(caller)`: the caller's own profiles with name and kind, nothing of anyone else |
-| F2 | SPEC R-CTR-05 lists „entries published from projects under the user's profiles“; §8.21 lets an Editor withdraw a project's entry also without its profile | The list follows the profile, not the right to withdraw (SPEC v2.94-2); an Editor's withdrawal of another profile's entry stays on S34 |
+| F2 | SPEC R-CTR-05 lists „entries published from projects under the user's profiles“; §8.21 lets an Editor withdraw a project's entry also without its profile | The list follows the profile, not the right to withdraw (SPEC v2.96-2); an Editor's withdrawal of another profile's entry stays on S34 |
 | F3 | `EntryState` has five values; UX copy has three statuses (`contribute.mine.state.*`); `EntryVisibility` shows Published, Flagged and UnderReview | Flagged and UnderReview read `published` („Sichtbar“): the author sees what readers see |
 | F4 | A purged report has no text (S8-11 P5) | The item holds no content of a version at all, so a purged report needs no special case |
 | F5 | „Eintrag ansehen“ → S42 (task), but S42 answers 404 for a report (SPEC §8.16) | The item carries the product id too; part b opens S41 for a report |
@@ -43,20 +43,20 @@
 - `DirectoryModule.cs`: registration and mapping.
 
 **Tests**
-- `Integration/PublishedDirectory/MyContributionsEndpointTests.cs` (5 cases, V586 – V588).
+- `Integration/PublishedDirectory/MyContributionsEndpointTests.cs` (5 cases, V602 – V604).
 - `Unit/PublishedDirectory/MyContributionListTests.cs` (9 cases).
 - `Architecture/PublishedDirectory/DirectoryReadContractTests.cs`: `MyContributionsResponse` in `Answers`.
 
-**Documents:** SPEC v2.94 (§8.26 new, R-CTR-05, §8.21); ARCHITECTURE v141 (C229, §7.2; v139 deleted); TESTING v152 (V586 – V589, notes on PRV-04, PRV-10, TEN-10; v150 deleted); `docs/codebase/directory-domain.md` §2.162, `README.md` (row, index, summary), `layout.md`. Not changed: `TECHNICAL.md` (nothing for an operator), `CLAUDE.md` (no rule across the codebase), the UX copy, the Handoff and the Figma mapping (part b).
+**Documents:** SPEC v2.96 (§8.28 new, R-CTR-05, §8.21); ARCHITECTURE v143 (C231, §7.2; v141 deleted); TESTING v154 (V602 – V605, notes on PRV-04, PRV-10, TEN-10; v152 deleted); `docs/codebase/directory-domain.md` §2.164, `README.md` (row, index, summary), `layout.md`. Not changed: `TECHNICAL.md` (nothing for an operator), `CLAUDE.md` (no rule across the codebase), the UX copy, the Handoff and the Figma mapping (part b).
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
 | # | Finding | Sorting |
 |---|---|---|
-| R1 | The list has no paging and no upper bound | **Won't fix:** an account holds few contributions (SPEC §8.26 says so); two queries, the entry query on an index. Follow-up P3 if the pilot shows otherwise |
+| R1 | The list has no paging and no upper bound | **Won't fix:** an account holds few contributions (SPEC §8.28 says so); two queries, the entry query on an index. Follow-up P3 if the pilot shows otherwise |
 | R2 | A product merged into another (S8-22) is named with its stored name and id; S41 of that id must fold it | **Follow-up** (P2): S8-22 folds merged products in the directory reads |
 | R3 | An entry whose profile was detached by an account deletion leaves the list of that account | **Won't fix:** that is the rule of S8-24 (the account no longer holds the profile) |
-| R4 | `restricted` cannot be reached through the endpoint in a test | **Won't fix:** no path sets it before step 7; the unit test covers the status (V589) |
+| R4 | `restricted` cannot be reached through the endpoint in a test | **Won't fix:** no path sets it before step 7; the unit test covers the status (V605) |
 
 Security: signed in only; the profiles come from the session's user id and no request member names an account or a profile, so another account's item cannot be asked for; the answer holds no id of a profile, no account id and no address (test); no log line added; a read, so no antiforgery. Queries: one for the profiles, one for the entries — no N+1. Accessibility: no screen in this part.
 
@@ -66,8 +66,8 @@ Security: signed in only; the profiles come from the session's user id and no re
 |---|---|
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
 | `dotnet format ProcureAccess.sln --verify-no-changes` | no changes |
-| `dotnet test --solution ProcureAccess.sln` — unit, architecture, integration (whole suite, Testcontainers) | 3 120 passed, 0 failed |
-| `node scripts/check-invariants.mjs` (TESTING v152) | passed |
+| `dotnet test --solution ProcureAccess.sln` — unit, architecture, integration (whole suite, Testcontainers) | 3 120 passed, 0 failed; after the merge of `main` (S8-17a, S8-17b) 3 248 passed, 0 failed |
+| `node scripts/check-invariants.mjs` (TESTING v154) | passed |
 | `check-figma-links.mjs`, `check-i18n.mjs`, `check-base-images.mjs` | passed |
 | `reuse lint-file` on the new files (Docker image; the full `reuse lint` scans build output in a worktree, CI runs it on a clean checkout) | compliant |
 | Client tests, client lint | not run: no client file changed |

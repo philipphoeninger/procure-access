@@ -262,6 +262,22 @@ internal sealed class ProductPage(
                 version => (Guid?)version.Id,
                 (entry, version) => new VisibleEntry { Entry = entry, Version = version });
 
+    /// <summary>
+    /// The entry card of a test result that is not stored (R-VEN-06; S8-17b): the projection every
+    /// read of the product page uses, on an entry and a version the factory built for a preview.
+    /// Nothing is read from the directory; the profile and the catalog names are looked up as for
+    /// a stored entry.
+    /// </summary>
+    public async Task<EntryResponse> PreviewEntryAsync(PublishedEntry entry, PublishedEntryVersion version, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(version);
+        var names = await valueNames.GetAsync(cancellationToken);
+        var profiles = await contributors.GetAsync([entry.ContributorProfileId], cancellationToken);
+        return ToEntry(
+            new Statement(entry, version, ContributorOf(entry, profiles)), names, timeZone.DayOf(clock.GetUtcNow()), list: null, compared: null);
+    }
+
     private EntryResponse ToEntry(
         Statement statement,
         CatalogValueNames names,

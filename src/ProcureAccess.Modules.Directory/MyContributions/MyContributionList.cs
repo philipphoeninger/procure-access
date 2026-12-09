@@ -13,7 +13,7 @@ namespace ProcureAccess.Modules.Directory.MyContributions;
 
 /// <summary>
 /// The entries published under a set of contributor profiles, for the list „Meine Beiträge“ S53
-/// (SPEC R-CTR-05, §8.26; S8-18a): every origin kind and every state — a withdrawn entry stays in
+/// (SPEC R-CTR-05, §8.28; S8-18a): every origin kind and every state — a withdrawn entry stays in
 /// the list with its date —, the newest publication first.
 /// </summary>
 /// <remarks>
@@ -95,7 +95,7 @@ internal sealed class MyContributionList(DirectoryDbContext db)
 }
 
 /// <summary>
-/// One contribution of the caller (SPEC §8.26): the entry's id — for S42, which shows project
+/// One contribution of the caller (SPEC §8.28): the entry's id — for S42, which shows project
 /// entries and test results, and for the withdrawal —, the product's id and name — for S41, where a
 /// report is shown —, the kind, the profile it was published under, the date and number of the
 /// version the directory shows, the status and, once withdrawn, the date of the withdrawal. The

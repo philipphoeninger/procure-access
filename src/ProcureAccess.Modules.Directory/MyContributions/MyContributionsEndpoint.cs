@@ -12,7 +12,7 @@ namespace ProcureAccess.Modules.Directory.MyContributions;
 
 /// <summary>
 /// <c>GET /api/v1/directory/my-contributions</c>: everything the signed-in account published
-/// across its contributor profiles, for „Meine Beiträge“ S53 (SPEC R-CTR-05, §8.26; ARCHITECTURE
+/// across its contributor profiles, for „Meine Beiträge“ S53 (SPEC R-CTR-05, §8.28; ARCHITECTURE
 /// §7.2; S8-18a) — experience reports, test results and entries published from projects under the
 /// account's profiles, withdrawn ones included.
 /// </summary>

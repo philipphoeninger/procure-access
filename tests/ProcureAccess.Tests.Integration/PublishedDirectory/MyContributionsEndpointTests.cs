@@ -18,7 +18,7 @@ using static ProcureAccess.Tests.Shared.Builders.PublishedDirectory.DirectoryDat
 namespace ProcureAccess.Tests.Integration.PublishedDirectory;
 
 /// <summary>
-/// <c>GET /api/v1/directory/my-contributions</c> against PostgreSQL (S8-18a; SPEC R-CTR-05, §8.26):
+/// <c>GET /api/v1/directory/my-contributions</c> against PostgreSQL (S8-18a; SPEC R-CTR-05, §8.28):
 /// everything the account published across its own contributor profiles — every kind, every
 /// state, withdrawn ones with their date —, never an item of somebody else, never an id of a
 /// profile or an account, never cached.

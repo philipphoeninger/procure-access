@@ -121,6 +121,21 @@ internal sealed class PublishedEntryFactory(DirectoryDbContext db, TimeProvider 
     /// Every rule <paramref name="request"/> breaks on its own, without the database; empty for a
     /// request that can be built.
     /// </summary>
+    /// <summary>
+    /// The entry and the version <see cref="PublishAsync"/> would store for <paramref name="request"/>
+    /// at this moment, for a preview (R-VEN-06; S8-17b): built by the same <see cref="Build"/> and
+    /// <b>not</b> added to the context. The caller passes entities the context does not track and
+    /// never saves; it has run <see cref="Check"/> and, for a republication,
+    /// <see cref="CheckRepublication"/> — a request that breaks a rule throws here.
+    /// </summary>
+    /// <param name="product">The product, stored or as the resolver previews it.</param>
+    /// <param name="republished">The entry a republication adds its version to, read without tracking; <c>null</c> for a new entry.</param>
+    /// <param name="versionNumber">The number the version would get.</param>
+    /// <param name="request">The statement.</param>
+    public (PublishedEntry Entry, PublishedEntryVersion Version) Preview(
+        SoftwareProduct product, PublishedEntry? republished, int versionNumber, PublicationRequest request) =>
+        Build(product, republished, versionNumber, request, time.GetUtcNow());
+
     internal static IReadOnlyList<PublicationError> Check(PublicationRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

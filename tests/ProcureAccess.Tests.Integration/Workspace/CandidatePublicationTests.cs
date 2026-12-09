@@ -253,8 +253,9 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         (await directory.SoftwareProducts.CountAsync(Cancellation)).ShouldBe(1);
     }
 
-    [Fact(DisplayName = "INV:PUB-15 " + nameof(Republish_SameProfile_AddsAVersionToTheSameEntryAndLeavesTheFirstAsItWas))]
+    [Fact(DisplayName = "INV:PUB-15 INV:PUB-05 " + nameof(Republish_SameProfile_AddsAVersionToTheSameEntryAndLeavesTheFirstAsItWas))]
     [Trait("Invariant", "PUB-15")]
+    [Trait("Invariant", "PUB-05")]
     public async Task Republish_SameProfile_AddsAVersionToTheSameEntryAndLeavesTheFirstAsItWas()
     {
         var (candidate, criteria) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
@@ -709,7 +710,8 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         (await ViewAsync(client, candidate.Id))["publication"].ShouldNotBeNull()["changedSince"]!.GetValue<bool>().ShouldBeFalse();
     }
 
-    [Fact]
+    [Fact(DisplayName = "INV:PUB-05 " + nameof(CandidateView_EntryWithdrawn_IsNotPublishedAnyMore))]
+    [Trait("Invariant", "PUB-05")]
     public async Task CandidateView_EntryWithdrawn_IsNotPublishedAnyMore()
     {
         var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);

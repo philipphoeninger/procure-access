@@ -7,9 +7,9 @@
 > - `kriterienkatalog_bit_inklusiv_v1.md` — filter layers, exclusion rules, rating scale, criterion display (German)
 > - `design_critique_procureaccess_v1.md` and `design_critique_procureaccess_v2.md` (7e, rounds 1 and 2)
 > - `accessibility_review_procureaccess_v1.md` and `accessibility_review_procureaccess_v2.md` (7f, rounds 1 and 2)
-> - `ARCHITECTURE_v140.md` (esp. §5.1 filter layers, procedure criteria and allowed ratings, §5.5 entry context, §8 frontend, §8.4 UI rule, §9.4 accessibility)
-> - `TESTING_v150.md` (invariants SIG-*, CAT-*, CFG-*, DIR-*, PUB-*, SEC-*, WSP-*, A11Y-*)
-> - `SPEC_v2.md` (v2.93; requirements `R-…` and acceptance criteria) and `figma_code_mapping_procureaccess_v1.md` (1.42; component paths and `@figma` tags)
+> - `ARCHITECTURE_v142.md` (esp. §5.1 filter layers, procedure criteria and allowed ratings, §5.5 entry context, §8 frontend, §8.4 UI rule, §9.4 accessibility)
+> - `TESTING_v153.md` (invariants SIG-*, CAT-*, CFG-*, DIR-*, PUB-*, SEC-*, WSP-*, A11Y-*)
+> - `SPEC_v2.md` (v2.95; requirements `R-…` and acceptance criteria) and `figma_code_mapping_procureaccess_v1.md` (1.42; component paths and `@figma` tags)
 > - `pruefung_hauptdokumente_v1.md` (review of the main documents, 2026-10-13, German; decisions D1–D7)
 >
 > **Language:** English, because this is a developer-facing technical document (project convention). UI strings stay German and live only in the UX copy (version in the sources above) / `de.json`; this document references them by key and never duplicates them.

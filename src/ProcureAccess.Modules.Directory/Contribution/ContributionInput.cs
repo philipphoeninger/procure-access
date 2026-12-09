@@ -66,6 +66,13 @@ internal static class ContributionBodyReader
 
     public static IReadOnlyCollection<string> LevelNames => Levels.Keys;
 
+    /// <summary>The level of its name in a body; <c>false</c> for any other text and for „unknown“, which no body states (S8-17 uses it too).</summary>
+    public static bool TryReadLevel(string? name, out Fulfillment level)
+    {
+        level = Fulfillment.Unknown;
+        return name is not null && Levels.TryGetValue(name, out level);
+    }
+
     public static ContributionReading Read(ContributionBody body, ContributionSettings settings)
     {
         ArgumentNullException.ThrowIfNull(body);

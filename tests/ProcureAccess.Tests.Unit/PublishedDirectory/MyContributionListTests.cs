@@ -11,7 +11,7 @@ using Xunit;
 namespace ProcureAccess.Tests.Unit.PublishedDirectory;
 
 /// <summary>
-/// The names „Meine Beiträge“ answers for the stored kind and state (S8-18a; SPEC §8.26): every
+/// The names „Meine Beiträge“ answers for the stored kind and state (S8-18a; SPEC §8.28): every
 /// value has one, and a flagged entry or one under review — which the directory still shows — is
 /// „Sichtbar“ to its author.
 /// </summary>
