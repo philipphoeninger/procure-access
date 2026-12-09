@@ -38,7 +38,7 @@ describe('ContributorProfilePage (S50, R-CTR-01)', () => {
     const rendered = await render(Host, {
       routes: [
         { path: 'beitragen/profil', component: ContributorProfilePage },
-        { path: 'produkte', children: [] },
+        { path: 'beitragen', children: [] },
         { path: 'produkte/:id', children: [] },
       ],
       providers: [
@@ -88,13 +88,13 @@ describe('ContributorProfilePage (S50, R-CTR-01)', () => {
     expect(setPageTitleState).toHaveBeenLastCalledWith({ error: true });
   });
 
-  it('opens the directory after the profile is created and announces it with the stored name', async () => {
+  it('opens „Meine Beiträge“ S53 after the profile is created and announces it with the stored name', async () => {
     const { fixture } = await openPage();
     const navigate = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigateByUrl');
 
     await createProfile(fixture);
 
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('/produkte');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/beitragen');
     expect(announce).toHaveBeenCalledExactlyOnceWith('contribute.profile.created', { name: 'Lese Lupe' });
   });
 
@@ -113,6 +113,6 @@ describe('ContributorProfilePage (S50, R-CTR-01)', () => {
 
     await createProfile(fixture);
 
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('/produkte');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/beitragen');
   });
 });

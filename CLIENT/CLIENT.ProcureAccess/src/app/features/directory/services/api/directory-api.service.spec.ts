@@ -150,4 +150,14 @@ describe('DirectoryApiService', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     await expect(answer).resolves.toBeUndefined();
   });
+
+  it('reads „Meine Beiträge“ and answers its items, leaving every failure to S53 (SPEC §8.28, R-CTR-05)', async () => {
+    const answer = api.myContributions();
+
+    const request = backend.expectOne('/api/v1/directory/my-contributions');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    request.flush({ items: [{ entryId: 'e-1' }] });
+    await expect(answer).resolves.toEqual([{ entryId: 'e-1' }]);
+  });
 });

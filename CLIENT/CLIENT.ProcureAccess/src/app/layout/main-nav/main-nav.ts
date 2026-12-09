@@ -21,6 +21,7 @@ import { ACCOUNT_PATH } from '@app/features/identity/models/account';
 import { SETTINGS_PATH } from '@app/features/settings/models/user-preferences';
 import { PROJECTS_PATH } from '@app/features/workspace/models/projects';
 import { DIRECTORY_PATH } from '@app/features/directory/models/directory';
+import { MY_CONTRIBUTIONS_PATH } from '@app/features/directory/models/my-contributions';
 
 /**
  * Main navigation and account actions of the header (Handoff §3.1; SPEC R-SHL-02, R-SHL-03). `bar`
@@ -29,7 +30,8 @@ import { DIRECTORY_PATH } from '@app/features/directory/models/directory';
  * The three states come from `withIdentity()`: Anonymous shows „Anmelden“; SignedIn shows the
  * organisation display and the menu „Konto“; SignedInNoOrg the menu alone (S5-18). „Projekte“
  * leads to S30, only with a membership, after „Kriterien“ (S6-13; owner decision S5-18 1a); it is
- * current on S30 and on every page of a project. With more than
+ * current on S30 and on every page of a project. „Beitragen“ leads to S53 after „Produkte“ in every
+ * state (S8-18b; owner decision S8-18 D1 (a)); it is current on S53 and S50. With more than
  * one membership the display is the organisation switch: in the bar a menu button whose name is
  * its visible text, with one `menuitemradio` per organisation (a select would change the context
  * on input, WCAG 3.2.2); in the drawer a list of buttons, the active one `aria-current`. The menu
@@ -96,6 +98,9 @@ export class MainNav {
 
   /** „Produkte“ (R-SHL-02): S40 since S7-26; the legacy product list is no longer linked. */
   protected readonly directoryLink = `/${DIRECTORY_PATH}`;
+
+  /** „Beitragen“ (R-SHL-02): S53 since S8-18b, in every header state; current on S50 too. */
+  protected readonly contributeLink = `/${MY_CONTRIBUTIONS_PATH}`;
 
   /** „Kriterienlisten“ (U140, owner decision S5-20b 4a): S14, only with a membership. */
   protected readonly savedListsLink = `/${SAVED_LISTS_PATH}`;

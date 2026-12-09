@@ -1235,7 +1235,29 @@
       "kind.auditor": "Für eine Prüfstelle",
       "submit": "Profil anlegen",
       "created": "Das Beitragsprofil „{{name}}“ wurde angelegt."
-    }
+    },
+    "title": "Beitragen",
+    "intro": "Ihre Erfahrungen helfen Organisationen, Software auszuwählen, mit der alle arbeiten können. Sie entscheiden, was Sie teilen.",
+    "mine": "Meine Beiträge",
+    "mine.empty": "Sie haben noch nichts veröffentlicht. Wählen Sie ein Produkt im Verzeichnis und schreiben Sie dort einen Erfahrungsbericht.",
+    "mine.cta": "Produkt suchen",
+    "mine.vendorCta": "Sie bieten Software an oder prüfen sie im Auftrag? Prüfergebnis veröffentlichen",
+    "mine.item.title": "{{product}} – {{kind}}",
+    "mine.item.meta": "Veröffentlicht am {{date}} unter „{{displayName}}“",
+    "mine.item.version": "Version {{n}}",
+    "mine.item.withdrawnAt": "zurückgezogen am {{date}}",
+    "mine.status": "Status: {{state}}",
+    "mine.state.published": "Sichtbar",
+    "mine.state.restricted": "Eingeschränkt",
+    "mine.state.withdrawn": "Zurückgezogen",
+    "mine.view": "Eintrag ansehen",
+    "mine.update": "Neues Prüfergebnis veröffentlichen",
+    "mine.withdraw": "Veröffentlichung zurückziehen",
+    "mine.withdraw.reportNote": "Ihr Bericht ist danach im Produktverzeichnis nicht mehr sichtbar. Damit widerrufen Sie auch Ihre Einwilligung zur Veröffentlichung. Ihr Text und Ihre Angaben zu Hilfsmitteln werden gelöscht. Ihr Beitragsprofil bleibt bestehen.",
+    "mine.withdraw.testResultNote": "Der Eintrag ist danach im Produktverzeichnis nicht mehr sichtbar. Ihr Beitragsprofil bleibt bestehen.",
+    "mine.kind.experienceReport": "Erfahrungsbericht",
+    "mine.kind.testResult": "Prüfergebnis",
+    "mine.kind.projectEntry": "Eintrag aus einem Beschaffungsprojekt"
   },
   "publish": {
     "step3": {

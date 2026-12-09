@@ -14,9 +14,14 @@ import { Notice } from '@app/shared/components/notice/notice';
 
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 
-/** What the dialog withdraws: the entry's id (SPEC §8.21). */
+/**
+ * What the dialog withdraws: the entry's id (SPEC §8.21), and the UX copy key of its text when it
+ * is not `publish.withdraw.body` — on S53 `contribute.mine.withdraw.reportNote` for an experience
+ * report and `contribute.mine.withdraw.testResultNote` for a test result (UX copy U234).
+ */
 export interface WithdrawDialogData {
   entryId: string;
+  bodyKey?: string;
 }
 
 /**
@@ -25,7 +30,7 @@ export interface WithdrawDialogData {
  * (S8-15) and on S53 for every contribution (S8-18).
  *
  * Title `publish.withdraw.title` (the first focus, so the question is read first), the text
- * `publish.withdraw.body`, then „Eintrag behalten“ and „Veröffentlichung zurückziehen“. The dialog
+ * `publish.withdraw.body` or the one its opener names (`bodyKey`), then „Eintrag behalten“ and „Veröffentlichung zurückziehen“. The dialog
  * sends `DELETE /api/v1/directory/entries/{id}` itself and stays open meanwhile (spinner before the
  * label, `aria-disabled`; neither Escape nor „Eintrag behalten“ closes it until the answer is
  * there). It closes with `true` after the withdrawal — the opener announces `publish.withdraw.done`
@@ -47,6 +52,8 @@ export interface WithdrawDialogData {
 })
 export class WithdrawDialog {
   private readonly data = inject<WithdrawDialogData>(MAT_DIALOG_DATA);
+  /** The dialog's text: the opener's, or the one of an entry published from a project. */
+  protected readonly bodyKey = this.data.bodyKey ?? 'publish.withdraw.body';
   private readonly ref = inject<MatDialogRef<WithdrawDialog, boolean>>(MatDialogRef);
   private readonly api = inject(DirectoryApiService);
   private destroyed = false;

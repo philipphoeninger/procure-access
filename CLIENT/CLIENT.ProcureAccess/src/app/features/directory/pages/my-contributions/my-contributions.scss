@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// S53 (Figma `2056:2334`; Handoff §5.1): one column; H1 headline-small below 600 px and
+// headline-medium from it, as S41 and S42; H2 title-large; the list without bullets, one card per
+// contribution; the links below it on their own lines.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  inline-size: 100%;
+}
+
+.pa-my-contributions__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 37.5em) {
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.pa-my-contributions__intro,
+.pa-my-contributions__empty {
+  margin: 0;
+  font: var(--mat-sys-body-large);
+}
+
+.pa-my-contributions__section {
+  margin: var(--pa-space-sm) 0 0;
+  font: var(--mat-sys-title-large);
+}
+
+.pa-my-contributions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// „Produkt suchen“ is a button of its own width, not the column's
+a[matButton] {
+  align-self: flex-start;
+}
+
+// A link of its own line: 48 px high to touch (CLAUDE §9)
+.pa-my-contributions__more {
+  margin: 0;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 3rem;
+  }
+}

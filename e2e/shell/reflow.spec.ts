@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1132,6 +1132,57 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.getByText(`Der Eintrag wird weiter unter dem Beitragsprofil „${profileName}“ veröffentlicht.`, { exact: false })).toBeVisible();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S35 step 3 updating at 320 px');
+  });
+
+  test('S53 with its three kinds, a withdrawn item, long names and S36 with the note of a report needs no horizontal scrolling', async ({ page }, testInfo) => {
+    // Nothing is withdrawn: the list is a routed answer, and S36 is closed with „Eintrag behalten“
+    const longProduct = 'Personalverwaltungssoftware für Kommunalverwaltungen und Zweckverbände';
+    const profileName = 'Beschaffungsstelle der Stadtwerke für Personalverwaltung';
+    const item = (entryId: string, kind: string, state: string, profileKind: string, versionNumber: number, withdrawnAt: string | null) => ({
+      entryId: `0e2e0000-0000-4000-8000-0000000000${entryId}`,
+      softwareProductId: '0e2e0000-0000-4000-8000-0000000000e1',
+      productName: longProduct,
+      kind,
+      profile: { displayName: profileName, kind: profileKind },
+      publishedAt: '2026-12-02T09:00:00Z',
+      versionNumber,
+      state,
+      withdrawnAt,
+    });
+    await page.route('**/api/v1/directory/my-contributions', (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            item('f1', 'experienceReport', 'published', 'individual', 1, null),
+            item('f2', 'testResult', 'published', 'auditor', 3, null),
+            item('f3', 'projectEntry', 'published', 'institution', 2, null),
+            item('f4', 'experienceReport', 'withdrawn', 'individual', 1, '2026-12-05T09:00:00Z'),
+          ],
+        },
+      }),
+    );
+    await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+
+    // S53 (R-CTR-05): the list with a withdrawn item, which keeps its status and day
+    await page.goto('/beitragen');
+    await expect(main.getByRole('heading', { level: 1, name: 'Beitragen' })).toBeVisible();
+    await expect(main.getByRole('listitem')).toHaveCount(4);
+    await expect(main.getByText('Status: Zurückgezogen')).toBeVisible();
+    await expect(main.getByText(`(Prüfstelle im Auftrag) · Version 3`, { exact: false })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Beitragen' })).toHaveAttribute('aria-current', 'page');
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S53 at 320 px');
+
+    // S36 with the note of a report (R-CTR-06); „Eintrag behalten“ withdraws nothing
+    await main.getByRole('listitem').first().getByRole('button', { name: 'Veröffentlichung zurückziehen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Veröffentlichung zurückziehen?' });
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(dialog.getByText('Damit widerrufen Sie auch Ihre Einwilligung zur Veröffentlichung.', { exact: false })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S36 from S53 with the note of a report at 320 px');
+    await dialog.getByRole('button', { name: 'Eintrag behalten' }).click();
+    await expect(dialog).toBeHidden();
   });
 
   test('S60 needs no horizontal scrolling', async ({ page }, testInfo) => {
