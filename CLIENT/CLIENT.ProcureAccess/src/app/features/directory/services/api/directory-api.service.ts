@@ -5,16 +5,42 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_URL } from '@app/app.config';
-import { CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
+import { CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 import { firstValueFrom, Observable } from 'rxjs';
 
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse, IDENTITY_MATCH_NAME_MIN_LENGTH, ProductIdentityMatch } from '../../models/directory';
+import { ContributionCriteria, ContributionRequest, ContributionResult } from '../../models/experience-report';
 import { DirectoryProduct, EntryDetail, ProductEntries } from '../../models/product-page';
 
 /**
+ * Problem types of an experience report that S51 shows itself (SPEC §8.23, UX copy §6.3 U233): the
+ * field errors, the missing consent, the unconfirmed address, the rate limit, antiforgery and a
+ * request id used for another report. `not-found` (the product left the directory, or no release is
+ * active) keeps the error interceptor's text.
+ */
+export const REPORT_PROBLEMS: readonly string[] = [
+  'validation',
+  'consent-required',
+  'email-unconfirmed',
+  'rate-limit',
+  'antiforgery',
+  'request-conflict',
+];
+
+/**
+ * How a read of the product page meets the browser cache. A public answer may be kept for five
+ * minutes (🔧 `Directory:Entries:CacheAge`); `fresh` asks the server again (`no-cache`, answered with
+ * 304 when nothing changed), so a signed-in reader sees what they published or withdrew at once —
+ * also when the tab read the page signed out just before (S8-16a).
+ */
+function cacheOf(fresh: boolean): RequestCache | undefined {
+  return fresh ? 'no-cache' : undefined;
+}
+
+/**
  * Client of the directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the search of
- * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16), the entry detail S42 (§8.16) and the
- * withdrawal of S36 (§8.21). The search and the entries answer an
+ * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16), the entry detail S42 (§8.16), the
+ * withdrawal of S36 (§8.21) and the experience report of S51 (§8.23, §8.25). The search and the entries answer an
  * Observable, so a newer request can cancel the one still running (R-DIR-01, R-ENT-04). Failures
  * are the error interceptor's (offline, S80), except where the caller handles them.
  */
@@ -32,10 +58,11 @@ export class DirectoryApiService {
    * `GET /api/v1/directory/products/{id}`: the header facts of S41; 404 for an unknown, merged or
    * empty product. S41 shows every failure in place („Seite nicht gefunden“ or the S80 text).
    */
-  product(productId: string): Promise<DirectoryProduct> {
+  product(productId: string, fresh = false): Promise<DirectoryProduct> {
     return firstValueFrom(
       this.http.get<DirectoryProduct>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}`, {
         context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
+        cache: cacheOf(fresh),
       }),
     );
   }
@@ -45,12 +72,14 @@ export class DirectoryApiService {
    * the comparison with a criteria list of the user's organisation, which needs a session and is
    * never cached (TEN-03, SPEC §8.16). `callerShowsFailures` for the first read of the page, which
    * shows a failure in place; a later read (the compare select) leaves it to the error interceptor.
+   * `fresh`: past the browser cache ({@link cacheOf}).
    */
-  entries(productId: string, configurationId: string | null = null, callerShowsFailures = false): Observable<ProductEntries> {
+  entries(productId: string, configurationId: string | null = null, callerShowsFailures = false, fresh = false): Observable<ProductEntries> {
     const params = configurationId === null ? undefined : new HttpParams().set('configurationId', configurationId);
     return this.http.get<ProductEntries>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}/entries`, {
       params,
       context: new HttpContext().set(CALLER_SHOWS_FAILURES, callerShowsFailures),
+      cache: cacheOf(fresh),
     });
   }
 
@@ -91,6 +120,31 @@ export class DirectoryApiService {
       this.http.get<{ matches: ProductIdentityMatch[] }>(`${this.apiUrl}/v1/directory/products/identity-matches`, { params }),
     );
     return answer.matches;
+  }
+
+  /**
+   * `GET /api/v1/directory/contribution-criteria` (S51, SPEC §8.25, R-CTR-03): the criteria and
+   * levels a report may assess for the stated app types (all app types without one), under the active
+   * release; signed in, never cached. An Observable, so S51 cancels the read for app types the user
+   * has changed meanwhile. Failures are the error interceptor's.
+   */
+  contributionCriteria(appTypeIds: readonly string[]): Observable<ContributionCriteria> {
+    let params = new HttpParams();
+    for (const id of appTypeIds) params = params.append('appTypeIds[]', id);
+    return this.http.get<ContributionCriteria>(`${this.apiUrl}/v1/directory/contribution-criteria`, { params });
+  }
+
+  /**
+   * `POST /api/v1/directory/products/{id}/contributions` (S51, SPEC §8.23, R-CTR-02): publishes an
+   * experience report; the same `clientRequestId` with the same content answers the same result
+   * again (PUB-06). S51 shows the problems of {@link REPORT_PROBLEMS} itself.
+   */
+  contribute(productId: string, body: ContributionRequest): Promise<ContributionResult> {
+    return firstValueFrom(
+      this.http.post<ContributionResult>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}/contributions`, body, {
+        context: new HttpContext().set(CALLER_HANDLES_PROBLEMS, REPORT_PROBLEMS),
+      }),
+    );
   }
 
   /**

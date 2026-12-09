@@ -1377,6 +1377,35 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expectNoAxeViolations(page, testInfo, 'S42 with the open legend at 320 px');
   });
 
+  test('S51 with the open criteria list and the error summary needs no horizontal scrolling', async ({ page }, testInfo) => {
+    // Only submitted empty: nothing is published, and the seeded user stays without a profile
+    await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
+    await page.goto(`/produkte?q=${encodeURIComponent(OFFICE_PRODUCT.name)}`);
+    await page
+      .getByRole('main')
+      .getByRole('listitem')
+      .filter({ hasText: OFFICE_PRODUCT.vendor })
+      .getByRole('link', { name: OFFICE_PRODUCT.name, exact: true })
+      .first()
+      .click();
+    await page.getByRole('link', { name: 'Erfahrungsbericht schreiben' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: `Erfahrungsbericht zu ${OFFICE_PRODUCT.name}` })).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByText(/^Um einen Bericht zu veröffentlichen, legen Sie zuerst ein Beitragsprofil an\./)).toBeVisible();
+    await main.getByRole('button', { name: 'Zusätzlich einzelne Kriterien einschätzen' }).click();
+    await expect(main.getByRole('searchbox', { name: 'In Kriterien suchen' })).toBeVisible();
+    await expect(main.locator('pa-assessment-input').first()).toBeVisible();
+    // Material adds `mat-form-field-animations-enabled` 300 ms after a field starts (see register.spec.ts)
+    await expect(main.locator('mat-form-field.mat-form-field-animations-enabled', { has: main.getByRole('textbox', { name: 'Ihre Erfahrung' }) })).toHaveCount(1);
+    await expectReflow(page);
+
+    await main.getByRole('button', { name: 'Erfahrungsbericht veröffentlichen' }).click();
+    await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expect(main.getByText('Bitte beschreiben Sie Ihre Erfahrung. Ein oder zwei Sätze genügen.', { exact: true }).last()).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S51 with the criteria list and the error summary at 320 px');
+  });
+
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {
     await toStep4(page);
     await page.getByRole('button', { name: 'Kriterienliste anzeigen' }).click();

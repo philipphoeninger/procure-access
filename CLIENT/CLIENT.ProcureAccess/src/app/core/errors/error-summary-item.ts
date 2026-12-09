@@ -16,7 +16,9 @@ export interface ErrorSummaryItem {
   message: TextKey;
   /**
    * `group` names the part of the form a repeated label belongs to, e.g. „Prüfnachweis 2“ in S34a:
-   * the line then reads „Prüfnachweis 2 – Wer hat geprüft?: …“.
+   * the line then reads „Prüfnachweis 2 – Wer hat geprüft?: …“. Without `labelKey` the line is the
+   * message alone, linked to the field: a checkbox whose label is a whole sentence, such as the
+   * consent of S51 (Figma S51-E `2039:1803`).
    */
-  field?: { id: string; labelKey: string; group?: TextKey };
+  field?: { id: string; labelKey?: string; group?: TextKey };
 }

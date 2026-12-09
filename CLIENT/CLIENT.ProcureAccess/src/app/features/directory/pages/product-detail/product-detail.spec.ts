@@ -4,6 +4,7 @@
 
 import { signal, WritableSignal } from '@angular/core';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import { Observable, Subject } from 'rxjs';
 
@@ -58,7 +59,11 @@ describe('ProductDetailPage (S41)', () => {
   let rememberComparison: ReturnType<typeof vi.fn>;
   let forgetComparison: ReturnType<typeof vi.fn>;
 
-  async function openPage(view: ProductPageView, session: 'anonymous' | 'noOrganization' | 'organization' = 'anonymous') {
+  async function openPage(
+    view: ProductPageView,
+    session: 'anonymous' | 'noOrganization' | 'organization' = 'anonymous',
+    navigationState?: Record<string, unknown>,
+  ) {
     announce = vi.fn().mockResolvedValue(undefined);
     setPageTitleState = vi.fn();
     entriesCalls = [];
@@ -77,6 +82,14 @@ describe('ProductDetailPage (S41)', () => {
     load.view = view;
     const rendered = await render(ProductDetailPage, {
       routes: [{ path: 'produkte', children: [] }],
+      // The state S51 gives the navigation to this page (owner decision S8-16 6 (a))
+      configureTestBed: (testBed) => {
+        if (navigationState === undefined) return;
+        const router = testBed.inject(Router);
+        vi.spyOn(router, 'currentNavigation').mockReturnValue({
+          extras: { state: navigationState },
+        } as unknown as ReturnType<Router['currentNavigation']>);
+      },
       providers: [
         provideTestTranslations(),
         provideServerTimeZone(),
@@ -171,7 +184,25 @@ describe('ProductDetailPage (S41)', () => {
     await openPage(page({ ...ENTRIES, entries: [vendorEntry()], experienceReports: [] }));
 
     expect(within(section('Unabhängige Angaben')).getByText(/Zu diesem Produkt gibt es noch keine unabhängigen Angaben\./)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Erfahrungsbericht schreiben' })).toBeNull(); // with S51 (owner decision S7-28 6 (a))
+  });
+
+  it('links „Erfahrungsbericht schreiben“ to S51 last in „Unabhängige Angaben“, also signed out (R-CTR-02, owner decision S8-16 1 (a))', async () => {
+    await openPage(page({ ...ENTRIES, entries: [vendorEntry()], experienceReports: [] }));
+
+    const independent = section('Unabhängige Angaben');
+    const links = within(independent).getAllByRole('link');
+    expect(links.at(-1)?.textContent?.trim()).toBe('Erfahrungsbericht schreiben');
+    expect(links.at(-1)?.getAttribute('href')).toBe('/produkte/p-1/erfahrungsbericht');
+    expect(screen.queryByText(/^Vielen Dank für Ihren Bericht\./)).toBeNull();
+  });
+
+  it('shows the thanks of S51 below the H1 when S51 opened the page after a published report (owner decision S8-16 6 (a))', async () => {
+    await openPage(page(), 'noOrganization', { reportPublished: true });
+
+    const thanks = screen.getByText('Vielen Dank für Ihren Bericht. Er ist jetzt beim Produkt BewerberPro sichtbar.');
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.compareDocumentPosition(thanks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expectNoAxeViolations();
   });
 
   it('INV:SIG-12 INV:SIG-14 shows experience reports only under „Erfahrungsberichte“, as report cards, never as rows', async () => {

@@ -31,7 +31,7 @@ let nextChooserNumber = 0;
  * chosen and announced (`contribute.profile.created`), and the focus returns to the button.
  * With `kinds` (S55: vendor and auditor) only profiles of these kinds are offered and created.
  * Without any profile the group is not rendered and only the button shows; the host adds its own
- * note (`contribute.report.noProfile`).
+ * note (`contribute.report.noProfile`) while {@link empty} is true.
  *
  * The host owns the rule: `value` is the chosen profile id (two-way), `error` the host's message
  * for a missing choice, shown under the group and linked with `aria-describedby`; the error
@@ -70,6 +70,9 @@ export class ProfileChooser {
   private readonly all = signal<readonly ContributorProfile[]>([]);
   /** The profiles of the offered kinds, oldest first as the server lists them. */
   protected readonly profiles = computed(() => this.all().filter((profile) => this.kinds().includes(profile.kind)));
+  private readonly loaded = signal(false);
+  /** The user's profiles are loaded and none is offered: the host shows its note (S51 `contribute.report.noProfile`). */
+  readonly empty = computed(() => this.loaded() && this.profiles().length === 0);
 
   private readonly prefix = `pa-profile-chooser-${nextChooserNumber++}`;
   protected readonly hintId = `${this.prefix}-hint`;
@@ -131,5 +134,6 @@ export class ProfileChooser {
     }
     // A profile created while the list was on its way stays.
     this.all.update((created) => [...profiles.filter((p) => !created.some((c) => c.id === p.id)), ...created]);
+    this.loaded.set(true);
   }
 }
