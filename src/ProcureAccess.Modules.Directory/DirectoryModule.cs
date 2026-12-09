@@ -12,6 +12,7 @@ using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
+using ProcureAccess.Modules.Directory.MyContributions;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
 using ProcureAccess.Modules.Directory.Search;
@@ -85,6 +86,8 @@ public static class DirectoryModule
         services.AddScoped<ICandidateEntries, CandidateEntries>();
         // The withdrawal of an entry of any kind, with the content purge of a report (MOD-04, PRV-10; S8-11).
         services.AddScoped<EntryWithdrawal>();
+        // „Meine Beiträge“ S53 (S8-18a): the caller's contributions across its profiles.
+        services.AddScoped<MyContributionList>();
 
         // The public product search (S40, DIR-01, DIR-02).
         services.AddScoped<DirectorySearch>();
@@ -114,6 +117,7 @@ public static class DirectoryModule
         ProductRequestEndpoint.Map(directory);
         VendorPublicationEndpoints.Map(directory);
         WithdrawalEndpoint.Map(directory);
+        MyContributionsEndpoint.Map(directory);
         return routes;
     }
 

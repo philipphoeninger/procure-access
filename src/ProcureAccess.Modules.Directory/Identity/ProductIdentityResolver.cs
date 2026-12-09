@@ -108,6 +108,14 @@ internal sealed class ProductIdentityResolver(DirectoryDbContext db, ProductIden
         db.SoftwareProducts.Add(product);
         return product;
     }
+
+    /// <summary>
+    /// The identity <see cref="Create"/> would make, for a preview (R-VEN-06; S8-17b): <b>not</b>
+    /// added to the context, so nothing can save it. It is no product of the directory and its id
+    /// names nothing.
+    /// </summary>
+    public SoftwareProduct Preview(string name, string? vendorName, string? websiteUrl) =>
+        SoftwareProduct.Create(name, vendorName, websiteUrl, time.GetUtcNow());
 }
 
 /// <summary>A stored product offered for a name: what a person needs to tell whether it is theirs.</summary>
