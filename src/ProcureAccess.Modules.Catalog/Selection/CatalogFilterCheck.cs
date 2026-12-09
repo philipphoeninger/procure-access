@@ -63,6 +63,9 @@ internal sealed class CatalogFilterCheck(CatalogReader reader) : ICatalogFilterC
             useCase,
             [.. appTypes.Select(k => k.Key)],
             [.. testTypes.Select(k => k.Key)],
-            appTypeNames);
+            appTypeNames)
+        {
+            ActiveReleaseVersion = active?.Version,
+        };
     }
 }

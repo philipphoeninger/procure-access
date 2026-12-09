@@ -54,4 +54,12 @@ public sealed record CatalogFilterCheckResult(
     string? UseCase,
     IReadOnlyList<string> AppTypeKeys,
     IReadOnlyList<string> TestTypeKeys,
-    IReadOnlyList<CatalogValueName> AppTypes);
+    IReadOnlyList<CatalogValueName> AppTypes)
+{
+    /// <summary>
+    /// The version of the active release, whose exclusion rules were applied, when the filter is
+    /// valid; <c>null</c> while no release is active. A write path of the directory pins its
+    /// statement to it (ADR-002; S8-17).
+    /// </summary>
+    public string? ActiveReleaseVersion { get; init; }
+}

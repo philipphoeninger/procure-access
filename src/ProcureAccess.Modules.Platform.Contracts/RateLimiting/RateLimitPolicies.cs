@@ -76,6 +76,12 @@ public static class RateLimitPolicies
     public const string WorkspacePublication = "WorkspacePublication";
 
     /// <summary>
+    /// <c>POST /api/v1/directory/vendor-publications</c> and <c>PUT …/{entryId}</c>: per signed-in
+    /// user, 20 per hour 🔧 for both together (SPEC §7.3 „Vendor publication“; S8-17).
+    /// </summary>
+    public const string VendorPublication = "VendorPublication";
+
+    /// <summary>
     /// <c>GET /api/v1/directory/products/identity-matches</c>: per signed-in user, 30 per minute 🔧
     /// (owner decision S8-14a 2; SPEC §7.3 „Identity matches“).
     /// </summary>
