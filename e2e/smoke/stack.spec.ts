@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test } from '@playwright/test';
-import { OFFICE_PRODUCT, SEEDED_PRODUCT_COUNT } from '../support/directory';
+import { nextSearchTotal, OFFICE_PRODUCT, SEEDED_PRODUCT_COUNT } from '../support/directory';
 
 /**
  * Smoke test of the E2E stack: the client is served, its German texts load, and data comes
@@ -27,7 +27,11 @@ test.describe('E2E stack', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
     await expect(main.getByRole('link', { name: OFFICE_PRODUCT.name, exact: true }).first()).toBeVisible();
 
+    // J2 publishes while it runs: the count of the answer, at least the seeded products (S8-15 D6 (a))
+    const searched = nextSearchTotal(page, (params) => !params.has('q'));
     await page.goto('/produkte');
-    await expect(main.getByText(`${SEEDED_PRODUCT_COUNT} Produkte gefunden.`, { exact: true })).toBeVisible();
+    const total = await searched;
+    expect(total).toBeGreaterThanOrEqual(SEEDED_PRODUCT_COUNT);
+    await expect(main.getByText(`${total} Produkte gefunden.`, { exact: true })).toBeVisible();
   });
 });

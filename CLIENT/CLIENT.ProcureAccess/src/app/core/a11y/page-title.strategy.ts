@@ -77,13 +77,18 @@ export class PageTitleStrategy extends TitleStrategy {
   }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
-    // Only for the navigation during which a page asked for it
-    const focusTarget = this.focusTarget;
+    // Only for the navigation during which a page asked for it: a page the router created while it
+    // activated the routes asked before this point, a page of a nested outlet — created when its
+    // parent renders, as S34a below S34 — asks during the first render after it (S8-15b).
+    const askedEarly = this.focusTarget;
     this.focusTarget = undefined;
     const login = loginRoute(snapshot.root);
     const primary = primaryPath(snapshot.root);
     const path = `${primary}${login ? `(${LOGIN_OUTLET}:${branchPath(login)})` : ''}`;
-    if (path === this.pagePath) return;
+    if (path === this.pagePath) {
+      this.forgetLateFocusTarget();
+      return;
+    }
     const firstPage = this.pagePath === undefined;
     const samePrimary = primary === this.primary;
     // The page under S01 stays alive and does not set its title state again (S10's step number).
@@ -96,10 +101,15 @@ export class PageTitleStrategy extends TitleStrategy {
     this.pageState = restore ? this.hiddenPageState : {};
 
     void this.applyTitle();
-    if (firstPage) return;
+    if (firstPage) {
+      this.forgetLateFocusTarget();
+      return;
+    }
     afterNextRender(
       () => {
-        const target = focusTarget?.();
+        const asked = this.focusTarget ?? askedEarly;
+        this.focusTarget = undefined;
+        const target = asked?.();
         if (target) target.focus();
         else this.focusMainHeading();
         // The page may have filled its parameters while it rendered: announce the newest title.
@@ -121,12 +131,18 @@ export class PageTitleStrategy extends TitleStrategy {
 
   /**
    * The page that opens with the current navigation moves the focus to the element `target` finds
-   * instead of its H1; the title is announced as always. Call it while the page is created — S34a
-   * opened by „Zum Prüfnachweis“ of S35 focuses its test status (R-PUB-02). Used once: the next
-   * route change, also one that changes no page, forgets it; without an element the H1 gets the focus.
+   * instead of its H1; the title is announced as always. Call it while the page is created — also
+   * when a nested outlet creates it during the first render after the navigation — S34a opened by
+   * „Zum Prüfnachweis“ of S35 focuses its test status (R-PUB-02). Used once: the next route change,
+   * also one that changes no page, forgets it; without an element the H1 gets the focus.
    */
   focusOnOpen(target: () => HTMLElement | null): void {
     this.focusTarget = target;
+  }
+
+  /** A route change that moves no focus: a page its first render creates keeps no target for the next one. */
+  private forgetLateFocusTarget(): void {
+    afterNextRender(() => (this.focusTarget = undefined), { injector: this.injector });
   }
 
   /**

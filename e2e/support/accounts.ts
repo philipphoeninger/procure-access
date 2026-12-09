@@ -104,11 +104,24 @@ export async function organizationOfAccount(request: APIRequestContext, address:
 /**
  * Saves a list of the test release T.1 (use case `hr`, app type `web`, product part `base`, every
  * criterion included) into the organisation as the user `request` is signed in as (S5-24): for tests
- * whose subject is not saving, such as sharing. Returns the list's id.
+ * whose subject is not saving, such as sharing. With `testTypeIds` (e.g. `softwareTest`, `bikWeb`)
+ * the list has these test procedures and their „Geprüft nach …“ criteria (CAT-17; S8-15b, J2).
+ * Returns the list's id.
  */
-export async function saveListThroughApi(request: APIRequestContext, organizationId: string, name: string): Promise<string> {
+export async function saveListThroughApi(
+  request: APIRequestContext,
+  organizationId: string,
+  name: string,
+  testTypeIds: readonly string[] = [],
+): Promise<string> {
   const criteria = await request.get('/api/v1/catalog/criteria', {
-    params: new URLSearchParams([['release', 'T.1'], ['useCase', 'hr'], ['appTypeIds[]', 'web'], ['productPartIds[]', 'base']]),
+    params: new URLSearchParams([
+      ['release', 'T.1'],
+      ['useCase', 'hr'],
+      ['appTypeIds[]', 'web'],
+      ['productPartIds[]', 'base'],
+      ...testTypeIds.map((id): [string, string] => ['testTypeIds[]', id]),
+    ]),
   });
   expect(criteria.ok(), 'the criteria of T.1').toBe(true);
   const answer = (await criteria.json()) as { release: string; criteria: { revisionId: number }[] };
@@ -117,7 +130,7 @@ export async function saveListThroughApi(request: APIRequestContext, organizatio
     data: {
       organizationId,
       name,
-      selection: { releaseVersion: answer.release, useCaseTemplateId: 'hr', appTypeIds: ['web'], productPartIds: ['base'], testTypeIds: [] },
+      selection: { releaseVersion: answer.release, useCaseTemplateId: 'hr', appTypeIds: ['web'], productPartIds: ['base'], testTypeIds },
       criteria: answer.criteria.map((criterion) => ({ criterionRevisionId: criterion.revisionId, isIncluded: true })),
     },
   });
@@ -155,12 +168,18 @@ export async function createProjectThroughApi(
 
 /**
  * Adds a product to the project as the user `request` is signed in as (Editor or Owner; S6-19):
- * for tests whose subject is not S33. Returns the candidate's id.
+ * for tests whose subject is not S33. `internalNotes` fills the private field of the same name
+ * (PRV-02), for tests that check it never leaves the workspace. Returns the candidate's id.
  */
-export async function createCandidateThroughApi(request: APIRequestContext, projectId: string, name: string): Promise<string> {
+export async function createCandidateThroughApi(
+  request: APIRequestContext,
+  projectId: string,
+  name: string,
+  internalNotes = '',
+): Promise<string> {
   const response = await request.post(`/api/v1/projects/${projectId}/candidates`, {
     headers: { 'X-XSRF-TOKEN': await xsrfToken(request) },
-    data: { name, vendor: '', website: '', functionalSummary: '', contactNotes: '', internalNotes: '' },
+    data: { name, vendor: '', website: '', functionalSummary: '', contactNotes: '', internalNotes },
   });
   expect(response.status(), `adding ${name}`).toBe(201);
   return ((await response.json()) as { id: string }).id;
