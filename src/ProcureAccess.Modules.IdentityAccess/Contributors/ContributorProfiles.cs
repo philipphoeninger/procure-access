@@ -13,7 +13,7 @@ namespace ProcureAccess.Modules.IdentityAccess.Contributors;
 /// <inheritdoc cref="IContributorProfiles"/>
 /// <remarks>
 /// The directory's read touches the profile table only. <see cref="UserContributorLink"/> is read for one
-/// question alone — whether a profile is the caller's own — and nothing of it is returned (PRV-04).
+/// question alone — which profiles are the caller's own — and nothing of it is returned (PRV-04).
 /// </remarks>
 internal sealed class ContributorProfiles(IdentityAccessDbContext db) : IContributorProfiles, ICallerContributorProfiles
 {
@@ -23,6 +23,22 @@ internal sealed class ContributorProfiles(IdentityAccessDbContext db) : IContrib
         return caller.FindFirstValue(ClaimTypes.NameIdentifier) is { } callerId
             && await db.UserContributorLinks.AsNoTracking()
                 .AnyAsync(link => link.ContributorProfileId == profileId && link.UserId == callerId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, PublicContributor>> OfCallerAsync(
+        ClaimsPrincipal caller, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        if (caller.FindFirstValue(ClaimTypes.NameIdentifier) is not { } callerId)
+        {
+            return new Dictionary<Guid, PublicContributor>();
+        }
+
+        var profiles = await db.UserContributorLinks.AsNoTracking()
+            .Where(link => link.UserId == callerId)
+            .Join(db.ContributorProfiles, link => link.ContributorProfileId, p => p.Id, (_, p) => new { p.Id, p.DisplayName, p.Kind })
+            .ToListAsync(cancellationToken);
+        return profiles.ToDictionary(p => p.Id, p => new PublicContributor(p.DisplayName, KindOf(p.Kind)));
     }
 
     public async Task<IReadOnlyDictionary<Guid, PublicContributor>> GetAsync(
