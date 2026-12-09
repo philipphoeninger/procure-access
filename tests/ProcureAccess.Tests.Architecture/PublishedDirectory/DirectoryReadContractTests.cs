@@ -34,7 +34,7 @@ public partial class DirectoryReadContractTests
     [
         typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse),
         typeof(IdentityMatchesResponse), typeof(ContributionResponse), typeof(ContributionCriteriaResponse),
-        typeof(ProductRequestResponse), typeof(VendorPublicationResponse),
+        typeof(ProductRequestResponse), typeof(VendorPublicationResponse), typeof(VendorPublicationPreviewResponse),
     ];
 
     private static readonly string[] CountNames =

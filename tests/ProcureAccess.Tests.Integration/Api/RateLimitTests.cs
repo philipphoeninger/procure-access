@@ -354,6 +354,13 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
         limitedRepublication.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+
+        // The preview stores nothing and takes no permit of this window, nor has one of its own
+        // (owner decision S8-17 6 (a)): the user who is limited above still gets it answered.
+        using var preview = await PostAsUserAsync(client, $"{path}/preview", TestUsers.OwnerA.Name, sharedAddress);
+        using var previewOfAnUpdate = await PostAsUserAsync(client, $"{republication}/preview", TestUsers.OwnerA.Name, sharedAddress);
+        preview.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        previewOfAnUpdate.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
     }
 
     [Fact(DisplayName = "INV:API-05 " + nameof(IdentityMatches_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
