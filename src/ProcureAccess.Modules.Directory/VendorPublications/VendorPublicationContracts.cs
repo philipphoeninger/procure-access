@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text.Json.Serialization;
+using ProcureAccess.Modules.Directory.Entries;
 
 namespace ProcureAccess.Modules.Directory.VendorPublications;
 
@@ -71,6 +72,29 @@ internal sealed record VendorAssessmentBody(int? CriterionRevisionId, string? Va
 /// <param name="Confirmed">The publisher's confirmation; must be <c>true</c> and is not stored — a consent record exists only with it (owner decision S8-17 3 (a)).</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record VendorConsentBody(string? GivenBy, string? OnBehalfOf, DateOnly? ConsentedAt, string? EvidenceNote, bool? Confirmed);
+
+/// <summary>
+/// The body of the two preview endpoints (SPEC §8.27; S8-17b): the publication body without
+/// <c>consent</c> and <c>clientRequestId</c>. Both are unknown members here and refused — the
+/// consent is not sent to an endpoint that stores nothing (owner decision S8-17 6 (a)).
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record VendorPublicationPreviewBody(
+    Guid? ContributorProfileId,
+    VendorProductIdentityBody? ProductIdentity,
+    VendorContextBody? Context,
+    bool? WasTested,
+    IReadOnlyList<VendorTestEvidenceBody?>? TestEvidences,
+    VendorScopeBody? Scope,
+    IReadOnlyList<VendorAssessmentBody?>? Assessments);
+
+/// <summary>
+/// The entry card as the product page would show it after the publication, and the product it
+/// would stand under — the types of the product page's own answer (SPEC §8.15), nothing else.
+/// </summary>
+/// <param name="Product">Id, name and vendor; the id is all zeros for a product the publication would create.</param>
+/// <param name="Entry">The card; its id is the entry's for a republication and all zeros for a new entry.</param>
+internal sealed record VendorPublicationPreviewResponse(ProductReference Product, EntryResponse Entry);
 
 /// <summary>What was published: the product, the entry, the number of its new version and its moment. Nothing of the profile or the consent.</summary>
 internal sealed record VendorPublicationResponse(Guid SoftwareProductId, Guid EntryId, int VersionNumber, DateTimeOffset PublishedAt);

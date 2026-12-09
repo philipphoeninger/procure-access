@@ -5,6 +5,8 @@
 using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
@@ -41,6 +43,7 @@ internal sealed class VendorPublicationService(
     DirectoryDbContext db,
     ProductIdentityResolver resolver,
     PublishedEntryFactory factory,
+    ProductPage productPage,
     ICatalogFilterCheck filters,
     ICatalogSelectionResolver selections,
     ICatalogTestTypes testTypes)
@@ -58,24 +61,7 @@ internal sealed class VendorPublicationService(
             return new VendorPublicationResult(catalog.Outcome) { Errors = catalog.Errors };
         }
 
-        var request = new PublicationRequest
-        {
-            OriginKind = OriginKind.VendorPublication,
-            // Set below: the entry's product, the chosen one or a new one.
-            SoftwareProductId = Guid.Empty,
-            ContributorProfileId = input.ContributorProfileId,
-            CatalogReleaseVersion = statement.ReleaseVersion,
-            ClientRequestId = input.ClientRequestId,
-            RequestHash = VendorPublicationBodyReader.RequestHashOf(entryId, input, statement.AppTypeKeys, statement.ProductPartKeys),
-            WasTested = input.WasTested,
-            AppTypeKeys = statement.AppTypeKeys,
-            UseCaseTemplateKeys = statement.UseCaseKeys,
-            Scope = statement.Scope,
-            Assessments = input.Assessments,
-            TestEvidences = input.TestEvidences,
-            Consent = input.Consent,
-        };
-
+        var request = RequestOf(entryId, input, statement);
         var outcome = entryId is { } id
             ? await RepublishAsync(id, request, cancellationToken)
             : await PublishNewAsync(input, request, cancellationToken);
@@ -104,6 +90,88 @@ internal sealed class VendorPublicationService(
             default:
                 throw new InvalidOperationException($"Unknown outcome {result.Outcome} of a publication.");
         }
+    }
+
+    /// <summary>
+    /// The entry card <see cref="SubmitAsync"/> would publish for <paramref name="input"/>, without
+    /// storing anything (R-VEN-06; S8-17b): the same catalog answers, the same product, the same
+    /// rules of the factory and the projection of the product page — on entities no context tracks.
+    /// </summary>
+    /// <remarks>
+    /// Read-only, so it takes no row lock: a republication that is refused a moment later (another
+    /// request holds the entry, or withdrew it) says so when it is sent. What does not exist yet has
+    /// no id: the entry of a new publication and a new product answer with an id of zeros.
+    /// </remarks>
+    public async Task<VendorPublicationPreviewResult> PreviewAsync(Guid? entryId, VendorPublicationInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var catalog = await AskCatalogAsync(input, cancellationToken);
+        if (catalog.Statement is not { } statement)
+        {
+            return new VendorPublicationPreviewResult(catalog.Outcome) { Errors = catalog.Errors };
+        }
+
+        var request = RequestOf(entryId, input, statement);
+        SoftwareProduct? product;
+        PublishedEntry? republished = null;
+        var versionNumber = 1;
+        var productIsNew = false;
+        if (entryId is { } id)
+        {
+            // Without tracking: building the preview moves the entry's current version in memory.
+            republished = await db.PublishedEntries.AsNoTracking()
+                .SingleOrDefaultAsync(e => e.Id == id && e.OriginKind == OriginKind.VendorPublication, cancellationToken);
+            if (republished is null)
+            {
+                return new VendorPublicationPreviewResult(VendorPublicationOutcome.EntryNotFound);
+            }
+
+            request = request with { SoftwareProductId = republished.SoftwareProductId, RepublishedEntryId = id };
+            var broken = PublishedEntryFactory.CheckRepublication(republished, request);
+            if (broken.Count > 0)
+            {
+                var refused = OutcomeOf(broken);
+                return new VendorPublicationPreviewResult(refused.Outcome) { Errors = refused.Errors };
+            }
+
+            product = await db.SoftwareProducts.AsNoTracking().SingleAsync(p => p.Id == republished.SoftwareProductId, cancellationToken);
+            versionNumber = 1 + await db.PublishedEntryVersions.Where(v => v.PublishedEntryId == id).MaxAsync(v => v.VersionNumber, cancellationToken);
+        }
+        else if (input.SoftwareProductId is { } chosen)
+        {
+            product = await resolver.ResolveAsync(chosen, cancellationToken);
+            if (product is null)
+            {
+                return new VendorPublicationPreviewResult(VendorPublicationOutcome.Invalid)
+                {
+                    Errors = new Dictionary<string, string[]>(StringComparer.Ordinal) { [ProductIdField] = ["This product is not in the directory."] },
+                };
+            }
+        }
+        else
+        {
+            var identity = input.NewProduct
+                ?? throw new InvalidOperationException("A new vendor publication names a product of the directory or a new one.");
+            product = resolver.Preview(identity.Name, identity.VendorName, identity.WebsiteUrl);
+            productIsNew = true;
+        }
+
+        request = request with { SoftwareProductId = product.Id };
+        var rules = PublishedEntryFactory.Check(request);
+        if (rules.Count > 0)
+        {
+            var refused = OutcomeOf(rules);
+            return new VendorPublicationPreviewResult(refused.Outcome) { Errors = refused.Errors };
+        }
+
+        var (entry, version) = factory.Preview(product, republished, versionNumber, request);
+        var card = await productPage.PreviewEntryAsync(entry, version, cancellationToken);
+        return new VendorPublicationPreviewResult(
+            VendorPublicationOutcome.Done,
+            new VendorPublicationPreviewResponse(
+                new ProductReference(productIsNew ? Guid.Empty : product.Id, product.Name, product.VendorName),
+                republished is null ? card with { Id = Guid.Empty } : card));
     }
 
     /// <summary>
@@ -148,6 +216,24 @@ internal sealed class VendorPublicationService(
 
         return new VendorPublicationResult(VendorPublicationOutcome.Invalid) { Errors = errors };
     }
+
+    /// <summary>The statement for the factory; its product is set by the caller: the entry's, the chosen one or a new one.</summary>
+    private static PublicationRequest RequestOf(Guid? entryId, VendorPublicationInput input, CatalogStatement statement) => new()
+    {
+        OriginKind = OriginKind.VendorPublication,
+        SoftwareProductId = Guid.Empty,
+        ContributorProfileId = input.ContributorProfileId,
+        CatalogReleaseVersion = statement.ReleaseVersion,
+        ClientRequestId = input.ClientRequestId,
+        RequestHash = VendorPublicationBodyReader.RequestHashOf(entryId, input, statement.AppTypeKeys, statement.ProductPartKeys),
+        WasTested = input.WasTested,
+        AppTypeKeys = statement.AppTypeKeys,
+        UseCaseTemplateKeys = statement.UseCaseKeys,
+        Scope = statement.Scope,
+        Assessments = input.Assessments,
+        TestEvidences = input.TestEvidences,
+        Consent = input.Consent,
+    };
 
     private async Task<Attempt> PublishNewAsync(VendorPublicationInput input, PublicationRequest request, CancellationToken cancellationToken)
     {
@@ -403,6 +489,14 @@ internal enum VendorPublicationOutcome
 
     /// <summary>The <c>clientRequestId</c> was used for another request.</summary>
     RequestConflict,
+}
+
+/// <param name="Outcome">How the preview ended; never <see cref="VendorPublicationOutcome.EntryBusy"/> or <see cref="VendorPublicationOutcome.RequestConflict"/>.</param>
+/// <param name="Preview">The entry card; set for <see cref="VendorPublicationOutcome.Done"/>.</param>
+internal sealed record VendorPublicationPreviewResult(VendorPublicationOutcome Outcome, VendorPublicationPreviewResponse? Preview = null)
+{
+    /// <summary>Field errors keyed by the path of the body.</summary>
+    public IReadOnlyDictionary<string, string[]> Errors { get; init; } = new Dictionary<string, string[]>(StringComparer.Ordinal);
 }
 
 /// <param name="Outcome">How the publication ended.</param>

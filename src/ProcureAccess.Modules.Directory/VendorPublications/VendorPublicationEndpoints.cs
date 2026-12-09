@@ -41,6 +41,14 @@ internal static class VendorPublicationEndpoints
 {
     public const string Path = "/vendor-publications";
 
+    private const string PreviewAnswers =
+        "200 with product { id, name, vendor } and entry — the entry of the product page's entries, as it would be shown " +
+        "after the publication; an id of zeros for a product or an entry that does not exist yet. Body: the body of the " +
+        "publication without consent and clientRequestId, which are refused here like every unknown member. Nothing is " +
+        "stored. The checks and answers of the publication apply: 400 validation, 400 selection-excluded, 400 antiforgery, " +
+        "401, 403 email-unconfirmed, 403 profile-kind, 404 while no catalog release is active, 422 validation at " +
+        "scope.productPartIds.";
+
     private const string Answers =
         "200 with softwareProductId, entryId, versionNumber and publishedAt; the same answer again for the same " +
         "clientRequestId with the same body. Body { contributorProfileId, clientRequestId, productIdentity: " +
@@ -91,6 +99,95 @@ internal static class VendorPublicationEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        // The preview of step 5 (R-VEN-06; S8-17b). It stores nothing, so it has no rate limit of its
+        // own (owner decision S8-17 6 (a)); the gate is that of the publication it previews.
+        routes.MapPost(Path + "/preview", PreviewAsync)
+            .RequireAuthorization(IdentityAccessPolicies.ConfirmedEmail)
+            .WithName("PreviewVendorTestResult")
+            .WithSummary("The entry card a vendor publication would show, without publishing anything")
+            .WithDescription(PreviewAnswers)
+            .Accepts<VendorPublicationPreviewBody>("application/json")
+            .Produces<VendorPublicationPreviewResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        routes.MapPost(Path + "/{entryId}/preview", PreviewRepublicationAsync)
+            .RequireAuthorization(IdentityAccessPolicies.ConfirmedEmail)
+            .WithName("PreviewVendorTestResultRepublication")
+            .WithSummary("The entry card a new version of a vendor publication would show, without publishing anything")
+            .WithDescription(
+                "productIdentity is not read, the entry has its product. " + PreviewAnswers + " Also: 404 for an entry that does " +
+                "not exist or is no test result of the vendor side; 409 profile-mismatch; 409 entry-withdrawn.")
+            .Accepts<VendorPublicationPreviewBody>("application/json")
+            .Produces<VendorPublicationPreviewResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+    }
+
+    private static Task<IResult> PreviewAsync(
+        VendorPublicationPreviewBody body,
+        ClaimsPrincipal user,
+        ICallerContributorProfiles callerProfiles,
+        IContributorProfiles profiles,
+        VendorPublicationService publications,
+        AppTimeZone timeZone,
+        TimeProvider clock,
+        CancellationToken cancellationToken) =>
+        HandlePreviewAsync(null, body, user, callerProfiles, profiles, publications, timeZone, clock, cancellationToken);
+
+    private static Task<IResult> PreviewRepublicationAsync(
+        Guid entryId,
+        VendorPublicationPreviewBody body,
+        ClaimsPrincipal user,
+        ICallerContributorProfiles callerProfiles,
+        IContributorProfiles profiles,
+        VendorPublicationService publications,
+        AppTimeZone timeZone,
+        TimeProvider clock,
+        CancellationToken cancellationToken) =>
+        HandlePreviewAsync(entryId, body, user, callerProfiles, profiles, publications, timeZone, clock, cancellationToken);
+
+    private static async Task<IResult> HandlePreviewAsync(
+        Guid? entryId,
+        VendorPublicationPreviewBody body,
+        ClaimsPrincipal user,
+        ICallerContributorProfiles callerProfiles,
+        IContributorProfiles profiles,
+        VendorPublicationService publications,
+        AppTimeZone timeZone,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        // The preview is read like the publication it stands for. What its body does not have is
+        // filled in so that the same checks apply: an id of its own and a consent that names
+        // nothing — neither is stored, and the answer shows neither.
+        var today = timeZone.DayOf(clock.GetUtcNow());
+        var whole = new VendorPublicationBody(
+            body.ContributorProfileId,
+            Guid.NewGuid(),
+            body.ProductIdentity,
+            body.Context,
+            body.WasTested,
+            body.TestEvidences,
+            body.Scope,
+            body.Assessments,
+            new VendorConsentBody("preview", "preview", today, null, true));
+        var (input, refusal) = await ReadAsync(entryId, whole, user, callerProfiles, profiles, timeZone, today, cancellationToken);
+        if (input is null)
+        {
+            return refusal!;
+        }
+
+        var result = await publications.PreviewAsync(entryId, input, cancellationToken);
+        return result.Outcome == VendorPublicationOutcome.Done ? TypedResults.Ok(result.Preview) : Refusal(result.Outcome, result.Errors);
     }
 
     private static Task<IResult> PublishAsync(
@@ -127,7 +224,32 @@ internal static class VendorPublicationEndpoints
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var reading = VendorPublicationBodyReader.Read(body, republishing: entryId is not null, timeZone.DayOf(clock.GetUtcNow()), timeZone);
+        var (input, refusal) = await ReadAsync(
+            entryId, body, user, callerProfiles, profiles, timeZone, timeZone.DayOf(clock.GetUtcNow()), cancellationToken);
+        if (input is null)
+        {
+            return refusal!;
+        }
+
+        var result = await publications.SubmitAsync(entryId, input, cancellationToken);
+        return result.Outcome == VendorPublicationOutcome.Done ? TypedResults.Ok(result.Publication) : Refusal(result.Outcome, result.Errors);
+    }
+
+    /// <summary>
+    /// The profile and the fields of a body, in the order of the answers: the publication as read,
+    /// or the refusal.
+    /// </summary>
+    private static async Task<(VendorPublicationInput? Input, IResult? Refusal)> ReadAsync(
+        Guid? entryId,
+        VendorPublicationBody body,
+        ClaimsPrincipal user,
+        ICallerContributorProfiles callerProfiles,
+        IContributorProfiles profiles,
+        AppTimeZone timeZone,
+        DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var reading = VendorPublicationBodyReader.Read(body, republishing: entryId is not null, today, timeZone);
         var errors = new Dictionary<string, string[]>(reading.Errors, StringComparer.Ordinal);
 
         if (body.ContributorProfileId is { } profileId && !errors.ContainsKey(VendorPublicationBodyReader.ProfileField))
@@ -142,10 +264,10 @@ internal static class VendorPublicationEndpoints
                      || profile.Kind is not (PublicContributorKind.Vendor or PublicContributorKind.Auditor))
             {
                 // The caller's own profile, so the answer may say what is wrong with it (PUB-08).
-                return TypedResults.Problem(
+                return (null, TypedResults.Problem(
                     detail: "A test result of the vendor side is published under a contributor profile of the kind vendor or auditor.",
                     statusCode: StatusCodes.Status403Forbidden,
-                    type: ProblemTypes.ProfileKind);
+                    type: ProblemTypes.ProfileKind));
             }
         }
 
@@ -156,13 +278,13 @@ internal static class VendorPublicationEndpoints
                 errors[VendorPublicationBodyReader.ProductPartsField] = [VendorPublicationBodyReader.ProductPartsMessage];
             }
 
-            return TypedResults.ValidationProblem(errors, type: ProblemTypes.Validation);
+            return (null, TypedResults.ValidationProblem(errors, type: ProblemTypes.Validation));
         }
 
         if (reading.Input is not { } input)
         {
             // Nothing else is wrong: assessments without product parts (PUB-14, ARCHITECTURE C54).
-            return TypedResults.Problem(new HttpValidationProblemDetails(
+            return (null, TypedResults.Problem(new HttpValidationProblemDetails(
                 new Dictionary<string, string[]>(StringComparer.Ordinal)
                 {
                     [VendorPublicationBodyReader.ProductPartsField] = [VendorPublicationBodyReader.ProductPartsMessage],
@@ -171,17 +293,20 @@ internal static class VendorPublicationEndpoints
                 Status = StatusCodes.Status422UnprocessableEntity,
                 Type = ProblemTypes.Validation,
                 Detail = "Assessments need the product parts they are about.",
-            });
+            }));
         }
 
-        var result = await publications.SubmitAsync(entryId, input, cancellationToken);
-        return result.Outcome switch
+        return (input, null);
+    }
+
+    /// <summary>The answer of a publication or a preview that did not end <see cref="VendorPublicationOutcome.Done"/>.</summary>
+    private static IResult Refusal(VendorPublicationOutcome outcome, IReadOnlyDictionary<string, string[]> errors) =>
+        outcome switch
         {
-            VendorPublicationOutcome.Done => TypedResults.Ok(result.Publication),
             VendorPublicationOutcome.Invalid => TypedResults.ValidationProblem(
-                new Dictionary<string, string[]>(result.Errors, StringComparer.Ordinal), type: ProblemTypes.Validation),
+                new Dictionary<string, string[]>(errors, StringComparer.Ordinal), type: ProblemTypes.Validation),
             VendorPublicationOutcome.Excluded => TypedResults.ValidationProblem(
-                new Dictionary<string, string[]>(result.Errors, StringComparer.Ordinal),
+                new Dictionary<string, string[]>(errors, StringComparer.Ordinal),
                 detail: "A selected value is excluded by another one.",
                 type: ProblemTypes.SelectionExcluded),
             VendorPublicationOutcome.NoActiveRelease => TypedResults.Problem(
@@ -209,7 +334,6 @@ internal static class VendorPublicationEndpoints
                 detail: "This clientRequestId was used for another request.",
                 statusCode: StatusCodes.Status409Conflict,
                 type: ProblemTypes.RequestConflict),
-            _ => throw new InvalidOperationException($"Unknown outcome {result.Outcome} of a vendor publication."),
+            _ => throw new InvalidOperationException($"Unknown outcome {outcome} of a vendor publication."),
         };
-    }
 }
