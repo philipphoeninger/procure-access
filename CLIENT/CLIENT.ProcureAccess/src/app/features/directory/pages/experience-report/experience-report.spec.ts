@@ -22,7 +22,7 @@ import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { ContributionCriteria, ContributionRequest } from '../../models/experience-report';
-import { DirectoryProduct } from '../../models/product-page';
+import { ProductIdentity } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { ExperienceReportPage } from './experience-report';
 import { ExperienceReportLoad, ExperienceReportView } from './experience-report-load';
@@ -34,16 +34,7 @@ class PageStub {}
 @Component({ selector: 'pa-test-outlet', imports: [RouterOutlet], template: '<router-outlet />' })
 class Outlet {}
 
-const PRODUCT: DirectoryProduct = {
-  id: 'prod-1',
-  name: 'BewerberPro',
-  vendor: 'Beispiel Software GmbH',
-  websiteUrl: null,
-  vendorEntryCount: 1,
-  independentEntryCount: 0,
-  reportCount: 0,
-  lastPublishedAt: '2026-12-01T09:00:00Z',
-};
+const PRODUCT: ProductIdentity = { id: 'prod-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH', hasPage: true };
 const FORM: ExperienceReportView = {
   kind: 'form',
   product: PRODUCT,
@@ -150,6 +141,16 @@ describe('ExperienceReportPage (S51, R-CTR-02, R-CTR-03)', () => {
 
   const submitButton = () => screen.getByRole('button', { name: 'Erfahrungsbericht veröffentlichen' });
   const sent = () => contribute.mock.lastCall as [string, ContributionRequest];
+
+  it('links to the search instead of S41 while the product has no page — one taken from a product request (S8-22a, P1 (a))', async () => {
+    await openPage({ ...FORM, product: { ...PRODUCT, hasPage: false } });
+
+    const path = screen.getByRole('navigation', { name: 'Sie sind hier' });
+    expect(within(path).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/produkte']);
+    expect(within(path).getByText('BewerberPro')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Abbrechen' }).getAttribute('href')).toBe('/produkte');
+    await expectNoAxeViolations();
+  });
 
   it('INV:A11Y-09 shows the path, the H1, the fields with their questions as names and the consent with its hint', async () => {
     await openPage();

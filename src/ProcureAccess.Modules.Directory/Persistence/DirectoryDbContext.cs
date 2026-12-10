@@ -53,6 +53,9 @@ internal sealed class DirectoryDbContext(DbContextOptions<DirectoryDbContext> op
     /// <summary>Proposals of products that are not listed (Flow D, S8-13b); not public, and no read of the directory returns them.</summary>
     public DbSet<ProductIdentityRequest> ProductIdentityRequests => Set<ProductIdentityRequest>();
 
+    /// <summary>What the platform's administration did (S81, S8-22a): append-only, not public, read by no endpoint.</summary>
+    public DbSet<AdministrationLogEntry> AdministrationLog => Set<AdministrationLogEntry>();
+
     /// <summary>Whether a content purge is open on this context instance (<see cref="BeginContentPurge"/>).</summary>
     internal bool IsContentPurge { get; private set; }
 
@@ -101,6 +104,7 @@ internal sealed class DirectoryDbContext(DbContextOptions<DirectoryDbContext> op
         modelBuilder.ApplyConfiguration(new ExperienceReportConfiguration());
         modelBuilder.ApplyConfiguration(new PublicationConsentConfiguration());
         modelBuilder.ApplyConfiguration(new ProductIdentityRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new AdministrationLogEntryConfiguration());
     }
 
     private sealed class ContentPurgeScope(DirectoryDbContext context) : IDisposable

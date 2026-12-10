@@ -86,6 +86,15 @@ describe('DirectoryApiService', () => {
     await expect(answer).resolves.toEqual({ id: 'p 1' });
   });
 
+  it('reads the identity of a product for S51 and leaves its failures to the page (SPEC §8.30)', async () => {
+    const answer = api.productIdentity('p 1');
+    const request = backend.expectOne('/api/v1/directory/products/p%201/identity');
+
+    expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    request.flush({ id: 'p 1', name: 'BewerberPro', vendor: null, hasPage: false });
+    await expect(answer).resolves.toEqual({ id: 'p 1', name: 'BewerberPro', vendor: null, hasPage: false });
+  });
+
   it('reads the public entries without configurationId, and the comparison with it (SPEC §8.16, TEN-03)', () => {
     api.entries('p-1', null, true).subscribe();
     const publicRequest = backend.expectOne((r) => r.url === '/api/v1/directory/products/p-1/entries');

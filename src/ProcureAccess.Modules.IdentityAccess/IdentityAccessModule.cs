@@ -79,6 +79,8 @@ public static class IdentityAccessModule
         // lockout rules and the e-mail confirmation gate (SEC-10, SEC-11).
         services.AddIdentityAccessIdentity(configuration);
         services.AddScoped<IUserDirectory, UserDirectory>();
+        // The address and the client link of an e-mail another module sends to an account (S8-22a).
+        services.AddScoped<IAccountContact, AccountContact>();
 
         // The pseudonym and kind of a contributor profile for the directory; never its user (PRV-04, S7-27).
         services.AddScoped<IContributorProfiles, ContributorProfiles>();

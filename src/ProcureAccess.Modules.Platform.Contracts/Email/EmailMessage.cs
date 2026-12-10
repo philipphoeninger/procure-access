@@ -110,6 +110,51 @@ public sealed class OrganisationInvitationEmail : EmailMessage
 }
 
 /// <summary>
+/// <c>email.productRequest.accepted.*</c> (UX copy §5.17; SPEC R-CTR-04, R-ADM-02; S8-22a): the
+/// product a user proposed is in the directory now, with the link to the experience report for it
+/// (S51).
+/// </summary>
+public sealed class ProductRequestAcceptedEmail : EmailMessage
+{
+    public ProductRequestAcceptedEmail(string recipient, string productName, Uri link)
+        : base(recipient)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productName);
+        ArgumentNullException.ThrowIfNull(link);
+        ProductName = productName;
+        Link = link;
+    }
+
+    /// <summary>The name of the product as it was taken into the directory (<c>{{product}}</c>).</summary>
+    public string ProductName { get; }
+
+    /// <summary>The link to S51 for that product, written out in full.</summary>
+    public Uri Link { get; }
+}
+
+/// <summary>
+/// <c>email.productRequest.rejected.*</c> (UX copy §5.17; SPEC R-CTR-04, R-ADM-02; S8-22a): the
+/// proposed product was not taken into the directory, with the administration's reason.
+/// </summary>
+public sealed class ProductRequestRejectedEmail : EmailMessage
+{
+    public ProductRequestRejectedEmail(string recipient, string productName, string reason)
+        : base(recipient)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ProductName = productName;
+        Reason = reason;
+    }
+
+    /// <summary>The name of the product as it was proposed (<c>{{product}}</c>).</summary>
+    public string ProductName { get; }
+
+    /// <summary>The reason, one paragraph without a line break (<c>{{reason}}</c>).</summary>
+    public string Reason { get; }
+}
+
+/// <summary>
 /// The role named in an invitation e-mail; its label is <c>org.members.role.&lt;role&gt;</c>. The
 /// organisation module maps its own role to it (S5-17).
 /// </summary>

@@ -65,7 +65,8 @@ test.describe('J3 direct contribution (R-CTR-01 – R-CTR-03, R-CTR-05, R-CTR-06
     const write = main(page).getByRole('link', { name: 'Erfahrungsbericht schreiben' });
     await tabTo(page, write);
     await page.keyboard.press('Enter');
-    await expect(heading(page)).toHaveText('Anmelden');
+    // By name: for a moment the H1 of S41 and the one of S01 are both in main (WebKit; a strict locator fails at once).
+    await expect(main(page).getByRole('heading', { level: 1, name: 'Anmelden' })).toBeVisible();
     const email = main(page).getByLabel('E-Mail-Adresse');
     await tabTo(page, email);
     await email.fill(address);

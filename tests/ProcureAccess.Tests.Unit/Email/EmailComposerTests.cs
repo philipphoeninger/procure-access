@@ -79,9 +79,18 @@ public class EmailComposerTests
 
         email.Html.ShouldStartWith("<!DOCTYPE html>\n<html lang=\"de\">");
         email.Html.ShouldContain($"<title>{System.Net.WebUtility.HtmlEncode(email.Subject)}</title>");
-        var link = System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri);
-        email.Html.ShouldContain($"<a href=\"{link}\">{link}</a>");
-        email.Html.Split("<a ").Length.ShouldBe(2, "exactly one link");
+        if (message is ProductRequestRejectedEmail)
+        {
+            // The one message that leads nowhere.
+            email.Html.ShouldNotContain("<a ");
+        }
+        else
+        {
+            var link = System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri);
+            email.Html.ShouldContain($"<a href=\"{link}\">{link}</a>");
+            email.Html.Split("<a ").Length.ShouldBe(2, "exactly one link");
+        }
+
         email.Html.ShouldNotContain("<img", Case.Insensitive);
         email.Html.ShouldNotContain("src=", Case.Insensitive);
         email.Html.ShouldNotContain("style", Case.Insensitive);
@@ -162,6 +171,38 @@ public class EmailComposerTests
     }
 
     [Fact]
+    public void Compose_ProductRequestAccepted_NamesTheProductWithTheLinkOnItsOwnLine()
+    {
+        var email = Composer.Compose(new ProductRequestAcceptedEmail("ada@example.test", " Beispiel Office ", Link));
+
+        email.Subject.ShouldBe("Ihr Produktvorschlag wurde aufgenommen");
+        email.Text.ShouldStartWith(
+            "Guten Tag,\n\n" +
+            "„Beispiel Office“ ist jetzt im Produktverzeichnis. Sie können Ihren Erfahrungsbericht hier schreiben:\n" +
+            Link.AbsoluteUri + "\n\n");
+        email.Html.ShouldContain($"<a href=\"{System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri)}\">");
+    }
+
+    [Fact]
+    public void Compose_ProductRequestRejected_GivesTheReasonAndHasNoLink()
+    {
+        var email = Composer.Compose(new ProductRequestRejectedEmail("ada@example.test", "Beispiel Office", "Das ist <kein> Softwareprodukt."));
+
+        email.Subject.ShouldBe("Ihr Produktvorschlag");
+        email.Text.ShouldStartWith(
+            "Guten Tag,\n\n" +
+            "wir konnten „Beispiel Office“ nicht ins Produktverzeichnis aufnehmen. Begründung: Das ist <kein> Softwareprodukt.\n\n" +
+            "Wenn Sie Fragen haben, schreiben Sie uns über die Kontaktseite.\n\n");
+        email.Html.ShouldNotContain("<a ");
+        email.Html.ShouldContain("Das ist &lt;kein&gt; Softwareprodukt.");
+    }
+
+    [Fact]
+    public void Compose_ProductRequestRejected_ReasonWithALineBreak_Throws() =>
+        Should.Throw<ArgumentException>(() =>
+            Composer.Compose(new ProductRequestRejectedEmail("ada@example.test", "Beispiel Office", "Nein.\nBcc: x@example.test")));
+
+    [Fact]
     public void ToString_Message_NamesOnlyTheMessageType() =>
         new PasswordResetEmail("ada@example.test", Link, 2).ToString().ShouldBe(nameof(PasswordResetEmail));
 
@@ -171,6 +212,8 @@ public class EmailComposerTests
         new PasswordResetEmail("ada@example.test", Link, 2),
         new AlreadyRegisteredEmail("ada@example.test", Link),
         new OrganisationInvitationEmail("ada@example.test", "Stadt Musterhausen", InvitationRole.Reader, Link, 14),
+        new ProductRequestAcceptedEmail("ada@example.test", "Beispiel Office", Link),
+        new ProductRequestRejectedEmail("ada@example.test", "Beispiel Office", "Kein Softwareprodukt."),
     ];
 
     /// <summary>The German texts with some values replaced.</summary>

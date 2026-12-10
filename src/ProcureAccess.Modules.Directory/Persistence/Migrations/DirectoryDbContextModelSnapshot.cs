@@ -24,6 +24,43 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ProcureAccess.Modules.Directory.Domain.AdministrationLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("PerformedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PerformedByUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ProductIdentityRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("SoftwareProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TargetSoftwareProductId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerformedAt");
+
+                    b.ToTable("AdministrationLog", "directory");
+                });
+
             modelBuilder.Entity("ProcureAccess.Modules.Directory.Domain.ExperienceReport", b =>
                 {
                     b.Property<Guid>("PublishedEntryVersionId")
@@ -81,6 +118,7 @@ namespace ProcureAccess.Modules.Directory.Persistence.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("State")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

@@ -8,7 +8,7 @@ namespace ProcureAccess.Modules.Directory.Domain;
 /// A user's proposal to take a product into the directory (ARCHITECTURE §4.5, §5.5, ADR-005; SPEC
 /// R-CTR-04, R-ADM-02; S8-13b): the way of Flow D to a product that is not listed, because an
 /// experience report cannot create a product identity (PUB-03). A PlatformAdmin accepts or
-/// rejects it on S81 (S8-22).
+/// rejects it on S81 (<see cref="Accept"/>, <see cref="Reject"/>; S8-22a).
 /// </summary>
 /// <remarks>
 /// <para><b>Not public, and the one Directory row that names a user</b> (owner decision S8-13 2 (a)).
@@ -57,6 +57,25 @@ internal sealed class ProductIdentityRequest
             State = ProductIdentityRequestState.Open,
             CreatedAt = createdAt,
         };
+    }
+
+    /// <summary>
+    /// The product was taken into the directory (SPEC R-ADM-02; S8-22a). Only an open request is
+    /// decided, and only once.
+    /// </summary>
+    public void Accept() => Decide(ProductIdentityRequestState.Accepted);
+
+    /// <summary>The product was not taken; the reason goes to the requester and into the administration log.</summary>
+    public void Reject() => Decide(ProductIdentityRequestState.Rejected);
+
+    private void Decide(ProductIdentityRequestState state)
+    {
+        if (State != ProductIdentityRequestState.Open)
+        {
+            throw new InvalidOperationException("The product request is decided already.");
+        }
+
+        State = state;
     }
 }
 

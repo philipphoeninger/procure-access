@@ -48,6 +48,9 @@ public sealed class DirectoryPublicDataTests(ApiFixture api) : IntegrationTest(a
         [typeof(ProductIdentityRequest)] =
             "Not public and not tenant data: a user's proposal of a product, made without an organisation (Flow D, S8-13b). It names the " +
             "account that asked and is returned by no read of the directory; only the PlatformAdmin's list reads it (S8-22).",
+        [typeof(AdministrationLogEntry)] =
+            "Not public and not tenant data: what a PlatformAdmin did with a product request or a duplicate (S8-22a, O-S8-5). It names " +
+            "the administrator's account, never a requester, a profile or an entry, and no endpoint reads it.",
     };
 
     [Fact(DisplayName = "INV:TEN-01 " + nameof(DirectoryEntities_Model_AreListedAsPublicWithoutOrganizationAndWithoutFilter))]
