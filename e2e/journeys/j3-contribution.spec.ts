@@ -34,6 +34,18 @@ const APP_TYPE = 'Website oder Webanwendung';
 
 const main = (page: Page) => page.locator('main');
 const heading = (page: Page) => main(page).getByRole('heading', { level: 1 });
+/**
+ * The H1 of the page the sign-in in the `login` outlet opens or closes over: for one render both
+ * pages are in `main` (S01 not yet filled, the page below not yet hidden), and a strict-mode
+ * violation fails an `expect` at once, without a retry. So wait for the H1 by its name, then check
+ * that it is the only one.
+ */
+const headingNamed = async (page: Page, name: string) => {
+  const named = main(page).getByRole('heading', { level: 1, name, exact: true });
+  await expect(named).toBeVisible();
+  await expect(heading(page)).toHaveCount(1);
+  return named;
+};
 const announcement = (page: Page) => page.locator('.cdk-live-announcer-element');
 
 test.describe('J3 direct contribution (R-CTR-01 – R-CTR-03, R-CTR-05, R-CTR-06)', () => {
@@ -65,7 +77,7 @@ test.describe('J3 direct contribution (R-CTR-01 – R-CTR-03, R-CTR-05, R-CTR-06
     const write = main(page).getByRole('link', { name: 'Erfahrungsbericht schreiben' });
     await tabTo(page, write);
     await page.keyboard.press('Enter');
-    await expect(heading(page)).toHaveText('Anmelden');
+    await headingNamed(page, 'Anmelden');
     const email = main(page).getByLabel('E-Mail-Adresse');
     await tabTo(page, email);
     await email.fill(address);
@@ -74,8 +86,7 @@ test.describe('J3 direct contribution (R-CTR-01 – R-CTR-03, R-CTR-05, R-CTR-06
     await password.fill(PASSWORD);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/produkte\/[^/]+\/erfahrungsbericht$/);
-    await expect(heading(page)).toHaveText(`Erfahrungsbericht zu ${URLAUBSPLANER_PRODUCT.name}`);
-    await expect(heading(page)).toBeFocused();
+    await expect(await headingNamed(page, `Erfahrungsbericht zu ${URLAUBSPLANER_PRODUCT.name}`)).toBeFocused();
     await expectNoAxeViolations(page, testInfo, 'j3-s51');
 
     // S51: profile, narrative, assistive technology, an app type, the consent (R-CTR-02, PRV-09)
