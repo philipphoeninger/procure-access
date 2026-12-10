@@ -17,4 +17,11 @@ public static class IdentityAccessPolicies
     /// Problem Details <c>email-unconfirmed</c>, an anonymous request 401.
     /// </summary>
     public const string ConfirmedEmail = "ConfirmedEmail";
+
+    /// <summary>
+    /// The administration of the platform (SPEC R-ADM-02, SD22; TEN-06; S8-22a): signed in with the
+    /// role <see cref="PlatformRoles.PlatformAdmin"/>, which only the <c>roles</c> command grants
+    /// (R-ADM-03). Every other user gets 403, an anonymous request 401.
+    /// </summary>
+    public const string PlatformAdmin = "PlatformAdmin";
 }

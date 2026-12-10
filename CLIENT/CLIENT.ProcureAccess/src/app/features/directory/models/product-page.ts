@@ -148,6 +148,16 @@ export interface DirectoryProduct {
   lastPublishedAt: string;
 }
 
+/**
+ * Answer of `GET /api/v1/directory/products/{id}/identity` (SPEC §8.30; S8-22a): what names a stored
+ * product, also one without a visible entry. For a product merged into another, `id` is the target's.
+ */
+export interface ProductIdentity {
+  id: string;
+  name: string;
+  vendor: string | null;
+}
+
 /** Answer of `GET /api/v1/directory/products/{id}/entries` (SPEC §8.15, §8.16). */
 export interface ProductEntries {
   product: { id: string; name: string; vendor: string | null };

@@ -8,12 +8,12 @@ import { Injectable } from '@angular/core';
 import { AppTypeOption } from '@app/features/configurator/models/filter-options';
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 
-import { DirectoryProduct } from '../../models/product-page';
+import { ProductIdentity } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 
 /** What S51 shows: the form for a product with the app types of the active release, or the S80 page in place. */
 export type ExperienceReportView =
-  | { kind: 'form'; product: DirectoryProduct; appTypes: AppTypeOption[] }
+  | { kind: 'form'; product: ProductIdentity; appTypes: AppTypeOption[] }
   | { kind: 'notFound' }
   | { kind: 'server' };
 
@@ -24,11 +24,12 @@ export class ExperienceReportLoad {
 }
 
 /**
- * Reads the product's header facts and the app types of the active release side by side (SPEC
- * §8.15, §8.1). A product that is not in the directory — unknown, merged, without a visible entry —
- * and an installation without an active release are „not found“: the server refuses a report then
- * (SPEC §8.23: 404, R-CTR-04), and S52 is reached from S40 only (owner decision S8-16 7 (a)). Any
- * other failure is the server's.
+ * Reads the product's identity and the app types of the active release side by side (SPEC §8.30,
+ * §8.1). The identity, not the header of S41: a product the administration took from a product
+ * request has no entry and no page until its first report, and the e-mail to the requester links
+ * here (R-CTR-04; S8-22a). A product that is not stored and an installation without an active
+ * release are „not found“: the server refuses a report then (SPEC §8.23: 404), and S52 is reached
+ * from S40 only (owner decision S8-16 7 (a)). Any other failure is the server's.
  */
 export async function loadExperienceReport(
   directory: DirectoryApiService,
@@ -37,7 +38,7 @@ export async function loadExperienceReport(
 ): Promise<ExperienceReportView> {
   try {
     const [product, options] = await Promise.all([
-      directory.product(productId),
+      directory.productIdentity(productId),
       catalog.getFilterOptions({ appTypeIds: [], productPartIds: [] }),
     ]);
     return { kind: 'form', product, appTypes: options.layers.appTypes };

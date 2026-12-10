@@ -22,7 +22,7 @@ import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { ContributionCriteria, ContributionRequest } from '../../models/experience-report';
-import { DirectoryProduct } from '../../models/product-page';
+import { ProductIdentity } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { ExperienceReportPage } from './experience-report';
 import { ExperienceReportLoad, ExperienceReportView } from './experience-report-load';
@@ -34,16 +34,7 @@ class PageStub {}
 @Component({ selector: 'pa-test-outlet', imports: [RouterOutlet], template: '<router-outlet />' })
 class Outlet {}
 
-const PRODUCT: DirectoryProduct = {
-  id: 'prod-1',
-  name: 'BewerberPro',
-  vendor: 'Beispiel Software GmbH',
-  websiteUrl: null,
-  vendorEntryCount: 1,
-  independentEntryCount: 0,
-  reportCount: 0,
-  lastPublishedAt: '2026-12-01T09:00:00Z',
-};
+const PRODUCT: ProductIdentity = { id: 'prod-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH' };
 const FORM: ExperienceReportView = {
   kind: 'form',
   product: PRODUCT,
