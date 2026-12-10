@@ -93,4 +93,34 @@ public class SoftwareProductTests
         Should.Throw<InvalidOperationException>(() => other.MergeInto(product));
         Should.Throw<InvalidOperationException>(() => target.MergeInto(product));
     }
+
+    /// <summary>Owner decision S8-22 5 (a): when a target is merged itself, its duplicates follow it, so no chain is stored.</summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(FollowMergeOf_TargetWasMergedItself_NamesItsTargetNow))]
+    [Trait("Invariant", "PUB-07")]
+    public void FollowMergeOf_TargetWasMergedItself_NamesItsTargetNow()
+    {
+        var first = SoftwareProduct.Create("Beispiel Ofice", null, null, CreatedAt);
+        var second = SoftwareProduct.Create("Beispiel Office", null, null, CreatedAt);
+        var third = SoftwareProduct.Create("Beispiel Office Suite", null, null, CreatedAt);
+        first.MergeInto(second);
+        second.MergeInto(third);
+
+        first.FollowMergeOf(second);
+
+        first.MergedIntoId.ShouldBe(third.Id);
+    }
+
+    [Fact]
+    public void FollowMergeOf_NotItsTargetOrATargetThatIsNotMerged_Throws()
+    {
+        var duplicate = SoftwareProduct.Create("Beispiel Ofice", null, null, CreatedAt);
+        var target = SoftwareProduct.Create("Beispiel Office", null, null, CreatedAt);
+        var other = SoftwareProduct.Create("Ganz anderes Werkzeug", null, null, CreatedAt);
+        duplicate.MergeInto(target);
+
+        Should.Throw<InvalidOperationException>(() => duplicate.FollowMergeOf(other));
+        Should.Throw<InvalidOperationException>(() => duplicate.FollowMergeOf(target), "the target is not merged");
+        Should.Throw<InvalidOperationException>(() => other.FollowMergeOf(target));
+        duplicate.MergedIntoId.ShouldBe(target.Id);
+    }
 }

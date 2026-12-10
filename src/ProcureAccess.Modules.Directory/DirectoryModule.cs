@@ -41,7 +41,9 @@ namespace ProcureAccess.Modules.Directory;
 /// (<c>POST …/products/{id}/contributions</c>), since S8-13b the criteria a report may assess
 /// (<c>GET …/contribution-criteria</c>) and the product request (<c>POST …/product-identity-requests</c>);
 /// since S8-22a the identity of a stored product for the report form (<c>GET …/products/{id}/identity</c>)
-/// and, below <c>/admin</c>, the PlatformAdmin's product requests (list, accept, reject).
+/// and, below <c>/admin</c>, the PlatformAdmin's product requests (list, accept, reject), since S8-22b
+/// the merge of a duplicate product (<c>POST /admin/products/{id}/merge</c>), which every read folds
+/// into its target.
 /// </summary>
 public static class DirectoryModule
 {
@@ -83,6 +85,8 @@ public static class DirectoryModule
 
         // S81: the PlatformAdmin's list of product requests with accept and reject (R-ADM-02; S8-22a).
         services.AddScoped<ProductRequestAdministration>();
+        // S81: merging a duplicate product into its target (R-ADM-02, PUB-07; S8-22b).
+        services.AddScoped<ProductMergeAdministration>();
 
         // Flow E: the test result of a vendor or an auditor, without an organisation or a project (PUB-04, PUB-08; S8-17).
         services.AddScoped<VendorPublicationService>();
@@ -130,6 +134,7 @@ public static class DirectoryModule
         // The platform's administration (ARCHITECTURE §7.2, SPEC R-ADM-02): PlatformAdmin only (TEN-06).
         var admin = routes.MapGroup("/admin").WithTags("Administration").RequireAuthorization(IdentityAccessPolicies.PlatformAdmin);
         ProductRequestAdminEndpoints.Map(admin);
+        ProductMergeEndpoint.Map(admin);
         return routes;
     }
 

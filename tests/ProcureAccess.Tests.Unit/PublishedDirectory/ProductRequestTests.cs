@@ -93,6 +93,25 @@ public class ProductRequestTests
     }
 
     [Fact]
+    public void AdministrationLog_Merged_NamesTheDuplicateAndItsTarget_NeverTheSameProduct()
+    {
+        var duplicateId = Guid.NewGuid();
+        var targetId = Guid.NewGuid();
+
+        var merged = AdministrationLogEntry.ProductMerged(duplicateId, targetId, "admin-1", Now);
+
+        merged.ShouldSatisfyAllConditions(
+            l => l.Action.ShouldBe(AdministrationAction.ProductMerged),
+            l => l.PerformedByUserId.ShouldBe("admin-1"),
+            l => l.PerformedAt.ShouldBe(Now),
+            l => l.SoftwareProductId.ShouldBe(duplicateId),
+            l => l.TargetSoftwareProductId.ShouldBe(targetId),
+            l => l.ProductIdentityRequestId.ShouldBeNull(),
+            l => l.Reason.ShouldBeNull());
+        Should.Throw<ArgumentException>(() => AdministrationLogEntry.ProductMerged(duplicateId, duplicateId, "admin-1", Now));
+    }
+
+    [Fact]
     public void AdministrationLog_WithoutUserOrReasonOrWithALongReason_Throws()
     {
         Should.Throw<ArgumentException>(() => AdministrationLogEntry.RequestAccepted(Guid.NewGuid(), Guid.NewGuid(), " ", Now));

@@ -111,6 +111,18 @@ public class TestDirectoryDataTests
         Products.ShouldContain(p => p.Name == "Zeiterfassung Kontor" && p.VendorName == "Beispiel GmbH");
     }
 
+    /// <summary>One duplicate merged into a product of the data that is not merged itself (S8-22b); both have a visible entry.</summary>
+    [Fact]
+    public void Data_HasOneMergedProductWhoseTargetIsAProductOfTheData()
+    {
+        var merged = Products.Where(p => p.MergedInto is not null).ShouldHaveSingleItem();
+        var target = Products.Single(p => (p.Name, p.VendorName) == merged.MergedInto!.Value);
+
+        target.MergedInto.ShouldBeNull();
+        merged.Entries.ShouldContain(e => e.WithdrawnOn == null);
+        target.Entries.ShouldContain(e => e.WithdrawnOn == null);
+    }
+
     [Fact]
     public void Data_EmptySearchTermMatchesNoProductOrVendor() =>
         Products.ShouldAllBe(p =>

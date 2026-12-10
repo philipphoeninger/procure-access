@@ -29,13 +29,15 @@ internal sealed class CandidateEntries(DirectoryDbContext db) : ICandidateEntrie
         var found = await (from entry in db.PublishedEntries.AsNoTracking()
                            where ids.Contains(entry.SourceCandidateProductId) && entry.State != EntryState.Withdrawn
                            join version in db.PublishedEntryVersions.AsNoTracking() on entry.CurrentVersionId equals version.Id
+                           join product in db.SoftwareProducts.AsNoTracking() on entry.SoftwareProductId equals product.Id
                            orderby entry.FirstPublishedAt
                            select new
                            {
                                CandidateId = entry.SourceCandidateProductId!.Value,
                                Entry = new CandidateEntry(
                                    entry.Id,
-                                   entry.SoftwareProductId,
+                                   // Where the directory shows the entry: the target of a merged duplicate (S8-22b).
+                                   product.MergedIntoId ?? product.Id,
                                    entry.ContributorProfileId,
                                    entry.FirstPublishedAt,
                                    version.VersionNumber,

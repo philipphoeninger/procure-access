@@ -81,7 +81,8 @@ internal sealed partial class SoftwareProduct
     /// </summary>
     /// <remarks>
     /// A product is merged once, not into itself and not into a duplicate, so no merge can close a
-    /// circle. A target may be merged into a third product later; the resolver follows that.
+    /// circle. A target may be merged into a third product later; its duplicates then follow it
+    /// (<see cref="FollowMergeOf"/>), so a stored duplicate always names its last target.
     /// </remarks>
     public void MergeInto(SoftwareProduct target)
     {
@@ -102,6 +103,33 @@ internal sealed partial class SoftwareProduct
         }
 
         MergedIntoId = target.Id;
+    }
+
+    /// <summary>
+    /// Re-points this duplicate after its target <paramref name="formerTarget"/> was merged itself
+    /// (owner decision S8-22 5 (a)): it now names the product its target was merged into. The
+    /// merge action calls it for every duplicate of the product it merges, in the same save, so no
+    /// chain is stored and a read folds a duplicate with one step.
+    /// </summary>
+    public void FollowMergeOf(SoftwareProduct formerTarget)
+    {
+        ArgumentNullException.ThrowIfNull(formerTarget);
+        if (MergedIntoId != formerTarget.Id)
+        {
+            throw new InvalidOperationException("The product is not a duplicate of that product.");
+        }
+
+        if (formerTarget.MergedIntoId is not { } next)
+        {
+            throw new InvalidOperationException("The target of this duplicate is not merged.");
+        }
+
+        if (next == Id)
+        {
+            throw new InvalidOperationException("A product cannot be merged into itself.");
+        }
+
+        MergedIntoId = next;
     }
 
     /// <summary>

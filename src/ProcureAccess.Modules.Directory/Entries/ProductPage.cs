@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Projection;
 using ProcureAccess.Modules.Directory.Search;
@@ -25,6 +26,10 @@ namespace ProcureAccess.Modules.Directory.Entries;
 /// <para><b>Which product has a page</b> (owner decision S7-27 5 (a)): one that is not merged into
 /// another and has at least one visible entry (<see cref="EntryVisibility"/>) — the products the
 /// search lists. Everything else does not exist for the directory (ADR-005).</para>
+/// <para><b>Merged duplicates</b> (SPEC R-ADM-02, PUB-07; owner decision S8-22 4 (a); S8-22b): the
+/// id of a duplicate answers its target — with the target's id in the answer, so the client
+/// replaces the address —, and the target's statements are its own and its duplicates'
+/// (<see cref="MergedProducts"/>). An entry of a duplicate names the target as its product.</para>
 /// <para><b>What is read.</b> The current versions with their context, assessments, evidences and
 /// report — never the consent record (PRV-08), and of the entry never the candidate (PRV-03). The
 /// fulfilment counts are computed here from the stored assessments and stored nowhere (SIG-05).
@@ -32,6 +37,7 @@ namespace ProcureAccess.Modules.Directory.Entries;
 /// </remarks>
 internal sealed class ProductPage(
     DirectoryDbContext db,
+    ProductIdentityResolver resolver,
     ICatalogValueNames valueNames,
     ICatalogCriterionTitles criterionTitles,
     IContributorProfiles contributors,
@@ -49,7 +55,7 @@ internal sealed class ProductPage(
             return null;
         }
 
-        var entries = await VisibleEntriesOf(productId)
+        var entries = await VisibleEntriesOf(product.Id)
             .Select(x => new { x.Entry.OriginKind, x.Version.PublishedAt })
             .ToListAsync(cancellationToken);
         if (entries.Count == 0)
@@ -81,7 +87,7 @@ internal sealed class ProductPage(
             return null;
         }
 
-        var entries = await VisibleEntriesOf(productId).Select(x => x.Entry).ToListAsync(cancellationToken);
+        var entries = await VisibleEntriesOf(product.Id).Select(x => x.Entry).ToListAsync(cancellationToken);
         if (entries.Count == 0)
         {
             return null;
@@ -133,7 +139,7 @@ internal sealed class ProductPage(
 
     /// <summary>
     /// One test-result entry in full (S42), or <c>null</c> when it has no page: unknown, hidden
-    /// (<see cref="EntryVisibility"/>), about a merged product, an experience report (owner decision
+    /// (<see cref="EntryVisibility"/>), an experience report (owner decision
     /// S7-27b 2 (a)), or without the version <paramref name="versionNumber"/>. Without a number the
     /// current version is shown; an earlier version of a visible entry stays readable (R-ENT-09) and
     /// is projected like the current one (decision 3 (a)).
@@ -248,19 +254,23 @@ internal sealed class ProductPage(
                 $"The version {version.Id} assesses a criterion that is not part of its catalog release {version.CatalogReleaseVersion}.");
     }
 
+    /// <summary>The product the id means: itself, or the one it was merged into (PUB-07); <c>null</c> for an unknown id.</summary>
     private Task<SoftwareProduct?> FindListedProductAsync(Guid productId, CancellationToken cancellationToken) =>
-        db.SoftwareProducts.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.Id == productId && p.MergedIntoId == null, cancellationToken);
+        resolver.ResolveAsync(productId, cancellationToken);
 
-    private IQueryable<VisibleEntry> VisibleEntriesOf(Guid productId) =>
-        db.PublishedEntries.AsNoTracking()
-            .Where(entry => entry.SoftwareProductId == productId)
+    /// <summary>The visible entries of a product that is not merged: its own and those of its duplicates.</summary>
+    private IQueryable<VisibleEntry> VisibleEntriesOf(Guid productId)
+    {
+        var products = MergedProducts.CountingAs(db, productId);
+        return db.PublishedEntries.AsNoTracking()
+            .Where(entry => products.Contains(entry.SoftwareProductId))
             .Where(EntryVisibility.IsVisible)
             .Join(
                 db.PublishedEntryVersions.AsNoTracking(),
                 entry => entry.CurrentVersionId,
                 version => (Guid?)version.Id,
                 (entry, version) => new VisibleEntry { Entry = entry, Version = version });
+    }
 
     /// <summary>
     /// The entry card of a test result that is not stored (R-VEN-06; S8-17b): the projection every

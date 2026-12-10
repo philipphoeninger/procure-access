@@ -54,9 +54,10 @@ internal static class ProductIdentityEndpoint
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, type: ProblemTypes.NotFound);
         }
 
-        // As the product page decides it (ProductPage): a visible entry of this product.
+        // As the product page decides it (ProductPage): a visible entry of this product or of one merged into it.
+        var products = MergedProducts.CountingAs(db, product.Id);
         var hasPage = await db.PublishedEntries.AsNoTracking()
-            .Where(entry => entry.SoftwareProductId == product.Id)
+            .Where(entry => products.Contains(entry.SoftwareProductId))
             .AnyAsync(EntryVisibility.IsVisible, cancellationToken);
         return TypedResults.Ok(new ProductIdentityResponse(product.Id, product.Name, product.VendorName, hasPage));
     }

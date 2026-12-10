@@ -195,9 +195,11 @@ public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
         using var client = factory.CreateDefaultClient(IntegrationTest.BaseAddress);
         await using var directory = CreateDirectoryContext();
         // The visible ones: a withdrawn entry shows nowhere (S8-11).
+        // A merged duplicate has no page of its own: its entries are its target's (S8-22b).
+        var targetOf = await directory.SoftwareProducts.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.MergedIntoId ?? p.Id, Ct);
         var entriesOf = (await directory.PublishedEntries.AsNoTracking().Where(e => e.State != EntryState.Withdrawn).ToListAsync(Ct))
-            .ToLookup(e => e.SoftwareProductId);
-        entriesOf.Count.ShouldBe(TestDirectoryData.Products.Count);
+            .ToLookup(e => targetOf[e.SoftwareProductId]);
+        entriesOf.Count.ShouldBe(TestDirectoryData.Products.Count(p => p.MergedInto is null));
 
         foreach (var product in entriesOf)
         {
@@ -213,6 +215,37 @@ public sealed class TestDirectorySeedTests(ApiFixture api) : IAsyncDisposable
             json.RootElement.GetProperty("experienceReports").GetArrayLength()
                 .ShouldBe(product.Count(e => e.OriginKind == OriginKind.DirectContribution));
         }
+    }
+
+    /// <summary>
+    /// The merged product of the data (S8-22b): stored as a duplicate of its target, listed
+    /// nowhere, its address answers the target, and the target shows the entries of both.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Startup_E2E_SeedsAMergedProductWhoseEntriesShowUnderItsTarget))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Startup_E2E_SeedsAMergedProductWhoseEntriesShowUnderItsTarget()
+    {
+        await using var factory = CreateApi(TestCatalogSeedExtensions.E2EEnvironmentName);
+        using var client = factory.CreateDefaultClient(IntegrationTest.BaseAddress);
+        await using var directory = CreateDirectoryContext();
+        var data = TestDirectoryData.Products.Single(p => p.MergedInto is not null);
+        var duplicate = await directory.SoftwareProducts.AsNoTracking().SingleAsync(p => p.Name == data.Name, Ct);
+        var target = await directory.SoftwareProducts.AsNoTracking().SingleAsync(p => p.Name == data.MergedInto!.Value.Name, Ct);
+
+        duplicate.MergedIntoId.ShouldBe(target.Id);
+        target.MergedIntoId.ShouldBeNull();
+        (await directory.PublishedEntries.CountAsync(e => e.SoftwareProductId == duplicate.Id, Ct)).ShouldBe(data.Entries.Count);
+        // The seeder is no administrator: it writes no log row.
+        (await directory.AdministrationLog.CountAsync(Ct)).ShouldBe(0);
+
+        using var search = JsonDocument.Parse(await client.GetStringAsync("/api/v1/directory/products?q=fortbildung", Ct));
+        var listed = search.RootElement.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToList();
+        listed.ShouldContain(target.Id);
+        listed.ShouldNotContain(duplicate.Id);
+        using var entries = JsonDocument.Parse(await client.GetStringAsync($"/api/v1/directory/products/{duplicate.Id}/entries", Ct));
+        entries.RootElement.GetProperty("product").GetProperty("id").GetGuid().ShouldBe(target.Id);
+        entries.RootElement.GetProperty("entries").GetArrayLength().ShouldBe(
+            data.Entries.Count + TestDirectoryData.Products.Single(p => p.Name == target.Name).Entries.Count);
     }
 
     /// <summary>Four profiles, one per kind, linked to no user (decision S7-24 3 (a)); the entries are published under them.</summary>

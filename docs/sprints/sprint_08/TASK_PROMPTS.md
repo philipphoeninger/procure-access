@@ -34,7 +34,7 @@ Prompts are listed in task-ID order; the working order is in "Running order (wav
 | S8-19 | S55 „Prüfergebnis veröffentlichen“: steps 1 – 3 | none | after S8-17, S8-12 |
 | S8-20 | S55 steps 4 – 5, republish from S53; journey J7 | none | after S8-19, S8-18 (local E2E) |
 | S8-21 | „Merken“: a directory product becomes a candidate; name-match hint | none | after S8-15 |
-| S8-22 | S81, server: product requests and merging duplicates *(split 2026-12-10: S8-22a the product requests — done, `S8-22a_s81_requests.md`; S8-22b the merge and the folding of the directory reads — open)* | none | after S8-17, S8-13 and O-S8-5 (attended) |
+| S8-22 | S81, server: product requests and merging duplicates *(split 2026-12-10: S8-22a the product requests — done, `S8-22a_s81_requests.md`; S8-22b the merge and the folding of the directory reads — done, `S8-22b_merge_folding.md`)* | none | after S8-17, S8-13 and O-S8-5 (attended) |
 | S8-23 | S81, client: product-identity administration | none | after S8-22 |
 | S8-24 | Account deletion and data export for step 6 | none | after S8-11, S8-12, S8-13 |
 | S8-25 | The legacy directory goes | #82 | after S8-01 (alone on the root store and navigation) |
