@@ -29,9 +29,10 @@ internal static partial class ProductRequestAdminEndpoints
 {
     public const string ListPath = "/product-identity-requests";
 
-    public const string AcceptPath = "/product-identity-requests/{id:guid}/accept";
+    /// <summary>Without a route constraint, like every write endpoint: an id that is no GUID answers 400 <c>validation</c>, not 404 (API-01).</summary>
+    public const string AcceptPath = "/product-identity-requests/{id}/accept";
 
-    public const string RejectPath = "/product-identity-requests/{id:guid}/reject";
+    public const string RejectPath = "/product-identity-requests/{id}/reject";
 
     /// <summary>The query parameter of the list; <c>open</c> is its only value (ARCHITECTURE §7.2).</summary>
     public const string StateParameter = "state";

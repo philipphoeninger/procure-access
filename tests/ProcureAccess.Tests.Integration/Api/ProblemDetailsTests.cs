@@ -69,14 +69,19 @@ public sealed class ProblemDetailsTests(ApiFixture api) : IntegrationTest(api)
             SecurityStamp = Guid.NewGuid().ToString(),
         });
         using var client = CreateClient(TestUsers.Moderator);
+
+        // The administration's endpoints answer only a PlatformAdmin (TEN-06, S8-22a); the role is checked before the input.
+        await StoreAsync(TestAccounts.Of(TestUsers.PlatformAdmin, confirmed: true));
+        using var administrator = CreateClient(TestUsers.PlatformAdmin);
         var failures = new List<string>();
         foreach (var (method, path) in requests)
         {
+            var sender = path.StartsWith("/api/v1/admin/", StringComparison.Ordinal) ? administrator : client;
             using var request = new HttpRequestMessage(method, path)
             {
                 Content = new StringContent(MalformedJson, Encoding.UTF8, "application/json"),
             };
-            using var response = await client.SendAsync(request, cancellationToken);
+            using var response = await sender.SendAsync(request, cancellationToken);
             var problem = await ProblemResponse.ReadAsync(response, cancellationToken);
 
             var deviations = problem.Deviations(HttpStatusCode.BadRequest, TypeUri(ProblemTypes.Validation), requireErrors: true);
