@@ -1,0 +1,139 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+// The fields of S55 steps 1 – 3 inside the page's step card (Figma S55-1 `2145:3653`, S55-2
+// `2145:4312`, S55-M `2039:2739`): one column at 360 px, two fields side by side from 600 px.
+// The three step components share this file.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  min-inline-size: 0;
+}
+
+mat-form-field {
+  inline-size: 100%;
+}
+
+.pa-vendor-step__narrow {
+  max-inline-size: 30rem;
+}
+
+.pa-vendor-step__text,
+.pa-vendor-step__hint {
+  margin: 0;
+  padding: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-vendor-step__error {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-vendor-step__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// A rendered legend takes no part in the flex layout, so it keeps the gap to the hint itself
+.pa-vendor-step__legend {
+  margin-block-end: var(--pa-space-xs);
+  padding: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.pa-vendor-step__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+}
+
+// A match: its name, then vendor and website on their own lines; a long name or address breaks
+.pa-vendor-step__option {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.pa-vendor-step__option-detail {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Two fields side by side from 600 px (Anbieter | Webseite; the evidence fields), stacked below
+.pa-vendor-step__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pa-space-md);
+
+  @media (min-width: 37.5em) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pa-vendor-step__wide {
+  grid-column: 1 / -1;
+}
+
+// The question above its field (the use cases): title-medium as the legends of the groups
+.pa-vendor-step__question-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+}
+
+.pa-vendor-step__question {
+  font: var(--mat-sys-title-medium);
+}
+
+// Step 2: the test status in an outlined box (Figma S55-2), then one outlined card per evidence
+.pa-vendor-step__box,
+.pa-vendor-step__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.pa-vendor-step__card-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  overflow-wrap: anywhere;
+}
+
+.pa-vendor-step__radios {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--pa-space-md);
+}
+
+// The divider of S34a's select before „Andere Prüfung“, as a border
+.pa-vendor-step__option-first {
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+}
+
+.pa-vendor-step__option-name,
+.pa-vendor-step__option-hint {
+  display: block;
+}
+
+.pa-vendor-step__option-hint {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+pa-notice p {
+  margin: 0;
+}

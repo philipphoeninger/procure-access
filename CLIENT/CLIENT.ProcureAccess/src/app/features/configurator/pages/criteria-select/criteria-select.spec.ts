@@ -349,11 +349,11 @@ describe('CriteriaSelect (S10, R-CON-01 – R-CON-08, R-CON-10)', () => {
 
       const question = screen.getByRole('heading', { level: 2, name: 'Was möchten Sie beschaffen?' });
       expect(document.activeElement).toBe(question);
-      expect(announce).toHaveBeenCalledWith('criteria.select.stepLabel', {
-        current: 2,
-        total: 4,
-        name: 'Anwendungstyp',
-      });
+      // `pa-stepper` also passes `n` and `step` for S55's `vendor.stepIndicator` (S8-19)
+      expect(announce).toHaveBeenCalledWith(
+        'criteria.select.stepLabel',
+        expect.objectContaining({ current: 2, total: 4, name: 'Anwendungstyp' }),
+      );
       expect(stepItems().map((item) => item.getAttribute('aria-current'))).toEqual([null, 'step', null, null]);
       expect(stepItems()[0].textContent).toContain('erledigt');
       expect(stepItems()[1].textContent).not.toContain('erledigt');

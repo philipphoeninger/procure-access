@@ -1,0 +1,37 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let d = draft();
+@if (summary().length > 0) {
+  <pa-error-summary [items]="summary()" />
+}
+
+<!-- The product parts as S10 step 3 offers them (owner decision S8-19 5 (a)) -->
+<fieldset class="pa-vendor-step__group" [attr.aria-describedby]="ids.hint">
+  <legend class="pa-vendor-step__legend">{{ 'criteria.select.step3.question' | translate }}</legend>
+  <p class="pa-vendor-step__hint" [id]="ids.hint">{{ 'criteria.select.step3.hint' | translate }}</p>
+  @for (part of parts(); track part.id) {
+    <pa-filter-option
+      [optionId]="'pa-vendor-part-' + part.id"
+      [name]="part.name"
+      [checked]="part.alwaysSelected || partChecked(part.id)"
+      [locked]="part.alwaysSelected"
+      [reasons]="reasons().get(part.id) ?? []"
+      (toggled)="togglePart(part.id)"
+    />
+  }
+</fieldset>
+
+@if (d.criteria(); as criteria) {
+  <pa-report-assessments
+    [criteria]="criteria"
+    [layout]="layout()"
+    [noteKey]="null"
+    [headingLevel]="3"
+    [assessments]="d.assessments()"
+    (assessmentsChange)="assessmentsChanged($event)"
+  />
+}

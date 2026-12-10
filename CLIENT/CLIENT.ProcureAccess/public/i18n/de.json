@@ -1368,5 +1368,75 @@
         "title": "Eintrag aktualisiert"
       }
     }
+  },
+  "vendor": {
+    "title": "Prüfergebnis veröffentlichen",
+    "intro": "Sie bieten Software an oder haben sie im Auftrag geprüft? Veröffentlichen Sie das Ergebnis im Produktverzeichnis. Beschaffende Stellen sehen dann, dass sich Ihr Produkt mit Barrierefreiheit befasst.",
+    "intro.label": "Ihr Eintrag wird als „Angaben der Anbieterseite“ gekennzeichnet und getrennt von unabhängigen Angaben angezeigt.",
+    "noOrgNote": "Dafür brauchen Sie weder eine Organisation noch ein Beschaffungsprojekt.",
+    "noProfile": "Um ein Prüfergebnis zu veröffentlichen, legen Sie zuerst ein Beitragsprofil für einen Anbieter oder eine Prüfstelle an.",
+    "stepIndicator": "Schritt {{n}} von 5: {{step}}",
+    "step1": {
+      "name": "Produkt",
+      "intro": "Wählen Sie Ihr Produkt im Verzeichnis oder nehmen Sie es neu auf.",
+      "search": "Produktname",
+      "matches": "Diese Produkte im Verzeichnis haben einen ähnlichen Namen:",
+      "new": "Keines davon – „{{name}}“ neu ins Verzeichnis aufnehmen",
+      "vendorName": "Anbieter",
+      "website": "Webseite des Produkts",
+      "useCases": "Für welche Verwendungszwecke ist das Produkt gedacht? (optional)",
+      "useCases.remove": "{{name}} entfernen",
+      "appTypes": "Für welche Anwendungstypen gilt das Prüfergebnis?",
+      "appTypes.error": "Bitte wählen Sie mindestens einen Anwendungstyp.",
+      "context": {
+        "hint": "Beides erscheint am Eintrag mit dem Zusatz „vom Anbieter angegeben“. Beschaffende Stellen finden Ihr Produkt dann über die Filter im Produktverzeichnis."
+      }
+    },
+    "step2": {
+      "name": "Prüfung",
+      "intro": "Geben Sie an, ob und wie das Produkt geprüft wurde. Wurde nach mehreren Verfahren geprüft, legen Sie für jedes Verfahren einen eigenen Prüfnachweis an.",
+      "tested": "Wurde das Produkt auf Barrierefreiheit geprüft?",
+      "rule": "Bei „Ja“ geben Sie mindestens einen Prüfnachweis an. Jedes Prüfverfahren kann nur einmal vorkommen.",
+      "testType": "Art der Prüfung",
+      "testedBy": "Prüfende Stelle",
+      "testedBy.hint": "Name der Prüfstelle oder „Eigene Prüfung“.",
+      "date": "Datum der Prüfung",
+      "version": "Geprüfte Version (optional)",
+      "url": "Link zum Prüfbericht (optional)",
+      "add": "Weiteren Prüfnachweis hinzufügen",
+      "report": "Konformitätsbericht (VPAT oder ACR) hochladen (optional)",
+      "report.hint": "PDF, ODF oder Office-Datei, höchstens {{maxMb}} MB."
+    },
+    "step3": {
+      "name": "Kriterien (optional)",
+      "intro": "Sie können zusätzlich angeben, wie Ihr Produkt die Kriterien des Katalogs erfüllt. Es gelten die Anwendungstypen aus Schritt 1; wählen Sie noch die Funktionsbereiche. Kriterien ohne Angabe erscheinen als „Nicht eingeschätzt“.",
+      "skip": "Ohne Kriterien weiter"
+    },
+    "step4": {
+      "name": "Zustimmung",
+      "intro": "Prüfergebnisse dürfen nur mit Zustimmung der Stelle veröffentlicht werden, die die Prüfung beauftragt hat.",
+      "givenBy": "Zustimmung erteilt von",
+      "onBehalfOf": "für (auftraggebende Stelle)",
+      "date": "Datum der Zustimmung",
+      "note": "Wie wurde zugestimmt? (optional)",
+      "confirm": "Ich bestätige, dass die auftraggebende Stelle der Veröffentlichung zugestimmt hat und dass die Angaben dem Prüfergebnis entsprechen.",
+      "confirm.error": "Bitte bestätigen Sie die Zustimmung der auftraggebenden Stelle.",
+      "notShown": "Die Angaben zur Zustimmung werden nicht öffentlich angezeigt. Sie dienen als Nachweis, falls es Rückfragen gibt."
+    },
+    "step5": {
+      "name": "Vorschau und Veröffentlichen",
+      "preview": "So erscheint Ihr Eintrag",
+      "profile": "Veröffentlichen als"
+    },
+    "submit": "Prüfergebnis veröffentlichen",
+    "success": "Ihr Prüfergebnis ist veröffentlicht. Sie finden es unter „Meine Beiträge“. Wenn eine neue Prüfung vorliegt, veröffentlichen Sie dort ein neues Prüfergebnis.",
+    "republish": {
+      "title": "Neues Prüfergebnis für {{product}}",
+      "intro": "Ihre bisherigen Angaben sind vorausgefüllt. Die neue Fassung ersetzt die bisherige Anzeige; die frühere Fassung bleibt als Version erhalten.",
+      "consentNote": "Für jede neue Fassung brauchen wir die Zustimmung der auftraggebenden Stelle erneut. Die Angaben aus der letzten Fassung sind nicht vorausgefüllt."
+    },
+    "error": {
+      "withdrawn": "Dieser Eintrag wurde zurückgezogen und kann nicht mehr aktualisiert werden. Veröffentlichen Sie das Prüfergebnis bitte als neuen Eintrag."
+    }
   }
 }

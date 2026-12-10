@@ -44,7 +44,7 @@ import { FilterOptionCheckbox, OptionLink } from '../../components/filter-option
 import { ConfiguratorNavigationState, CRITERIA_LIST_PATH, LEGACY_FILTER_PATH } from '../../guards/configurator-guards';
 import { linkTo } from '../../state/catalog-names';
 import { CONFIGURATOR_LAYERS, ConfiguratorLayer, CriteriaSelection, ResetReport } from '../../models/configurator-draft';
-import { FilterOption, TestTypeOption, UseCaseOption } from '../../models/filter-options';
+import { APP_TYPE_HINT_KEYS, FilterOption, TestTypeOption, UseCaseOption } from '../../models/filter-options';
 import {
   exclusionReasonLines,
   isExcluded,
@@ -73,18 +73,6 @@ const NONE: NoneEntry = { kind: 'none' };
 
 /** Handoff §3.4: counters are announced at most once per second. */
 const MATCHES_THROTTLE_MS = 1000;
-
-/**
- * Hint lines of step 2 by app-type key (UX copy §5.4, `criteria.select.step2.*.hint`); the app
- * types without one have no hint. The catalog `hint` of the answer holds the same text and is not
- * shown, so the wording has one source.
- */
-const APP_TYPE_HINT_KEYS: Readonly<Record<string, string>> = {
-  softwareOpen: 'criteria.select.step2.open.hint',
-  mobileOpen: 'criteria.select.step2.open.hint',
-  softwareClosed: 'criteria.select.step2.closed.hint',
-  mobileClosed: 'criteria.select.step2.closedMobile.hint',
-};
 
 /** Hint lines of step 4 by test-type key (UX copy §5.4, `testType.*.hint`). */
 const TEST_TYPE_HINT_KEYS: Readonly<Record<string, string>> = {
