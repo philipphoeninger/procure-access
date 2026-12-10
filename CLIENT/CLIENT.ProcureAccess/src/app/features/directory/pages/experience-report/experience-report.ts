@@ -174,10 +174,13 @@ export class ExperienceReportPage {
       ? []
       : [
           { label: this.translate.instant('shell.nav.directory') as string, link: `/${DIRECTORY_PATH}` },
-          { label: this.product.name, link: productPath(this.product.id) },
+          // A product taken from a product request has no page before its first report (S8-22a, P1 (a)).
+          { label: this.product.name, link: this.product.hasPage ? productPath(this.product.id) : undefined },
           { label: this.translate.instant('contribute.report.breadcrumb') as string },
         ];
-  protected readonly productLink = this.product === null ? '' : productPath(this.product.id);
+  /** „Abbrechen“ leads to S41, or to the search S40 while the product has no page. */
+  protected readonly productLink =
+    this.product === null ? '' : this.product.hasPage ? productPath(this.product.id) : `/${DIRECTORY_PATH}`;
 
   // The form (one instance per page; PUB-06)
   private clientRequestId = crypto.randomUUID();

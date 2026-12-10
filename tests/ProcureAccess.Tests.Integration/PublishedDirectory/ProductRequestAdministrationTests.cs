@@ -229,7 +229,9 @@ public sealed class ProductRequestAdministrationTests(ApiFixture api) : Integrat
 
         using var response = await requester.GetAsync(IdentityPath(productId), Cancellation);
         var identity = await OkAsync(response);
-        identity.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "name", "vendor"]);
+        identity.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "name", "vendor", "hasPage"]);
+        // Owner decision P1 (a): S51 links to the product page only when there is one.
+        identity.GetProperty("hasPage").GetBoolean().ShouldBeFalse();
         identity.GetProperty("id").GetGuid().ShouldBe(productId);
         identity.GetProperty("name").GetString().ShouldBe("Beispiel Office");
         identity.GetProperty("vendor").GetString().ShouldBe("Beispiel GmbH");
@@ -463,6 +465,24 @@ public sealed class ProductRequestAdministrationTests(ApiFixture api) : Integrat
         identity.GetProperty("vendor").ValueKind.ShouldBe(JsonValueKind.Null);
         await ProblemAsync(unknown, HttpStatusCode.NotFound, ProblemTypes.NotFound);
         refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    /// <summary>Owner decision S8-22 P1 (a): the form links to S41 only for a product that has a page.</summary>
+    [Fact]
+    public async Task Identity_ProductWithAVisibleEntry_HasAPage_WithoutOneNot()
+    {
+        var report = AnExperienceReport().Build();
+        var bare = ASoftwareProduct().Named("Ohne Eintrag").Build();
+        await StoreAsync([.. report.Rows, bare]);
+        using var client = CreateClient(TestUsers.Member);
+
+        var listed = await OkAsync(await client.GetAsync(IdentityPath(report.Entry.SoftwareProductId), Cancellation));
+        var unlisted = await OkAsync(await client.GetAsync(IdentityPath(bare.Id), Cancellation));
+
+        listed.GetProperty("hasPage").GetBoolean().ShouldBeTrue();
+        (await client.GetAsync($"{ProductsPath}/{report.Entry.SoftwareProductId}", Cancellation)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        unlisted.GetProperty("hasPage").GetBoolean().ShouldBeFalse();
+        (await client.GetAsync($"{ProductsPath}/{bare.Id}", Cancellation)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     // ---- Helpers ---------------------------------------------------------------------------------

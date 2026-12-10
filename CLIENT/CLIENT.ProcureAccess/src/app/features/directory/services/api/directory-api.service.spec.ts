@@ -91,8 +91,8 @@ describe('DirectoryApiService', () => {
     const request = backend.expectOne('/api/v1/directory/products/p%201/identity');
 
     expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
-    request.flush({ id: 'p 1', name: 'BewerberPro', vendor: null });
-    await expect(answer).resolves.toEqual({ id: 'p 1', name: 'BewerberPro', vendor: null });
+    request.flush({ id: 'p 1', name: 'BewerberPro', vendor: null, hasPage: false });
+    await expect(answer).resolves.toEqual({ id: 'p 1', name: 'BewerberPro', vendor: null, hasPage: false });
   });
 
   it('reads the public entries without configurationId, and the comparison with it (SPEC §8.16, TEN-03)', () => {

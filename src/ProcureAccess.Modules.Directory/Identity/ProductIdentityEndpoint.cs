@@ -5,6 +5,9 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using ProcureAccess.Modules.Directory.Persistence;
+using ProcureAccess.Modules.Directory.Search;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
 
 namespace ProcureAccess.Modules.Directory.Identity;
@@ -22,6 +25,9 @@ namespace ProcureAccess.Modules.Directory.Identity;
 /// <para><b>Through the resolver</b> (PUB-07): the id of a merged duplicate answers its target,
 /// as the report itself would be stored for the target. Identity only: no count, no entry, no
 /// statement about the product. Signed in, so it leaves with the platform's <c>no-store</c>.</para>
+/// <para><b><c>hasPage</c></b> (owner decision S8-22 P1 (a)): whether the product page exists —
+/// the product has a visible entry (<see cref="EntryVisibility"/>) —, so the form links to S41
+/// only then and to the search otherwise. A fact about the directory, not about the product.</para>
 /// </remarks>
 internal static class ProductIdentityEndpoint
 {
@@ -33,17 +39,29 @@ internal static class ProductIdentityEndpoint
             .WithName("GetDirectoryProductIdentity")
             .WithSummary("The name and vendor of a stored product, also of one without a visible entry, for the report form")
             .WithDescription(
-                "Signed in. id, name and vendor — nothing about the product's accessibility. The id of a product merged " +
-                "into another answers that product. 401; 404 not-found for an id that is not stored.")
+                "Signed in. id, name and vendor — nothing about the product's accessibility — and hasPage, whether the " +
+                "product page exists (the product has a visible entry). The id of a product merged into another answers " +
+                "that product. 401; 404 not-found for an id that is not stored.")
             .Produces<ProductIdentityResponse>(StatusCodes.Status200OK, "application/json")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> HandleAsync(Guid id, ProductIdentityResolver resolver, CancellationToken cancellationToken) =>
-        await resolver.ResolveAsync(id, cancellationToken) is { } product
-            ? TypedResults.Ok(new ProductIdentityResponse(product.Id, product.Name, product.VendorName))
-            : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, type: ProblemTypes.NotFound);
+    private static async Task<IResult> HandleAsync(
+        Guid id, ProductIdentityResolver resolver, DirectoryDbContext db, CancellationToken cancellationToken)
+    {
+        if (await resolver.ResolveAsync(id, cancellationToken) is not { } product)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, type: ProblemTypes.NotFound);
+        }
+
+        // As the product page decides it (ProductPage): a visible entry of this product.
+        var hasPage = await db.PublishedEntries.AsNoTracking()
+            .Where(entry => entry.SoftwareProductId == product.Id)
+            .AnyAsync(EntryVisibility.IsVisible, cancellationToken);
+        return TypedResults.Ok(new ProductIdentityResponse(product.Id, product.Name, product.VendorName, hasPage));
+    }
 }
 
 /// <summary>A stored product by what names it. The id is the product's own, or its target's for a merged duplicate.</summary>
-internal sealed record ProductIdentityResponse(Guid Id, string Name, string? Vendor);
+/// <param name="HasPage">Whether <c>GET …/products/{id}</c> answers for it: it has a visible entry.</param>
+internal sealed record ProductIdentityResponse(Guid Id, string Name, string? Vendor, bool HasPage);

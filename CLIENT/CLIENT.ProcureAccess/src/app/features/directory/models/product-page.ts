@@ -156,6 +156,8 @@ export interface ProductIdentity {
   id: string;
   name: string;
   vendor: string | null;
+  /** Whether S41 exists for the product: it has a visible entry (owner decision S8-22 P1 (a)). */
+  hasPage: boolean;
 }
 
 /** Answer of `GET /api/v1/directory/products/{id}/entries` (SPEC §8.15, §8.16). */
