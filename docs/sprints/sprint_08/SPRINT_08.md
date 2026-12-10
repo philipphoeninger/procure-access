@@ -106,7 +106,7 @@ Points use the roadmap scale; task estimates add up to the package estimates of 
 
 | ID | Task | Pts | Done when |
 |---|---|---:|---|
-| S8-21 | „Merken“: `POST /projects/{id}/candidates { softwareProductId }` with name, vendor and website prefilled and once per project (409 with its message); „Aus dem Produktverzeichnis übernehmen“ in S32's add-product menu with a search like S40; „Zu einem Projekt hinzufügen“ on S41 for Editors and Owners with a chooser of the active projects of the active organisation; the hint `candidate.form.name.match` on S33 through the name-match endpoint `…/identity-matches` *(the endpoint moved to S8-14a, 2026-12-08)* | 3 | R-CAN-01, R-ENT-11 and the hint of R-CAN-02 met; TEN-05 rows; E2E: add from S41 and from S32, second add refused |
+| S8-21 | *(split 2026-12-10: **S8-21a** the server — adding and linking a directory product, once per project, `directoryProduct` on the candidate; **S8-21b** the three screens, UX copy v61 and the E2E cases; owner decisions S8-21 1 (a) – 4 (a) in `S8-21a_merken_server.md`)* „Merken“: `POST /projects/{id}/candidates { softwareProductId }` with name, vendor and website prefilled and once per project (409 with its message); „Aus dem Produktverzeichnis übernehmen“ in S32's add-product menu with a search like S40; „Zu einem Projekt hinzufügen“ on S41 for Editors and Owners with a chooser of the active projects of the active organisation; the hint `candidate.form.name.match` on S33 through the name-match endpoint `…/identity-matches` *(the endpoint moved to S8-14a, 2026-12-08)* | 3 | R-CAN-01, R-ENT-11 and the hint of R-CAN-02 met; TEN-05 rows; E2E: add from S41 and from S32, second add refused |
 
 #### M6.8 Product-identity administration — 5 points
 
@@ -175,7 +175,7 @@ Stretch items are pulled in order; if one is started but not finished, it goes b
 | S8-18 | S8-11, S8-13, S8-15 (S36) | internal |
 | S8-19 | S8-17, S8-12 | internal |
 | S8-20 | S8-19, S8-18 (republish entry point) | internal |
-| S8-21 | S8-15 (candidate views settled) | internal |
+| S8-21 | S8-15 (candidate views settled); S8-21b after S8-21a | internal |
 | S8-22 | S8-17 (Directory branch), S8-13 (requests); **O-S8-5** | internal / Philipp |
 | S8-23 | S8-22 | internal |
 | S8-24 | S8-11, S8-12, S8-13 | internal |

@@ -7,14 +7,15 @@ using ProcureAccess.Modules.Workspace.Assessments;
 
 namespace ProcureAccess.Modules.Workspace.Candidates;
 
-// Bodies and answers of the candidate and evidence endpoints (SPEC R-CAN-02, R-CAN-05; S6-15).
-// Internal like the endpoints. Unknown members of a body are refused, as the projects do — also
-// `softwareProductId`, which comes with „Merken“ (R-CAN-01, M6).
+// Bodies and answers of the candidate and evidence endpoints (SPEC R-CAN-01, R-CAN-02, R-CAN-05;
+// S6-15, S8-21a). Internal like the endpoints. Unknown members of a body are refused, as the
+// projects do.
 
 /// <summary>
 /// Body of <c>POST /api/v1/projects/{id}/candidates</c> and of <c>PATCH /api/v1/candidates/{id}</c>.
-/// Only the name is required to create (owner decision S6-15 2 (a)). On a change, what is missing
-/// or <c>null</c> stays, an empty text clears an optional field (the name cannot be cleared).
+/// Only the name is required to create (owner decision S6-15 2 (a)), and not even the name when
+/// <paramref name="SoftwareProductId"/> names a product. On a change, what is missing or <c>null</c>
+/// stays, an empty text clears an optional field (the name cannot be cleared).
 /// </summary>
 /// <param name="Name">At most 200 characters after trimming (SPEC §7.2).</param>
 /// <param name="Vendor">At most 200 characters.</param>
@@ -22,6 +23,12 @@ namespace ProcureAccess.Modules.Workspace.Candidates;
 /// <param name="FunctionalSummary">At most 2 000 characters.</param>
 /// <param name="ContactNotes">Private: at most 2 000 characters.</param>
 /// <param name="InternalNotes">Private: at most 2 000 characters.</param>
+/// <param name="SoftwareProductId">
+/// A product of the directory (SPEC §8.22's <c>id</c>, or the product page's). Adding: the candidate
+/// is linked to it („Merken“, R-CAN-01), and name, vendor and website the body leaves out are the
+/// product's. Changing: an unlinked candidate is linked to it (the hint of S33, R-CAN-02); a linked
+/// one keeps its product. A product is in a project once (409 <c>candidate-duplicate</c>).
+/// </param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record CandidateBody(
     string? Name,
@@ -29,7 +36,8 @@ internal sealed record CandidateBody(
     string? Website,
     string? FunctionalSummary,
     string? ContactNotes,
-    string? InternalNotes);
+    string? InternalNotes,
+    Guid? SoftwareProductId = null);
 
 /// <summary>Body of <c>PUT /api/v1/candidates/{id}/test-status</c>.</summary>
 /// <param name="TestStatus"><c>tested</c>, <c>notTested</c> or <c>unknown</c>; required.</param>
@@ -100,7 +108,16 @@ internal sealed record CandidateResponse(
     /// <summary>When what the candidate would publish last changed; compared with the entry, never sent.</summary>
     [JsonIgnore]
     public DateTimeOffset StatementChangedAt { get; init; }
+
+    /// <summary>
+    /// The product of the directory the candidate is linked to — added from the directory, linked
+    /// on S33 or by its first publication —; <c>null</c> while it has none (R-CAN-01, R-CAN-02; S8-21a).
+    /// </summary>
+    public CandidateDirectoryProductResponse? DirectoryProduct { get; init; }
 }
+
+/// <summary>The product of the directory a candidate is linked to: its id (a merged one's target) and name.</summary>
+internal sealed record CandidateDirectoryProductResponse(Guid Id, string Name);
 
 /// <summary>The published state of a candidate on S34 (SPEC §8.20).</summary>
 /// <param name="FirstPublishedAt">Since when the entry is in the directory.</param>

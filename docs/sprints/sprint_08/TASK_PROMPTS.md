@@ -644,6 +644,8 @@ Finish with a short report for my control chat: PR link, protocol path, owner de
 
 ### S8-21 — „Merken“: a directory product becomes a candidate; name-match hint
 
+*Split on 2026-12-10 (owner decision S8-21 1 (a)): **S8-21a** the server (`docs/sprints/sprint_08/S8-21a_merken_server.md`), **S8-21b** S32's dialog „Aus dem Produktverzeichnis übernehmen“ (decision 2 (a)), „Zu einem Projekt hinzufügen“ on S41, the hint on S33, UX copy v61 with the nine keys of decision 4 (a), S35 skipping step 1 for a linked candidate, and the E2E cases. The prompt below is the one of the whole task; for S8-21b read the protocol of S8-21a (decisions, open points) first.*
+
 ```text
 Task S8-21 from docs/sprints/sprint_08/SPRINT_08.md — „Merken“: a directory product becomes a candidate; name-match hint
 Issues: none

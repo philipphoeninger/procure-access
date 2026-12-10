@@ -68,6 +68,8 @@ public static class DirectoryModule
         // The one resolver of product identities for every path (PUB-07); its 🔧 settings stop the start when unusable.
         services.AddSingleton(ProductIdentitySettings.From(configuration));
         services.AddScoped<ProductIdentityResolver>();
+        // What the Workspace may read of a product: „Merken“ and the link of a candidate (R-CAN-01, R-CAN-02; S8-21a).
+        services.AddScoped<IDirectoryProducts, DirectoryProducts>();
 
         // Flow B: the Workspace publishes a candidate through this gateway (PUB-15; S8-10).
         services.AddScoped<IPublicationGateway, PublicationService>();

@@ -38,12 +38,20 @@ namespace ProcureAccess.Modules.Workspace.Candidates;
 /// procedure at once both pass the aggregate's check; the second meets the unique index and is
 /// refused as a duplicate (WSP-01; #453).</para>
 /// <para>The private rows are read and written beside the candidate, never through it.</para>
+/// <para><b>Directory product („Merken“, R-CAN-01; the link of S33, R-CAN-02; S8-21a).</b> A candidate
+/// added from the directory or linked to a product names it by its id; a merged product means its
+/// target (<see cref="IDirectoryProducts"/>). The same product is in a project once: adding or
+/// linking holds the project's row lock (<see cref="WorkspaceRowLock"/>, after the candidate's
+/// when linking) from the check until the commit, so two requests cannot both pass it (owner
+/// decision S8-21 3 (a): no unique index, because Flow B stores its link after the directory has
+/// committed). A link is set once: a linked candidate keeps its product.</para>
 /// </remarks>
 internal sealed class CandidateService(
     WorkspaceDbContext db,
     IProjectCriteriaLists criteriaLists,
     AssessmentReader assessments,
     ICandidateEntries publishedEntries,
+    IDirectoryProducts directoryProducts,
     EntityTags tags,
     TimeProvider clock)
 {
@@ -70,15 +78,45 @@ internal sealed class CandidateService(
         return candidate is null ? null : await ResponseOfAsync(candidate, cancellationToken);
     }
 
-    /// <summary>Stores a new candidate of the project with the status „Nicht bekannt“ (SIG-03).</summary>
-    /// <param name="input">Checked; the name is set, empty optional text is <c>""</c> or <c>null</c>.</param>
-    public Task<CandidateResult<CandidateResponse>> CreateAsync(
-        Guid projectId, CandidateEdit input, string userId, CancellationToken cancellationToken) =>
-        ConcurrentChange.RunAsync(db, () => CreateOnceAsync(projectId, input, userId, cancellationToken));
-
-    private async Task<CandidateResult<CandidateResponse>> CreateOnceAsync(
+    /// <summary>
+    /// Stores a new candidate of the project with the status „Nicht bekannt“ (SIG-03). With
+    /// <see cref="CandidateEdit.SoftwareProductId"/> it is linked to that product of the directory
+    /// („Merken“, R-CAN-01), and name, vendor and website the input leaves out (<c>null</c>) are the
+    /// product's.
+    /// </summary>
+    /// <param name="input">Checked; the name is set unless a product is named, empty optional text is <c>""</c> or <c>null</c>.</param>
+    public async Task<CandidateResult<CandidateResponse>> CreateAsync(
         Guid projectId, CandidateEdit input, string userId, CancellationToken cancellationToken)
     {
+        if (input.SoftwareProductId is not { } productId)
+        {
+            return await ConcurrentChange.RunAsync(db, () => CreateOnceAsync(projectId, input, null, userId, cancellationToken));
+        }
+
+        if (await directoryProducts.FindAsync(productId, cancellationToken) is not { } product)
+        {
+            return CandidateResult<CandidateResponse>.Of(CandidateOutcome.UnknownProduct);
+        }
+
+        return await ConcurrentChange.RunAsync(db, () => WorkspaceRowLock.InTransactionAsync(
+            db, ct => CreateOnceAsync(projectId, input, product, userId, ct), cancellationToken));
+    }
+
+    /// <param name="product">The product to link, resolved; then inside a transaction of <see cref="WorkspaceRowLock"/>.</param>
+    private async Task<CandidateResult<CandidateResponse>> CreateOnceAsync(
+        Guid projectId, CandidateEdit input, DirectoryProduct? product, string userId, CancellationToken cancellationToken)
+    {
+        if (product is not null)
+        {
+            // Visible through the filter first: only then the lock, and only then the rows as they are now.
+            if (!await db.ProcurementProjects.AnyAsync(p => p.Id == projectId, cancellationToken))
+            {
+                return CandidateResult<CandidateResponse>.Of(CandidateOutcome.NotFound);
+            }
+
+            await WorkspaceRowLock.LockProjectAsync(db, projectId, cancellationToken);
+        }
+
         var project = await db.ProcurementProjects.SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken);
         if (project is null)
         {
@@ -90,9 +128,25 @@ internal sealed class CandidateService(
             return CandidateResult<CandidateResponse>.Of(CandidateOutcome.ProjectArchived);
         }
 
+        if (product is not null && await IsInProjectAsync(projectId, product.Id, exceptCandidateId: null, cancellationToken))
+        {
+            return CandidateResult<CandidateResponse>.Of(CandidateOutcome.DuplicateProduct);
+        }
+
         var now = clock.GetUtcNow();
-        var facts = new CandidateFacts(input.Name!, Cleared(input.Vendor), Cleared(input.Website), Cleared(input.FunctionalSummary));
+        var facts = product is null
+            ? new CandidateFacts(input.Name!, Cleared(input.Vendor), Cleared(input.Website), Cleared(input.FunctionalSummary))
+            : new CandidateFacts(
+                input.Name ?? product.Name,
+                Merged(input.Vendor, product.VendorName),
+                Merged(input.Website, product.WebsiteUrl),
+                Cleared(input.FunctionalSummary));
         var candidate = CandidateProduct.Create(project, facts, now, userId);
+        if (product is not null)
+        {
+            candidate.LinkSoftwareProduct(product.Id);
+        }
+
         db.CandidateProducts.Add(candidate);
         db.CandidatePrivateSections.Add(
             CandidatePrivateSection.Of(candidate, Cleared(input.ContactNotes), Cleared(input.InternalNotes)));
@@ -101,14 +155,47 @@ internal sealed class CandidateService(
         return CandidateResult<CandidateResponse>.Done(await ResponseOfAsync(candidate, cancellationToken));
     }
 
-    /// <summary>Changes what <paramref name="input"/> names; the same values change nothing.</summary>
-    public Task<CandidateResult<CandidateResponse>> ChangeAsync(
-        Guid id, CandidateEdit input, EditPrecondition edit, CancellationToken cancellationToken) =>
-        ConcurrentChange.RunAsync(db, () => ChangeOnceAsync(id, input, edit, cancellationToken));
-
-    private async Task<CandidateResult<CandidateResponse>> ChangeOnceAsync(
+    /// <summary>
+    /// Changes what <paramref name="input"/> names; the same values change nothing. With
+    /// <see cref="CandidateEdit.SoftwareProductId"/> an unlinked candidate is linked to that product
+    /// of the directory (the hint of S33, R-CAN-02); its facts stay as they are.
+    /// </summary>
+    public async Task<CandidateResult<CandidateResponse>> ChangeAsync(
         Guid id, CandidateEdit input, EditPrecondition edit, CancellationToken cancellationToken)
     {
+        if (input.SoftwareProductId is not { } productId)
+        {
+            return await ConcurrentChange.RunAsync(db, () => ChangeOnceAsync(id, input, null, edit, cancellationToken));
+        }
+
+        if (await directoryProducts.FindAsync(productId, cancellationToken) is not { } product)
+        {
+            return CandidateResult<CandidateResponse>.Of(CandidateOutcome.UnknownProduct);
+        }
+
+        return await ConcurrentChange.RunAsync(db, () => WorkspaceRowLock.InTransactionAsync(
+            db, ct => ChangeOnceAsync(id, input, product, edit, ct), cancellationToken));
+    }
+
+    /// <param name="product">The product to link, resolved; then inside a transaction of <see cref="WorkspaceRowLock"/>.</param>
+    private async Task<CandidateResult<CandidateResponse>> ChangeOnceAsync(
+        Guid id, CandidateEdit input, DirectoryProduct? product, EditPrecondition edit, CancellationToken cancellationToken)
+    {
+        if (product is not null)
+        {
+            // Visible through the filter first: only then the locks (candidate, then project), and only then the rows as they are now.
+            var projectId = await db.CandidateProducts.Where(c => c.Id == id)
+                                    .Select(c => (Guid?)c.ProcurementProjectId)
+                                    .SingleOrDefaultAsync(cancellationToken);
+            if (projectId is null)
+            {
+                return CandidateResult<CandidateResponse>.Of(CandidateOutcome.NotFound);
+            }
+
+            await WorkspaceRowLock.LockCandidateAsync(db, id, cancellationToken);
+            await WorkspaceRowLock.LockProjectAsync(db, projectId.Value, cancellationToken);
+        }
+
         if (await LoadAsync(id, cancellationToken) is not { } loaded)
         {
             return CandidateResult<CandidateResponse>.Of(CandidateOutcome.NotFound);
@@ -125,6 +212,22 @@ internal sealed class CandidateService(
         }
 
         var (candidate, project) = loaded;
+        var linked = false;
+        if (product is not null)
+        {
+            if (candidate.SoftwareProductId is { } stored && stored != product.Id)
+            {
+                return CandidateResult<CandidateResponse>.Of(CandidateOutcome.AlreadyLinked);
+            }
+
+            if (await IsInProjectAsync(project.Id, product.Id, exceptCandidateId: candidate.Id, cancellationToken))
+            {
+                return CandidateResult<CandidateResponse>.Of(CandidateOutcome.DuplicateProduct);
+            }
+
+            linked = candidate.LinkSoftwareProduct(product.Id);
+        }
+
         var now = clock.GetUtcNow();
         var current = candidate.Facts;
         var facts = new CandidateFacts(
@@ -136,7 +239,7 @@ internal sealed class CandidateService(
         var factsChanged = candidate.ChangeFacts(facts, now);
         var sectionChanged = section.Change(
             Merged(input.ContactNotes, section.ContactNotes), Merged(input.InternalNotes, section.InternalNotes));
-        if (factsChanged || sectionChanged)
+        if (factsChanged || sectionChanged || linked)
         {
             candidate.MarkChanged(now);
             candidate.MarkEdited(edit.UserId);
@@ -358,6 +461,16 @@ internal sealed class CandidateService(
         return CandidateResult<CandidateResponse>.Of(CandidateOutcome.Done);
     }
 
+    /// <summary>
+    /// Whether a candidate of the project other than <paramref name="exceptCandidateId"/> is linked
+    /// to <paramref name="softwareProductId"/>; asked under the project's row lock.
+    /// </summary>
+    private Task<bool> IsInProjectAsync(
+        Guid projectId, Guid softwareProductId, Guid? exceptCandidateId, CancellationToken cancellationToken) =>
+        db.CandidateProducts.AnyAsync(
+            c => c.ProcurementProjectId == projectId && c.SoftwareProductId == softwareProductId && c.Id != exceptCandidateId,
+            cancellationToken);
+
     /// <summary>A change's optional text: <c>null</c> keeps <paramref name="current"/>, <c>""</c> clears it.</summary>
     private static string? Merged(string? named, string? current) => named is null ? current : Cleared(named);
 
@@ -436,6 +549,9 @@ internal sealed class CandidateService(
         // Progress and the seven counts against the project's list (C34; S6-18); null without one.
         var list = await criteriaLists.FindOfProjectAsync(candidate.ProcurementProjectId, cancellationToken);
         var summary = (await assessments.SummariesAsync(list, [AssessedCandidate.Of(candidate)], cancellationToken))?[candidate.Id];
+        var product = candidate.SoftwareProductId is { } productId
+            ? await directoryProducts.FindAsync(productId, cancellationToken)
+            : null;
         return new CandidateResponse(
             candidate.Id,
             candidate.ProcurementProjectId,
@@ -454,6 +570,7 @@ internal sealed class CandidateService(
             tags.Of(candidate.Version))
         {
             StatementChangedAt = candidate.StatementChangedAt,
+            DirectoryProduct = product is null ? null : new CandidateDirectoryProductResponse(product.Id, product.Name),
         };
     }
 
@@ -480,7 +597,8 @@ internal sealed record CandidateEdit(
     string? Website,
     string? FunctionalSummary,
     string? ContactNotes,
-    string? InternalNotes);
+    string? InternalNotes,
+    Guid? SoftwareProductId = null);
 
 /// <summary>A checked evidence with its private note (<c>null</c> for none).</summary>
 internal sealed record EvidenceInput(TestEvidenceFacts Facts, string? QualificationNote);
@@ -504,6 +622,15 @@ internal enum CandidateOutcome
 
     /// <summary>The <c>If-Match</c> is not the tag of the stored version (409 <c>conflict</c>, API-03).</summary>
     Conflict,
+
+    /// <summary>The directory has no product of that id (400 at <c>softwareProductId</c>; R-CAN-01).</summary>
+    UnknownProduct,
+
+    /// <summary>Another candidate of the project is linked to the product (409 <c>candidate-duplicate</c>; R-CAN-01).</summary>
+    DuplicateProduct,
+
+    /// <summary>The candidate is linked to another product (400 at <c>softwareProductId</c>; R-CAN-02).</summary>
+    AlreadyLinked,
 }
 
 /// <param name="Value">Only with <see cref="CandidateOutcome.Done"/>.</param>

@@ -21,9 +21,9 @@ namespace ProcureAccess.Modules.Workspace.Candidates;
 
 /// <summary>
 /// The candidate products of a project with their private section, test status and test evidences
-/// (SPEC R-CAN-02, R-CAN-05, R-CAN-09; ARCHITECTURE §5.4, §7.2; WSP-01, WSP-04; S6-15, S6-22): add a
-/// candidate, read, change and remove it, set its test status, add, change and remove its evidences.
-/// „Merken“ from the directory comes with M6 (R-CAN-01).
+/// (SPEC R-CAN-01, R-CAN-02, R-CAN-05, R-CAN-09; ARCHITECTURE §5.4, §7.2; WSP-01, WSP-04; S6-15, S6-22,
+/// S8-21a): add a candidate — also from the directory („Merken“) —, read, change and remove it, link it
+/// to a product of the directory, set its test status, add, change and remove its evidences.
 /// </summary>
 /// <remarks>
 /// <para><b>Sign-in and organisation</b> as for the projects (<see cref="ProjectEndpoints"/>): the
@@ -33,6 +33,10 @@ namespace ProcureAccess.Modules.Workspace.Candidates;
 /// and antiforgery (SEC-02); SPEC §7.3 sets no rate limit.</para>
 /// <para><b>Archived projects</b> are read-only (R-PRJ-05): every change answers 409
 /// <c>project-archived</c>.</para>
+/// <para><b>Directory product</b> (R-CAN-01, R-CAN-02; S8-21a): <c>softwareProductId</c> in the body
+/// adds the candidate from the directory or links an unlinked one. An unknown product, or another
+/// product than the one a candidate is linked to, answers 400 at <c>softwareProductId</c>; a product
+/// another candidate of the project has answers 409 <c>candidate-duplicate</c>.</para>
 /// <para><b>Test status and evidences</b> (WSP-01, owner decision S6-15 3 (a)): an evidence while
 /// the status is not „Ja“, or leaving „Ja“ while evidences exist without <c>removeEvidences</c>,
 /// answers 409 <c>test-status-conflict</c> with a field error at <c>testStatus</c> and the extension
@@ -56,6 +60,7 @@ internal static class CandidateEndpoints
     private const string SummaryField = "functionalSummary";
     private const string ContactNotesField = "contactNotes";
     private const string InternalNotesField = "internalNotes";
+    private const string SoftwareProductField = "softwareProductId";
     private const string TestStatusField = "testStatus";
     private const string TestKindField = "testKind";
     private const string TestTypeField = "testTypeId";
@@ -75,9 +80,11 @@ internal static class CandidateEndpoints
               .WithSummary("Adds a candidate product to a procurement project (Editor or Owner)")
               .WithDescription(
                   "201 with the candidate and its Location; its test status is unknown. Body { name, vendor?, website?, " +
-                  "functionalSummary?, contactNotes?, internalNotes? }: the name is required. 400 validation; 400 antiforgery; " +
-                  "401; 403 email-unconfirmed or below Editor; 404 for an unknown project or one of another organisation; 409 " +
-                  "project-archived.")
+                  "functionalSummary?, contactNotes?, internalNotes?, softwareProductId? }: the name is required unless " +
+                  "softwareProductId names a product of the directory, whose name, vendor and website fill what the body " +
+                  "leaves out. 400 validation, also for an unknown product; 400 antiforgery; 401; 403 email-unconfirmed or " +
+                  "below Editor; 404 for an unknown project or one of another organisation; 409 project-archived; 409 " +
+                  "candidate-duplicate when the project has the product already.")
               .Accepts<CandidateBody>("application/json")
               .Produces<CandidateResponse>(StatusCodes.Status201Created)
               .ProducesValidationProblem()
@@ -101,9 +108,11 @@ internal static class CandidateEndpoints
                   .WithSummary("Changes the facts or the private section of a candidate product (Editor or Owner)")
                   .WithDescription(
                       "200 with the candidate and its new ETag. Needs If-Match with the ETag of the candidate. Body as for " +
-                      "adding: what is named changes, an empty text clears an optional field. " +
-                      "400 validation; 400 antiforgery; 401; 403 email-unconfirmed or below Editor; 404; 409 conflict with " +
-                      "editorDisplayName for a stale If-Match; 409 project-archived; 428 precondition-required without If-Match.")
+                      "adding: what is named changes, an empty text clears an optional field; softwareProductId links an " +
+                      "unlinked candidate to that product of the directory. 400 validation, also for an unknown product or " +
+                      "another product than the linked one; 400 antiforgery; 401; 403 email-unconfirmed or below Editor; 404; " +
+                      "409 conflict with editorDisplayName for a stale If-Match; 409 project-archived; 409 candidate-duplicate " +
+                      "when another candidate of the project has the product; 428 precondition-required without If-Match.")
                   .Accepts<CandidateBody>("application/json")
                   .Produces<CandidateResponse>()
                   .ProducesValidationProblem()
@@ -478,15 +487,21 @@ internal static class CandidateEndpoints
 
     /// <summary>
     /// Checks the fields of a candidate (SPEC §7.2; owner decision S6-15 2 (a)): trimmed, within their
-    /// limits, the website an <c>https</c> address. Creating needs a name; a change leaves out what
-    /// is <c>null</c> and refuses an empty name.
+    /// limits, the website an <c>https</c> address. Creating needs a name unless it names a product
+    /// of the directory, which then gives the name; a change leaves out what is <c>null</c> and
+    /// refuses an empty name. Whether the product exists is the service's question.
     /// </summary>
     private static CandidateEdit CheckCandidate(CandidateBody body, Dictionary<string, string[]> errors, bool creating)
     {
         var name = InputCheck.Text(body.Name, NameField, CandidateProduct.NameMaxLength, errors);
-        if (name is "" || (creating && name is null))
+        if (name is "" || (creating && name is null && body.SoftwareProductId is null))
         {
             errors[NameField] = ["The name is required."];
+        }
+
+        if (body.SoftwareProductId == Guid.Empty)
+        {
+            errors[SoftwareProductField] = ["The product must be named by its id."];
         }
 
         return new CandidateEdit(
@@ -495,7 +510,8 @@ internal static class CandidateEndpoints
             InputCheck.Url(body.Website, WebsiteField, CandidateProduct.WebsiteUrlMaxLength, errors),
             InputCheck.Text(body.FunctionalSummary, SummaryField, CandidateProduct.FunctionalSummaryMaxLength, errors),
             InputCheck.Text(body.ContactNotes, ContactNotesField, CandidatePrivateSection.NotesMaxLength, errors),
-            InputCheck.Text(body.InternalNotes, InternalNotesField, CandidatePrivateSection.NotesMaxLength, errors));
+            InputCheck.Text(body.InternalNotes, InternalNotesField, CandidatePrivateSection.NotesMaxLength, errors),
+            body.SoftwareProductId);
     }
 
     /// <summary>
@@ -594,6 +610,16 @@ internal static class CandidateEndpoints
         CandidateOutcome.DuplicateTestType => TypedResults.ValidationProblem(
             new Dictionary<string, string[]> { [TestTypeField] = ["This procedure already has a test evidence."] },
             type: ProblemTypes.Validation),
+        CandidateOutcome.UnknownProduct => TypedResults.ValidationProblem(
+            new Dictionary<string, string[]> { [SoftwareProductField] = ["The directory has no product of this id."] },
+            type: ProblemTypes.Validation),
+        CandidateOutcome.AlreadyLinked => TypedResults.ValidationProblem(
+            new Dictionary<string, string[]> { [SoftwareProductField] = ["The candidate is linked to another product of the directory."] },
+            type: ProblemTypes.Validation),
+        CandidateOutcome.DuplicateProduct => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: ProblemTypes.CandidateDuplicate,
+            detail: "The project has this product of the directory already."),
         _ => throw new InvalidOperationException($"Unknown outcome {result.Outcome} of a candidate request."),
     };
 
