@@ -40,10 +40,18 @@ internal sealed class MyContributionList(DirectoryDbContext db)
         var rows = await db.PublishedEntries.AsNoTracking()
             .Where(e => profileIds.Contains(e.ContributorProfileId) && e.CurrentVersionId != null)
             .Join(db.PublishedEntryVersions, e => e.CurrentVersionId, v => v.Id, (e, v) => new { Entry = e, v.VersionNumber, v.PublishedAt })
+            // The product the directory shows the entry under: its own, or the target of a merged duplicate (S8-22b).
             .Join(db.SoftwareProducts, x => x.Entry.SoftwareProductId, p => p.Id, (x, p) => new
             {
+                x.Entry,
+                x.VersionNumber,
+                x.PublishedAt,
+                ProductId = p.MergedIntoId ?? p.Id,
+            })
+            .Join(db.SoftwareProducts, x => x.ProductId, p => p.Id, (x, p) => new
+            {
                 x.Entry.Id,
-                x.Entry.SoftwareProductId,
+                SoftwareProductId = x.ProductId,
                 ProductName = p.Name,
                 x.Entry.OriginKind,
                 x.Entry.ContributorProfileId,

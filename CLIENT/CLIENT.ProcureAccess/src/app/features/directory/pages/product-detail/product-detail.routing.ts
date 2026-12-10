@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: MIT
 
 import { inject } from '@angular/core';
-import { ResolveFn, Routes } from '@angular/router';
+import { ResolveFn, Router, Routes } from '@angular/router';
 
 import { PAGE_TITLE_KEY } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { comparedList } from '../../state/compared-list';
+import { mergedProductRedirect } from '../merged-product-redirect';
 import { ProductDetailPage } from './product-detail';
 import { loadProductPage, ProductPageLoad } from './product-page-load';
 
@@ -20,20 +21,23 @@ import { loadProductPage, ProductPageLoad } from './product-page-load';
  * without a page shows „Seite nicht gefunden“ in place, any other failure the S80 server text. The
  * loading bar shows meanwhile.
  */
-export const productPageResolver: ResolveFn<string> = async (route) => {
+export const productPageResolver: ResolveFn<string> = async (route, state) => {
   const load = inject(ProductPageLoad);
   const store = inject(ProcureAccessStore);
   const api = inject(DirectoryApiService);
+  const router = inject(Router);
+  const id = route.paramMap.get('id') ?? '';
   store.incrementLoadingCount();
   try {
     // Signed in past the browser cache: the reader's own report or withdrawal shows at once (S8-16a)
-    load.view = await loadProductPage(api, route.paramMap.get('id') ?? '', comparedList(store), () => store.forgetComparison(), store.signedIn());
+    load.view = await loadProductPage(api, id, comparedList(store), () => store.forgetComparison(), store.signedIn());
   } finally {
     store.decrementLoadingCount();
   }
   switch (load.view.kind) {
     case 'product':
-      return 'pageTitle.directory.product';
+      // A product merged into another answers that product: its address replaces this one (S8-22b).
+      return mergedProductRedirect(router, state.url, id, load.view.product.id) ?? 'pageTitle.directory.product';
     case 'notFound':
       return 'pageTitle.notFound';
     default:

@@ -46,7 +46,7 @@ internal sealed class AdministrationLogEntry
     /// <summary>The product an accepted request created, or the duplicate that was merged.</summary>
     public Guid? SoftwareProductId { get; private set; }
 
-    /// <summary>The product a duplicate was merged into (<see cref="AdministrationAction.ProductMerged"/>, S8-22b).</summary>
+    /// <summary>The product a duplicate was merged into (<see cref="AdministrationAction.ProductMerged"/>).</summary>
     public Guid? TargetSoftwareProductId { get; private set; }
 
     /// <summary>The reason of a rejection, as it was sent to the requester.</summary>
@@ -69,6 +69,21 @@ internal sealed class AdministrationLogEntry
         var entry = New(AdministrationAction.ProductRequestRejected, performedByUserId, performedAt);
         entry.ProductIdentityRequestId = requestId;
         entry.Reason = Text.Required(reason, ReasonMaxLength, nameof(reason));
+        return entry;
+    }
+
+    /// <summary>The duplicate <paramref name="softwareProductId"/> was merged into <paramref name="targetSoftwareProductId"/> (S8-22b).</summary>
+    public static AdministrationLogEntry ProductMerged(
+        Guid softwareProductId, Guid targetSoftwareProductId, string performedByUserId, DateTimeOffset performedAt)
+    {
+        if (softwareProductId == targetSoftwareProductId)
+        {
+            throw new ArgumentException("A product is not merged into itself.", nameof(targetSoftwareProductId));
+        }
+
+        var entry = New(AdministrationAction.ProductMerged, performedByUserId, performedAt);
+        entry.SoftwareProductId = softwareProductId;
+        entry.TargetSoftwareProductId = targetSoftwareProductId;
         return entry;
     }
 

@@ -135,6 +135,8 @@ internal sealed class TestDirectorySeeder(
             }
         }
 
+        await MergeDuplicatesAsync(cancellationToken);
+
         logger.LogInformation(
             "Test directory seeded on release {Version}: {Published} versions published, {Replayed} stored before, {Conflicts} skipped",
             releaseVersion,
@@ -260,13 +262,57 @@ internal sealed class TestDirectorySeeder(
             .OrderBy(p => p.CreatedAt)
             .Select(p => (Guid?)p.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        if (storedId is { } id && await resolver.ResolveAsync(id, cancellationToken) is { } resolved)
+        if (storedId is { } id && product.MergedInto is not null)
+        {
+            // A duplicate of the data keeps its own entries on every start: they are replayed under
+            // the product they were published for, which is merged afterwards (S8-22b).
+            return id;
+        }
+
+        if (storedId is { } known && await resolver.ResolveAsync(known, cancellationToken) is { } resolved)
         {
             // A merged duplicate is published under its target, as a write path does (S7-23).
             return resolved.Id;
         }
 
         return resolver.Create(product.Name, product.VendorName, product.WebsiteUrl).Id;
+    }
+
+    /// <summary>
+    /// Marks the products of the data that are duplicates (<see cref="TestProduct.MergedInto"/>) as
+    /// merged into their target, by the entity's merge rule as the PlatformAdmin's merge does
+    /// (S8-22b) — without the administration log, which records what a person did. On a second
+    /// start they are merged already and nothing changes.
+    /// </summary>
+    private async Task MergeDuplicatesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var product in TestDirectoryData.Products)
+        {
+            if (product.MergedInto is not { } into)
+            {
+                continue;
+            }
+
+            var duplicate = await StoredAsync(product.Name, product.VendorName, cancellationToken);
+            var target = await StoredAsync(into.Name, into.VendorName, cancellationToken);
+            if (duplicate is null || target is null)
+            {
+                throw new InvalidOperationException($"The test directory product '{product.Name}' or its merge target is not stored.");
+            }
+
+            if (duplicate.MergedIntoId is null)
+            {
+                duplicate.MergeInto(target);
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        Task<Domain.SoftwareProduct?> StoredAsync(string name, string? vendorName, CancellationToken ct) =>
+            db.SoftwareProducts
+                .Where(p => p.Name == name && p.VendorName == vendorName)
+                .OrderBy(p => p.CreatedAt)
+                .FirstOrDefaultAsync(ct);
     }
 
     /// <summary>The clock of the factory and the resolver while seeding: it stands where the seeder sets it.</summary>

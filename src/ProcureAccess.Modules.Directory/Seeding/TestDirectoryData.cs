@@ -23,7 +23,15 @@ internal enum TestPublisher
 }
 
 /// <summary>A product of the test directory with its entries; name and vendor identify it on a second start.</summary>
-internal sealed record TestProduct(string Name, string? VendorName, string? WebsiteUrl, IReadOnlyList<TestEntry> Entries);
+internal sealed record TestProduct(string Name, string? VendorName, string? WebsiteUrl, IReadOnlyList<TestEntry> Entries)
+{
+    /// <summary>
+    /// Name and vendor of the product this one is merged into after its entries are published
+    /// (S8-22b), as a PlatformAdmin's merge marks a duplicate: the directory then shows its
+    /// entries under that product and lists it nowhere.
+    /// </summary>
+    public (string Name, string? VendorName)? MergedInto { get; init; }
+}
 
 /// <summary>
 /// One published entry. <paramref name="Key"/> is stable: it makes the request ids of its versions,
@@ -74,7 +82,7 @@ internal sealed record TestVersion(DateOnly PublishedOn, IReadOnlyList<string> A
 /// origins, „geprüft: Ja“ and „Nein“, evidences of a catalog procedure, of another procedure and of
 /// an own test, several use cases and app types, products with one to four entries, a republished
 /// entry, a withdrawn entry and a withdrawn, purged report that show nowhere (S8-11), a product
-/// without a vendor, and the identity cases of the <c>ProductIdentities</c> fixture
+/// without a vendor, a duplicate merged into its target (S8-22b), and the identity cases of the <c>ProductIdentities</c> fixture
 /// (TESTING §6.2): the same name of two vendors, a similar name without a vendor. A search for
 /// <see cref="EmptySearchTerm"/> finds nothing. No conformance report: the domain has none yet (P1).
 /// Changing a published version here changes its request hash: a kept development database then
@@ -526,6 +534,25 @@ internal static class TestDirectoryData
                         Evidences = [Procedure("appTest", "2.2", "fortbildungskatalog")],
                     }),
             ]),
+        // A duplicate of the product above, merged into it (S8-22b): not listed, its entry shows under „Fortbildungskatalog Muster“.
+        new(
+            "Fortbildungs-Katalog Muster",
+            Vendor6,
+            null,
+            [
+                Workspace(
+                    "fortbildungskatalog-duplikat/institution",
+                    new TestVersion(new DateOnly(2026, 10, 20), ["web"])
+                    {
+                        UseCases = ["trainingManagement"],
+                        WasTested = false,
+                        Assessed = 2,
+                        Offset = 2,
+                    }),
+            ])
+        {
+            MergedInto = ("Fortbildungskatalog Muster", Vendor6),
+        },
         new(
             "Ticketsystem Beispiel",
             Vendor7,

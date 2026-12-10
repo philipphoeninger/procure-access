@@ -65,8 +65,8 @@ export class DirectoryApiService {
   }
 
   /**
-   * `GET /api/v1/directory/products/{id}`: the header facts of S41; 404 for an unknown, merged or
-   * empty product. S41 shows every failure in place („Seite nicht gefunden“ or the S80 text).
+   * `GET /api/v1/directory/products/{id}`: the header facts of S41; 404 for an unknown or empty
+   * product; the id of a product merged into another answers that product, with its `id` (S8-22b). S41 shows every failure in place („Seite nicht gefunden“ or the S80 text).
    */
   product(productId: string, fresh = false): Promise<DirectoryProduct> {
     return firstValueFrom(

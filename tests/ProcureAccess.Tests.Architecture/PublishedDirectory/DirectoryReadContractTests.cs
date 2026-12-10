@@ -41,6 +41,7 @@ public partial class DirectoryReadContractTests
 
         // The administration's answers (S8-22a): not public, but held to the same rules — no verdict, no way to an account.
         typeof(OpenProductRequestsResponse), typeof(AcceptedProductRequestResponse), typeof(RejectedProductRequestResponse),
+        typeof(MergedProductResponse),
     ];
 
     private static readonly string[] CountNames =

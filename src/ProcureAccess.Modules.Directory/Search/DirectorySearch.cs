@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Identity;
 using ProcureAccess.Modules.Directory.Persistence;
 
 namespace ProcureAccess.Modules.Directory.Search;
@@ -14,7 +15,9 @@ namespace ProcureAccess.Modules.Directory.Search;
 /// The query behind <c>GET /api/v1/directory/products</c> (Flow C, ARCHITECTURE §5.5, §7.2; SPEC
 /// R-DIR-01 – R-DIR-06; DIR-01, DIR-02). A product is listed iff it is not merged into another one
 /// (owner decision S7-25 4 (b)), its name or vendor contains the search text, and **one** of its
-/// visible entries (<see cref="EntryVisibility"/>) meets every filter that is set (decision 6 (a)):
+/// visible entries (<see cref="EntryVisibility"/>) meets every filter that is set (decision 6 (a)).
+/// Its entries are its own and those of the duplicates merged into it
+/// (<see cref="MergedProducts"/>, S8-22b); the name and vendor of a duplicate are not searched:
 /// <list type="bullet">
 /// <item>use case: the entry's current version names it — entries without a use case, experience
 /// reports among them, never match (C32, C57);</item>
@@ -29,8 +32,7 @@ namespace ProcureAccess.Modules.Directory.Search;
 /// </summary>
 /// <remarks>
 /// „Mit Konformitätsbericht“ (<c>hasReport</c>) is not offered until <c>ConformanceReport</c>
-/// exists (P1, step 7; owner decision S7-25 2 (a)). The entries of a merged duplicate count for
-/// nobody until the merge action (R-ADM-02) folds them into the target for every read.
+/// exists (P1, step 7; owner decision S7-25 2 (a)).
 /// </remarks>
 internal sealed class DirectorySearch(DirectoryDbContext db)
 {
@@ -46,18 +48,18 @@ internal sealed class DirectorySearch(DirectoryDbContext db)
             throw new ArgumentException("Search only with a valid filter.", nameof(filter));
         }
 
-        var visible = db.PublishedEntries.AsNoTracking()
-            .Where(EntryVisibility.IsVisible)
+        // Each visible entry with the product it counts for: its own, or the target of a merged duplicate (S8-22b).
+        var visible = MergedProducts.Fold(db, db.PublishedEntries.AsNoTracking().Where(EntryVisibility.IsVisible))
             .Join(
                 db.PublishedEntryVersions.AsNoTracking(),
-                entry => entry.CurrentVersionId,
+                folded => folded.Entry.CurrentVersionId,
                 version => (Guid?)version.Id,
-                (entry, version) => new VisibleEntry { Entry = entry, Version = version });
+                (folded, version) => new VisibleEntry { Entry = folded.Entry, Version = version, ProductId = folded.ProductId });
 
         var matching = Matching(visible, request, filter);
         var products = db.SoftwareProducts.AsNoTracking()
             .Where(product => product.MergedIntoId == null)
-            .Where(product => matching.Any(x => x.Entry.SoftwareProductId == product.Id));
+            .Where(product => matching.Any(x => x.ProductId == product.Id));
         if (request.KeyPattern is { } pattern)
         {
             // Answered by the trigram index on the key (IX_SoftwareProducts_NormalizedKey_Trigram).
@@ -73,18 +75,18 @@ internal sealed class DirectorySearch(DirectoryDbContext db)
             Id = product.Id,
             Name = product.Name,
             Vendor = product.VendorName,
-            VendorEntries = visible.Count(x => x.Entry.SoftwareProductId == product.Id
+            VendorEntries = visible.Count(x => x.ProductId == product.Id
                 && x.Entry.OriginKind == OriginKind.VendorPublication),
-            IndependentEntries = visible.Count(x => x.Entry.SoftwareProductId == product.Id
+            IndependentEntries = visible.Count(x => x.ProductId == product.Id
                 && x.Entry.OriginKind == OriginKind.WorkspacePublication),
-            Reports = visible.Count(x => x.Entry.SoftwareProductId == product.Id
+            Reports = visible.Count(x => x.ProductId == product.Id
                 && x.Entry.OriginKind == OriginKind.DirectContribution),
-            AllEntries = visible.Count(x => x.Entry.SoftwareProductId == product.Id),
-            LastPublishedAt = visible.Where(x => x.Entry.SoftwareProductId == product.Id)
+            AllEntries = visible.Count(x => x.ProductId == product.Id),
+            LastPublishedAt = visible.Where(x => x.ProductId == product.Id)
                 .Max(x => (DateTimeOffset?)x.Version.PublishedAt),
             UseCaseEntries = useCase == null
                 ? 0
-                : visible.Count(x => x.Entry.SoftwareProductId == product.Id
+                : visible.Count(x => x.ProductId == product.Id
                     && x.Version.UseCases.Any(u => u.UseCaseTemplateKey == useCase)),
         });
 
@@ -102,8 +104,8 @@ internal sealed class DirectorySearch(DirectoryDbContext db)
 
         var ids = page.Select(r => r.Id).ToList();
         var appTypeRows = await visible
-            .Where(x => ids.Contains(x.Entry.SoftwareProductId))
-            .SelectMany(x => x.Version.AppTypes, (x, appType) => new { x.Entry.SoftwareProductId, appType.AppTypeKey })
+            .Where(x => ids.Contains(x.ProductId))
+            .SelectMany(x => x.Version.AppTypes, (x, appType) => new { SoftwareProductId = x.ProductId, appType.AppTypeKey })
             .Distinct()
             .ToListAsync(cancellationToken);
         var appTypesOf = appTypeRows.ToLookup(r => r.SoftwareProductId, r => r.AppTypeKey);
@@ -178,6 +180,9 @@ internal sealed class DirectorySearch(DirectoryDbContext db)
         public required PublishedEntry Entry { get; init; }
 
         public required PublishedEntryVersion Version { get; init; }
+
+        /// <summary>The product the entry counts for (<see cref="MergedProducts.Fold"/>).</summary>
+        public required Guid ProductId { get; init; }
     }
 
     private sealed class ProductRow

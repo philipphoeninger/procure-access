@@ -169,19 +169,41 @@ public sealed class DirectorySearchTests(ApiFixture api) : IntegrationTest(api),
         result.Total.ShouldBe(1);
     }
 
-    [Fact(DisplayName = "INV:DIR-01 " + nameof(MergedProduct_IsNeverListed))]
+    [Fact(DisplayName = "INV:DIR-01 INV:PUB-07 " + nameof(MergedProduct_IsNeverListed_AndItsEntriesCountForItsTarget))]
     [Trait("Invariant", "DIR-01")]
-    public async Task MergedProduct_IsNeverListed()
+    [Trait("Invariant", "PUB-07")]
+    public async Task MergedProduct_IsNeverListed_AndItsEntriesCountForItsTarget()
     {
-        // Owner decision S7-25 4 (b): the merge action (R-ADM-02) folds a duplicate's entries into its target.
+        // Owner decision S7-25 4 (b), S8-22b: a duplicate is not listed; its entries are the target's for every count and filter.
         var target = ASoftwareProduct().Named("Ziel").Build();
         var duplicate = ASoftwareProduct().Named("Ziel Duplikat").Build();
+        var onlyThroughDuplicate = ASoftwareProduct().Named("Zielscheibe").Build();
+        var itsDuplicate = ASoftwareProduct().Named("Doppelt").Build();
         duplicate.MergeInto(target);
-        await StoreAsync(target, duplicate);
-        await StoreAsync(APublishedEntry().About(target).Build().RowsWithoutProduct);
-        await StoreAsync(APublishedEntry().About(duplicate).Build().RowsWithoutProduct);
+        itsDuplicate.MergeInto(onlyThroughDuplicate);
+        await StoreAsync(target, duplicate, onlyThroughDuplicate, itsDuplicate);
+        await StoreAsync(APublishedEntry().About(target).InContext(["web"], []).PublishedAt(Day1).Build().RowsWithoutProduct);
+        await StoreAsync(AVendorPublication().About(duplicate).InContext(["mobileOpen"], ["hr"]).PublishedAt(Day1.AddDays(3)).Build().RowsWithoutProduct);
+        await StoreAsync(AnExperienceReport().About(itsDuplicate).PublishedAt(Day1.AddDays(1)).Build().RowsWithoutProduct);
 
-        (await IdsAsync("q=ziel")).ShouldBe([target.Id]);
+        var listed = (await SearchAsync("q=ziel")).Items;
+        listed.Select(i => i.Id).ShouldBe([target.Id, onlyThroughDuplicate.Id]);
+        listed[0].ShouldSatisfyAllConditions(
+            i => i.Name.ShouldBe("Ziel"),
+            i => i.VendorEntryCount.ShouldBe(1),
+            i => i.IndependentEntryCount.ShouldBe(1),
+            i => i.LastPublishedAt.ShouldBe(Day1.AddDays(3)),
+            i => i.AppTypes.Select(a => a.Id).ShouldBe(["web", "mobileOpen"], ignoreOrder: true));
+
+        // A product whose only visible entry is its duplicate's is listed, with that entry.
+        listed[1].ReportCount.ShouldBe(1);
+        // A filter only the duplicate's entry meets finds the target, and counts the entry for the use case.
+        var byUseCase = (await SearchAsync("useCase=hr")).Items.ShouldHaveSingleItem();
+        byUseCase.Id.ShouldBe(target.Id);
+        byUseCase.UseCaseEntryCount.ShouldBe(1);
+        // The name of a duplicate is not searched: the directory knows the product by its target's name.
+        (await IdsAsync("q=doppelt")).ShouldBeEmpty();
+        (await SearchAsync("sort=entries")).Items.Select(i => i.Id).ShouldBe([target.Id, onlyThroughDuplicate.Id]);
     }
 
     [Fact(DisplayName = "INV:DIR-01 " + nameof(ResultItem_CountsEveryVisibleEntry_AndNamesItsAppTypesInCatalogOrder))]
