@@ -34,7 +34,7 @@ import { injectWideLayout } from '@app/layout/shell/wide-layout';
  *   `stepLabelKey`. The page moves on with `next()` / `previous()` after its own check; steps
  *   carry `[completed]`, so `linear` refuses to skip an unfinished one.
  *
- * Use with `<cdk-step [label]="…" [completed]="…">` children. Reused by S35 and S55 later.
+ * Use with `<cdk-step [label]="…" [completed]="…">` children. Used by S10, S35 and S55.
  *
  * @spec docs/SPEC_v2.md R-CON-01; docs/design_handoff_procureaccess_v1.md §2.2, §5.1 (S10)
  */
@@ -47,7 +47,10 @@ import { injectWideLayout } from '@app/layout/shell/wide-layout';
   providers: [{ provide: CdkStepper, useExisting: Stepper }],
 })
 export class Stepper extends CdkStepper {
-  /** UX copy key with `{{current}}`, `{{total}}` and `{{name}}`, e.g. `criteria.select.stepLabel`. */
+  /**
+   * UX copy key of the text line, e.g. `criteria.select.stepLabel` with `{{current}}`, `{{total}}`
+   * and `{{name}}`, or `vendor.stepIndicator` with `{{n}}` and `{{step}}` (S55).
+   */
   readonly stepLabelKey = input.required<string>();
 
   protected readonly wide = injectWideLayout();
@@ -58,7 +61,8 @@ export class Stepper extends CdkStepper {
   /** A method, not `computed`: the step labels are inputs of `CdkStep`, not signals. */
   protected stepLabelParams() {
     const index = this.selectedIndex;
-    return { current: index + 1, total: this.steps.length, name: this.steps.get(index)?.label ?? '' };
+    const name = this.steps.get(index)?.label ?? '';
+    return { current: index + 1, total: this.steps.length, name, n: index + 1, step: name };
   }
 
   constructor() {

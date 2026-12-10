@@ -1,0 +1,107 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let d = draft();
+@if (summary().length > 0) {
+  <pa-error-summary [items]="summary()" />
+}
+
+<div class="pa-vendor-step__box">
+  <fieldset class="pa-vendor-step__group" [attr.aria-describedby]="testedError() ? ids.testedError : null">
+    <legend class="pa-vendor-step__legend">{{ 'vendor.step2.tested' | translate }}</legend>
+    @if (testedError(); as error) {
+      <p class="pa-vendor-step__error" [id]="ids.testedError">{{ error.key | translate: error.params }}</p>
+    }
+    <mat-radio-group class="pa-vendor-step__radios" [name]="ids.tested" [formControl]="d.tested"
+      (change)="testedChanged($event.value)">
+      @for (choice of choices; track choice.value) {
+        <mat-radio-button [id]="testedId(choice.value)" [value]="choice.value">{{ choice.key | translate }}</mat-radio-button>
+      }
+    </mat-radio-group>
+  </fieldset>
+</div>
+
+@if (shownTested() === 'yes') {
+  <p class="pa-vendor-step__text" [id]="ids.rule">{{ 'vendor.step2.rule' | translate }}</p>
+  @for (card of d.cards(); track card.key; let index = $index) {
+    @let title = heading(card, index);
+    <div class="pa-vendor-step__card">
+      <h3 class="pa-vendor-step__card-title" [id]="headingId(card)" tabindex="-1">{{ title.key | translate: title.params }}</h3>
+      <div class="pa-vendor-step__pair">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__wide pa-vendor-step__narrow">
+          <mat-label>{{ labels.kind | translate }}</mat-label>
+          <mat-select [id]="fieldId(card, 'kind')" [formControl]="card.kind" required
+            [errorStateMatcher]="matcher(card)" (selectionChange)="kindChanged(card)">
+            <mat-select-trigger>{{ kindKey(card.kind.value) | translate }}</mat-select-trigger>
+            @for (procedure of procedures; track procedure) {
+              <mat-option [value]="procedure">{{ kindKey(procedure) | translate }}</mat-option>
+            }
+            <!-- S34a's divider as a border: a separator is no allowed child of a listbox -->
+            <mat-option value="other" class="pa-vendor-step__option-first">
+              <span class="pa-vendor-step__option-name">{{ 'testType.other' | translate }}</span>
+              <span class="pa-vendor-step__option-hint">{{ 'testType.other.hint' | translate }}</span>
+            </mat-option>
+            <mat-option value="own">{{ 'testType.own' | translate }}</mat-option>
+          </mat-select>
+          @if (shownMessage(card, 'kind'); as message) {
+            <mat-error>{{ message.key | translate: message.params }}</mat-error>
+          }
+        </mat-form-field>
+
+        @if (card.kind.value === 'other') {
+          <ng-container *ngTemplateOutlet="text; context: { card, field: 'otherName', wide: true, required: true }" />
+        }
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ labels.testedBy | translate }}</mat-label>
+          <input matInput type="text" autocomplete="off" required [id]="fieldId(card, 'testedBy')" name="testedBy"
+            [formControl]="card.testedBy" [errorStateMatcher]="matcher(card)" />
+          @if (shownMessage(card, 'testedBy'); as message) {
+            <mat-error>{{ message.key | translate: message.params }}</mat-error>
+          } @else {
+            <mat-hint>{{ 'vendor.step2.testedBy.hint' | translate }}</mat-hint>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ labels.testDate | translate }}</mat-label>
+          <input matInput type="text" autocomplete="off" required [id]="fieldId(card, 'testDate')" name="testDate"
+            [formControl]="card.testDate" [errorStateMatcher]="matcher(card)" />
+          @if (shownMessage(card, 'testDate'); as message) {
+            <mat-error>{{ message.key | translate: message.params }}</mat-error>
+          } @else {
+            <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
+          }
+        </mat-form-field>
+
+        <!-- „Geprüfte Version (optional)“ and „Link zum Prüfbericht (optional)“ carry the word in their own text -->
+        <ng-container *ngTemplateOutlet="text; context: { card, field: 'testedVersion' }" />
+        <ng-container *ngTemplateOutlet="text; context: { card, field: 'evidenceUrl', url: true }" />
+      </div>
+      @if (d.cards().length > 1) {
+        <div>
+          <button matButton type="button" (click)="remove(index)">
+            {{ 'candidate.evidence.list.remove' | translate: { n: index + 1 } }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+  <div>
+    <button #addButton matButton type="button" (click)="add()">{{ 'vendor.step2.add' | translate }}</button>
+  </div>
+}
+
+<ng-template #text let-card="card" let-field="field" let-wide="wide" let-required="required" let-url="url">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.pa-vendor-step__wide]="wide">
+    <mat-label>{{ labels[field] | translate }}</mat-label>
+    <input matInput autocomplete="off" [id]="fieldId(card, field)" [name]="field" [type]="url ? 'url' : 'text'"
+      [required]="!!required" [formControl]="card.control(field)" [errorStateMatcher]="matcher(card)" />
+    @if (shownMessage(card, field); as message) {
+      <mat-error>{{ message.key | translate: message.params }}</mat-error>
+    }
+  </mat-form-field>
+</ng-template>
