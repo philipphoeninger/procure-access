@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-22, part b (of 3 points) · **Issues:** none
 > **Requirements / invariants:** R-ADM-02 (server, the merge); no invariant changes status — **PUB-07** is complete (reads of a merged product resolve to the target), **TEN-06** gains the merge endpoint; cases for DIR-01, PUB-13, PRV-04, API-01, SIG-02. New versions `TESTING_v160.md` (V634 – V637; v158 deleted), `ARCHITECTURE_v146.md` (C234; v144 deleted), SPEC v2.102 (§8.31)
-> **Status:** done — pull request open (2026-12-10)
+> **Status:** done — pull request #560 open (2026-12-10)
 > **Scope:** `POST /api/v1/admin/products/{id}/merge`; `SoftwareProduct.FollowMergeOf`; `MergedProducts` and its use in the search, the product page, the entry detail, the comparison, „Meine Beiträge“, the identity read and the Workspace's view of a candidate's entry; a duplicate's id answers its target, and S41 and S51 replace their address; one merged product in the test directory. Part a (the product requests): `S8-22a_s81_requests.md`, PR #558, merged. **Not in this task (S8-23):** the screen S81. **No EF migration**, no new package, project or project reference, no UI string.
 > **Owner decisions:** from the plan of S8-22 (2026-12-10): **4 (a)** the API answers a duplicate's id with the target's content and the target's id, and S41 and S51 replace their address · **5 (a)** chains are flattened at merge time, so every read folds with one join · O-S8-5 (a) the merge is written to the administration log. No new decision was needed.
 
