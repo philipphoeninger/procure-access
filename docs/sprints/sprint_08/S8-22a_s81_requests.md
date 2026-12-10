@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-22, part a (of 3 points) · **Issues:** none
 > **Requirements / invariants:** R-ADM-02 (server, the requests), R-CTR-04 (the e-mails); no invariant changes status — **TEN-06** gains the first endpoints of `PlatformAdmin`, **ARC-07** a third creator of a product identity, **PUB-07** the matches of the administration's list and the identity read; cases for PUB-03, PRV-03, PRV-04, TEN-01, TEN-04, OPS-03, SIG-02. New versions `TESTING_v158.md` (V620 – V626; v156 deleted), `ARCHITECTURE_v145.md` (C233; v143 deleted), SPEC v2.100 (§8.29, §8.30)
-> **Status:** done — pull request open (2026-12-10)
+> **Status:** done — pull request #558 open (2026-12-10)
 > **Scope:** the policy `PlatformAdmin` with its TEN-06 rows and test user; `GET /api/v1/admin/product-identity-requests`, `POST …/{id}/accept`, `POST …/{id}/reject`; the two e-mails to the requester; the stored administration log with its Directory migration; `GET /api/v1/directory/products/{id}/identity` and S51's read of it. **Not in this part (S8-22b):** `POST /api/v1/admin/products/{id}/merge`, the folding of a duplicate's entries in every directory read, the redirect of a duplicate's address, the merged product of the seeder. **Not in S8-22 (S8-23):** the screen S81. **One EF migration** (Directory: `AddAdministrationLog`); no new package, project or project reference, no UI string.
 > **Owner decisions (2026-12-10, on the plan: „1a 2a 3a 4a 5a 6a 7a“):** **O-S8-5 / 1 (a)** a stored, append-only administration log in the Directory module for accept, reject and merge; role changes stay console-logged until M7 (TD-43); no read endpoint · **2 (a)** S51 reads a product through a signed-in identity read, so the link of the acceptance e-mail leads to a form; the public product page keeps „only with a visible entry“ · **3 (a)** accept always creates a new product; the list shows the matches and the administrator rejects a product that is listed already · **4 (a)** a duplicate's id answers its target's content and S41 and S51 replace their address (S8-22b) · **5 (a)** chains are flattened at merge time (S8-22b) · **6 (a)** the decision stands when the e-mail cannot be sent or the account is gone, the answer says `requesterNotified: false`; the reason of a rejection is required, at most 1 000 characters, stored in the log · **7 (a)** the split a / b.
 
@@ -78,7 +78,7 @@ With the checklist of `/engineering:code-review` on the whole diff.
 | 1 | `dotnet format ProcureAccess.sln --verify-no-changes` | ✅ |
 | 2 | `dotnet build ProcureAccess.sln -warnaserror …` | ✅ 0 warnings |
 | 3 | Unit (1 346), Architecture (84) | ✅ |
-| 4 | Integration | first full run: 3 302 tests of the solution, 4 failed (R7, R10) — fixed, their classes run again ✅; the second full run: see the pull request |
+| 4 | Integration | first full run: 3 302 tests of the solution, 4 failed (R7, R10) — fixed; second full run ✅ 3 302 of 3 302 (unit, architecture, integration) |
 | 5 | Client: `ng test` of `features/directory` (209), `npm run lint` | ✅ |
 | 6 | `check-invariants`, `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images` | ✅ |
 | 7 | `reuse lint` (Docker) | ✅ 2 154 / 2 154 |
