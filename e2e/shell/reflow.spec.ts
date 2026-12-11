@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1473,6 +1473,78 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.locator('mat-error')).toHaveText(['Bitte geben Sie Produktname an.', 'Bitte geben Sie Anbieter an.']);
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S52 with the error summary at 320 px');
+  });
+
+  test('S55 without a vendor profile, steps 1 and 2 with their error summaries and step 3 with K6 need no horizontal scrolling (Figma S55-M)', async ({ page }, testInfo) => {
+    // Nothing is published: S55 sends its publication only in step 5 (S8-20). The seeded user has no
+    // profile; the vendor profile of the second visit is a routed answer, so no account changes.
+    await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+
+    // R-VEN-01: without a vendor or auditor profile, the profile creation comes first
+    await page.goto('/beitragen/pruefergebnis');
+    await expect(page.getByRole('heading', { level: 1, name: 'Prüfergebnis veröffentlichen' })).toBeVisible();
+    await expect(main.getByText(/^Um ein Prüfergebnis zu veröffentlichen, legen Sie zuerst ein Beitragsprofil/)).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Neues Beitragsprofil anlegen' })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 without a vendor profile at 320 px');
+
+    await page.route('**/api/v1/contributor-profiles', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: [{ id: '0e2e0000-0000-4000-8000-0000000000c5', displayName: 'Prüfstelle für barrierefreie Informationstechnik', kind: 'auditor', createdAt: '2026-12-01T09:00:00Z' }] })
+        : route.continue(),
+    );
+    await page.reload();
+
+    // Step 1 with the text line instead of the step list, checked empty (R-VEN-02, Figma S55-M)
+    await expect(main.getByText('Schritt 1 von 5: Produkt')).toBeVisible();
+    // Material adds `mat-form-field-animations-enabled` 300 ms after a field starts (see register.spec.ts)
+    await expect(main.locator('mat-form-field', { has: page.getByRole('textbox', { name: 'Produktname' }) })).toHaveClass(/mat-form-field-animations-enabled/);
+    await expectReflow(page);
+    await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 step 1 with the error summary at 320 px');
+
+    await main.getByRole('textbox', { name: 'Produktname' }).fill('Bewerbermanagementsystem für Kommunalverwaltungen und Zweckverbände');
+    await main.getByRole('textbox', { name: 'Anbieter' }).fill('Beispiel Software für die öffentliche Verwaltung GmbH');
+    // `pa-filter-option` takes its state from the page after the click, so `check()` would read it too early
+    const web = main.getByRole('checkbox', { name: 'Website oder Webanwendung', exact: true });
+    await web.click();
+    await expect(web).toBeChecked();
+    // A name of the seeded directory may be offered: then „Keines davon“ is chosen
+    await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+    const newProduct = main.getByRole('radio', { name: /^Keines davon/ });
+    const stepTwo = main.getByRole('heading', { level: 2, name: 'Prüfung' });
+    await expect(stepTwo.or(newProduct)).toBeVisible();
+    if (await newProduct.isVisible()) {
+      await newProduct.check();
+      await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+    }
+
+    // Step 2 with „Ja“, one evidence card and its error summary (R-VEN-03, Figma S55-2)
+    await expect(stepTwo).toBeFocused();
+    await main.getByRole('radio', { name: 'Ja' }).check();
+    await main.getByRole('textbox', { name: 'Prüfende Stelle' }).fill('Prüfstelle für barrierefreie Informationstechnik der Freien und Hansestadt Hamburg');
+    await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 step 2 with an evidence card and the error summary at 320 px');
+
+    // At 320 px the empty select's label covers its centre, so the list opens from the keyboard
+    await main.getByRole('combobox', { name: 'Art der Prüfung' }).press('Enter');
+    await page.getByRole('option', { name: 'BIK BITV-Test (Web)' }).click();
+    await main.getByRole('textbox', { name: 'Datum der Prüfung' }).fill('14.03.2026');
+    await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+
+    // Step 3 with the product parts and K6 in its compact form (R-VEN-04)
+    await expect(main.getByRole('heading', { level: 2, name: 'Kriterien (optional)' })).toBeFocused();
+    const audio = main.getByRole('checkbox', { name: 'Audio', exact: true });
+    await audio.click();
+    await expect(audio).toBeChecked();
+    await expect(main.locator('pa-assessment-input').first()).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 step 3 with K6 at 320 px');
   });
 
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {

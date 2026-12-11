@@ -13,13 +13,13 @@ const WEB = { id: 'web', name: 'Website oder Webanwendung', hint: null, excluded
 
 function apis(product: ReturnType<typeof vi.fn>, options: ReturnType<typeof vi.fn>) {
   return {
-    directory: { product } as unknown as DirectoryApiService,
+    directory: { productIdentity: product } as unknown as DirectoryApiService,
     catalog: { getFilterOptions: options } as unknown as CatalogApiService,
   };
 }
 
 describe('loadExperienceReport (S51 resolver)', () => {
-  it('reads the product and the app types of the active release', async () => {
+  it('reads the identity of the product — not the page, which a product without an entry lacks — and the app types of the active release', async () => {
     const options = vi.fn().mockResolvedValue({ release: 'T.1', layers: { useCases: [], appTypes: [WEB], productParts: [], testTypes: [] } });
     const { directory, catalog } = apis(vi.fn().mockResolvedValue({ id: 'p-1', name: 'BewerberPro' }), options);
 

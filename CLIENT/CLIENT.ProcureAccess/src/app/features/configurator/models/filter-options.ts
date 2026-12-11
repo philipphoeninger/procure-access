@@ -53,3 +53,15 @@ export interface ProductPartOption extends FilterOption {
 export interface TestTypeOption extends FilterOption {
   url: string;
 }
+
+/**
+ * Hint lines of step 2 by app-type key (UX copy §5.4, `criteria.select.step2.*.hint`); the app
+ * types without one have no hint. The catalog `hint` of the answer holds the same text and is not
+ * shown, so the wording has one source. S10 step 2 and S55 step 1 show them.
+ */
+export const APP_TYPE_HINT_KEYS: Readonly<Record<string, string>> = {
+  softwareOpen: 'criteria.select.step2.open.hint',
+  mobileOpen: 'criteria.select.step2.open.hint',
+  softwareClosed: 'criteria.select.step2.closed.hint',
+  mobileClosed: 'criteria.select.step2.closedMobile.hint',
+};

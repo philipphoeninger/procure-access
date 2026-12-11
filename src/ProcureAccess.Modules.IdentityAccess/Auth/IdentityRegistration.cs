@@ -39,7 +39,11 @@ internal static class IdentityRegistration
         services.AddAuthorizationBuilder()
                 .AddPolicy(IdentityAccessPolicies.ConfirmedEmail, policy => policy
                     .RequireAuthenticatedUser()
-                    .AddRequirements(new ConfirmedEmailRequirement()));
+                    .AddRequirements(new ConfirmedEmailRequirement()))
+                // The platform's administration (S8-22a, TEN-06): the role alone, held by the owner in operation (SPEC SD22).
+                .AddPolicy(IdentityAccessPolicies.PlatformAdmin, policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireRole(PlatformRoles.PlatformAdmin));
         services.AddScoped<IAuthorizationHandler, ConfirmedEmailHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ConfirmedEmailResultHandler>();
 

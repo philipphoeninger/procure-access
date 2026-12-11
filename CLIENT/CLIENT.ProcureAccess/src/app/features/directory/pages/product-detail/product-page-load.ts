@@ -25,8 +25,10 @@ export class ProductPageLoad {
  * Reads the header facts and the entries side by side — compared with the list S41 compared with
  * last (owner decision S7-29 D1 (a)), else public. When the comparison fails (the list was deleted,
  * the session ended) the public entries follow, and the list is forgotten if they arrive. A product
- * without a page — unknown, merged, without a visible entry (404, SPEC v2.77-4), or a malformed id
- * (404 by the route constraint) — is „not found“, any other failure the server's. `fresh` reads
+ * without a page — unknown or without a visible entry (404, SPEC v2.77-4), or a malformed id
+ * (404 by the route constraint) — is „not found“, any other failure the server's. A product merged
+ * into another is answered with that product, whose id the answer names: the resolver then replaces
+ * the address (S8-22b). `fresh` reads
  * past the browser cache: a signed-in reader sees their own report or withdrawal at once (S8-16a).
  */
 export async function loadProductPage(

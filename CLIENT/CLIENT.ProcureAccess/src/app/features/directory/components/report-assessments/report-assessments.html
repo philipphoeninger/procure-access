@@ -4,9 +4,11 @@ SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
 SPDX-License-Identifier: MIT
 -->
 
-<pa-notice kind="info">
-  <p>{{ 'contribute.report.assessment.note' | translate }}</p>
-</pa-notice>
+@if (noteKey(); as key) {
+  <pa-notice kind="info">
+    <p>{{ key | translate }}</p>
+  </pa-notice>
+}
 
 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-report-assessments__search">
   <mat-label>{{ 'criteria.list.search' | translate }}</mat-label>
@@ -15,9 +17,12 @@ SPDX-License-Identifier: MIT
 
 @for (group of groups(); track group.id) {
   <div class="pa-report-assessments__group">
-    <h2 class="pa-report-assessments__group-title" [id]="groupHeadingId(group)">
-      {{ group.name ?? ('contribute.report.assessment.generalPart' | translate) }}
-    </h2>
+    @let groupName = group.name ?? ('contribute.report.assessment.generalPart' | translate);
+    @if (headingLevel() === 3) {
+      <h3 class="pa-report-assessments__group-title" [id]="groupHeadingId(group)">{{ groupName }}</h3>
+    } @else {
+      <h2 class="pa-report-assessments__group-title" [id]="groupHeadingId(group)">{{ groupName }}</h2>
+    }
     @for (criterion of group.criteria; track criterion.criterionRevisionId) {
       <pa-assessment-input
         [criterionTitle]="title(criterion)"

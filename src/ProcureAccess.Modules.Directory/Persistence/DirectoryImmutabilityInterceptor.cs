@@ -98,6 +98,7 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
 
         context.ChangeTracker.DetectChanges();
         ThrowOnChangedEntryIdentity(context);
+        ThrowOnChangedAdministrationLog(context);
         var entries = context.ChangeTracker.Entries().Where(e => ImmutableTypes.Contains(e.Metadata.ClrType)).ToList();
         var newVersions = entries
             .Where(e => e is { Entity: PublishedEntryVersion, State: EntityState.Added })
@@ -152,6 +153,15 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
         }
     }
 
+    /// <summary>The administration log is append-only (SPEC R-ADM-02, owner decision O-S8-5): a row is added and then stays as it is.</summary>
+    private static void ThrowOnChangedAdministrationLog(DbContext context)
+    {
+        if (context.ChangeTracker.Entries<AdministrationLogEntry>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new AdministrationLogChangeException();
+        }
+    }
+
     /// <summary>The version a child row belongs to; every child names it in <c>PublishedEntryVersionId</c>.</summary>
     private static Guid VersionIdOf(EntityEntry child) =>
         (Guid)child.Property(nameof(PublishedAssessment.PublishedEntryVersionId)).CurrentValue!;
@@ -172,3 +182,7 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
 
 /// <summary>Thrown when a save would change, delete or extend a stored version (PUB-13), or change the identity of a stored entry.</summary>
 internal sealed class PublishedVersionChangeException(string message) : InvalidOperationException(message);
+
+/// <summary>Thrown when a save would change or delete a row of the administration log.</summary>
+internal sealed class AdministrationLogChangeException()
+    : InvalidOperationException("The administration log is append-only: its rows are never changed or deleted.");

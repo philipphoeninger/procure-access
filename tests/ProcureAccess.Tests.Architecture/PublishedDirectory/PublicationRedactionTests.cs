@@ -34,12 +34,19 @@ public class PublicationRedactionTests
         ["Organization", "Organisation", "Tenant", "Membership", "User", "Account", "Email", "Project"];
 
     /// <summary>
-    /// The one property of the Directory that names an account (owner decision S8-13 2 (a), S8-13b):
-    /// who proposed a product, on the request row that is never published and is tied to no
+    /// The properties of the Directory that name an account. The first (owner decision S8-13 2 (a),
+    /// S8-13b): who proposed a product, on the request row that is never published and is tied to no
     /// contributor profile and no entry — so it says nothing about who wrote which statement.
-    /// A second name here is a new decision.
+    /// Another name here is a new decision.
     /// </summary>
-    private static readonly string[] MayNameAnAccount = ["ProductIdentityRequest.RequestedByUserId"];
+    private static readonly string[] MayNameAnAccount =
+    [
+        "ProductIdentityRequest.RequestedByUserId",
+
+        // The PlatformAdmin who decided a request or merged a duplicate (R-ADM-02 „logged with user and timestamp“;
+        // owner decision O-S8-5 (a), S8-22a): the row names no requester, profile or entry and is read by no endpoint.
+        "AdministrationLogEntry.PerformedByUserId",
+    ];
 
     /// <summary>The types that may name the candidate product a workspace publication came from: the input and the entry.</summary>
     private static readonly Type[] MayNameTheSourceCandidate = [typeof(PublicationRequest), typeof(PublishedEntry)];

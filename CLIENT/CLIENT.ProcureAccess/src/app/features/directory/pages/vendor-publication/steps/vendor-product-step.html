@@ -1,0 +1,131 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let d = draft();
+@if (summary().length > 0) {
+  <!-- Only with lines: an empty one would add a gap to the card -->
+  <pa-error-summary [items]="summary()" />
+}
+
+<!-- Produktname first, its matches directly below (U57) -->
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__narrow">
+  <mat-label>{{ 'vendor.step1.search' | translate }}</mat-label>
+  <input matInput type="text" autocomplete="off" required [id]="ids.name" name="productName"
+    [formControl]="d.name" [errorStateMatcher]="errorState" />
+  @if (message('name'); as message) {
+    <mat-error>{{ message.key | translate: message.params }}</mat-error>
+  }
+</mat-form-field>
+
+@if (d.matches().length > 0) {
+  <fieldset class="pa-vendor-step__group" [attr.aria-describedby]="productError() ? ids.productError : null">
+    <legend class="pa-vendor-step__text">{{ 'vendor.step1.matches' | translate }}</legend>
+    @if (productError(); as error) {
+      <p class="pa-vendor-step__error" [id]="ids.productError">{{ error.key | translate: error.params }}</p>
+    }
+    <mat-radio-group class="pa-vendor-step__options" [name]="ids.products" [value]="d.product()"
+      (change)="chooseProduct($event.value)">
+      @for (match of d.matches(); track match.id) {
+        <mat-radio-button [id]="productOptionId(match.id)" [value]="match.id">
+          <span class="pa-vendor-step__option">
+            <!-- &ngsp; keeps a space between the lines in the accessible name -->
+            <span>{{ match.name }}</span>
+            @if (matchVendor(match.vendor); as vendor) {
+              &ngsp;<span class="pa-vendor-step__option-detail">{{ vendor.key | translate: vendor.params }}</span>
+            }
+            @if (match.websiteUrl) {
+              &ngsp;<span class="pa-vendor-step__option-detail">{{ match.websiteUrl }}</span>
+            }
+          </span>
+        </mat-radio-button>
+      }
+      <mat-radio-button [id]="productOptionId(newProduct)" [value]="newProduct">
+        {{ 'vendor.step1.new' | translate: { name: matchedName() } }}
+      </mat-radio-button>
+    </mat-radio-group>
+  </fieldset>
+}
+
+<div class="pa-vendor-step__pair">
+  @if (d.chosenMatch(); as match) {
+    <!-- A product of the directory keeps its stored vendor and website (SPEC §8.26): read only -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'vendor.step1.vendorName' | translate }}</mat-label>
+      <input matInput type="text" readonly [id]="ids.vendor" name="vendor" [value]="match.vendor ?? ''" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'vendor.step1.website' | translate }}</mat-label>
+      <input matInput type="url" readonly [id]="ids.website" name="website" [value]="match.websiteUrl ?? ''" />
+    </mat-form-field>
+  } @else {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'vendor.step1.vendorName' | translate }}</mat-label>
+      <input matInput type="text" autocomplete="off" required [id]="ids.vendor" name="vendor"
+        [formControl]="d.vendor" [errorStateMatcher]="errorState" />
+      @if (message('vendor'); as message) {
+        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+      }
+    </mat-form-field>
+    <!-- „Webseite des Produkts“ is optional: the UX copy writes no „(optional)“ into its label -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'vendor.step1.website' | translate }}</mat-label>
+      <input matInput type="url" autocomplete="off" [id]="ids.website" name="website"
+        [formControl]="d.website" [errorStateMatcher]="errorState" />
+      @if (message('website'); as message) {
+        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+      }
+    </mat-form-field>
+  }
+</div>
+
+<!-- The question is the visible label above the field (as S51's questions); chips with a searchable list (H19) -->
+<div class="pa-vendor-step__question-field">
+  <label class="pa-vendor-step__question" [id]="ids.useCaseQuestion" [for]="ids.useCases">{{ 'vendor.step1.useCases' | translate }}</label>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__narrow">
+    <mat-chip-grid #useCaseChips [attr.aria-labelledby]="ids.useCaseQuestion">
+      @for (id of d.useCases(); track id) {
+        <mat-chip-row (removed)="removeUseCase(id)">
+          {{ useCaseName(id) }}
+          <button matChipRemove type="button" [attr.aria-label]="'vendor.step1.useCases.remove' | translate: { name: useCaseName(id) }">
+            <mat-icon aria-hidden="true">cancel</mat-icon>
+          </button>
+        </mat-chip-row>
+      }
+      <input [id]="ids.useCases" type="text" autocomplete="off" [formControl]="useCaseSearch"
+        [matChipInputFor]="useCaseChips" [matAutocomplete]="useCaseList" />
+    </mat-chip-grid>
+    <mat-autocomplete #useCaseList="matAutocomplete" (optionSelected)="addUseCase($event)">
+      @for (option of offeredUseCases(); track option.id) {
+        <mat-option [value]="option.id">{{ option.name }}</mat-option>
+      }
+    </mat-autocomplete>
+    <mat-hint>{{ 'common.multiSelect.hint' | translate }}</mat-hint>
+  </mat-form-field>
+</div>
+
+<!-- Required; the question is the legend inside the group (U57) -->
+<fieldset class="pa-vendor-step__group"
+  [attr.aria-describedby]="appTypeError() ? ids.appTypesHint + ' ' + ids.appTypesError : ids.appTypesHint">
+  <legend class="pa-vendor-step__legend">{{ 'vendor.step1.appTypes' | translate }}</legend>
+  <p class="pa-vendor-step__hint" [id]="ids.appTypesHint">{{ 'common.multiSelect.hint' | translate }}</p>
+  @if (appTypeError(); as error) {
+    <p class="pa-vendor-step__error" [id]="ids.appTypesError">{{ error.key | translate: error.params }}</p>
+  }
+  @for (appType of appTypes(); track appType.id) {
+    <pa-filter-option
+      [optionId]="'pa-vendor-app-type-' + appType.id"
+      [name]="appType.name"
+      [checked]="appTypeChecked(appType.id)"
+      [reasons]="reasons().get(appType.id) ?? []"
+      [hintKey]="appTypeHintKey(appType.id)"
+      (toggled)="toggleAppType(appType.id)"
+    />
+  }
+</fieldset>
+
+<pa-notice kind="info">
+  <p>{{ 'vendor.step1.context.hint' | translate }}</p>
+</pa-notice>

@@ -236,6 +236,21 @@ docker compose run --rm api roles revoke <email> <role>
 
 A change takes effect with the user's **next request**, without a new sign-in: every signed-in request checks the session and reads the user's roles again (🔧 `Session:SecurityStampValidationInterval`, `00:00:00`). A revoked role is gone from a running session at once and the user stays signed in; a granted role is there the same way. If a deployment raises the interval, a change waits at most that long. A browser tab that is already open may show the old state until it is reloaded — the server decides every request by the current roles. Each grant and revoke is logged with the user id and the role, never with the address.
 
+### 5.3 Product requests and the administration log
+
+A user with the role `PlatformAdmin` (§5.2) decides the product requests users send from „Produkt vorschlagen“ (`SPEC` R-ADM-02, §8.29): accepting one creates the product and e-mails the requester the link to the experience report for it, rejecting one e-mails the reason. Until the screen S81 exists (S8-23) the endpoints below `/api/v1/admin` are the only way; they need the session of that user and the antiforgery header. When the answer says `requesterNotified: false`, the decision stands but the e-mail was not sent (SMTP failure, or the account was deleted) — it is not sent again.
+
+**Merging a duplicate product** (`SPEC` §8.31): `POST /api/v1/admin/products/{id}/merge` with `{ "targetProductId": … }` marks the product `{id}` as a duplicate. Its entries are not changed; the directory shows them under the target, and the duplicate's address leads to the target. A merge cannot be undone — there is no endpoint for it, and setting `MergedIntoId` back by hand also needs the duplicates that followed it (see the log). After a merge a browser or proxy cache may show the old state of the search for up to an hour and of a product page for up to five minutes (🔧 `Directory:Entries:CacheAge`).
+
+Every decision and every merge is stored with user and time in `directory."AdministrationLog"`. Rows are only added, never changed or deleted, and no screen or endpoint shows them. To read the newest:
+
+```sql
+SELECT "PerformedAt", "Action", "PerformedByUserId", "ProductIdentityRequestId", "SoftwareProductId", "TargetSoftwareProductId", "Reason"
+FROM directory."AdministrationLog" ORDER BY "PerformedAt" DESC LIMIT 50;
+```
+
+`PerformedByUserId` is the account id of the administrator (`identity."Users"."Id"`). The table is part of the nightly dump (§7.1) like every other. Role grants and revokes are not in it: they stay in the application log (§5.2; TECH_DEBT TD-43).
+
 ---
 
 ## 6. Logs and health

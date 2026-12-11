@@ -27,10 +27,12 @@ let nextId = 0;
  * The optional single-criteria assessment of S51 „Zusätzlich einzelne Kriterien einschätzen“
  * (SPEC R-CTR-03; Handoff §5.1 S51, §4.6): the requirement criteria the server offers for the
  * stated app types (SPEC §8.25), grouped by product part — „Allgemeine Kriterien“ first for the
- * criteria of no part (owner decision S8-16 5 (a)) — each group under an H2, and searchable.
+ * criteria of no part (owner decision S8-16 5 (a)) — each group under an H2 (an H3 in S55 step 3,
+ * below its step heading), and searchable.
  *
  * - `contribute.report.assessment.note` as an info notice above: the assessments are a list at the
- *   report, never counted (SIG-12, SIG-14).
+ *   report, never counted (SIG-12, SIG-14). S55 step 3 has its own intro and passes no notice
+ *   (`noteKey` null, S8-19).
  * - The search field `criteria.list.search` filters by number, title and plain-language title;
  *   the shown count is announced (`common.results.shown`, at most once a second), without a match
  *   `criteria.list.emptyFilter` shows.
@@ -38,7 +40,7 @@ let nextId = 0;
  *   eingeschätzt“ (the default), radios from 600 px, the compact form below; no autosave — the
  *   choices live in `assessments` until the report is sent, also while the search hides them.
  *
- * @spec docs/SPEC_v2.md R-CTR-03, §8.25; docs/design_handoff_procureaccess_v1.md §4.6, §5.1 (S51)
+ * @spec docs/SPEC_v2.md R-CTR-03, R-VEN-04, §8.25; docs/design_handoff_procureaccess_v1.md §4.6, §5.1 (S51, S55)
  * @invariants CAT-15, SIG-12, A11Y-01
  */
 @Component({
@@ -55,6 +57,10 @@ export class ReportAssessmentList {
   /** The offered criteria in catalog order (SPEC §8.25). */
   readonly criteria = input.required<readonly ContributionCriterion[]>();
   readonly layout = input<AssessmentLayout>('radios');
+  /** The level of the group headings: 2 below S51's H1, 3 below the step heading of S55. */
+  readonly headingLevel = input<2 | 3>(2);
+  /** The info notice above the list; null for none (S55 step 3). */
+  readonly noteKey = input<string | null>('contribute.report.assessment.note');
   /** The choices by criterion revision id; a criterion without an entry is „Nicht eingeschätzt“. */
   readonly assessments = model<ReportAssessments>(new Map());
 

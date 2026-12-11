@@ -75,9 +75,29 @@ public static class TestUsers
         Roles: [PlatformRoles.Moderator],
         Permissions: [PlatformPermissions.ModerationReview]);
 
+    /// <summary>
+    /// A signed-in user with the <c>PlatformAdmin</c> role — in operation the owner (SPEC SD22) —,
+    /// for the administration of the product identities (R-ADM-02, TEN-06; S8-22a). The role
+    /// carries no permission claim.
+    /// </summary>
+    public static readonly TestUser PlatformAdmin = new(
+        Name: "platform-admin",
+        Id: "00000000-0000-0000-0000-00000000a003",
+        Email: "platform-admin@example.test",
+        Roles: [PlatformRoles.PlatformAdmin],
+        Permissions: []);
+
+    /// <summary>A signed-in user with the <c>CatalogEditor</c> role: a platform role that is not the administration's (TEN-06).</summary>
+    public static readonly TestUser CatalogEditor = new(
+        Name: "catalog-editor",
+        Id: "00000000-0000-0000-0000-00000000a004",
+        Email: "catalog-editor@example.test",
+        Roles: [PlatformRoles.CatalogEditor],
+        Permissions: []);
+
     /// <summary>All fixture users, looked up by <see cref="TestUser.Name"/>.</summary>
     public static readonly IReadOnlyDictionary<string, TestUser> ByName =
-        new[] { Member, Moderator, OwnerA, EditorA, ReaderA, OwnerB, EditorB, ReaderB }
+        new[] { Member, Moderator, PlatformAdmin, CatalogEditor, OwnerA, EditorA, ReaderA, OwnerB, EditorB, ReaderB }
             .ToDictionary(u => u.Name, StringComparer.Ordinal);
 
     /// <summary>A tenant user without roles or permissions; its rights come from its membership alone.</summary>

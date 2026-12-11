@@ -4,7 +4,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
-import { KONTOR_PRODUCT, OFFICE_PRODUCT } from '../support/directory';
+import { KONTOR_PRODUCT, MERGED_PRODUCT, OFFICE_PRODUCT } from '../support/directory';
 import { arrowToOption, settled, tabTo } from '../support/keyboard';
 
 /**
@@ -90,6 +90,18 @@ test.describe('S41 Produktseite', () => {
     await page.keyboard.press('Enter');
     await expect(sort).toContainText('Name');
     await expect(sort).toBeFocused();
+  });
+
+  test('INV:PUB-07 a product shows the entries of the duplicate merged into it, and the duplicate is listed nowhere (R-ADM-02)', async ({ page }) => {
+    await openProduct(page, MERGED_PRODUCT.name, MERGED_PRODUCT.name);
+
+    await expect(main(page).getByRole('region', { name: 'Unabhängige Angaben' }).locator('pa-entry-row')).toHaveCount(MERGED_PRODUCT.entries);
+    await expect(main(page).getByText(`${MERGED_PRODUCT.entries} unabhängige Einträge`)).toBeVisible();
+
+    await page.goto(`/produkte?q=${encodeURIComponent(MERGED_PRODUCT.duplicate)}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
+    await expect(main(page).getByRole('link', { name: MERGED_PRODUCT.duplicate, exact: true })).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'Produkt vorschlagen' })).toBeVisible();
   });
 
   test('a product address without a page shows „Seite nicht gefunden“', async ({ page }) => {

@@ -16,8 +16,9 @@ namespace ProcureAccess.Modules.Directory.Entries;
 /// <summary>
 /// <c>GET /api/v1/directory/products/{id}</c>, <c>…/products/{id}/entries</c> and
 /// <c>…/entries/{id}</c>: the product page S41 and the entry detail S42 (ARCHITECTURE §7.2, §7.3;
-/// SPEC R-ENT-01 – R-ENT-09). Read only. A product that is merged, unknown or without a visible
-/// entry, and an entry that is unknown, hidden or an experience report, answer 404.
+/// SPEC R-ENT-01 – R-ENT-09). Read only. A product that is unknown or without a visible entry,
+/// and an entry that is unknown, hidden or an experience report, answer 404. The id of a product
+/// merged into another answers that product, with its id (S8-22b).
 /// </summary>
 /// <remarks>
 /// <para><b>Two variants of the entries and of the entry detail.</b> Without
@@ -59,7 +60,8 @@ internal static class ProductPageEndpoints
             .WithSummary("The header of a product page: the identity and the number of visible statements of each kind")
             .WithDescription(
                 "Public. Facts only: no value says anything about the accessibility of the product. " +
-                "404 for a product that is unknown, merged into another or has no visible entry.")
+                "The id of a product merged into another answers that product, with its id and with the statements of " +
+                "both. 404 for a product that is unknown or has no visible entry.")
             .Produces<DirectoryProductResponse>(StatusCodes.Status200OK, "application/json")
             .Produces(StatusCodes.Status304NotModified)
             .ProducesProblem(StatusCodes.Status404NotFound);

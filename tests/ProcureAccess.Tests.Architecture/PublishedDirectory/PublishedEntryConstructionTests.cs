@@ -108,7 +108,8 @@ public partial class PublishedEntryConstructionTests
     /// Flow D's <c>ContributionService</c>, which publishes and never creates a product (PUB-03),
     /// and since S8-17 Flow E's <c>VendorPublicationService</c>, which may create one like Flow B —
     /// the three services of ARC-07 — and beside them only the seeder of the test directory,
-    /// which runs in Development and E2E alone (S7-24, SEC-06).
+    /// which runs in Development and E2E alone (S7-24, SEC-06). Since S8-22a the PlatformAdmin's
+    /// acceptance of a product request creates an identity too, without publishing anything.
     /// </summary>
     [Fact(DisplayName = "INV:ARC-07 INV:PUB-03 " + nameof(FactoryAndResolverCreate_ProductionSources_AreCalledOnlyByTheWritePaths))]
     [Trait("Invariant", "ARC-07")]
@@ -123,6 +124,9 @@ public partial class PublishedEntryConstructionTests
         ];
         string[] callers = [.. creators, DirectoryModuleFolder + "/Contribution/ContributionService.cs"];
 
+        // The PlatformAdmin's acceptance of a product request creates the identity Flow D may not (S8-22a, R-ADM-02); it publishes nothing.
+        creators = [.. creators, DirectoryModuleFolder + "/Administration/ProductRequestAdministration.cs"];
+
         // Both types are internal to the module, so nothing outside it can call them.
         typeof(PublishedEntryFactory).IsPublic.ShouldBeFalse();
         typeof(ProcureAccess.Modules.Directory.Identity.ProductIdentityResolver).IsPublic.ShouldBeFalse();
@@ -130,7 +134,7 @@ public partial class PublishedEntryConstructionTests
         sources.Where(file => CountMatches(file.FullPath, FactoryCall()) > 0).Select(file => file.Path)
             .ShouldBe(callers, ignoreOrder: true, "Only a write path publishes through PublishedEntryFactory (ARC-07).");
         sources.Where(file => CountMatches(file.FullPath, IdentityCreation()) > 0).Select(file => file.Path)
-            .ShouldBe(creators, ignoreOrder: true, "Only Flows B and E create a product identity (ARC-07, PUB-03).");
+            .ShouldBe(creators, ignoreOrder: true, "Only Flows B and E and the acceptance of a product request create a product identity (ARC-07, PUB-03).");
 
         // The forms the scan has to see, and one it must not take for a call.
         FactoryCall().Count("var result = await factory.PublishAsync(request, ct);").ShouldBe(1);

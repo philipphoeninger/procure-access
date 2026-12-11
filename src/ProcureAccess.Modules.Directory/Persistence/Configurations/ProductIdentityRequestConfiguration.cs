@@ -27,6 +27,8 @@ internal sealed class ProductIdentityRequestConfiguration : IEntityTypeConfigura
         builder.Property(x => x.ProposedVendor).HasMaxLength(SoftwareProduct.NameMaxLength);
         builder.Property(x => x.ProposedWebsiteUrl).HasMaxLength(Text.UrlMaxLength);
         builder.Property(x => x.RequestedByUserId).IsRequired();
+        // Two administrators deciding the same request: the second save finds another state and fails (409, S8-22a).
+        builder.Property(x => x.State).IsConcurrencyToken();
         builder.HasIndex(x => new { x.State, x.CreatedAt });
         builder.HasIndex(x => x.RequestedByUserId);
     }

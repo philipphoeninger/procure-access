@@ -11,7 +11,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse, IDENTITY_MATCH_NAME_MIN_LENGTH, ProductIdentityMatch } from '../../models/directory';
 import { ContributionCriteria, ContributionRequest, ContributionResult } from '../../models/experience-report';
 import { MyContribution, MyContributions } from '../../models/my-contributions';
-import { DirectoryProduct, EntryDetail, ProductEntries } from '../../models/product-page';
+import { DirectoryProduct, EntryDetail, ProductEntries, ProductIdentity } from '../../models/product-page';
 import { ProductRequest, ProductRequestResult } from '../../models/product-request';
 
 /**
@@ -65,14 +65,27 @@ export class DirectoryApiService {
   }
 
   /**
-   * `GET /api/v1/directory/products/{id}`: the header facts of S41; 404 for an unknown, merged or
-   * empty product. S41 shows every failure in place („Seite nicht gefunden“ or the S80 text).
+   * `GET /api/v1/directory/products/{id}`: the header facts of S41; 404 for an unknown or empty
+   * product; the id of a product merged into another answers that product, with its `id` (S8-22b). S41 shows every failure in place („Seite nicht gefunden“ or the S80 text).
    */
   product(productId: string, fresh = false): Promise<DirectoryProduct> {
     return firstValueFrom(
       this.http.get<DirectoryProduct>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}`, {
         context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
         cache: cacheOf(fresh),
+      }),
+    );
+  }
+
+  /**
+   * `GET /api/v1/directory/products/{id}/identity` (SPEC §8.30; S8-22a): name and vendor of a stored
+   * product for the signed-in user — also of one the administration took from a product request,
+   * which has no entry and therefore no page yet. S51 shows every failure in place.
+   */
+  productIdentity(productId: string): Promise<ProductIdentity> {
+    return firstValueFrom(
+      this.http.get<ProductIdentity>(`${this.apiUrl}/v1/directory/products/${encodeURIComponent(productId)}/identity`, {
+        context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
       }),
     );
   }

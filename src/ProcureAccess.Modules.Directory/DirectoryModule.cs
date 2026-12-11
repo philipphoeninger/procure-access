@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ProcureAccess.Modules.Directory.Administration;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Entries;
@@ -19,6 +20,7 @@ using ProcureAccess.Modules.Directory.Search;
 using ProcureAccess.Modules.Directory.Seeding;
 using ProcureAccess.Modules.Directory.VendorPublications;
 using ProcureAccess.Modules.Directory.Withdrawal;
+using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
 
 namespace ProcureAccess.Modules.Directory;
@@ -38,8 +40,10 @@ namespace ProcureAccess.Modules.Directory;
 /// signed-in user (<c>…/products/identity-matches</c>), since S8-13 the write path of Flow D
 /// (<c>POST …/products/{id}/contributions</c>), since S8-13b the criteria a report may assess
 /// (<c>GET …/contribution-criteria</c>) and the product request (<c>POST …/product-identity-requests</c>);
-/// Flow E follows with the next tasks of migration
-/// step 6.
+/// since S8-22a the identity of a stored product for the report form (<c>GET …/products/{id}/identity</c>)
+/// and, below <c>/admin</c>, the PlatformAdmin's product requests (list, accept, reject), since S8-22b
+/// the merge of a duplicate product (<c>POST /admin/products/{id}/merge</c>), which every read folds
+/// into its target.
 /// </summary>
 public static class DirectoryModule
 {
@@ -81,6 +85,11 @@ public static class DirectoryModule
         // The product request of Flow D (S52, PUB-03; S8-13b); its 🔧 review time stops the start when unusable.
         services.AddSingleton(ProductRequestSettings.From(configuration));
 
+        // S81: the PlatformAdmin's list of product requests with accept and reject (R-ADM-02; S8-22a).
+        services.AddScoped<ProductRequestAdministration>();
+        // S81: merging a duplicate product into its target (R-ADM-02, PUB-07; S8-22b).
+        services.AddScoped<ProductMergeAdministration>();
+
         // Flow E: the test result of a vendor or an auditor, without an organisation or a project (PUB-04, PUB-08; S8-17).
         services.AddScoped<VendorPublicationService>();
 
@@ -103,8 +112,9 @@ public static class DirectoryModule
     }
 
     /// <summary>
-    /// Maps the directory endpoints (ARCHITECTURE §7.2) as minimal APIs below <c>/directory</c> of
-    /// the host's versioned group <c>/api/v{version}</c>. Map it before the Swagger set-up.
+    /// Maps the directory endpoints (ARCHITECTURE §7.2) as minimal APIs below <c>/directory</c> — and
+    /// the administration of the product identities below <c>/admin</c> — of the host's versioned
+    /// group <c>/api/v{version}</c>. Map it before the Swagger set-up.
     /// </summary>
     public static IEndpointRouteBuilder MapDirectoryEndpoints(this IEndpointRouteBuilder routes)
     {
@@ -114,12 +124,19 @@ public static class DirectoryModule
         // Signed in, not public: the literal segment wins over the product page's {id:guid}.
         IdentityMatchesEndpoint.Map(directory);
         ProductPageEndpoints.Map(directory);
+        // Signed in: the identity of a stored product, also of one without an entry (S51; S8-22a).
+        ProductIdentityEndpoint.Map(directory);
         ContributionEndpoint.Map(directory);
         ContributionCriteriaEndpoint.Map(directory);
         ProductRequestEndpoint.Map(directory);
         VendorPublicationEndpoints.Map(directory);
         WithdrawalEndpoint.Map(directory);
         MyContributionsEndpoint.Map(directory);
+
+        // The platform's administration (ARCHITECTURE §7.2, SPEC R-ADM-02): PlatformAdmin only (TEN-06).
+        var admin = routes.MapGroup("/admin").WithTags("Administration").RequireAuthorization(IdentityAccessPolicies.PlatformAdmin);
+        ProductRequestAdminEndpoints.Map(admin);
+        ProductMergeEndpoint.Map(admin);
         return routes;
     }
 

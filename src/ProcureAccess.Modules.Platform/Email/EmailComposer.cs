@@ -94,8 +94,8 @@ internal sealed partial class EmailComposer(EmailTexts texts)
         return true;
     }
 
-    /// <summary>The text key of the message type, the values of its placeholders and its link.</summary>
-    private (string Key, Dictionary<string, string> Values, string Link) Describe(EmailMessage message)
+    /// <summary>The text key of the message type, the values of its placeholders and its link, if it has one.</summary>
+    private (string Key, Dictionary<string, string> Values, string? Link) Describe(EmailMessage message)
     {
         switch (message)
         {
@@ -114,6 +114,17 @@ internal sealed partial class EmailComposer(EmailTexts texts)
                         ("link", LinkText(invitation.Link)),
                         ("days", Number(invitation.ValidDays))),
                     LinkText(invitation.Link));
+            case ProductRequestAcceptedEmail accepted:
+                return (
+                    "email.productRequest.accepted",
+                    Values(("product", accepted.ProductName.Trim()), ("link", LinkText(accepted.Link))),
+                    LinkText(accepted.Link));
+            case ProductRequestRejectedEmail rejected:
+                // No link: this e-mail leads nowhere.
+                return (
+                    "email.productRequest.rejected",
+                    Values(("product", rejected.ProductName.Trim()), ("reason", rejected.Reason.Trim())),
+                    null);
             default:
                 throw new ArgumentException($"Unknown message type {message.MessageType}.", nameof(message));
         }
@@ -176,7 +187,7 @@ internal sealed partial class EmailComposer(EmailTexts texts)
     /// The HTML part: the same text, one <c>p</c> per paragraph and <c>br</c> between its lines; the
     /// line that is the link becomes that link.
     /// </summary>
-    private static string Html(string subject, string text, string link)
+    private static string Html(string subject, string text, string? link)
     {
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\">\n<title>")
@@ -184,7 +195,7 @@ internal sealed partial class EmailComposer(EmailTexts texts)
             .Append("</title>\n</head>\n<body>\n");
         foreach (var paragraph in text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
         {
-            var lines = paragraph.Split('\n').Select(line => line == link
+            var lines = paragraph.Split('\n').Select(line => link is not null && line == link
                 ? $"<a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(link)}</a>"
                 : WebUtility.HtmlEncode(line));
             html.Append("<p>").Append(string.Join("<br>\n", lines)).Append("</p>\n");

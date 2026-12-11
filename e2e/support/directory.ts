@@ -21,7 +21,10 @@ import { expect, type Page } from '@playwright/test';
  * Every other spec only reads the directory: never publish into it.
  */
 
-/** Every seeded product is visible and none is merged: the plain search lists at least these, 20 per page. */
+/**
+ * The seeded products the search lists, 20 per page: every one is visible except {@link MERGED_PRODUCT}'s
+ * duplicate, which is merged into it and listed nowhere (S8-22b).
+ */
 export const SEEDED_PRODUCT_COUNT = 25;
 
 /**
@@ -52,6 +55,12 @@ export const HR_USE_CASE = { name: 'HR-Anwendung', count: 4 } as const;
  * entry of the vendor, one entry of an institution (Flow B) and two experience reports.
  */
 export const OFFICE_PRODUCT = { name: 'Beispiel Office', vendor: 'Beispiel GmbH', reports: 2 } as const;
+
+/**
+ * „Fortbildungskatalog Muster“ with one entry of its own and one of its duplicate „Fortbildungs-Katalog
+ * Muster“, which the seeder merges into it (S8-22b): both show as independent entries of the target.
+ */
+export const MERGED_PRODUCT = { name: 'Fortbildungskatalog Muster', duplicate: 'Fortbildungs-Katalog Muster', entries: 2 } as const;
 
 /**
  * „Urlaubsplaner Beispiel“: the product J3 reports on. No other spec reads its entries or counts, so

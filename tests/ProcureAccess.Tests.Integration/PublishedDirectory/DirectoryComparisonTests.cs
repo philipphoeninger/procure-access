@@ -499,7 +499,7 @@ public sealed partial class DirectoryComparisonTests(ApiFixture api) : Integrati
     }
 
     [Fact]
-    public async Task EntryDetail_UnknownHiddenReportOrOfAMergedProduct_Answers404AlsoForItsVersions()
+    public async Task EntryDetail_UnknownHiddenOrReport_Answers404AlsoForItsVersions_AnEntryOfAMergedProductNamesItsTarget()
     {
         var target = ASoftwareProduct().Named("Ziel").Build();
         var duplicate = ASoftwareProduct().Named("Ziel Duplikat").Build();
@@ -510,7 +510,8 @@ public sealed partial class DirectoryComparisonTests(ApiFixture api) : Integrati
         var flagged = APublishedEntry().PublishedBy(_institution.Id).About(target)
             .WithAssessment(_t1[MiniCatalog.Keys.PriorityAllLevels].RevisionId, Fulfillment.Fulfilled).Build();
         var report = AnExperienceReport().PublishedBy(_individual.Id).About(target).WithoutAssessments().Build();
-        var ofDuplicate = APublishedEntry().PublishedBy(_institution.Id).About(duplicate).Build();
+        var ofDuplicate = APublishedEntry().PublishedBy(_institution.Id).About(duplicate)
+            .WithAssessment(_t1[MiniCatalog.Keys.PriorityAllLevels].RevisionId, Fulfillment.Barrier).Build();
         await StoreAsync([
             .. withdrawn.RowsWithoutProduct, .. restricted.RowsWithoutProduct, .. flagged.RowsWithoutProduct,
             .. report.RowsWithoutProduct, .. ofDuplicate.RowsWithoutProduct]);
@@ -522,7 +523,7 @@ public sealed partial class DirectoryComparisonTests(ApiFixture api) : Integrati
         using var owner = CreateClient(TestUsers.OwnerA);
 
         // Owner decision S7-27b 2 (a): a report has no detail page.
-        foreach (var id in new[] { Guid.NewGuid(), withdrawn.Entry.Id, restricted.Entry.Id, report.Entry.Id, ofDuplicate.Entry.Id })
+        foreach (var id in new[] { Guid.NewGuid(), withdrawn.Entry.Id, restricted.Entry.Id, report.Entry.Id })
         {
             foreach (var response in new[]
             {
@@ -541,6 +542,32 @@ public sealed partial class DirectoryComparisonTests(ApiFixture api) : Integrati
 
         // A reported entry stays readable (owner decision S7-25 3 (a)).
         (await ReadAsync<EntryDetailResponse>(anonymous, $"{EntriesPath}/{flagged.Entry.Id}")).Entry.Id.ShouldBe(flagged.Entry.Id);
+
+        // PUB-07, S8-22b: the entry of a merged duplicate is an entry of the target — on its own page and in the
+        // comparison of the target, reached by either product id; nothing of the entry is rewritten.
+        foreach (var detail in new[]
+        {
+            await ReadAsync<EntryDetailResponse>(anonymous, $"{EntriesPath}/{ofDuplicate.Entry.Id}"),
+            await ReadAsync<EntryDetailResponse>(owner, $"{EntriesPath}/{ofDuplicate.Entry.Id}?configurationId={list.Id}"),
+        })
+        {
+            detail.Product.Id.ShouldBe(target.Id);
+            detail.Product.Name.ShouldBe("Ziel");
+            detail.Entry.Id.ShouldBe(ofDuplicate.Entry.Id);
+        }
+
+        foreach (var productId in new[] { target.Id, duplicate.Id })
+        {
+            var compared = await ReadAsync<ProductEntriesResponse>(owner, $"{ProductsPath}/{productId}/entries?configurationId={list.Id}");
+            compared.Product.Id.ShouldBe(target.Id);
+            compared.Entries.Select(e => e.Id).ShouldBe([flagged.Entry.Id, ofDuplicate.Entry.Id], ignoreOrder: true);
+            compared.Comparison.ShouldNotBeNull().ConfigurationId.ShouldBe(list.Id);
+        }
+
+        await using var directory = new DirectoryDbContext(
+            new DbContextOptionsBuilder<DirectoryDbContext>().UseNpgsql(Api.ConnectionString).Options);
+        (await directory.PublishedEntries.AsNoTracking().SingleAsync(e => e.Id == ofDuplicate.Entry.Id, Cancellation))
+            .SoftwareProductId.ShouldBe(duplicate.Id);
     }
 
     [Theory(DisplayName = "INV:TEN-04 INV:API-06 " + nameof(EntryDetail_Anonymous_IsPublicCachedAndGermanForAnyLanguage))]

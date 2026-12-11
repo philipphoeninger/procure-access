@@ -465,7 +465,7 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
     }
 
     [Fact]
-    public async Task Product_UnknownMergedOrWithoutAVisibleEntry_Answers404OnBothPathsAndIsNotStored()
+    public async Task Product_UnknownOrWithoutAVisibleEntry_Answers404OnBothPathsAndIsNotStored_AMergedOneAnswersItsTarget()
     {
         var target = ASoftwareProduct().Named("Ziel").Build();
         var duplicate = ASoftwareProduct().Named("Ziel Duplikat").Build();
@@ -482,7 +482,7 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
         await SetStateAsync(restricted.Entry.Id, EntryState.Restricted);
         using var client = CreateClient();
 
-        foreach (var id in new[] { Guid.NewGuid(), duplicate.Id, hiddenOnly.Id, neverPublished.Id })
+        foreach (var id in new[] { Guid.NewGuid(), hiddenOnly.Id, neverPublished.Id })
         {
             foreach (var path in new[] { $"{ProductsPath}/{id}", $"{ProductsPath}/{id}/entries" })
             {
@@ -495,7 +495,21 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
             }
         }
 
-        (await EntriesAsync(target.Id)).Entries.ShouldHaveSingleItem();
+        // PUB-07, owner decision S8-22 4 (a): the duplicate's address answers its target — the target's id and
+        // name, and the statements of both; the client replaces the address by the id it gets.
+        foreach (var id in new[] { target.Id, duplicate.Id })
+        {
+            using var header = await client.GetAsync($"{ProductsPath}/{id}", Cancellation);
+            var product = JsonSerializer.Deserialize<DirectoryProductResponse>(
+                await header.Content.ReadAsStringAsync(Cancellation), JsonSerializerOptions.Web).ShouldNotBeNull();
+            product.Id.ShouldBe(target.Id);
+            product.Name.ShouldBe("Ziel");
+            product.IndependentEntryCount.ShouldBe(2);
+
+            var entries = await EntriesAsync(id);
+            entries.Product.Id.ShouldBe(target.Id);
+            entries.Entries.Count.ShouldBe(2);
+        }
     }
 
     [Fact]

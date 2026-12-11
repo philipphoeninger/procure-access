@@ -18,6 +18,7 @@ import { ACCOUNT_PATH } from './features/identity/models/account';
 import { CONTRIBUTOR_PROFILE_PATH } from './features/identity/models/contributor-profile';
 import { MY_CONTRIBUTIONS_PATH } from './features/directory/models/my-contributions';
 import { PRODUCT_REQUEST_PATH } from './features/directory/models/product-request';
+import { VENDOR_PUBLICATION_PATH } from './features/directory/models/vendor-publication';
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
 import { DIRECTORY_PATH, ENTRY_PATH, REPORT_SEGMENT } from './features/directory/models/directory';
@@ -232,6 +233,15 @@ export const routes: Routes = [
     loadComponent: () => import('./features/directory/pages/product-request/product-request').then((m) => m.ProductRequestPage),
     canActivate: [authGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.contribute.productRequest' },
+  },
+  // S55 „Prüfergebnis veröffentlichen“ (R-VEN-01 – R-VEN-04, S8-19): signed in only, no organisation
+  // needed; steps 1 – 3, steps 4 and 5 follow with S8-20. Before S53, whose prefix matches
+  // `beitragen/pruefergebnis` too. The resolver loads the profiles and the filter options.
+  {
+    path: VENDOR_PUBLICATION_PATH,
+    loadChildren: () =>
+      import('./features/directory/pages/vendor-publication/vendor-publication.routing').then((m) => m.VENDOR_PUBLICATION_ROUTES),
+    canActivate: [authGuard],
   },
   // S53 „Beitragen – Meine Beiträge“ (R-CTR-05, S8-18b): signed in only, no organisation needed;
   // „Beitragen“ in the header leads here, an anonymous visitor through the sign-in (owner decision

@@ -4,6 +4,7 @@
 
 using System.Reflection;
 using System.Text.RegularExpressions;
+using ProcureAccess.Modules.Directory.Administration;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Domain;
@@ -36,7 +37,11 @@ public partial class DirectoryReadContractTests
         typeof(DirectorySearchResponse), typeof(DirectoryProductResponse), typeof(ProductEntriesResponse), typeof(EntryDetailResponse),
         typeof(IdentityMatchesResponse), typeof(ContributionResponse), typeof(ContributionCriteriaResponse),
         typeof(ProductRequestResponse), typeof(VendorPublicationResponse), typeof(VendorPublicationPreviewResponse),
-        typeof(MyContributionsResponse),
+        typeof(MyContributionsResponse), typeof(ProductIdentityResponse),
+
+        // The administration's answers (S8-22a): not public, but held to the same rules — no verdict, no way to an account.
+        typeof(OpenProductRequestsResponse), typeof(AcceptedProductRequestResponse), typeof(RejectedProductRequestResponse),
+        typeof(MergedProductResponse),
     ];
 
     private static readonly string[] CountNames =
