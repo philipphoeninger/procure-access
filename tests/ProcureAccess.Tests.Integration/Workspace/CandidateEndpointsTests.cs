@@ -896,6 +896,7 @@ public sealed class CandidateEndpointsTests(ApiFixture api) : IntegrationTest(ap
             services.GetRequiredService<IProjectCriteriaLists>(),
             services.GetRequiredService<AssessmentReader>(),
             services.GetRequiredService<ProcureAccess.Modules.Directory.Contracts.ICandidateEntries>(),
+            services.GetRequiredService<ProcureAccess.Modules.Directory.Contracts.IDirectoryProducts>(),
             services.GetRequiredService<EntityTags>(),
             Clock);
         return await change(service);

@@ -43,7 +43,8 @@ namespace ProcureAccess.Tests.Integration.Tenancy;
 /// project, candidate or evidence); since S6-12 with the project's copy of a list (Editor); since S6-18 with the assessments of a
 /// candidate (read: Reader; set: Editor — the project of the matrix has no list, so a role that may set one gets the 400 of the
 /// check that follows the role check; the 200 is <c>AssessmentEndpointsTests</c>); since S6-22 with removing a candidate (Editor),
-/// which completes the workspace endpoints of step 5. Every user has a confirmed account, so the gate of saving (SEC-10) passes.
+/// which completes the workspace endpoints of step 5; since S8-21a with adding a candidate from the directory and linking one to a
+/// directory product (Editor). Every user has a confirmed account, so the gate of saving (SEC-10) passes.
 /// </summary>
 public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
 {
@@ -126,6 +127,12 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
 
     /// <summary><c>POST /projects/{id}/candidates</c> of a project of A (S6-15): Editor and Owner.</summary>
     private const string CreateCandidate = "create-candidate";
+
+    /// <summary><c>POST /projects/{id}/candidates</c> with a product of the directory, of a project of A („Merken“, S8-21a): Editor and Owner.</summary>
+    private const string AddCandidateFromDirectory = "add-candidate-from-directory";
+
+    /// <summary><c>PATCH /candidates/{id}</c> with a product of the directory, of a candidate of A (the link of S33, S8-21a): Editor and Owner.</summary>
+    private const string LinkCandidate = "link-candidate";
 
     /// <summary><c>GET /candidates/{id}</c> of a candidate of A (S6-15): every member of A.</summary>
     private const string ReadCandidate = "read-candidate";
@@ -352,6 +359,18 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
         { TestUsers.OwnerB.Name, CreateCandidate, HttpStatusCode.NotFound },
         { TestUsers.Member.Name, CreateCandidate, HttpStatusCode.NotFound },
         { Anonymous, CreateCandidate, HttpStatusCode.Unauthorized },
+        { TestUsers.OwnerA.Name, AddCandidateFromDirectory, HttpStatusCode.Created },
+        { TestUsers.EditorA.Name, AddCandidateFromDirectory, HttpStatusCode.Created },
+        { TestUsers.ReaderA.Name, AddCandidateFromDirectory, HttpStatusCode.Forbidden },
+        { TestUsers.OwnerB.Name, AddCandidateFromDirectory, HttpStatusCode.NotFound },
+        { TestUsers.Member.Name, AddCandidateFromDirectory, HttpStatusCode.NotFound },
+        { Anonymous, AddCandidateFromDirectory, HttpStatusCode.Unauthorized },
+        { TestUsers.OwnerA.Name, LinkCandidate, HttpStatusCode.OK },
+        { TestUsers.EditorA.Name, LinkCandidate, HttpStatusCode.OK },
+        { TestUsers.ReaderA.Name, LinkCandidate, HttpStatusCode.Forbidden },
+        { TestUsers.OwnerB.Name, LinkCandidate, HttpStatusCode.NotFound },
+        { TestUsers.Member.Name, LinkCandidate, HttpStatusCode.NotFound },
+        { Anonymous, LinkCandidate, HttpStatusCode.Unauthorized },
         { TestUsers.OwnerA.Name, ReadCandidate, HttpStatusCode.OK },
         { TestUsers.EditorA.Name, ReadCandidate, HttpStatusCode.OK },
         { TestUsers.ReaderA.Name, ReadCandidate, HttpStatusCode.OK },
@@ -695,6 +714,10 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
             AssignProjectList => await client.PutBelowCurrentAsync(
                 $"{ProjectOfAPath}/criteria-configuration", new { sourceConfigurationId = _listOfA!.Id }, Cancellation),
             CreateCandidate => await client.PostAsJsonAsync($"{ProjectOfAPath}/candidates", new { name = "Neues Produkt" }, Cancellation),
+            AddCandidateFromDirectory => await client.PostAsJsonAsync(
+                $"{ProjectOfAPath}/candidates", new { softwareProductId = await StoredProductIdAsync() }, Cancellation),
+            LinkCandidate => await client.PatchCurrentAsync(
+                CandidateOfAPath, new { softwareProductId = await StoredProductIdAsync() }, Cancellation),
             ReadCandidate => await client.GetAsync(CandidateOfAPath, Cancellation),
             ChangeCandidate => await client.PatchCurrentAsync(CandidateOfAPath, new { name = "Umbenannt" }, Cancellation),
             SetTestStatus => await client.PutBelowCurrentAsync($"{CandidateOfAPath}/test-status", new { testStatus = "tested" }, Cancellation),
@@ -712,6 +735,14 @@ public sealed class AuthorizationMatrixTests(ApiFixture api) : IntegrationTest(a
                 $"{CandidateOfAPath}/publication", new { clientRequestId = Guid.NewGuid() }, Cancellation),
             _ => await SendOrganizationRequestAsync(client, action, user),
         };
+    }
+
+    /// <summary>Stores a product of the directory and returns its id.</summary>
+    private async Task<Guid> StoredProductIdAsync()
+    {
+        var product = DirectoryData.ASoftwareProduct().Named("Produkt im Verzeichnis").Build();
+        await StoreAsync(product);
+        return product.Id;
     }
 
     /// <summary>Stores an entry published from the candidate of A, under a profile of nobody here, and returns its path.</summary>
