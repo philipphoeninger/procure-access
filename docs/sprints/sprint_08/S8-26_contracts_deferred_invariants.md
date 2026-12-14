@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-26 (4 points; M6.9, M6.9d) · **Issues:** none
 > **Requirements / invariants:** **DIR-03** flipped to `active`; cases for ARC-07, PUB-07, CAT-15, PUB-12, SIG-02, SIG-03, SIG-04, SIG-06, SIG-07, SIG-10, SIG-12, SIG-14, TEN-06, PRV-02 (client), TEN-01 (R-SHL-03). API-05, PRV-04 and SIG-10 with Flow B were complete before the task and are recorded as such. Every step-6 invariant of TESTING §9 is `active`, and what is still deferred of one is named with its step (TESTING V653). New versions `TESTING_v163.md` (V646 – V653; v161 deleted), SPEC v2.105 (header only)
-> **Status:** done — pull request open, not merged
+> **Status:** done — pull request #566 open, not merged
 > **Scope:** tests only. Three contract test classes over entries published through the real endpoints of Flows B, D and E, with their shared base; two cases in the ARC-07 architecture test; one integration test that lists the routes a platform role guards; tags and four new cases in five client specs. **No production code, no EF migration**, no new package, project or project reference, no UI string.
 > **Owner decisions (2026-12-14, on the plan: „1a 2a 3a, one session ok“):** **D1 (a)** "no test bypasses the factory" means: the contract tests of this task use the real paths only; `PublishedEntryBuilder` stays, and ARC-07 gains a test-side allow-list · **D2 (a)** TEN-06 for `CatalogEditor`: a guard test over the endpoint metadata, and TESTING says that no step plans a `CatalogEditor` endpoint · **D3 (a)** DIR-03 becomes `active` in this task.
 
