@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-24 (2 points) · **Issues:** none
 > **Requirements / invariants:** R-AUTH-09, R-AUTH-10; **PRV-07** complete; **PRV-06** `conditional` → `active` for the rule as built, its ⚖️ part recorded as the legal review's; PRV-10 and TEN-11 gain the account deletion and stay green
-> **Status:** built — pull request PR_LINK open, not merged (2026-12-14)
+> **Status:** built — pull request #565 open, not merged (2026-12-14)
 > **Scope:** `DELETE /api/v1/account` withdraws what was published under the user's contributor profiles (reports with the content purge), deletes the user's product requests and detaches the profiles; `GET /api/v1/account/export` fills `contributions`. Two contracts in `IdentityAccess.Contracts`, implemented by the Directory module. **Not in scope:** TD-62 (`ModifiedByUserId`, lists of left organisations), any client change, the moderation record of step 7. **No EF migration**, no new package, project or project reference.
 > **Owner decisions (2026-12-14, on the plan):** **D1 (a)** every visible entry under the user's profiles is withdrawn, as SPEC R-AUTH-10, §8.13, ARCHITECTURE §9.3, PRV-06 and the ⚖️ text `account.delete.text` say — not „project entries stay“, as the sprint row and the task prompt had it · **D2 (a)** „detached“ only: the link row goes, the profile keeps its display name; whether the name must be replaced is the legal review's · **D3 (a)** the account's product requests are deleted in every state; the administration log keeps the administrator's id; product requests are not exported · the shape of `content` in the export as proposed in the plan.
 
