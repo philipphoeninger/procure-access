@@ -28,7 +28,7 @@ import { MyContribution } from '../../models/my-contributions';
  *   „Veröffentlichung zurückziehen“, which asks the page to open S36 (`withdraw`). A restricted or
  *   withdrawn contribution offers neither (owner decision S8-18b 3 (a)).
  * - „Neues Prüfergebnis veröffentlichen“ (`republish`) only for a visible test result and only with
- *   `showRepublish`, off until S55 exists (owner decision S8-18 D3 (a); S8-20).
+ *   `showRepublish`, which S53 turns on since S55 exists (owner decision S8-18 D3 (a); S8-20).
  *
  * The page puts the focus on the status line after a withdrawal (`focusStatus`).
  *
@@ -46,7 +46,7 @@ import { MyContribution } from '../../models/my-contributions';
 })
 export class ContributionItem {
   readonly contribution = input.required<MyContribution>();
-  /** „Neues Prüfergebnis veröffentlichen“ for a visible test result; off until S55 exists (S8-20). */
+  /** „Neues Prüfergebnis veröffentlichen“ for a visible test result; S53 turns it on (S8-20). */
   readonly showRepublish = input(false);
   /** „Veröffentlichung zurückziehen“: the page opens S36. */
   readonly withdraw = output();

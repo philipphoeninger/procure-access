@@ -10,12 +10,16 @@ import { CatalogApiService } from '@app/features/configurator/services/api/catal
 import { VENDOR_PROFILE_KINDS } from '@app/features/identity/models/contributor-profile';
 import { ContributorProfileApiService } from '@app/features/identity/services/api/contributor-profile-api.service';
 
+import { DirectoryApiService } from '../../services/api/directory-api.service';
+import { loadVendorUpdate, VendorUpdate } from './vendor-republish';
+
 /**
  * What S55 shows: the form with the filter options of the active release and whether the user
- * already has a vendor or auditor profile, or the S80 page in place.
+ * already has a vendor or auditor profile — in the update mode with the entry to prefill (S8-20) —,
+ * or the S80 page in place.
  */
 export type VendorPublicationView =
-  | { kind: 'form'; options: FilterOptionsLayers; hasVendorProfile: boolean }
+  | { kind: 'form'; options: FilterOptionsLayers; hasVendorProfile: boolean; update: VendorUpdate | null }
   | { kind: 'notFound' }
   | { kind: 'server' };
 
@@ -25,21 +29,33 @@ export class VendorPublicationLoad {
   view: VendorPublicationView = { kind: 'notFound' };
 }
 
+/** The services the load reads. */
+export interface VendorPublicationApis {
+  profiles: ContributorProfileApiService;
+  catalog: CatalogApiService;
+  directory: DirectoryApiService;
+}
+
 /**
  * Reads the user's contributor profiles and the filter options of the active release side by side
- * (SPEC §8.18, §8.1). Without an active release the publication is refused (SPEC §8.26: 404), so
- * the page is „not found“; any other failure is the server's.
+ * (SPEC §8.18, §8.1) and, for `entryId`, the entry to update (R-VEN-07). Without an active release
+ * the publication is refused (SPEC §8.26: 404), so the page is „not found“, as for an entry that
+ * is unknown, withdrawn, no test result of the vendor side or not the user's; any other failure is
+ * the server's.
  */
-export async function loadVendorPublication(
-  profiles: ContributorProfileApiService,
-  catalog: CatalogApiService,
-): Promise<VendorPublicationView> {
+export async function loadVendorPublication(apis: VendorPublicationApis, entryId: string | null = null): Promise<VendorPublicationView> {
   try {
-    const [mine, options] = await Promise.all([profiles.mine(), catalog.getFilterOptions({ appTypeIds: [], productPartIds: [] })]);
+    const [mine, options] = await Promise.all([apis.profiles.mine(), apis.catalog.getFilterOptions({ appTypeIds: [], productPartIds: [] })]);
+    let update: VendorUpdate | null = null;
+    if (entryId !== null) {
+      update = await loadVendorUpdate(apis.directory, apis.catalog, entryId, mine, options.layers);
+      if (update === null) return { kind: 'notFound' };
+    }
     return {
       kind: 'form',
       options: options.layers,
       hasVendorProfile: mine.some((profile) => VENDOR_PROFILE_KINDS.includes(profile.kind)),
+      update,
     };
   } catch (error: unknown) {
     return error instanceof HttpErrorResponse && error.status === 404 ? { kind: 'notFound' } : { kind: 'server' };

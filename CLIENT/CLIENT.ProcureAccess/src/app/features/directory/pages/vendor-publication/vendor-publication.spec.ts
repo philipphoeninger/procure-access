@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
@@ -24,12 +25,16 @@ import { ContributorProfile } from '@app/features/identity/models/contributor-pr
 import { ContributorProfileApiService } from '@app/features/identity/services/api/contributor-profile-api.service';
 import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { ProductIdentityMatch } from '../../models/directory';
+import { EntryPreview } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
+import { vendorEntry } from '../../testing/product-page-fixtures';
 import { VendorPublicationPage } from './vendor-publication';
 import { VendorPublicationLoad, VendorPublicationView } from './vendor-publication-load';
+import { VendorUpdate } from './vendor-republish';
 
 @Component({ selector: 'pa-test-page', template: '' })
 class PageStub {}
@@ -41,7 +46,27 @@ class Outlet {}
 const HR = { layer: 'useCase' as const, id: 'hr', name: 'HR' };
 
 function form(options: FilterOptionsLayers = filterOptions(), hasVendorProfile = true): VendorPublicationView {
-  return { kind: 'form', options, hasVendorProfile };
+  return { kind: 'form', options, hasVendorProfile, update: null };
+}
+
+const NO_ID = '00000000-0000-0000-0000-000000000000';
+
+/** The server's preview of a new product without assessments (SPEC §8.27). */
+const PREVIEW: EntryPreview = {
+  product: { id: NO_ID, name: 'BewerberPro', vendor: 'Beispiel GmbH' },
+  entry: vendorEntry({
+    id: NO_ID,
+    version: 1,
+    contributor: { displayName: 'Beispiel Software', kind: 'vendor' },
+    wasTested: false,
+    documentation: { testEvidences: [] },
+    fulfillment: null,
+  }),
+};
+
+/** A problem of the API (SPEC §8.6). */
+function problem(status: number, type: string, errors?: Record<string, string[]>): HttpErrorResponse {
+  return new HttpErrorResponse({ status, error: { type: `https://procureaccess.example/problems/${type}`, ...(errors ? { errors } : {}) } });
 }
 
 const MATCH: ProductIdentityMatch = { id: 'p-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH', websiteUrl: 'https://bewerberpro.example' };
@@ -55,13 +80,16 @@ const CRITERIA: CriteriaResponse = { release: 'T.1', criteria: [criterion(1, nul
 
 type Fixture = { whenStable(): Promise<unknown> };
 
-describe('VendorPublicationPage (S55 steps 1 – 3, R-VEN-01 – R-VEN-04)', () => {
+describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
   let identityMatches: ReturnType<typeof vi.fn>;
   let getFilterOptions: ReturnType<typeof vi.fn>;
   let getCriteria: ReturnType<typeof vi.fn>;
   let dialogOpen: ReturnType<typeof vi.fn>;
+  let changePageInPlace: ReturnType<typeof vi.fn>;
+  let vendorPreview: ReturnType<typeof vi.fn>;
+  let publishVendor: ReturnType<typeof vi.fn>;
 
   async function openPage(
     view: VendorPublicationView = form(),
@@ -69,8 +97,12 @@ describe('VendorPublicationPage (S55 steps 1 – 3, R-VEN-01 – R-VEN-04)', () 
       wide = true,
       matches = [],
       options = () => filterOptions(),
-    }: { wide?: boolean; matches?: ProductIdentityMatch[]; options?: (useCase?: string) => FilterOptionsLayers } = {},
+      mine = [],
+    }: { wide?: boolean; matches?: ProductIdentityMatch[]; options?: (useCase?: string) => FilterOptionsLayers; mine?: ContributorProfile[] } = {},
   ) {
+    changePageInPlace = vi.fn();
+    vendorPreview = vi.fn().mockResolvedValue(PREVIEW);
+    publishVendor = vi.fn().mockResolvedValue({ softwareProductId: 'p-9', entryId: 'e-9', versionNumber: 1, publishedAt: '2026-12-14T09:00:00+00:00' });
     setPageTitleState = vi.fn();
     announce = vi.fn().mockResolvedValue(undefined);
     identityMatches = vi.fn().mockResolvedValue(matches);
@@ -86,13 +118,14 @@ describe('VendorPublicationPage (S55 steps 1 – 3, R-VEN-01 – R-VEN-04)', () 
       ],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
-        { provide: PageTitleStrategy, useValue: { setPageTitleState } },
+        { provide: PageTitleStrategy, useValue: { setPageTitleState, changePageInPlace } },
         { provide: A11yAnnouncerService, useValue: { announce } },
         { provide: ProcureAccessStore, useValue: { incrementLoadingCount: vi.fn(), decrementLoadingCount: vi.fn(), signedIn: signal(true) } },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: wide }), isMatched: () => wide } },
-        { provide: ContributorProfileApiService, useValue: { mine: vi.fn().mockResolvedValue([]), create: vi.fn() } },
-        { provide: DirectoryApiService, useValue: { identityMatches } },
+        { provide: ContributorProfileApiService, useValue: { mine: vi.fn().mockResolvedValue(mine), create: vi.fn() } },
+        { provide: DirectoryApiService, useValue: { identityMatches, vendorPreview, publishVendor } },
         { provide: CatalogApiService, useValue: { getFilterOptions, getCriteria } },
         { provide: MatDialog, useValue: { open: dialogOpen } },
       ],
@@ -137,6 +170,25 @@ describe('VendorPublicationPage (S55 steps 1 – 3, R-VEN-01 – R-VEN-04)', () 
     await click(screen.getByRole('radio', { name: 'Nein' }), fixture);
     await click(nextButton(), fixture);
   }
+
+  /** Step 4 complete: who, for whom, today, and the confirmation. */
+  async function completeStep4(fixture: Fixture) {
+    await type(screen.getByRole('textbox', { name: 'Zustimmung erteilt von' }), 'Leitung IT', fixture);
+    await type(screen.getByRole('textbox', { name: 'für (auftraggebende Stelle)' }), 'Beispiel GmbH', fixture);
+    await type(screen.getByRole('textbox', { name: 'Datum der Zustimmung' }), formatGermanDate(todayIsoDate()), fixture);
+    await click(screen.getByRole('checkbox', { name: /^Ich bestätige, dass die auftraggebende Stelle/ }), fixture);
+    await click(nextButton(), fixture);
+  }
+
+  /** From step 1 to step 5 with a new product, „Nein“, no criteria and a complete consent. */
+  async function toStep5(fixture: Fixture) {
+    await completeStep1(fixture);
+    await completeStep2(fixture);
+    await click(screen.getByRole('button', { name: 'Ohne Kriterien weiter' }), fixture);
+    await completeStep4(fixture);
+  }
+
+  const submitButton = () => screen.getByRole('button', { name: 'Prüfergebnis veröffentlichen' });
 
   it('INV:A11Y-09 INV:A11Y-01 shows the H1, the intro, the five steps and step 1 in the order of U57; the page title names the step', async () => {
     await openPage();
@@ -386,20 +438,184 @@ describe('VendorPublicationPage (S55 steps 1 – 3, R-VEN-01 – R-VEN-04)', () 
     expect(announce).toHaveBeenCalledWith('common.results.shown', { count: 2 }, expect.anything());
   });
 
-  it('„Ohne Kriterien weiter“ and „Weiter“ lead to step 4, which shows its heading, its intro and only „Zurück“ (S8-20 follows)', async () => {
+  it('INV:PUB-05 INV:API-02 step 4 starts empty and checks every field and the confirmation; the consent is not shown publicly', async () => {
     const { fixture } = await openPage();
     await completeStep1(fixture);
     await completeStep2(fixture);
-
     await click(screen.getByRole('button', { name: 'Ohne Kriterien weiter' }), fixture);
 
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Zustimmung' }));
     expect(screen.getByText('Prüfergebnisse dürfen nur mit Zustimmung der Stelle veröffentlicht werden, die die Prüfung beauftragt hat.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Weiter' })).toBeNull();
-    expect(setPageTitleState).toHaveBeenLastCalledWith({ params: { n: 4, step: 'Zustimmung' }, error: false });
+    for (const name of ['Zustimmung erteilt von', 'für (auftraggebende Stelle)', 'Datum der Zustimmung', 'Wie wurde zugestimmt? (optional)']) {
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name }).value).toBe('');
+    }
+    const confirm = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Ich bestätige, dass die auftraggebende Stelle/ });
+    expect(confirm.checked).toBe(false);
+    expect(screen.getByText(/^Die Angaben zur Zustimmung werden nicht öffentlich angezeigt/)).toBeTruthy();
+    expect(screen.queryByText(/^Für jede neue Fassung brauchen wir/)).toBeNull();
+    await expectNoAxeViolations();
 
-    await click(screen.getByRole('button', { name: 'Zurück' }), fixture);
-    await click(screen.getByRole('button', { name: 'Weiter' }), fixture);
+    await click(nextButton(), fixture);
+    expect(summaryLines()).toEqual([
+      'Zustimmung erteilt von: Bitte geben Sie Zustimmung erteilt von an.',
+      'für (auftraggebende Stelle): Bitte geben Sie für (auftraggebende Stelle) an.',
+      'Datum der Zustimmung: Bitte geben Sie Datum der Zustimmung an.',
+      'Bitte bestätigen Sie die Zustimmung der auftraggebenden Stelle.',
+    ]);
+    expect(setPageTitleState).toHaveBeenLastCalledWith({ params: { n: 4, step: 'Zustimmung' }, error: true });
+    expect(confirm.getAttribute('aria-describedby')).toContain('pa-vendor-consent-confirm-error');
+
+    const future = new Date();
+    future.setFullYear(future.getFullYear() + 1);
+    await type(screen.getByRole('textbox', { name: 'Datum der Zustimmung' }), formatGermanDate(todayIsoDate(future)), fixture);
+    await click(nextButton(), fixture);
+    expect(summaryLines()).toContain('Datum der Zustimmung: Das Datum liegt in der Zukunft. Bitte prüfen Sie es.');
     expect(screen.getByRole('heading', { level: 2, name: 'Zustimmung' })).toBeTruthy();
+  });
+
+  it('INV:PUB-14 INV:SIG-03 step 5 asks for the profile first, then shows the server\'s preview with the real entry card, unlinked', async () => {
+    const { fixture } = await openPage(form(), { mine: [VENDOR_PROFILE] });
+    await toStep5(fixture);
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Vorschau und Veröffentlichen' }));
+    expect(screen.getByRole('group', { name: /^Veröffentlichen als/ })).toBeTruthy();
+    expect(vendorPreview).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { level: 3, name: 'So erscheint Ihr Eintrag' })).toBeNull();
+
+    await click(screen.getByRole('radio', { name: /^Beispiel Software/ }), fixture);
+
+    expect(vendorPreview).toHaveBeenCalledWith(
+      {
+        contributorProfileId: 'cp-9',
+        productIdentity: { name: 'BewerberPro', vendor: 'Beispiel GmbH' },
+        context: { appTypeIds: ['web'], useCaseTemplateIds: [] },
+        wasTested: false,
+        testEvidences: [],
+      },
+      null,
+    );
+    const preview = screen.getByRole('region', { name: 'So erscheint Ihr Eintrag' });
+    expect(within(preview).getByText('BewerberPro')).toBeTruthy();
+    expect(within(preview).getByText('Anbieter: Beispiel GmbH')).toBeTruthy();
+    expect(within(preview).getAllByText('Angaben der Anbieterseite').length).toBeGreaterThan(0);
+    expect(within(preview).getByText('Keine Einschätzungen einzelner Kriterien veröffentlicht.')).toBeTruthy();
+    // Nothing is stored yet: no link to an entry of zeros
+    expect(within(preview).queryAllByRole('link')).toHaveLength(0);
+    await expectNoAxeViolations();
+  });
+
+  it('INV:PUB-06 INV:PRV-08 publishes with the consent and one request id per page; a busy entry is sent again with the same id; the success shows in place', async () => {
+    const { fixture } = await openPage(form(), { mine: [VENDOR_PROFILE] });
+    await toStep5(fixture);
+    await click(screen.getByRole('radio', { name: /^Beispiel Software/ }), fixture);
+    publishVendor.mockRejectedValueOnce(problem(409, 'conflict'));
+
+    await click(submitButton(), fixture);
+    const notice = screen.getByText('Der Eintrag wird gerade an anderer Stelle geändert. Bitte versuchen Sie es gleich noch einmal.');
+    expect(screen.getByText('Eintrag nicht veröffentlicht')).toBeTruthy();
+    expect(document.activeElement?.contains(notice)).toBe(true);
+
+    await click(submitButton(), fixture);
+    const [first, second] = publishVendor.mock.calls;
+    expect(second[0].clientRequestId).toBe(first[0].clientRequestId);
+    expect(second[1]).toBeNull();
+    expect(second[0]).toMatchObject({
+      contributorProfileId: 'cp-9',
+      productIdentity: { name: 'BewerberPro', vendor: 'Beispiel GmbH' },
+      consent: { givenBy: 'Leitung IT', onBehalfOf: 'Beispiel GmbH', consentedAt: todayIsoDate(), confirmed: true },
+    });
+    expect(second[0].consent).not.toHaveProperty('evidenceNote');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Prüfergebnis veröffentlicht' })).toBeTruthy();
+    expect(screen.getByText(/^Ihr Prüfergebnis ist veröffentlicht\. Sie finden es unter „Meine Beiträge“\./)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Eintrag ansehen' }).getAttribute('href')).toBe('/eintraege/e-9');
+    expect(changePageInPlace).toHaveBeenCalledWith('pageTitle.vendor.success');
+    expect(setPageTitleState).toHaveBeenLastCalledWith({ params: { product: 'BewerberPro' } });
+    await expectNoAxeViolations();
+  });
+
+  it('INV:API-02 a consent the server refuses returns to step 4 with the message at its field', async () => {
+    const { fixture } = await openPage(form(), { mine: [VENDOR_PROFILE] });
+    await toStep5(fixture);
+    await click(screen.getByRole('radio', { name: /^Beispiel Software/ }), fixture);
+    publishVendor.mockRejectedValueOnce(problem(400, 'validation', { 'consent.consentedAt': ['The date of the consent lies in the future.'] }));
+
+    await click(submitButton(), fixture);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Zustimmung' })).toBeTruthy();
+    expect(summaryLines()).toEqual(['Datum der Zustimmung: The date of the consent lies in the future.']);
+    expect(document.activeElement?.closest('pa-error-summary')).not.toBeNull();
+  });
+
+  it('a refused preview shows the server\'s messages in step 5; a withdrawn entry says so', async () => {
+    const { fixture } = await openPage(form(), { mine: [VENDOR_PROFILE] });
+    vendorPreview.mockRejectedValueOnce(problem(400, 'validation', { 'testEvidences[0].testDate': ['The test date lies in the future.'] }));
+    await toStep5(fixture);
+    await click(screen.getByRole('radio', { name: /^Beispiel Software/ }), fixture);
+
+    const summary = screen.getByRole('heading', { level: 2, name: /muss noch korrigiert werden/ }).closest('pa-notice') as HTMLElement;
+    expect(within(summary).getByText('The test date lies in the future.')).toBeTruthy();
+
+    publishVendor.mockRejectedValueOnce(problem(409, 'entry-withdrawn'));
+    await click(submitButton(), fixture);
+    expect(screen.getByText(/^Dieser Eintrag wurde zurückgezogen und kann nicht mehr aktualisiert werden\./)).toBeTruthy();
+  });
+
+  describe('update mode (R-VEN-07)', () => {
+    const UPDATE: VendorUpdate = {
+      entryId: 'e-1',
+      product: { id: 'p-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH', websiteUrl: 'https://bewerberpro.example' },
+      profile: { id: 'cp-9', displayName: 'Beispiel Software' },
+      options: filterOptions(),
+      useCaseIds: [],
+      appTypeIds: ['web'],
+      wasTested: true,
+      evidences: [{ kind: 'procedure', testType: 'Software', testedBy: 'Prüfhaus Nord', testDate: '2026-03-14', testedVersion: '4.2', evidenceUrl: null }],
+      productPartIds: [],
+      criteria: null,
+      assessments: new Map(),
+    };
+
+    it('INV:PUB-15 INV:PUB-05 prefills everything but the consent, shows the product as text and the profile fixed, and sends a new version of the entry', async () => {
+      const { fixture } = await openPage({ kind: 'form', options: filterOptions(), hasVendorProfile: true, update: UPDATE });
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Neues Prüfergebnis für BewerberPro' })).toBeTruthy();
+      expect(screen.getByText(/^Ihre bisherigen Angaben sind vorausgefüllt\./)).toBeTruthy();
+      expect(screen.queryByRole('textbox', { name: 'Produktname' })).toBeNull();
+      expect(screen.queryByText('Wählen Sie Ihr Produkt im Verzeichnis oder nehmen Sie es neu auf.')).toBeNull();
+      expect(screen.getByText('BewerberPro')).toBeTruthy();
+      expect(screen.getByText('Anbieter: Beispiel Software GmbH')).toBeTruthy();
+      expect(screen.getByText('https://bewerberpro.example')).toBeTruthy();
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Web' }).checked).toBe(true);
+      expect(setPageTitleState).toHaveBeenLastCalledWith({ params: { n: 1, step: 'Produkt', product: 'BewerberPro' }, error: false });
+      await expectNoAxeViolations();
+
+      await click(nextButton(), fixture);
+      expect(identityMatches).not.toHaveBeenCalled();
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Ja' }).checked).toBe(true);
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Prüfende Stelle' }).value).toBe('Prüfhaus Nord');
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Datum der Prüfung' }).value).toBe('14.03.2026');
+      await click(nextButton(), fixture);
+      await click(screen.getByRole('button', { name: 'Ohne Kriterien weiter' }), fixture);
+
+      // Step 4: the note of the update mode; nothing of the last consent
+      expect(screen.getByText(/^Für jede neue Fassung brauchen wir die Zustimmung der auftraggebenden Stelle erneut\./)).toBeTruthy();
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Zustimmung erteilt von' }).value).toBe('');
+      await completeStep4(fixture);
+
+      // Step 5: the profile fixed, the preview of the entry read at once
+      expect(screen.queryByRole('group', { name: /^Veröffentlichen als/ })).toBeNull();
+      expect(screen.getByText(/^Der Eintrag wird weiter unter dem Beitragsprofil „Beispiel Software“ veröffentlicht\./)).toBeTruthy();
+      expect(vendorPreview).toHaveBeenCalledWith(expect.objectContaining({ contributorProfileId: 'cp-9', productIdentity: { softwareProductId: 'p-1' } }), 'e-1');
+
+      await click(submitButton(), fixture);
+      expect(publishVendor).toHaveBeenCalledWith(
+        expect.objectContaining({
+          testEvidences: [{ testKind: 'procedure', testTypeId: 'softwareTest', otherTestTypeName: null, testedBy: 'Prüfhaus Nord', testDate: '2026-03-14', testedVersion: '4.2' }],
+        }),
+        'e-1',
+      );
+      expect(screen.getByRole('heading', { level: 1, name: 'Prüfergebnis veröffentlicht' })).toBeTruthy();
+    });
   });
 });

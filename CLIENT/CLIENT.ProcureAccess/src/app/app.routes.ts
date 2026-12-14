@@ -234,14 +234,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { [PAGE_TITLE_KEY]: 'pageTitle.contribute.productRequest' },
   },
-  // S55 „Prüfergebnis veröffentlichen“ (R-VEN-01 – R-VEN-04, S8-19): signed in only, no organisation
-  // needed; steps 1 – 3, steps 4 and 5 follow with S8-20. Before S53, whose prefix matches
-  // `beitragen/pruefergebnis` too. The resolver loads the profiles and the filter options.
+  // S55 „Prüfergebnis veröffentlichen“ (R-VEN-01 – R-VEN-07, S8-19, S8-20): signed in only, no
+  // organisation needed; `/:entryId` is the update mode from S53. Before S53, whose prefix matches
+  // `beitragen/pruefergebnis` too. The resolver loads the profiles and the filter options (and the
+  // entry); the time zone first, because step 5's entry card shows the day of the preview.
   {
     path: VENDOR_PUBLICATION_PATH,
     loadChildren: () =>
       import('./features/directory/pages/vendor-publication/vendor-publication.routing').then((m) => m.VENDOR_PUBLICATION_ROUTES),
-    canActivate: [authGuard],
+    canActivate: [authGuard, serverTimeZoneGuard],
   },
   // S53 „Beitragen – Meine Beiträge“ (R-CTR-05, S8-18b): signed in only, no organisation needed;
   // „Beitragen“ in the header leads here, an anonymous visitor through the sign-in (owner decision

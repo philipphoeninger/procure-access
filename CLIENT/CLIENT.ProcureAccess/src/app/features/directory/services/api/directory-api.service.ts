@@ -11,8 +11,9 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse, IDENTITY_MATCH_NAME_MIN_LENGTH, ProductIdentityMatch } from '../../models/directory';
 import { ContributionCriteria, ContributionRequest, ContributionResult } from '../../models/experience-report';
 import { MyContribution, MyContributions } from '../../models/my-contributions';
-import { DirectoryProduct, EntryDetail, ProductEntries, ProductIdentity } from '../../models/product-page';
+import { DirectoryProduct, EntryDetail, EntryPreview, ProductEntries, ProductIdentity } from '../../models/product-page';
 import { ProductRequest, ProductRequestResult } from '../../models/product-request';
+import { VendorPreviewRequest, VendorPublicationRequest, VendorPublicationResult } from '../../models/vendor-publication';
 
 /**
  * Problem types of an experience report that S51 shows itself (SPEC §8.23, UX copy §6.3 U233): the
@@ -37,6 +38,29 @@ export const REPORT_PROBLEMS: readonly string[] = [
 export const PRODUCT_REQUEST_PROBLEMS: readonly string[] = ['validation', 'email-unconfirmed', 'antiforgery'];
 
 /**
+ * Problem types of the preview of S55 step 5 that the page shows itself (SPEC §8.27): the field
+ * errors (also the 422 at `scope.productPartIds`), an excluded selection, a profile of another
+ * kind, and in the update mode another profile and a withdrawn entry; the unconfirmed address and
+ * antiforgery. `not-found` (no active release, the entry gone) keeps the error interceptor's text.
+ */
+export const VENDOR_PREVIEW_PROBLEMS: readonly string[] = [
+  'validation',
+  'selection-excluded',
+  'profile-kind',
+  'profile-mismatch',
+  'entry-withdrawn',
+  'email-unconfirmed',
+  'antiforgery',
+];
+
+/**
+ * Problem types of the publication of S55 that the page shows itself (SPEC §8.26): those of the
+ * preview, the entry busy with another request, a request id used for other content and the rate
+ * limit (UX copy §6.3).
+ */
+export const VENDOR_PUBLICATION_PROBLEMS: readonly string[] = [...VENDOR_PREVIEW_PROBLEMS, 'conflict', 'request-conflict', 'rate-limit'];
+
+/**
  * How a read of the product page meets the browser cache. A public answer may be kept for five
  * minutes (🔧 `Directory:Entries:CacheAge`); `fresh` asks the server again (`no-cache`, answered with
  * 304 when nothing changed), so a signed-in reader sees what they published or withdrew at once —
@@ -49,8 +73,8 @@ function cacheOf(fresh: boolean): RequestCache | undefined {
 /**
  * Client of the directory endpoints under `/api/v1/directory` (ARCHITECTURE §7.2): the search of
  * S40 (SPEC §8.14), the product page S41 (§8.15, §8.16), the entry detail S42 (§8.16), the
- * withdrawal of S36 (§8.21), the experience report of S51 (§8.23, §8.25) and the list „Meine
- * Beiträge“ of S53 (§8.28). The search and the entries answer an
+ * withdrawal of S36 (§8.21), the experience report of S51 (§8.23, §8.25), the list „Meine
+ * Beiträge“ of S53 (§8.28) and the vendor publication of S55 with its preview (§8.26, §8.27). The search and the entries answer an
  * Observable, so a newer request can cancel the one still running (R-DIR-01, R-ENT-04). Failures
  * are the error interceptor's (offline, S80), except where the caller handles them.
  */
@@ -210,6 +234,37 @@ export class DirectoryApiService {
       this.http.delete<void>(`${this.apiUrl}/v1/directory/entries/${encodeURIComponent(entryId)}`, {
         context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
       }),
+    );
+  }
+
+  /**
+   * `POST /api/v1/directory/vendor-publications/preview`, in the update mode
+   * `…/vendor-publications/{entryId}/preview` (S55 step 5, SPEC §8.27, R-VEN-06): the entry card of
+   * the statement, built and projected as the product page would, without storing anything. S55
+   * shows the problems of {@link VENDOR_PREVIEW_PROBLEMS} itself.
+   */
+  vendorPreview(body: VendorPreviewRequest, entryId: string | null): Promise<EntryPreview> {
+    const path = entryId === null ? 'preview' : `${encodeURIComponent(entryId)}/preview`;
+    return firstValueFrom(
+      this.http.post<EntryPreview>(`${this.apiUrl}/v1/directory/vendor-publications/${path}`, body, {
+        context: new HttpContext().set(CALLER_HANDLES_PROBLEMS, VENDOR_PREVIEW_PROBLEMS),
+      }),
+    );
+  }
+
+  /**
+   * `POST /api/v1/directory/vendor-publications`, in the update mode `PUT …/{entryId}` (S55, SPEC
+   * §8.26, R-VEN-05 – R-VEN-07): publishes the test result, or a new version of the entry; the same
+   * `clientRequestId` with the same content answers the same result again (PUB-06). S55 shows the
+   * problems of {@link VENDOR_PUBLICATION_PROBLEMS} itself.
+   */
+  publishVendor(body: VendorPublicationRequest, entryId: string | null): Promise<VendorPublicationResult> {
+    const url = `${this.apiUrl}/v1/directory/vendor-publications`;
+    const context = new HttpContext().set(CALLER_HANDLES_PROBLEMS, VENDOR_PUBLICATION_PROBLEMS);
+    return firstValueFrom(
+      entryId === null
+        ? this.http.post<VendorPublicationResult>(url, body, { context })
+        : this.http.put<VendorPublicationResult>(`${url}/${encodeURIComponent(entryId)}`, body, { context }),
     );
   }
 }

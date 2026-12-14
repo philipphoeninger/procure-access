@@ -14,7 +14,8 @@ SPDX-License-Identifier: MIT
     <ul class="pa-my-contributions__list">
       @for (contribution of shown.items; track contribution.entryId) {
         <li>
-          <pa-contribution-item [contribution]="contribution" (withdraw)="withdraw(contribution)" />
+          <pa-contribution-item [contribution]="contribution" [showRepublish]="true" (withdraw)="withdraw(contribution)"
+            (republish)="republish(contribution)" />
         </li>
       }
     </ul>
@@ -23,6 +24,10 @@ SPDX-License-Identifier: MIT
     <a matButton="filled" [routerLink]="directoryPath">{{ 'contribute.mine.cta' | translate }}</a>
   }
 
+  <!-- S55 for vendors and auditors (owner decision S8-19 4 (a)), then S50 -->
+  <p class="pa-my-contributions__more">
+    <a [routerLink]="vendorPath">{{ 'contribute.mine.vendorCta' | translate }}</a>
+  </p>
   <p class="pa-my-contributions__more">
     <a [routerLink]="profilePath">{{ 'publish.step3.createProfile' | translate }}</a>
   </p>
