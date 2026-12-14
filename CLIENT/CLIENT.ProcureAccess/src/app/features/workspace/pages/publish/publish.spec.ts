@@ -276,6 +276,17 @@ describe('PublishPage (S35, R-PUB-01 – R-PUB-06)', () => {
       expect(screen.getByText('Produkt zuordnen', { exact: false, selector: '.pa-stepper__label' }).textContent).toContain('erledigt');
       expect(screen.queryByRole('button', { name: 'Zurück' })).toBeNull();
     });
+
+    it('is skipped for a candidate linked to a product of the directory, and the request names no product (S8-21b)', async () => {
+      const linked = { candidate: { directoryProduct: { id: 'prod-1', name: 'BewerberPro' } } };
+      const { fixture, draft } = await openPage(view(linked), { draft: { step: 3, profileId: 'cp-1', confirmed: true } });
+
+      // A first publication, not an update: the title stays „Eintrag veröffentlichen“
+      expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).toBe('Eintrag veröffentlichen');
+      expect(screen.getByText('Produkt zuordnen', { exact: false, selector: '.pa-stepper__label' }).textContent).toContain('erledigt');
+      await click(screen.getByRole('button', { name: 'Eintrag veröffentlichen' }), fixture);
+      expect(publish).toHaveBeenCalledWith('c-1', { contributorProfileId: 'cp-1', clientRequestId: draft?.clientRequestId });
+    });
   });
 
   describe('step 2 „Inhalt prüfen“ (R-PUB-04)', () => {

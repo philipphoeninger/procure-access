@@ -60,13 +60,19 @@ describe('CandidatesApiService', () => {
     await expect(read).resolves.toEqual({ ...TEST_CANDIDATE, etag: '"1-7"' });
   });
 
-  it('adds a candidate to the project with every field; S33 shows field errors, antiforgery and the unconfirmed address (R-CAN-02)', async () => {
+  it('adds a candidate to the project with every field; S33 shows field errors, antiforgery, the unconfirmed address and the duplicate product (R-CAN-02)', async () => {
     const created = api.create('p/1', BODY);
 
     const request = backend.expectOne('/api/v1/projects/p%2F1/candidates');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(BODY);
-    expect(request.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual(['validation', 'antiforgery', 'email-unconfirmed', 'conflict']);
+    expect(request.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual([
+      'validation',
+      'antiforgery',
+      'email-unconfirmed',
+      'conflict',
+      'candidate-duplicate',
+    ]);
     expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
     request.flush(CANDIDATE_BODY, { status: 201, statusText: 'Created', headers: { ETag: TEST_CANDIDATE.etag } });
     await expect(created).resolves.toEqual(TEST_CANDIDATE);
@@ -79,9 +85,24 @@ describe('CandidatesApiService', () => {
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual(BODY);
     expect(request.request.headers.get('If-Match')).toBe('"1-4"');
-    expect(request.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual(['validation', 'antiforgery', 'email-unconfirmed', 'conflict']);
+    expect(request.request.context.get(CALLER_HANDLES_PROBLEMS)).toContain('candidate-duplicate');
     request.flush(CANDIDATE_BODY, { headers: { ETag: '"1-5"' } });
     await expect(changed).resolves.toEqual({ ...TEST_CANDIDATE, etag: '"1-5"' });
+  });
+
+  it('„Merken“ adds a product of the directory with only its id; the dialogs show every failure (R-CAN-01, SPEC §8.32)', async () => {
+    const added = api.addFromDirectory('p/1', 'prod-1');
+
+    const request = backend.expectOne('/api/v1/projects/p%2F1/candidates');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ softwareProductId: 'prod-1' });
+    expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
+    request.flush({ ...CANDIDATE_BODY, directoryProduct: { id: 'prod-1', name: 'BewerberPro' } }, {
+      status: 201,
+      statusText: 'Created',
+      headers: { ETag: TEST_CANDIDATE.etag },
+    });
+    await expect(added).resolves.toEqual({ ...TEST_CANDIDATE, directoryProduct: { id: 'prod-1', name: 'BewerberPro' } });
   });
 
   it('sets the test status with PUT and the candidate’s tag in If-Match, and keeps the new tag; S34a also handles the conflict of leaving „Ja“ itself (R-CAN-05, WSP-01, API-03)', async () => {

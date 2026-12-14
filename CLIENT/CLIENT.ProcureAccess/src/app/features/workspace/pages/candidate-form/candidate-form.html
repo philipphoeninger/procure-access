@@ -44,6 +44,10 @@ SPDX-License-Identifier: MIT
         <p class="pa-candidate-form__text">{{ 'common.requiredNote' | translate }}</p>
         @for (field of publicFields; track field.name) {
           <ng-container *ngTemplateOutlet="input; context: { $implicit: field }" />
+          @if (field.name === 'vendor') {
+            <!-- Below „Anbieter“, so the next Tab after name and vendor reaches it (R-CAN-02, S8-21b) -->
+            <ng-container *ngTemplateOutlet="directoryLink" />
+          }
         }
       </div>
 
@@ -70,6 +74,37 @@ SPDX-License-Identifier: MIT
 }
 </ng-template>
 
+<ng-template #directoryLink>
+  @if (linked(); as product) {
+    <pa-notice kind="info" class="pa-candidate-form__link">
+      <p [id]="linkedTextId">{{ 'candidate.form.linked' | translate: { product: product.name } }}</p>
+      @if (linkTo() !== null) {
+        <!-- Only before saving: a stored link stays (SPEC §8.32) -->
+        <button #unlinkButton matButton type="button" [attr.aria-describedby]="linkedTextId" (click)="unlink()">
+          {{ 'candidate.form.unlink' | translate }}
+        </button>
+      }
+    </pa-notice>
+  } @else if (matches().length > 0) {
+    <pa-notice kind="info" class="pa-candidate-form__link">
+      <p>{{ 'candidate.form.name.match' | translate }}</p>
+      <ul #matchList class="pa-candidate-form__matches">
+        @for (match of matches(); track match.id) {
+          <li class="pa-candidate-form__match">
+            <span class="pa-candidate-form__match-name">{{ match.name }}</span>
+            @if (match.vendor; as vendor) {
+              <span class="pa-candidate-form__match-vendor">{{ 'candidate.vendorLine' | translate: { vendor: vendor } }}</span>
+            }
+            <button matButton="outlined" type="button" class="pa-candidate-form__match-link" (click)="link(match)">
+              {{ 'candidate.form.name.match.link' | translate: { product: match.name } }}
+            </button>
+          </li>
+        }
+      </ul>
+    </pa-notice>
+  }
+</ng-template>
+
 <ng-template #input let-field>
   <mat-form-field appearance="outline">
     <mat-label>
@@ -84,7 +119,7 @@ SPDX-License-Identifier: MIT
     } @else {
       <input matInput [id]="fieldId(field)" [type]="field.url ? 'url' : 'text'" [name]="field.name"
         [attr.autocomplete]="field.autocomplete" [required]="field.required"
-        [formControl]="controls[field.name]" [errorStateMatcher]="errorState" />
+        [formControl]="controls[field.name]" [errorStateMatcher]="errorState" (blur)="factLeft(field.name)" />
     }
     @if (message(field); as message) {
       <mat-error>{{ message.key | translate: message.params }}</mat-error>

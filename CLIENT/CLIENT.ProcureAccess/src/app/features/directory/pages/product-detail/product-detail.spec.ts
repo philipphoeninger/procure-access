@@ -4,19 +4,23 @@
 
 import { signal, WritableSignal } from '@angular/core';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
-import { Observable, Subject } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
+import { OrganizationRole } from '@app/features/organization/models/organization';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
+import { AddToProjectData } from '../../dialogs/add-to-project-dialog/add-to-project-dialog';
 import { DirectoryProduct, ProductEntries } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { COMPARISON, experienceReport, independentEntry, vendorEntry } from '../../testing/product-page-fixtures';
@@ -53,24 +57,29 @@ describe('ProductDetailPage (S41)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
   let entriesCalls: { configurationId: string | null; answer: Subject<ProductEntries> }[];
   let signedIn: WritableSignal<boolean>;
-  let activeOrganization: WritableSignal<{ id: string } | null>;
+  let activeOrganization: WritableSignal<{ id: string; role?: OrganizationRole } | null>;
   let listLists: ReturnType<typeof vi.fn>;
   let listProjects: ReturnType<typeof vi.fn>;
   let rememberComparison: ReturnType<typeof vi.fn>;
   let forgetComparison: ReturnType<typeof vi.fn>;
+  let openDialog: ReturnType<typeof vi.fn>;
+  let showError: ReturnType<typeof vi.fn>;
 
   async function openPage(
     view: ProductPageView,
     session: 'anonymous' | 'noOrganization' | 'organization' = 'anonymous',
     navigationState?: Record<string, unknown>,
+    { role = 'editor', added }: { role?: OrganizationRole; added?: unknown } = {},
   ) {
+    openDialog = vi.fn().mockReturnValue({ afterClosed: () => of(added) });
+    showError = vi.fn();
     announce = vi.fn().mockResolvedValue(undefined);
     setPageTitleState = vi.fn();
     entriesCalls = [];
     rememberComparison = vi.fn();
     forgetComparison = vi.fn();
     signedIn = signal(session !== 'anonymous');
-    activeOrganization = signal(session === 'organization' ? { id: 'org-1' } : null);
+    activeOrganization = signal(session === 'organization' ? { id: 'org-1', role } : null);
     listLists = vi.fn().mockResolvedValue([
       { id: 'list-1', name: 'HR-Software 2027', releaseVersion: '2026.2', createdAt: '', modifiedAt: '', etag: '"1"' },
     ]);
@@ -109,6 +118,8 @@ describe('ProductDetailPage (S41)', () => {
         },
         { provide: ConfiguratorApiService, useValue: { list: listLists } },
         { provide: ProjectsApiService, useValue: { list: listProjects } },
+        { provide: MatDialog, useValue: { open: openDialog } },
+        { provide: SnackbarService, useValue: { showError } },
         {
           provide: ProcureAccessStore,
           useValue: {
@@ -408,5 +419,60 @@ describe('ProductDetailPage (S41)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Seite nicht gefunden' })).toBeTruthy();
     expect(setPageTitleState).not.toHaveBeenCalled();
+  });
+  describe('„Zu einem Projekt hinzufügen“ (R-ENT-11, S8-21b)', () => {
+    const addButton = () => screen.queryByRole('button', { name: 'Zu einem Projekt hinzufügen' });
+
+    it.each(['owner', 'editor'] as const)('is offered to an %s of the active organisation, after the copy button', async (role) => {
+      await openPage(page(), 'organization', undefined, { role });
+
+      const buttons = screen.getAllByRole('button').map((button) => button.textContent?.trim());
+      expect(buttons.indexOf('Zu einem Projekt hinzufügen')).toBe(buttons.indexOf('Link zur Produktseite kopieren') + 1);
+    });
+
+    it('is not offered to a Reader, without an organisation or signed out', async () => {
+      await openPage(page(), 'organization', undefined, { role: 'reader' });
+      expect(addButton()).toBeNull();
+    });
+
+    it.each(['anonymous', 'noOrganization'] as const)('is not offered %s', async (session) => {
+      await openPage(page(), session);
+      expect(addButton()).toBeNull();
+    });
+
+    it('INV:TEN-01 reads the projects of the active organisation and offers the running ones in the chooser', async () => {
+      const { fixture } = await openPage(page(), 'organization');
+      listProjects.mockClear();
+
+      addButton()!.click();
+      await fixture.whenStable();
+
+      expect(listProjects).toHaveBeenCalledWith('org-1');
+      const { data } = (openDialog.mock.calls[0] as [unknown, { data: AddToProjectData }])[1];
+      expect(data.product).toEqual({ id: PRODUCT.id, name: PRODUCT.name });
+      expect(data.projects.map((project) => project.id)).toEqual(['pr-1']);
+    });
+
+    it('announces the product and the project after adding', async () => {
+      const { fixture } = await openPage(page(), 'organization', undefined, {
+        added: { project: { id: 'pr-1', name: 'Neues Bewerbungsportal' } },
+      });
+
+      addButton()!.click();
+      await fixture.whenStable();
+
+      expect(announce).toHaveBeenCalledWith('directory.product.addToProject.done', { product: PRODUCT.name, project: 'Neues Bewerbungsportal' });
+    });
+
+    it('shows the general notice and opens no dialog when the projects cannot be read', async () => {
+      const { fixture } = await openPage(page(), 'organization');
+      listProjects.mockRejectedValueOnce(new Error('offline'));
+
+      addButton()!.click();
+      await fixture.whenStable();
+
+      expect(showError).toHaveBeenCalled();
+      expect(openDialog).not.toHaveBeenCalled();
+    });
   });
 });

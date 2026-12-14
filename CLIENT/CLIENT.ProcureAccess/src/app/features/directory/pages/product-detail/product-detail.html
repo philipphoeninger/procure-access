@@ -30,6 +30,10 @@ SPDX-License-Identifier: MIT
   <p class="pa-product__counts">{{ counts() }}</p>
   <div class="pa-product__share">
     <button matButton type="button" (click)="copyLink()">{{ 'directory.product.copyLink' | translate }}</button>
+    @if (canAddToProject()) {
+      <!-- „Merken“ (R-ENT-11): Editor and Owner of the active organisation -->
+      <button matButton type="button" (click)="addToProject(product)">{{ 'directory.product.addToProject' | translate }}</button>
+    }
     @if (copyFailed()) {
       <pa-notice kind="attention">
         <p class="pa-product__copy-failed">{{ 'criteria.share.copyFailed' | translate }}</p>

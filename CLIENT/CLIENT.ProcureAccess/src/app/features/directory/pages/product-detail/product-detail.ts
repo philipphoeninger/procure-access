@@ -6,6 +6,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,8 +15,10 @@ import { distinctUntilChanged, skip, Subscription } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
+import { ProjectSummary } from '@app/features/workspace/models/projects';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
@@ -24,6 +27,7 @@ import { RatingLegend } from '@app/shared/components/rating-legend/rating-legend
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { EntryCard } from '../../components/entry-card/entry-card';
+import { AddToProjectDialog } from '../../dialogs/add-to-project-dialog/add-to-project-dialog';
 import { EntryRow } from '../../components/entry-row/entry-row';
 import { ReportCard } from '../../components/report-card/report-card';
 import { DIRECTORY_PATH, productPath, reportPath } from '../../models/directory';
@@ -32,6 +36,9 @@ import { ProductEntries } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { ProductPageLoad, ProductPageView } from './product-page-load';
 import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, ProductSort, sortStatements } from './product-page-rules';
+
+/** The general notice of the error interceptor, when the projects cannot be read. */
+const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
 
 /**
  * S41 · Produktseite at `/produkte/:id` (R-ENT-01 – R-ENT-08, R-ENT-10; Handoff §5.2 S41; Figma
@@ -68,12 +75,16 @@ import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, Pro
  *   1 (a)). After S51 published a report it opens this page with {@link ReportPublishedState}: the
  *   notice `contribute.report.success` shows below the H1 until the page is left (6 (a)); S51
  *   announces it. Signed in, the resolver reads past the browser cache, so the report is there.
- * - Not here: „Zu einem Projekt hinzufügen“ (R-ENT-11, sprint 08).
+ * - „Zu einem Projekt hinzufügen“ (R-ENT-11, „Merken“; S8-21b) beside the copy button, only for an
+ *   Editor or Owner of the active organisation: it reads the organisation's projects (a failed read
+ *   shows the general notice) and opens {@link AddToProjectDialog} with those in the state
+ *   „Laufend“, by name. After adding, the focus returns to the button and
+ *   `directory.product.addToProject.done` is announced; the page stays as it is.
  * - A product without a page shows „Seite nicht gefunden“ in place, a failed read the S80 text.
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2025-676
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2039-2139 (320 px)
- * @spec docs/SPEC_v2.md R-ENT-01 – R-ENT-08, R-ENT-10; docs/design_handoff_procureaccess_v1.md §5.2 (S41)
+ * @spec docs/SPEC_v2.md R-ENT-01 – R-ENT-08, R-ENT-10, R-ENT-11; docs/design_handoff_procureaccess_v1.md §5.2 (S41)
  * @invariants SIG-04, SIG-09, SIG-11, SIG-12, SIG-14, TEN-03, A11Y-01, A11Y-09
  */
 @Component({
@@ -106,6 +117,8 @@ export class ProductDetailPage {
   private readonly configuratorApi = inject(ConfiguratorApiService);
   private readonly projectsApi = inject(ProjectsApiService);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(SnackbarService);
   private readonly collator = new Intl.Collator('de');
 
   protected readonly view = signal<ProductPageView>(this.load.view);
@@ -127,6 +140,8 @@ export class ProductDetailPage {
   /** The organisation the shown comparison belongs to. */
   private comparedIn: string | null = this.compared() === null ? null : (this.store.activeOrganization()?.id ?? null);
   private comparing: Subscription | null = null;
+  /** The page was left while the projects were read: no dialog over the next page. */
+  private destroyed = false;
 
   protected readonly sorts = PRODUCT_SORTS;
 
@@ -139,6 +154,12 @@ export class ProductDetailPage {
   protected readonly compareState = computed<'select' | 'login' | 'none'>(() => {
     if (!this.store.signedIn()) return 'login';
     return this.store.activeOrganization() === null ? 'none' : 'select';
+  });
+
+  /** „Zu einem Projekt hinzufügen“: Editor or Owner of the active organisation (R-ENT-11). */
+  protected readonly canAddToProject = computed(() => {
+    const role = this.store.signedIn() ? this.store.activeOrganization()?.role : undefined;
+    return role === 'owner' || role === 'editor';
   });
 
   protected readonly vendorEntries = computed(() =>
@@ -183,7 +204,10 @@ export class ProductDetailPage {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.comparing?.unsubscribe());
+    destroyRef.onDestroy(() => {
+      this.comparing?.unsubscribe();
+      this.destroyed = true;
+    });
 
     // Angular keeps the page when only the id changes: take the view the resolver loaded again.
     inject(ActivatedRoute)
@@ -294,6 +318,39 @@ export class ProductDetailPage {
     } catch {
       this.copyFailed.set(true);
     }
+  }
+
+  /** True while „Zu einem Projekt hinzufügen“ reads the projects: a second click opens no second dialog. */
+  private choosingProject = false;
+
+  /**
+   * „Zu einem Projekt hinzufügen“ (R-ENT-11): the running projects of the active organisation by name
+   * (German collation), then the chooser; after adding, `directory.product.addToProject.done`.
+   */
+  protected async addToProject(product: { id: string; name: string }): Promise<void> {
+    const organizationId = this.store.activeOrganization()?.id;
+    if (this.choosingProject || organizationId === undefined) return;
+    this.choosingProject = true;
+    this.store.incrementLoadingCount();
+    let projects: ProjectSummary[];
+    try {
+      projects = await this.projectsApi.list(organizationId);
+    } catch {
+      this.snackbar.showError(this.translate.instant(GENERAL_ERROR_KEY) as string);
+      return;
+    } finally {
+      this.store.decrementLoadingCount();
+      this.choosingProject = false;
+    }
+    if (this.destroyed || this.store.activeOrganization()?.id !== organizationId) return;
+    const running = projects.filter((project) => project.status === 'open').sort((a, b) => this.collator.compare(a.name, b.name));
+    AddToProjectDialog.open(this.dialog, { product: { id: product.id, name: product.name }, projects: running })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result !== undefined) {
+          void this.announcer.announce('directory.product.addToProject.done', { product: product.name, project: result.project.name });
+        }
+      });
   }
 
   private async loadOptions(organizationId: string): Promise<void> {

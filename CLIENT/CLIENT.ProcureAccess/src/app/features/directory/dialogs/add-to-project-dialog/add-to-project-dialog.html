@@ -1,0 +1,62 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 mat-dialog-title [id]="titleId">{{ 'directory.product.addToProject.title' | translate }}</h2>
+
+<form class="pa-add-to-project" novalidate (submit)="submit($event)">
+  <mat-dialog-content class="pa-add-to-project__content">
+    @if (confirmationRequired()) {
+      <!-- The gate refused the unconfirmed address (SEC-10); focused when it appears -->
+      <div #confirmNotice class="pa-add-to-project__confirm" tabindex="-1">
+        <pa-confirm-required-notice />
+      </div>
+    }
+
+    @if (projects.length > 0) {
+      @if (choiceMissing()) {
+        <p class="pa-add-to-project__error" [id]="errorId">{{ 'errors.field.requiredChoice' | translate }}</p>
+      }
+      <!-- The running projects of the active organisation (R-ENT-11); no preselection -->
+      <div #group>
+        <mat-radio-group
+          class="pa-add-to-project__options"
+          name="pa-add-to-project"
+          [attr.aria-labelledby]="titleId"
+          [attr.aria-describedby]="choiceMissing() ? errorId : null"
+          [value]="chosen()"
+          (change)="choose($event.value)"
+        >
+          @for (project of projects; track project.id) {
+            <mat-radio-button [value]="project.id">{{ project.name }}</mat-radio-button>
+          }
+        </mat-radio-group>
+      </div>
+    } @else {
+      <pa-notice kind="info">
+        <p>{{ 'directory.product.addToProject.empty' | translate }}</p>
+      </pa-notice>
+    }
+
+    @if (error(); as error) {
+      <pa-notice kind="error" live="assertive" [title]="'directory.product.addToProject.error.title' | translate">
+        <p>{{ errorKey(error) | translate }}</p>
+      </pa-notice>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="pa-add-to-project__actions">
+    <button matButton type="button" mat-dialog-close>{{ 'common.actions.cancel' | translate }}</button>
+    @if (projects.length > 0) {
+      <!-- While sending: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+      <button matButton="filled" type="submit" [attr.aria-disabled]="busy() ? 'true' : null">
+        @if (busy()) {
+          <mat-progress-spinner class="pa-add-to-project__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+        }
+        {{ 'directory.product.addToProject.submit' | translate }}
+      </button>
+    }
+  </mat-dialog-actions>
+</form>

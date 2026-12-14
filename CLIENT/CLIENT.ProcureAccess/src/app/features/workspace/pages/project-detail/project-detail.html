@@ -111,7 +111,8 @@ SPDX-License-Identifier: MIT
           <mat-icon iconPositionEnd aria-hidden="true">arrow_drop_down</mat-icon>
         </button>
         <mat-menu #addMenu="matMenu">
-          <!-- „Aus dem Produktverzeichnis übernehmen“ comes with M6 (owner decision S6-14 D3 (a)) -->
+          <!-- „Merken“: the search of the directory in a dialog (R-CAN-01; owner decision S8-21 2 (a)) -->
+          <button mat-menu-item type="button" (click)="addFromDirectory(project)">{{ 'projects.detail.addProduct.fromDirectory' | translate }}</button>
           <a mat-menu-item [routerLink]="newCandidatePath(project.id)">{{ 'projects.detail.addProduct.new' | translate }}</a>
         </mat-menu>
       }

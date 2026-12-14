@@ -138,6 +138,9 @@
       "next": "Nächste Seite",
       "last": "Letzte Seite",
       "range": "{{start}} – {{end}} von {{total}}"
+    },
+    "error": {
+      "retry": "Bitte versuchen Sie es noch einmal."
     }
   },
   "auth": {
@@ -850,6 +853,13 @@
       "lookup": "Im Produktverzeichnis ansehen",
       "noResults": {
         "werteit": "Sie finden keine passenden Produkte? Das Projekt WERTE.IT berät Sie gern."
+      },
+      "fromDirectory": {
+        "title": "Produkt aus dem Verzeichnis übernehmen",
+        "add": "„{{product}}“ übernehmen",
+        "error": {
+          "title": "Das Produkt wurde nicht übernommen."
+        }
       }
     },
     "filter": {
@@ -897,7 +907,10 @@
       "privateSection": "Nur für Ihre Organisation",
       "privateSection.text": "Diese Angaben werden nie veröffentlicht, auch nicht, wenn Sie das Produkt später im Verzeichnis veröffentlichen.",
       "contacts": "Ansprechpersonen und Kontaktdaten",
-      "internalNotes": "Interne Notizen"
+      "internalNotes": "Interne Notizen",
+      "name.match.link": "Mit „{{product}}“ verknüpfen",
+      "linked": "Verknüpft mit „{{product}}“ im Produktverzeichnis.",
+      "unlink": "Verknüpfung aufheben"
     },
     "tabs": {
       "evidence": "Prüfnachweis",
@@ -1207,7 +1220,10 @@
       "independent": {
         "empty": "Zu diesem Produkt gibt es noch keine unabhängigen Angaben. Nutzen Sie es selbst? Schreiben Sie einen Erfahrungsbericht."
       },
-      "writeReport": "Erfahrungsbericht schreiben"
+      "writeReport": "Erfahrungsbericht schreiben",
+      "addToProject.submit": "Hinzufügen",
+      "addToProject.empty": "Ihre Organisation hat kein laufendes Projekt. Legen Sie unter „Projekte“ ein Projekt an.",
+      "addToProject.error.title": "Das Produkt wurde nicht hinzugefügt."
     }
   },
   "conflict": {

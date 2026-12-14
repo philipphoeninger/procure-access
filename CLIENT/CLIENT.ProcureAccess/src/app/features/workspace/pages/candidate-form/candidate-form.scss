@@ -83,3 +83,43 @@
   align-items: center;
   gap: var(--pa-space-xs);
 }
+
+// The name hint and the link (R-CAN-02, S8-21b): an info notice below „Anbieter“; each match its
+// name, vendor and „Verknüpfen“, whose label names the product and wraps instead of being cut off.
+.pa-candidate-form__link p {
+  margin: 0;
+}
+
+.pa-candidate-form__matches {
+  list-style: none;
+  margin: var(--pa-space-sm) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+}
+
+.pa-candidate-form__match {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+
+.pa-candidate-form__match-name {
+  font: var(--mat-sys-title-small);
+}
+
+.pa-candidate-form__match-vendor {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pa-candidate-form__match-link {
+  margin-block-start: var(--pa-space-xs);
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: 3rem;
+  padding-block: var(--pa-space-xs);
+  white-space: normal;
+  text-align: start;
+}

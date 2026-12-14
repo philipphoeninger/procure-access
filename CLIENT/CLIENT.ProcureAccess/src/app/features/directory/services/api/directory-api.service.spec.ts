@@ -8,7 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { API_URL } from '@app/app.config';
-import { CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
+import { BACKGROUND_REQUEST, CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 
 import { DirectorySearchResponse, EMPTY_DIRECTORY_QUERY } from '../../models/directory';
 import { DirectoryApiService } from './directory-api.service';
@@ -191,8 +191,18 @@ describe('DirectoryApiService', () => {
     expect(request.request.params.get('name')).toBe('BewerberPro');
     expect(request.request.params.get('vendor')).toBe('Beispiel GmbH');
     expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(false);
+    expect(request.request.context.get(BACKGROUND_REQUEST)).toBe(false);
     request.flush({ matches: [match] });
     await expect(answer).resolves.toEqual([match]);
+  });
+
+  it('marks the question of S33\'s name hint as a background request, so its failure never leaves the form (S8-21b)', async () => {
+    const answer = api.identityMatches('BewerberPro', null, true);
+
+    const request = backend.expectOne((r) => r.url === '/api/v1/directory/products/identity-matches');
+    expect(request.request.context.get(BACKGROUND_REQUEST)).toBe(true);
+    request.flush({ matches: [] });
+    await answer;
   });
 
   it('leaves out an empty vendor and asks nothing for a name of fewer than three characters after trimming', async () => {

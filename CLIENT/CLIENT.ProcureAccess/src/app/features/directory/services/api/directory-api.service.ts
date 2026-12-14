@@ -5,7 +5,7 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_URL } from '@app/app.config';
-import { CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
+import { BACKGROUND_REQUEST, CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 import { firstValueFrom, Observable } from 'rxjs';
 
 import { DIRECTORY_PAGE_SIZE, DirectoryQuery, DirectorySearchResponse, IDENTITY_MATCH_NAME_MIN_LENGTH, ProductIdentityMatch } from '../../models/directory';
@@ -132,15 +132,19 @@ export class DirectoryApiService {
    * the shared resolver offers for a name, most similar first; signed in, never cached. A name of
    * fewer than {@link IDENTITY_MATCH_NAME_MIN_LENGTH} characters after trimming, which the server
    * refuses, has no matches and asks nothing. Failures are the error interceptor's (a 429 its
-   * `errors.rateLimit`).
+   * `errors.rateLimit`), except with `background`: S33's name hint asks on its own when a field is
+   * left, so its failure shows nothing — never S80 over the form (`BACKGROUND_REQUEST`, S8-21b).
    */
-  async identityMatches(name: string, vendor: string | null): Promise<ProductIdentityMatch[]> {
+  async identityMatches(name: string, vendor: string | null, background = false): Promise<ProductIdentityMatch[]> {
     if (name.trim().length < IDENTITY_MATCH_NAME_MIN_LENGTH) return [];
     let params = new HttpParams().set('name', name.trim());
     const vendorName = vendor?.trim() ?? '';
     if (vendorName !== '') params = params.set('vendor', vendorName);
     const answer = await firstValueFrom(
-      this.http.get<{ matches: ProductIdentityMatch[] }>(`${this.apiUrl}/v1/directory/products/identity-matches`, { params }),
+      this.http.get<{ matches: ProductIdentityMatch[] }>(`${this.apiUrl}/v1/directory/products/identity-matches`, {
+        params,
+        context: new HttpContext().set(BACKGROUND_REQUEST, background),
+      }),
     );
     return answer.matches;
   }
