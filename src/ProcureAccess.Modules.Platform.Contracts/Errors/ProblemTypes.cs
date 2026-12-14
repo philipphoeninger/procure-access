@@ -127,6 +127,13 @@ public static class ProblemTypes
     /// </summary>
     public const string ProfileKind = "profile-kind";
 
+    /// <summary>
+    /// 409: a product of the directory that the procurement project already has as a candidate —
+    /// added from the directory („Merken“) or linked on S33 a second time (SPEC §8.6, R-CAN-01,
+    /// R-CAN-02; S8-21a). The client shows <c>candidate.duplicate</c>.
+    /// </summary>
+    public const string CandidateDuplicate = "candidate-duplicate";
+
     /// <summary>Every name above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -134,6 +141,6 @@ public static class ProblemTypes
         NoCriteriaList, ProfileMismatch, EntryWithdrawn, SelectionExcluded, ReleaseMismatch,
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
-        DisplayNameTaken, RequestConflict, ConsentRequired, ProfileKind,
+        DisplayNameTaken, RequestConflict, ConsentRequired, ProfileKind, CandidateDuplicate,
     ];
 }
