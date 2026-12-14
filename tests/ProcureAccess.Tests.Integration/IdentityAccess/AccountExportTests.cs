@@ -30,8 +30,8 @@ namespace ProcureAccess.Tests.Integration.IdentityAccess;
 /// lists the user created came with S5-19 (owner decision S5-19 4), the settings with S5-25a (the
 /// effective values, owner decision S5-25 4), the procurement projects with S6-25 (owner decisions
 /// S6-25 D1 (a), D2 (a)), the stored assessments of their candidates with S7-05 (owner decision
-/// O-S7-1). The part of PRV-07 that step 6 fills (contributions and purged content)
-/// is empty here (owner decision S5-27 1a).
+/// O-S7-1). The part of PRV-07 that step 6 fills (contributions and purged content) is in
+/// <see cref="AccountContributionsTests"/> (S8-24); nobody publishes anything here.
 /// </summary>
 public sealed class AccountExportTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
 {

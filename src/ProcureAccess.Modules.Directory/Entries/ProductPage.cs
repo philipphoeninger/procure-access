@@ -407,7 +407,7 @@ internal sealed class ProductPage(
     /// The values by their catalog name in catalog order. A key the catalog no longer knows keeps
     /// its key as its name, after the known ones — the stated fact is still shown.
     /// </summary>
-    private static List<DirectoryValueName> InCatalogOrder(IEnumerable<string> keys, IReadOnlyList<CatalogValueName> catalog)
+    internal static List<DirectoryValueName> InCatalogOrder(IEnumerable<string> keys, IReadOnlyList<CatalogValueName> catalog)
     {
         var position = Positions(catalog);
         return [.. keys

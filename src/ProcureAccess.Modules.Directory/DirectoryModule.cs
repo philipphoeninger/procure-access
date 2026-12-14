@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ProcureAccess.Modules.Directory.Accounts;
 using ProcureAccess.Modules.Directory.Administration;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Contribution;
@@ -99,6 +100,10 @@ public static class DirectoryModule
         services.AddScoped<EntryWithdrawal>();
         // „Meine Beiträge“ S53 (S8-18a): the caller's contributions across its profiles.
         services.AddScoped<MyContributionList>();
+
+        // The directory's parts of the account deletion and of the personal data export (R-AUTH-09, R-AUTH-10; S8-24).
+        services.AddScoped<IContributorDataDeletion, ContributorDataDeletion>();
+        services.AddScoped<IContributionDataExport, ContributionDataExport>();
 
         // The public product search (S40, DIR-01, DIR-02).
         services.AddScoped<DirectorySearch>();
