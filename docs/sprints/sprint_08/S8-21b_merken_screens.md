@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-21, part b · **Issues:** none (issue #562, links made before a merge, is named, not closed)
 > **Requirements / invariants:** R-CAN-01, R-ENT-11 and the hint of R-CAN-02 on the client; R-PUB-03 (S35 skips step 1 for a linked candidate); no invariant changes status — WSP-01 – WSP-04, SIG-01, SEC-10, TEN-01, A11Y-01, A11Y-08 stay green
-> **Status:** done — pull request open (2026-12-14)
+> **Status:** done — pull request #564 open (2026-12-14)
 > **Scope:** S32's menu item „Aus dem Produktverzeichnis übernehmen“ with its dialog; „Zu einem Projekt hinzufügen“ on S41 with the chooser of the running projects; the name hint on S33 that links a candidate on saving; S35 without step 1 for a linked candidate; UX copy v62 with the ten keys of decision 4 (a); the E2E journey, the reflow of both dialogs and the component tests. **No server change**, no EF migration, no package, no project.
 > **Owner decisions:** of S8-21 (2026-12-10, protocol S8-21a): **2 (a)** S32's search is a dialog with the S13 rules · **4 (a)** the nine keys and `common.error.retry`. Of S8-21b (2026-12-14, on the plan): **1 (a)** the hint offers every match of the resolver, each with its name, vendor and „Mit „…“ verknüpfen“ · **2 (a)** S33 asks when the name or the vendor field is left with a changed name of at least 3 characters, and once when the edit form of an unlinked candidate opens; the hint is announced · **3 (a)** S32's dialog pages with the paginator of S40 · **4 (a)** one session, S33 last (a split-off S8-21c only if the session ran out — it did not)
 
