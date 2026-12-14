@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07; S32's dialog „Produkt aus dem Verzeichnis übernehmen“ and S41's chooser „Zu welchem Projekt hinzufügen?“, each with its error notice, since S8-21b. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07; S32's dialog „Produkt aus dem Verzeichnis übernehmen“ and S41's chooser „Zu welchem Projekt hinzufügen?“, each with its error notice, since S8-21b. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19; its step 4 with the error summary, step 5 with the preview and the success since S8-20. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1583,9 +1583,9 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expectNoAxeViolations(page, testInfo, 'S52 with the error summary at 320 px');
   });
 
-  test('S55 without a vendor profile, steps 1 and 2 with their error summaries and step 3 with K6 need no horizontal scrolling (Figma S55-M)', async ({ page }, testInfo) => {
-    // Nothing is published: S55 sends its publication only in step 5 (S8-20). The seeded user has no
-    // profile; the vendor profile of the second visit is a routed answer, so no account changes.
+  test('S55 without a vendor profile, steps 1 – 4 with their error summaries, step 5 with the preview and the success need no horizontal scrolling (Figma S55-M)', async ({ page }, testInfo) => {
+    // Nothing is published: the seeded user has no profile; the vendor profile of the second visit,
+    // the preview and the publication are routed answers, so no account and no directory changes.
     await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
     const main = page.getByRole('main');
 
@@ -1653,6 +1653,57 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.locator('pa-assessment-input').first()).toBeVisible();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S55 step 3 with K6 at 320 px');
+
+    // Step 4 with its error summary (R-VEN-05, Figma step 4 `2027:1125`, S55-E)
+    await main.getByRole('button', { name: 'Ohne Kriterien weiter' }).click();
+    await expect(main.getByRole('heading', { level: 2, name: 'Zustimmung' })).toBeFocused();
+    await expect(main.locator('mat-form-field', { has: page.getByRole('textbox', { name: 'Zustimmung erteilt von' }) })).toHaveClass(/mat-form-field-animations-enabled/);
+    await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 step 4 with the error summary at 320 px');
+
+    await main.getByRole('textbox', { name: 'Zustimmung erteilt von' }).fill('Leitung Qualitätsmanagement und Barrierefreiheit');
+    await main.getByRole('textbox', { name: 'für (auftraggebende Stelle)' }).fill('Beispiel Software für die öffentliche Verwaltung GmbH');
+    await main.getByRole('textbox', { name: 'Datum der Zustimmung' }).fill('14.03.2026');
+    const confirm = main.getByRole('checkbox', { name: /^Ich bestätige, dass die auftraggebende Stelle/ });
+    await confirm.check();
+
+    // Step 5 with the preview of the real entry card (R-VEN-06); the answers are routed
+    const NO_ID = '00000000-0000-0000-0000-000000000000';
+    await page.route('**/api/v1/directory/vendor-publications/preview', (route) =>
+      route.fulfill({
+        json: {
+          product: { id: NO_ID, name: 'Bewerbermanagementsystem für Kommunalverwaltungen und Zweckverbände', vendor: 'Beispiel Software für die öffentliche Verwaltung GmbH' },
+          entry: {
+            id: NO_ID, channel: 'vendorOrAuditor', originKind: 'vendorPublication',
+            contributor: { displayName: 'Prüfstelle für barrierefreie Informationstechnik', kind: 'auditor' },
+            version: 1, publishedAt: '2026-12-14T09:00:00+00:00', catalogRelease: 'T.1', wasTested: true, ageInMonths: 0, isStale: false,
+            documentation: { testEvidences: [{ kind: 'procedure', testType: 'BIK BITV-Test (Web)', testedBy: 'Prüfstelle für barrierefreie Informationstechnik der Freien und Hansestadt Hamburg', testDate: '2026-03-14', testedVersion: null, evidenceUrl: null }] },
+            fulfillment: null,
+            context: { source: 'vendorDeclared', appTypes: [{ id: 'web', name: 'Website oder Webanwendung' }], useCases: [] },
+            procedureAnswers: null,
+          },
+        },
+      }),
+    );
+    await page.route('**/api/v1/directory/vendor-publications', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ json: { softwareProductId: '0e2e0000-0000-4000-8000-0000000000d1', entryId: '0e2e0000-0000-4000-8000-0000000000d2', versionNumber: 1, publishedAt: '2026-12-14T09:00:00+00:00' } })
+        : route.continue(),
+    );
+    await main.getByRole('button', { name: 'Weiter', exact: true }).click();
+    await expect(main.getByRole('heading', { level: 2, name: 'Vorschau und Veröffentlichen' })).toBeFocused();
+    await main.getByRole('radio', { name: /^Prüfstelle für barrierefreie Informationstechnik/ }).check();
+    await expect(main.getByRole('region', { name: 'So erscheint Ihr Eintrag' })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 step 5 with the preview at 320 px');
+
+    // The success in place (owner decision S8-20 1 (a))
+    await main.getByRole('button', { name: 'Prüfergebnis veröffentlichen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Prüfergebnis veröffentlicht' })).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S55 success at 320 px');
   });
 
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {
