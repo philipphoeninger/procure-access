@@ -39,16 +39,16 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
     private const string ProductsPath = "/api/v1/directory/products";
 
     /// <summary>The eight counts of K1 in their fixed order (SIG-07).</summary>
-    private static readonly string[] CountNames =
+    internal static readonly string[] CountNames =
         ["fulfilled", "slightRestriction", "restriction", "barrier", "blockade", "notApplicable", "unknown", "notCovered"];
 
-    private static readonly string[] EntryFields =
+    internal static readonly string[] EntryFields =
     [
         "id", "channel", "originKind", "contributor", "version", "publishedAt", "catalogRelease", "wasTested",
         "ageInMonths", "isStale", "documentation", "fulfillment", "context", "procedureAnswers",
     ];
 
-    private static readonly string[] ReportFields =
+    internal static readonly string[] ReportFields =
     [
         "id", "contributor", "version", "publishedAt", "ageInMonths", "isStale", "assistiveTechnologyContext",
         "productVersionUsed", "narrative", "context", "assessments",
