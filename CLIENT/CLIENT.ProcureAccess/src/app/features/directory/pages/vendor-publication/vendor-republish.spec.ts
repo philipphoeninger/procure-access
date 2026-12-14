@@ -131,6 +131,8 @@ describe('vendor-republish (S55 update mode, R-VEN-07)', () => {
       expect(await loadVendorPublication(apis(vi.fn().mockResolvedValue(project)), 'e-1')).toEqual({ kind: 'notFound' });
       const withdrawn = vi.fn().mockRejectedValue(new HttpErrorResponse({ status: 404 }));
       expect(await loadVendorPublication(apis(withdrawn), 'e-1')).toEqual({ kind: 'notFound' });
+      // An address whose id is no GUID (400, SPEC §8.16) names no entry either
+      expect(await loadVendorPublication(apis(vi.fn().mockRejectedValue(new HttpErrorResponse({ status: 400 }))), 'kein-guid')).toEqual({ kind: 'notFound' });
     });
   });
 });

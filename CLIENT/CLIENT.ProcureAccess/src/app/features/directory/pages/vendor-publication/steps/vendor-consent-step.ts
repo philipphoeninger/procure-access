@@ -121,8 +121,8 @@ export class VendorConsentStep {
 
   /**
    * The server refused the consent (400 at `consent.*`, SPEC §8.26): each message at its field and
-   * the lines in the step's summary, which the page shows when it returns here. Returns the lines;
-   * empty when the error names no field of this step.
+   * the lines in the step's summary, which the page shows when it returns here; a message of
+   * another step's field stays a line without a link. Returns the lines.
    */
   showServerErrors(error: unknown): ErrorSummaryItem[] {
     const draft = this.draft();
@@ -131,11 +131,11 @@ export class VendorConsentStep {
       if (field === undefined) return undefined;
       if (field === 'confirmed') return { control: draft.confirmed, id: `${this.ids.confirm}-input`, labelKey: '' };
       return { control: this.control(field), id: this.fieldId(field), labelKey: LABELS[field] };
-    }).filter((line) => line.field !== undefined);
+    });
     if (lines.length === 0) return [];
     this.confirmError.set(this.confirmMessage());
     // The checkbox's label is the whole confirmation: its line is the message alone (as S51's consent)
-    const shown = lines.map((line) => (line.field?.labelKey === '' ? { message: line.message, field: { id: line.field.id } } : line));
+    const shown = lines.map((line) => (line.field !== undefined && line.field.labelKey === '' ? { message: line.message, field: { id: line.field.id } } : line));
     this.summary.set(shown);
     return shown;
   }

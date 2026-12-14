@@ -155,11 +155,10 @@ export class VendorPublicationPage {
         return;
       }
       const step = this.currentStep();
-      const params = { n: step + 1, step: this.stepNames()[STEP_NAME_KEYS[step]] ?? '' };
       this.pageTitle.setPageTitleState({
         // `pageTitle.vendor.republish.step` names the product, `pageTitle.vendor.step` does not
-        params: this.update() ? { ...params, product } : params,
-        error: this.errorShown(),
+        params: { n: step + 1, step: this.stepNames()[STEP_NAME_KEYS[step]] ?? '', ...(this.update() ? { product } : {}) },
+        error: this.errorShown() || (step === PREVIEW_STEP && (this.previewStep()?.hasErrors() ?? false)),
       });
     });
   }

@@ -41,9 +41,9 @@ type SendFailure = { kind: 'unconfirmed' } | { kind: 'notice'; text: TextKey };
  * - **Preview** once a profile is known: H3 `vendor.step5.preview`, the product's name and vendor
  *   line, then the real entry card K1 – K4 (`pa-entry-card`) from the server's preview (SPEC
  *   §8.27) — the card the product page shows after the publication, member for member; without
- *   assessments K1 reads `signals.fulfillment.none` (PUB-14). Nothing of it is linked: a product or
- *   an entry that does not exist yet has no id. Read again whenever the step opens or the profile
- *   changes.
+ *   assessments K1 reads `signals.fulfillment.none` (PUB-14). The card is not `linked`: no link
+ *   to the entry or its criteria, as a product or an entry that does not exist yet has no id. Read
+ *   again whenever the step opens or the profile changes.
  * - A refused preview shows its lines in the step's error summary (the server's messages; the user
  *   goes back with „Zurück“), so a wrong field shows before a consent is confirmed.
  * - **Send** ({@link send}): the statement with the consent of step 4 and one `clientRequestId`
@@ -74,6 +74,8 @@ export class VendorPreviewStep {
   protected readonly vendorKinds = VENDOR_PROFILE_KINDS;
   protected readonly preview = signal<EntryPreview | null>(null);
   protected readonly summary = signal<ErrorSummaryItem[]>([]);
+  /** The step shows its error summary: the page title starts with „Fehler:“ (Handoff §6.4). */
+  readonly hasErrors = computed(() => this.summary().length > 0);
   protected readonly profileError = signal<TextKey | null>(null);
   protected readonly failure = signal<SendFailure | null>(null);
   /** The publication is on its way: the button shows its spinner and does not send again. */

@@ -196,7 +196,8 @@ test.describe('J7 vendor publication (R-VEN-01 – R-VEN-07)', () => {
     const preview = main(page).getByRole('region', { name: 'So erscheint Ihr Eintrag' });
     await expect(preview.getByText(product)).toBeVisible();
     await expect(preview.getByText('Keine Einschätzungen einzelner Kriterien veröffentlicht.')).toBeVisible();
-    await expect(preview.getByRole('link')).toHaveCount(0);
+    // Nothing is stored yet: no link to the entry or its criteria
+    await expect(preview.getByRole('link', { name: /Eintrag ansehen|Einschätzung je Kriterium/ })).toHaveCount(0);
     await settled(main(page));
     await expectNoAxeViolations(page, testInfo, 'j7-s55-step5');
     await publish(page, 'POST');

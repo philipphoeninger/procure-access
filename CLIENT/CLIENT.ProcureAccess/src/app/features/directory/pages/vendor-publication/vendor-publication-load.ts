@@ -58,6 +58,8 @@ export async function loadVendorPublication(apis: VendorPublicationApis, entryId
       update,
     };
   } catch (error: unknown) {
-    return error instanceof HttpErrorResponse && error.status === 404 ? { kind: 'notFound' } : { kind: 'server' };
+    // An entry id that is no GUID answers 400 (SPEC §8.16): an address that names no entry
+    const notFound = error instanceof HttpErrorResponse && (error.status === 404 || (entryId !== null && error.status === 400));
+    return notFound ? { kind: 'notFound' } : { kind: 'server' };
   }
 }

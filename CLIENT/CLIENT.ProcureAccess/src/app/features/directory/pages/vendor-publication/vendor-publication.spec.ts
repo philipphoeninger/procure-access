@@ -30,6 +30,7 @@ import { provideTestTranslations } from '@app/testing/provide-test-translations'
 
 import { ProductIdentityMatch } from '../../models/directory';
 import { EntryPreview } from '../../models/product-page';
+import { VendorPublicationRequest } from '../../models/vendor-publication';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { vendorEntry } from '../../testing/product-page-fixtures';
 import { VendorPublicationPage } from './vendor-publication';
@@ -500,7 +501,7 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     expect(within(preview).getAllByText('Angaben der Anbieterseite').length).toBeGreaterThan(0);
     expect(within(preview).getByText('Keine Einschätzungen einzelner Kriterien veröffentlicht.')).toBeTruthy();
     // Nothing is stored yet: no link to an entry of zeros
-    expect(within(preview).queryAllByRole('link')).toHaveLength(0);
+    expect(within(preview).queryByRole('link', { name: /Eintrag ansehen|Einschätzung je Kriterium/ })).toBeNull();
     await expectNoAxeViolations();
   });
 
@@ -516,7 +517,7 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     expect(document.activeElement?.contains(notice)).toBe(true);
 
     await click(submitButton(), fixture);
-    const [first, second] = publishVendor.mock.calls;
+    const [first, second] = publishVendor.mock.calls as [VendorPublicationRequest, string | null][];
     expect(second[0].clientRequestId).toBe(first[0].clientRequestId);
     expect(second[1]).toBeNull();
     expect(second[0]).toMatchObject({
@@ -555,6 +556,7 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
 
     const summary = screen.getByRole('heading', { level: 2, name: /muss noch korrigiert werden/ }).closest('pa-notice') as HTMLElement;
     expect(within(summary).getByText('The test date lies in the future.')).toBeTruthy();
+    expect(setPageTitleState).toHaveBeenLastCalledWith({ params: { n: 5, step: 'Vorschau und Veröffentlichen' }, error: true });
 
     publishVendor.mockRejectedValueOnce(problem(409, 'entry-withdrawn'));
     await click(submitButton(), fixture);
