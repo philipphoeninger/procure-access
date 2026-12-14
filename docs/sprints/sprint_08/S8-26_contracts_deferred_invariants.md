@@ -1,7 +1,7 @@
 # S8-26 — Contracts across the three write paths and the deferred invariant parts
 
 > **Sprint:** 08 · **Task:** S8-26 (4 points; M6.9, M6.9d) · **Issues:** none
-> **Requirements / invariants:** **DIR-03** flipped to `active`; cases for ARC-07, PUB-07, CAT-15, PUB-12, SIG-02, SIG-03, SIG-04, SIG-06, SIG-07, SIG-10, SIG-12, SIG-14, TEN-06, PRV-02 (client), TEN-01 (R-SHL-03). API-05, PRV-04 and SIG-10 with Flow B were complete before the task and are recorded as such. Every step-6 invariant of TESTING §9 is `active`, and what is still deferred of one is named with its step (TESTING V653). New versions `TESTING_v163.md` (V646 – V653; v161 deleted), SPEC v2.105 (header only)
+> **Requirements / invariants:** **DIR-03** flipped to `active`; cases for ARC-07, PUB-07, CAT-15, PUB-12, SIG-02, SIG-03, SIG-04, SIG-06, SIG-07, SIG-10, SIG-12, SIG-14, TEN-06, PRV-02 (client), TEN-01 (R-SHL-03). API-05, PRV-04 and SIG-10 with Flow B were complete before the task and are recorded as such. Every step-6 invariant of TESTING §9 is `active`, and what is still deferred of one is named with its step (TESTING V657). New versions `TESTING_v164.md` (V650 – V657; v162 deleted), SPEC v2.106 (header only)
 > **Status:** done — pull request #566 open, not merged
 > **Scope:** tests only. Three contract test classes over entries published through the real endpoints of Flows B, D and E, with their shared base; two cases in the ARC-07 architecture test; one integration test that lists the routes a platform role guards; tags and four new cases in five client specs. **No production code, no EF migration**, no new package, project or project reference, no UI string.
 > **Owner decisions (2026-12-14, on the plan: „1a 2a 3a, one session ok“):** **D1 (a)** "no test bypasses the factory" means: the contract tests of this task use the real paths only; `PublishedEntryBuilder` stays, and ARC-07 gains a test-side allow-list · **D2 (a)** TEN-06 for `CatalogEditor`: a guard test over the endpoint metadata, and TESTING says that no step plans a `CatalogEditor` endpoint · **D3 (a)** DIR-03 becomes `active` in this task.
@@ -42,9 +42,9 @@
 | `entry-card.spec.ts`, `report-card.spec.ts`, `product-detail.spec.ts` | DIR-03: the two existing cases tagged; new: no note unless the server says `isStale` (card and report), a stale entry keeps its place in both orders of S41 |
 | `product-detail.spec.ts`, `entry-detail.spec.ts` | TEN-01 (R-SHL-03): the two switch cases tagged; S41's also checks that only the other organisation's lists are offered |
 | `candidate-overview.spec.ts` | PRV-02: the case of the private card tagged |
-| `docs/TESTING_v163.md` | V646 – V653; DIR-03 `active`; notes in the rows of ARC-07, PUB-07, TEN-06, CAT-15, PUB-12, the SIG rows, PRV-02, TEN-01; §9 step 6 |
-| `docs/SPEC_v2.md` | v2.105: the header names `TESTING_v163.md` |
-| `docs/codebase/directory-domain.md` §2.173, `README.md`, `layout.md` | The new tests and how to use `WritePathTest` |
+| `docs/TESTING_v164.md` | V650 – V657; DIR-03 `active`; notes in the rows of ARC-07, PUB-07, TEN-06, CAT-15, PUB-12, the SIG rows, PRV-02, TEN-01; §9 step 6 |
+| `docs/SPEC_v2.md` | v2.106: the header names `TESTING_v164.md` |
+| `docs/codebase/directory-domain.md` §2.174, `README.md`, `layout.md` | The new tests and how to use `WritePathTest` |
 
 ## 3. Self-review (CLAUDE §6.7, §6.8)
 
@@ -71,10 +71,11 @@ Reviewed with `/engineering:code-review` over the whole diff, with the questions
 | Mutation by hand: `ContributionService` allows all six levels | `FlowD_…` fails; sources restored |
 | `npx ng test` | 1637 of 1637 in 149 files. A first run, started while the backend suite was running, had three failures whose names I did not record; the repeat on its own was green |
 | `npm run lint` (client) | green |
-| `node scripts/check-invariants.mjs` | passed against `TESTING_v163.md`; DIR-03 has 5 tests |
+| `node scripts/check-invariants.mjs` | passed against `TESTING_v164.md`; DIR-03 has 5 tests |
 | `check-figma-links`, `check-i18n`, `check-icons` | green |
 | `reuse lint` (Docker image) | compliant, 2200 of 2200 files |
 | E2E | not run: no E2E file changed; CI runs it |
+| After the merge of `main` (S8-24): format, strict build, `dotnet test --solution ProcureAccess.sln`, `check-invariants` against `TESTING_v164.md` | green; 3375 of 3375 |
 
 ## 5. Open points
 
@@ -83,3 +84,4 @@ Reviewed with `/engineering:code-review` over the whole diff, with the questions
 3. **TEN-06 for `CatalogEditor` has no step.** If a catalog editor is ever built, `PlatformRoleEndpointsTests` fails until its routes are listed.
 4. **Shared JSON helpers of the directory contract tests** (R6): `Names`, `AllNames` and the verdict pattern exist in three classes. A small helper in `Tests.Integration/PublishedDirectory` would remove the copies; proposal: with the next task that touches one of them.
 5. **The three client failures under load** (§4) were not identified. If a client test fails in CI on this PR, it is the first thing to look at.
+6. **Merge of main (2026-12-14, after #565, S8-24).** S8-24 had taken `TESTING_v163`, SPEC v2.105 and codebase §2.173 while this task was open, so the pull request conflicted and got no CI run. Renumbered: `TESTING_v164` (V650 – V657; v162 deleted), SPEC v2.106, §2.174. S8-24 completed PRV-07 and the account-deletion part of PRV-10 and set PRV-06 `active` with its ⚖️ part left to the legal review; V657 says so. Checks repeated on the merged branch: see the last row of §4.

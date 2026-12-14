@@ -12,8 +12,8 @@ namespace ProcureAccess.Modules.IdentityAccess.Domain;
 /// </summary>
 /// <remarks>
 /// <see cref="UserId"/> names a row of <c>identity."Users"</c>, with a foreign key since S6-10b.
-/// Account deletion will remove the link (SPEC R-AUTH-10, „detached“) with the step that builds
-/// the contributor profiles (owner decision S5-28 3).
+/// Account deletion removes the link in the save of the account (SPEC R-AUTH-10, „detached“;
+/// S8-24): the profile stays with its name, held by nobody.
 /// </remarks>
 internal sealed class UserContributorLink
 {

@@ -12,7 +12,7 @@ namespace ProcureAccess.Modules.Directory.Persistence.Configurations;
 /// Table <c>directory."ProductIdentityRequests"</c> (ARCHITECTURE §5.5; S8-13b). <c>RequestedByUserId</c>
 /// has no foreign key, because users live in another context (ADR-014). The index on the state
 /// with the creation time serves the list of open requests (S81, S8-22), the one on the user the
-/// account deletion and the data export (S8-24).
+/// account deletion, which deletes the user's requests (S8-24).
 /// </summary>
 internal sealed class ProductIdentityRequestConfiguration : IEntityTypeConfiguration<ProductIdentityRequest>
 {

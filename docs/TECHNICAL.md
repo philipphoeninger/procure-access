@@ -242,7 +242,7 @@ A user with the role `PlatformAdmin` (§5.2) decides the product requests users 
 
 **Merging a duplicate product** (`SPEC` §8.31): `POST /api/v1/admin/products/{id}/merge` with `{ "targetProductId": … }` marks the product `{id}` as a duplicate. Its entries are not changed; the directory shows them under the target, and the duplicate's address leads to the target. A merge cannot be undone — there is no endpoint for it, and setting `MergedIntoId` back by hand also needs the duplicates that followed it (see the log). After a merge a browser or proxy cache may show the old state of the search for up to an hour and of a product page for up to five minutes (🔧 `Directory:Entries:CacheAge`).
 
-Every decision and every merge is stored with user and time in `directory."AdministrationLog"`. Rows are only added, never changed or deleted, and no screen or endpoint shows them. To read the newest:
+Every decision and every merge is stored with user and time in `directory."AdministrationLog"`. Rows are only added, never changed or deleted, and no screen or endpoint shows them. A row keeps the account id of its administrator also after that account was deleted (`SPEC` §8.13; open for the legal review). To read the newest:
 
 ```sql
 SELECT "PerformedAt", "Action", "PerformedByUserId", "ProductIdentityRequestId", "SoftwareProductId", "TargetSoftwareProductId", "Reason"
