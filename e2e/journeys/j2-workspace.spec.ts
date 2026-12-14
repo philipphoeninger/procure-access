@@ -244,11 +244,13 @@ test.describe('J2 workspace and publication', () => {
     await expect(heading(page)).toHaveText(project);
     await expect(heading(page)).toBeFocused();
 
-    // S32's menu „Produkt hinzufügen“ › „Neu erfassen“ → S33 (R-CAN-02)
+    // S32's menu „Produkt hinzufügen“ › „Neu erfassen“ → S33 (R-CAN-02); the first item is „Aus dem
+    // Produktverzeichnis übernehmen“ (S8-21b)
     await tabTo(page, main(page).getByRole('button', { name: 'Produkt hinzufügen' }));
     await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Aus dem Produktverzeichnis übernehmen' })).toBeFocused();
     const entry = page.getByRole('menuitem', { name: 'Neu erfassen' });
-    await expect(entry).toBeFocused();
+    await arrowTo(page, entry);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/produkte\/neu$/);
     await expect(heading(page)).toHaveText('Produkt hinzufügen');

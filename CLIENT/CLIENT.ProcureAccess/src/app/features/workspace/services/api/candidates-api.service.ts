@@ -13,6 +13,7 @@ import { CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors
 import { AssessmentRow, CandidateAssessments } from '../../models/assessments';
 import {
   Candidate,
+  CandidateFromDirectoryRequest,
   CandidateRequest,
   PublicationRequest,
   PublicationResult,
@@ -28,6 +29,13 @@ import {
  * error interceptor (`project-archived` → `projects.archived.note`, 5xx → S80).
  */
 export const SAVE_CANDIDATE_PROBLEMS: readonly string[] = ['validation', 'antiforgery', 'email-unconfirmed', 'conflict'];
+
+/**
+ * Problem types of adding and changing a candidate on S33: those of {@link SAVE_CANDIDATE_PROBLEMS}
+ * and `candidate-duplicate`, which the link of the name hint meets when the project has that product
+ * already (SPEC §8.32; S8-21b): S33 shows `candidate.duplicate` in its error summary.
+ */
+export const SAVE_CANDIDATE_FORM_PROBLEMS: readonly string[] = [...SAVE_CANDIDATE_PROBLEMS, 'candidate-duplicate'];
 
 /**
  * Problem types of changing the test status that S34a shows itself: those of
@@ -84,7 +92,22 @@ export class CandidatesApiService {
   create(projectId: string, body: CandidateRequest): Promise<Candidate> {
     return lastValueFrom(
       this.http.post<CandidateBody>(`${this.apiUrl}/v1/projects/${encodeURIComponent(projectId)}/candidates`, body, {
-        context: formContext(),
+        context: formContext(SAVE_CANDIDATE_FORM_PROBLEMS),
+        observe: 'response',
+      }),
+    ).then(withEtag);
+  }
+
+  /**
+   * „Merken“ (R-CAN-01, SPEC §8.32): adds the product of the directory to the project as a linked
+   * candidate whose name, vendor and website are the product's. The same product is in a project
+   * once (409 `candidate-duplicate`). The dialogs of S32 and S41 show every failure themselves.
+   */
+  addFromDirectory(projectId: string, softwareProductId: string): Promise<Candidate> {
+    const body: CandidateFromDirectoryRequest = { softwareProductId };
+    return lastValueFrom(
+      this.http.post<CandidateBody>(`${this.apiUrl}/v1/projects/${encodeURIComponent(projectId)}/candidates`, body, {
+        context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
         observe: 'response',
       }),
     ).then(withEtag);
@@ -92,12 +115,13 @@ export class CandidatesApiService {
 
   /**
    * Changes the facts and the private section of a candidate (R-CAN-02); an empty text clears an
-   * optional field. `etag` is the tag of the candidate as the form read it (API-03).
+   * optional field. `etag` is the tag of the candidate as the form read it (API-03). With
+   * `softwareProductId` it also links the candidate (SPEC §8.32).
    */
   change(id: string, body: CandidateRequest, etag: string): Promise<Candidate> {
     return lastValueFrom(
       this.http.patch<CandidateBody>(`${this.apiUrl}/v1/candidates/${encodeURIComponent(id)}`, body, {
-        context: formContext(),
+        context: formContext(SAVE_CANDIDATE_FORM_PROBLEMS),
         headers: ifMatch(etag),
         observe: 'response',
       }),

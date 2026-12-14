@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// Dialog of S32 (Handoff §5.3: as S13; owner decision S8-21 2 (a)): the size of the dialog is set by
+// the panel class `pa-dialog` in styles/main.scss; here only its content.
+
+.pa-from-directory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-from-directory pa-notice p,
+.pa-from-directory__count {
+  margin: 0;
+}
+
+.pa-from-directory__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// One result per row: the facts, then „Übernehmen“; stacked below 600 px, side by side from 600 px.
+.pa-from-directory__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pa-space-sm);
+  padding-block: var(--pa-space-sm);
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.pa-from-directory__facts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pa-from-directory__name {
+  font: var(--mat-sys-title-small);
+}
+
+.pa-from-directory__vendor {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// The label names the product: it wraps instead of being cut off (Handoff §6: no truncation).
+.pa-from-directory__add {
+  flex-shrink: 0;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: 3rem;
+  padding-block: var(--pa-space-xs);
+  white-space: normal;
+  text-align: start;
+}
+
+// Button spinner (Handoff §6.2): 20 px before the label, in the label colour.
+.pa-from-directory__spinner {
+  margin-inline-end: var(--pa-space-xs);
+  --mat-progress-spinner-active-indicator-color: currentColor;
+}
+
+// Below 600 px the actions are stacked at full width (Handoff §2.3, S13-M).
+.pa-from-directory__actions {
+  flex-direction: column;
+  align-items: stretch;
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}

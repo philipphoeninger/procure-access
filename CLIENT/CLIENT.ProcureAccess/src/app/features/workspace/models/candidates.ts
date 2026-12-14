@@ -182,6 +182,17 @@ export interface Candidate {
   fulfillment: CandidateFulfillment | null;
   /** The entry the candidate was published as; null while it has none that is not withdrawn (SPEC §8.20). */
   publication: CandidatePublication | null;
+  /**
+   * The product of the directory the candidate is linked to — by „Merken“, the name hint of S33 or
+   * its first publication; null without a link (SPEC §8.32). A merged product is named by its target.
+   */
+  directoryProduct: CandidateDirectoryProduct | null;
+}
+
+/** The linked product of the directory: facts only, nothing about its entries (SPEC §8.32). */
+export interface CandidateDirectoryProduct {
+  id: string;
+  name: string;
 }
 
 /**
@@ -235,6 +246,19 @@ export interface CandidateRequest {
   functionalSummary: string;
   contactNotes: string;
   internalNotes: string;
+  /**
+   * Links the candidate to this product of the directory (SPEC §8.32): S33 sends it after the name
+   * hint's „Mit „…“ verknüpfen“; left out without a new link. A linked candidate keeps its product.
+   */
+  softwareProductId?: string;
+}
+
+/**
+ * Body of `POST /api/v1/projects/{id}/candidates` for „Merken“ (SPEC §8.32, R-CAN-01): name, vendor
+ * and website come from the product; the same product is in a project once (409 `candidate-duplicate`).
+ */
+export interface CandidateFromDirectoryRequest {
+  softwareProductId: string;
 }
 
 /**

@@ -50,6 +50,7 @@ export const TEST_CANDIDATE: Candidate = {
   progress: { done: 36, total: 46 },
   fulfillment: { fulfilled: 22, slightRestriction: 3, restriction: 6, barrier: 2, blockade: 1, notApplicable: 2, unknown: 10 },
   publication: null,
+  directoryProduct: null,
 };
 
 export const TEST_CRITERIA: CandidateCriteria = {

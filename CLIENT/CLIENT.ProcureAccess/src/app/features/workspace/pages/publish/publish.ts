@@ -91,7 +91,9 @@ type SubmitFailure = { kind: 'notice'; text: TextKey } | { kind: 'unconfirmed' }
  *   H2, which takes the focus on a step change, then Zurück / Weiter):
  *   1. „Produkt zuordnen“ (R-PUB-03, PUB-07): the matches of the shared resolver, then „Keines
  *      davon – … neu aufnehmen“; no preselection, `errors.field.requiredChoice` under the group.
- *      Skipped when the candidate has an entry: the stepper opens at step 2 with step 1 done.
+ *      Skipped when the candidate has an entry or is linked to a product of the directory („Merken“,
+ *      the hint of S33; S8-21b), whose product the server keeps: the stepper opens at step 2 with
+ *      step 1 done.
  *   2. „Inhalt prüfen“ (R-PUB-04, PRV-01, PRV-02): what is and is not published as two lists,
  *      `publish.step2.checkNotes`, and „Einschätzungen und Begründungen bearbeiten“ → S34b, which
  *      offers `publish.backToPublish` back to this step with the form kept (in memory, R-SET-02).
@@ -193,7 +195,7 @@ export class PublishPage {
   protected readonly fixedProfile = computed(() => fixedProfileOf(this.view()));
   /** In update mode an entry under another user's profile: no profile can be sent (R-PUB-07). */
   protected readonly otherProfile = computed(() => this.update() && this.fixedProfile() === null);
-  /** Step 1 shows unless the candidate has an entry (R-PUB-03). */
+  /** Step 1 shows unless the candidate has an entry or a linked product (R-PUB-03, SPEC §8.32). */
   protected readonly withProductStep = computed(() => {
     const shown = this.shown();
     return shown !== null && choosesProduct(shown.candidate);

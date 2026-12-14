@@ -68,7 +68,7 @@ test.describe('Products of a project S33, S34', () => {
     await expect(add).toHaveAttribute('aria-haspopup', 'menu');
     await add.press('Enter');
     const menu = page.getByRole('menu');
-    await expect(menu.getByRole('menuitem')).toHaveText(['Neu erfassen']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Aus dem Produktverzeichnis übernehmen', 'Neu erfassen']);
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await menu.getByRole('menuitem', { name: 'Neu erfassen' }).press('Enter');
     await expect(page).toHaveURL(new RegExp(`/projekte/${projectId}/produkte/neu$`));

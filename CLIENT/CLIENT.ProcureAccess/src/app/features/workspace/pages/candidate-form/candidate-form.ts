@@ -4,7 +4,7 @@
 
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -28,10 +28,13 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { applyServerErrors, problemTypeName, ServerErrorField } from '@app/core/errors/problem-details';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { ProductIdentityMatch } from '@app/features/directory/models/directory';
+import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
 import { ErrorPage, ErrorPageKind } from '@app/pages/error/error-page';
 import { ConflictDialog } from '@app/shared/components/conflict-dialog/conflict-dialog';
@@ -40,12 +43,13 @@ import { ErrorSummary } from '@app/shared/components/error-summary/error-summary
 import { Notice } from '@app/shared/components/notice/notice';
 
 import { CandidateTabs } from '../../components/candidate-tabs/candidate-tabs';
-import { Candidate, CANDIDATE_LIMITS, CandidateRequest, candidatePath } from '../../models/candidates';
+import { Candidate, CandidateDirectoryProduct, CANDIDATE_LIMITS, CandidateRequest, candidatePath } from '../../models/candidates';
 import { projectPath } from '../../models/projects';
 import { CandidatesApiService } from '../../services/api/candidates-api.service';
 import { CandidateLoad, isProjectEditor } from '../candidate-detail/candidate-load';
 
-type FieldName = keyof CandidateRequest;
+/** The fields of the form; the link to a product of the directory is no field (SPEC §8.32). */
+type FieldName = Exclude<keyof CandidateRequest, 'softwareProductId'>;
 
 /** The fields of a stored candidate as the form shows them; an empty optional field is ''. */
 function valuesOf(candidate: Candidate): CandidateRequest {
@@ -124,10 +128,22 @@ function httpsAddress(control: AbstractControl<string>): ValidationErrors | null
  *   (to S32 for a new product, to S34 when editing). Success opens S34 Überblick of the product,
  *   whose route change titles, focuses and announces it. Sending every field: an empty optional
  *   field clears it (S6-15).
- * - The name-match hint `candidate.form.name.match` needs the directory's products (M6, SPEC
- *   v2.53-4) and is not shown yet.
+ * - The name hint (R-CAN-02; owner decisions S8-21 4 (a) and of S8-21b; S8-21b): when the name or
+ *   the vendor field loses the focus with a name of at least 3 characters that was not asked
+ *   before, and once when the form opens for an unlinked candidate, S33 asks the shared resolver
+ *   (`…/identity-matches`, SPEC §8.22). Its matches show below „Anbieter“ as the info notice
+ *   `candidate.form.name.match` with a list: each match its name, `candidate.vendorLine` and
+ *   „Mit „{{product}}“ verknüpfen“, in the resolver's order. The hint's text is announced when it
+ *   appears. A failed read shows nothing (a background request: no snackbar, never S80 over the form).
+ * - „Verknüpfen“ replaces the hint with `candidate.form.linked` and „Verknüpfung aufheben“, which
+ *   takes the focus (described by the text) and brings the hint back for the name as it is then,
+ *   focused on its first button. The request is a background one: its failure shows nothing.
+ *   „Speichern“ sends the link with the fields (`softwareProductId`, SPEC §8.32); the fields stay as
+ *   typed. A linked candidate shows `candidate.form.linked` without the button and is never asked
+ *   for: its product is fixed. 409 `candidate-duplicate` (the project has that product already)
+ *   shows `candidate.duplicate` in the error summary; the link stays, so it can be removed.
  *
- * @spec docs/SPEC_v2.md R-CAN-02; docs/design_handoff_procureaccess_v1.md §5.3, §6.4
+ * @spec docs/SPEC_v2.md R-CAN-02, §8.22, §8.32; docs/design_handoff_procureaccess_v1.md §5.3, §6.4
  * @invariants API-02, SEC-10, PRV-02, A11Y-09
  */
 @Component({
@@ -161,6 +177,9 @@ export class CandidateFormPage {
   private readonly pageTitle = inject(PageTitleStrategy);
   private readonly injector = inject(Injector);
   private readonly dialog = inject(MatDialog);
+  private readonly directoryApi = inject(DirectoryApiService);
+  private readonly document = inject(DOCUMENT);
+  private readonly announcer = inject(A11yAnnouncerService);
   private readonly conflict = new EditConflict();
 
   protected readonly publicFields = FIELDS.filter((field) => !field.private);
@@ -181,6 +200,16 @@ export class CandidateFormPage {
   protected readonly confirmationRequired = signal(false);
   private readonly submitted = signal(false);
   private readonly confirmNotice = viewChild<ElementRef<HTMLElement>>('confirmNotice');
+  private readonly matchList = viewChild<ElementRef<HTMLElement>>('matchList');
+  private readonly unlinkButton = viewChild<string, ElementRef<HTMLElement>>('unlinkButton', { read: ElementRef });
+
+  /** The products of the name hint (SPEC §8.22); empty hides it. */
+  protected readonly matches = signal<readonly ProductIdentityMatch[]>([]);
+  /** The product „Verknüpfen“ chose, sent with „Speichern“; null without a new link. */
+  protected readonly linkTo = signal<CandidateDirectoryProduct | null>(null);
+  protected readonly linkedTextId = 'pa-candidate-linked';
+  /** The name and vendor the hint was last asked for, so leaving a field again asks nothing. */
+  private asked: string | null = null;
 
   /** The project and (when editing) the candidate; null for „Seite nicht gefunden“ or the S80 server text. */
   protected readonly shown = computed(() => {
@@ -202,6 +231,9 @@ export class CandidateFormPage {
     return state === 'form' || state === 'archived' ? 'notFound' : state;
   });
 
+  /** The product the candidate is linked to, stored or chosen before saving; null shows the hint instead. */
+  protected readonly linked = computed(() => this.shown()?.candidate?.directoryProduct ?? this.linkTo());
+
   /** Field errors show after the first submit (Handoff §6.4), server errors at once. */
   protected readonly errorState: ErrorStateMatcher = {
     isErrorState: (control) => !!control?.invalid && (this.submitted() || !!control.hasError('server')),
@@ -215,6 +247,8 @@ export class CandidateFormPage {
       untracked(() => {
         if (shown.candidate !== null) this.fill(shown.candidate);
         this.pageTitle.setPageTitleState(this.titleParams());
+        // An unlinked candidate is asked for once when the form opens (owner decision S8-21b 2 (a))
+        if (shown.candidate !== null && this.state() === 'form') void this.askMatches();
       });
     });
   }
@@ -235,6 +269,35 @@ export class CandidateFormPage {
       return { key: 'errors.field.maxLength', params: { max: CANDIDATE_LIMITS[field.name], current: control.value.trim().length } };
     }
     return null;
+  }
+
+  /** The name or the vendor field lost the focus: the name hint for the name as it is now. */
+  protected factLeft(field: FieldName): void {
+    if (field === 'name' || field === 'vendor') void this.askMatches();
+  }
+
+  /** „Mit „…“ verknüpfen“: the link is sent with „Speichern“; the focus goes to „Verknüpfung aufheben“. */
+  protected link(match: ProductIdentityMatch): void {
+    this.linkTo.set({ id: match.id, name: match.name });
+    afterNextRender(() => this.unlinkButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /**
+   * „Verknüpfung aufheben“ (only before saving): the hint again for the name as it is now — it may
+   * have changed while linked —, focused on its first button; without a match the name field.
+   */
+  protected async unlink(): Promise<void> {
+    this.linkTo.set(null);
+    this.matches.set([]);
+    this.asked = null;
+    await this.askMatches();
+    afterNextRender(
+      () => {
+        const first = this.matchList()?.nativeElement.querySelector<HTMLElement>('button');
+        (first ?? this.document.getElementById(this.fieldId(FIELDS[0])))?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Back to where the form was opened from: S34 when editing, S32 for a new product. */
@@ -283,6 +346,30 @@ export class CandidateFormPage {
     await this.router.navigateByUrl(candidatePath(shown.project.id, saved.id));
   }
 
+  /**
+   * Asks the shared resolver for the name and vendor as they are now (SPEC §8.22), unless the
+   * candidate is linked or the same was asked before; announces the hint when it appears.
+   */
+  private async askMatches(): Promise<void> {
+    if (this.linked() !== null) return;
+    const name = this.controls.name.value.trim();
+    const vendor = this.controls.vendor.value.trim();
+    const key = `${name}\n${vendor}`;
+    if (key === this.asked) return;
+    this.asked = key;
+    let matches: ProductIdentityMatch[];
+    try {
+      matches = await this.directoryApi.identityMatches(name, vendor, true);
+    } catch {
+      matches = [];
+    }
+    // A newer question or a link chosen meanwhile wins
+    if (this.asked !== key || this.linked() !== null) return;
+    const appeared = this.matches().length === 0 && matches.length > 0;
+    this.matches.set(matches);
+    if (appeared) void this.announcer.announce('candidate.form.name.match');
+  }
+
   private fill(candidate: Candidate): void {
     const values = valuesOf(candidate);
     for (const field of FIELDS) this.controls[field.name].setValue(values[field.name]);
@@ -327,9 +414,10 @@ export class CandidateFormPage {
     this.pageTitle.focusPageHeading();
   }
 
-  /** Every field, trimmed; an empty optional one clears it on a change. */
+  /** Every field, trimmed; an empty optional one clears it on a change. A new link is sent with them. */
   private body(): CandidateRequest {
     const value = (name: FieldName) => this.controls[name].value.trim();
+    const link = this.linkTo();
     return {
       name: value('name'),
       vendor: value('vendor'),
@@ -337,6 +425,7 @@ export class CandidateFormPage {
       functionalSummary: value('functionalSummary'),
       contactNotes: value('contactNotes'),
       internalNotes: value('internalNotes'),
+      ...(link === null ? {} : { softwareProductId: link.id }),
     };
   }
 
@@ -349,6 +438,10 @@ export class CandidateFormPage {
         return;
       case 'antiforgery':
         this.showErrors([{ message: { key: 'errors.antiforgery' } }]);
+        return;
+      case 'candidate-duplicate':
+        // The project has the linked product already (SPEC §8.32): the link stays, to be removed
+        this.showErrors([{ message: { key: 'candidate.duplicate' } }]);
         return;
       case 'validation':
         this.showErrors(applyServerErrors(error, (path) => this.serverField(path)));

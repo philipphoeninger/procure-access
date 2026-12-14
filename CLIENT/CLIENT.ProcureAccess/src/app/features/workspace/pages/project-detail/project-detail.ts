@@ -29,6 +29,7 @@ import { candidatePath, newCandidatePath, testStatusKey } from '../../models/can
 import { Project, ProjectCandidate, ProjectEvidenceType, projectCriteriaListPath, PROJECTS_PATH, statusKey } from '../../models/projects';
 import { AssignCriteriaListDialog, AssignCriteriaListResult } from '../../dialogs/assign-criteria-list-dialog/assign-criteria-list-dialog';
 import { EditProjectDialog, RELOAD_PROJECT } from '../../dialogs/edit-project-dialog/edit-project-dialog';
+import { FromDirectoryDialog } from '../../dialogs/from-directory-dialog/from-directory-dialog';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { isProjectEditor } from '../candidate-detail/candidate-load';
 import { loadProjectView, ProjectLoad, ProjectView } from './project-detail-load';
@@ -60,8 +61,11 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  *   its list again, moves the focus to the H1 and announces `projects.criteria.assigned` — or, after
  *   the server refused for the lock or an archived project, that notice's text.
  * - Card „Produkte in diesem Projekt“: the menu „Produkt hinzufügen“ (`aria-haspopup="menu"`, the
- *   item „Neu erfassen“ → S33; „Aus dem Produktverzeichnis übernehmen“ is hidden until M6, D3 (a))
- *   for Editor and Owner of a project that is not archived; `projects.detail.orderNote`; a `<ul>`
+ *   items „Aus dem Produktverzeichnis übernehmen“ → {@link FromDirectoryDialog} and „Neu erfassen“
+ *   → S33) for Editor and Owner of a project that is not archived. A product taken over from the
+ *   directory opens S34 of the new candidate, whose route change focuses its H1 (owner decision
+ *   S8-21 2 (a), S8-21b); a project archived meanwhile is read again and `projects.archived.note`
+ *   announced; `projects.detail.orderNote`; a `<ul>`
  *   with the last added product first: its name (H3) is the only link to S34, then the vendor line
  *   and a `<dl>` „Auf Barrierefreiheit geprüft“, „Einschätzung“, „Abgleich“ and „Veröffentlichung“.
  *   „Abgleich“ is a list of all seven counts in the fixed order of the scale, label first, zeros
@@ -77,7 +81,7 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2148-4697
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2148-3877
- * @spec docs/SPEC_v2.md R-PRJ-03, R-PRJ-04, R-PRJ-05, R-PRJ-06; docs/design_handoff_procureaccess_v1.md §5.1
+ * @spec docs/SPEC_v2.md R-PRJ-03, R-PRJ-04, R-PRJ-05, R-PRJ-06, R-CAN-01; docs/design_handoff_procureaccess_v1.md §5.1
  * @invariants SIG-08, SIG-13, TEN-01, WSP-02, WSP-03, A11Y-09
  */
 @Component({
@@ -184,6 +188,19 @@ export class ProjectDetailPage {
         }
         const view = this.view();
         if (result !== undefined && view.kind === 'project') this.view.set({ ...view, project: result });
+      });
+  }
+
+  /**
+   * „Aus dem Produktverzeichnis übernehmen“ („Merken“, R-CAN-01): the dialog's new candidate opens
+   * its S34; a project archived meanwhile is read again and the note announced.
+   */
+  protected addFromDirectory(project: Project): void {
+    FromDirectoryDialog.open(this.dialog, project)
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.kind === 'added') void this.router.navigateByUrl(candidatePath(project.id, result.candidate.id));
+        else if (result?.kind === 'reload') void this.reload(project.id).then(() => this.announcer.announce(result.announce));
       });
   }
 

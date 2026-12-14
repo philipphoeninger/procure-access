@@ -12,8 +12,11 @@ import { fireEvent } from '@testing-library/dom';
 import { render, screen, within } from '@testing-library/angular';
 import { of } from 'rxjs';
 
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { ProductIdentityMatch } from '@app/features/directory/models/directory';
+import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 import { OrganizationRole } from '@app/features/organization/models/organization';
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
@@ -41,11 +44,20 @@ describe('CandidateFormPage (S33, R-CAN-02)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
   let focusPageHeading: ReturnType<typeof vi.fn>;
   let get: ReturnType<typeof vi.fn>;
+  let identityMatches: ReturnType<typeof vi.fn>;
+  let announce: ReturnType<typeof vi.fn>;
 
   async function openForm(
     view: CandidateView = NEW_VIEW,
-    { role = 'editor', api, stored }: { role?: OrganizationRole; api?: ReturnType<typeof vi.fn>; stored?: Candidate } = {},
+    {
+      role = 'editor',
+      api,
+      stored,
+      matches = [],
+    }: { role?: OrganizationRole; api?: ReturnType<typeof vi.fn>; stored?: Candidate; matches?: ProductIdentityMatch[] } = {},
   ) {
+    identityMatches = vi.fn().mockResolvedValue(matches);
+    announce = vi.fn().mockResolvedValue(undefined);
     create = api ?? vi.fn().mockResolvedValue(TEST_CANDIDATE);
     change = api ?? vi.fn().mockResolvedValue(TEST_CANDIDATE);
     get = vi.fn().mockResolvedValue(stored ?? TEST_CANDIDATE);
@@ -60,6 +72,8 @@ describe('CandidateFormPage (S33, R-CAN-02)', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: CandidateLoad, useValue: load },
         { provide: CandidatesApiService, useValue: { create, change, get } },
+        { provide: DirectoryApiService, useValue: { identityMatches } },
+        { provide: A11yAnnouncerService, useValue: { announce } },
         { provide: PageTitleStrategy, useValue: { setPageTitleState, focusPageHeading } },
         {
           provide: ProcureAccessStore,
@@ -302,5 +316,178 @@ describe('CandidateFormPage (S33, R-CAN-02)', () => {
     await openForm({ kind: 'notFound' });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Seite nicht gefunden' })).toBeTruthy();
+  });
+  describe('the name hint and the link to the directory (R-CAN-02, SPEC §8.32; S8-21b)', () => {
+    const OFFICE: ProductIdentityMatch = { id: 'prod-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH', websiteUrl: null };
+    const CLOUD: ProductIdentityMatch = { id: 'prod-2', name: 'BewerberPro Cloud', vendor: null, websiteUrl: null };
+
+    async function settle(fixture: { whenStable(): Promise<unknown> }) {
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+    }
+
+    async function leave(fixture: { whenStable(): Promise<unknown> }, name: string) {
+      fireEvent.blur(field(name));
+      await settle(fixture);
+    }
+
+    const hint = (): HTMLElement | null => screen.queryByText(/^Dieses Produkt gibt es bereits im Produktverzeichnis/)?.closest('pa-notice') ?? null;
+
+    it('asks the resolver when the name is left and lists every match below „Anbieter“ with its own „verknüpfen“; the hint is announced', async () => {
+      const { fixture } = await openForm(NEW_VIEW, { matches: [OFFICE, CLOUD] });
+
+      type('Produktname', ' BewerberPro ');
+      type('Anbieter (optional)', 'Beispiel');
+      await leave(fixture, 'Produktname');
+
+      expect(identityMatches).toHaveBeenCalledWith('BewerberPro', 'Beispiel', true);
+      const items = within(hint()!).getAllByRole('listitem');
+      expect(items).toHaveLength(2);
+      expect(items[0].textContent).toContain('Anbieter: Beispiel Software GmbH');
+      expect(within(items[0]).getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' })).toBeTruthy();
+      expect(within(items[1]).getByRole('button', { name: 'Mit „BewerberPro Cloud“ verknüpfen' })).toBeTruthy();
+      // Below „Anbieter“, before „Webseite“: the next Tab reaches it
+      const vendor = field('Anbieter (optional)');
+      const website = field('Webseite des Anbieters (optional)');
+      expect(vendor.compareDocumentPosition(hint()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(hint()!.compareDocumentPosition(website) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(announce).toHaveBeenCalledWith('candidate.form.name.match');
+      await expectNoAxeViolations();
+    });
+
+    it('asks nothing again when name and vendor are unchanged, and again when the vendor changed', async () => {
+      const { fixture } = await openForm(NEW_VIEW, { matches: [OFFICE] });
+
+      type('Produktname', 'BewerberPro');
+      await leave(fixture, 'Produktname');
+      await leave(fixture, 'Anbieter (optional)');
+      expect(identityMatches).toHaveBeenCalledTimes(1);
+
+      type('Anbieter (optional)', 'Beispiel Software GmbH');
+      await leave(fixture, 'Anbieter (optional)');
+      expect(identityMatches).toHaveBeenCalledTimes(2);
+      expect(announce).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no hint without a match, nor when the matches cannot be read', async () => {
+      const { fixture } = await openForm();
+      type('Produktname', 'Quarkwerk');
+      await leave(fixture, 'Produktname');
+      expect(hint()).toBeNull();
+
+      identityMatches.mockRejectedValueOnce(new Error('offline'));
+      type('Produktname', 'Quarkwerk Pro');
+      await leave(fixture, 'Produktname');
+      expect(hint()).toBeNull();
+    });
+
+    it('„verknüpfen“ shows the link with „Verknüpfung aufheben“, focused, and „Speichern“ sends the product with the fields', async () => {
+      const { fixture } = await openForm(NEW_VIEW, { matches: [OFFICE, CLOUD] });
+      type('Produktname', 'BewerberPro (Lizenz 2027)');
+      await leave(fixture, 'Produktname');
+
+      screen.getByRole('button', { name: 'Mit „BewerberPro Cloud“ verknüpfen' }).click();
+      await settle(fixture);
+
+      expect(hint()).toBeNull();
+      const linked = screen.getByText('Verknüpft mit „BewerberPro Cloud“ im Produktverzeichnis.');
+      const unlink = screen.getByRole('button', { name: 'Verknüpfung aufheben' });
+      expect(document.activeElement).toBe(unlink);
+      expect(unlink.getAttribute('aria-describedby')).toBe(linked.id);
+      await expectNoAxeViolations();
+
+      await save(fixture);
+      expect(create).toHaveBeenCalledWith('p-1', expect.objectContaining({ name: 'BewerberPro (Lizenz 2027)', softwareProductId: 'prod-2' }));
+    });
+
+    it('„Verknüpfung aufheben“ brings the hint back, focused on its first button, and „Speichern“ sends no product', async () => {
+      const { fixture } = await openForm(NEW_VIEW, { matches: [OFFICE] });
+      type('Produktname', 'BewerberPro');
+      await leave(fixture, 'Produktname');
+      screen.getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' }).click();
+      await settle(fixture);
+
+      screen.getByRole('button', { name: 'Verknüpfung aufheben' }).click();
+      await settle(fixture);
+
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' }));
+      await save(fixture);
+      expect(create.mock.calls[0][1]).not.toHaveProperty('softwareProductId');
+    });
+
+    it('„Verknüpfung aufheben“ without a match for the name focuses the name field', async () => {
+      const { fixture } = await openForm(NEW_VIEW, { matches: [OFFICE] });
+      type('Produktname', 'BewerberPro');
+      await leave(fixture, 'Produktname');
+      screen.getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' }).click();
+      await settle(fixture);
+      type('Produktname', 'Quarkwerk');
+      identityMatches.mockResolvedValueOnce([]);
+
+      screen.getByRole('button', { name: 'Verknüpfung aufheben' }).click();
+      await settle(fixture);
+
+      expect(hint()).toBeNull();
+      expect(document.activeElement).toBe(field('Produktname'));
+    });
+
+    it('asks again for the name as it is when the link is taken back, also after a change while linked', async () => {
+      const { fixture } = await openForm(NEW_VIEW, { matches: [OFFICE] });
+      type('Produktname', 'BewerberPro');
+      await leave(fixture, 'Produktname');
+      screen.getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' }).click();
+      await settle(fixture);
+      type('Produktname', 'BewerberPro Cloud');
+      await leave(fixture, 'Produktname');
+      expect(identityMatches).toHaveBeenCalledTimes(1);
+      identityMatches.mockResolvedValueOnce([CLOUD]);
+
+      screen.getByRole('button', { name: 'Verknüpfung aufheben' }).click();
+      await settle(fixture);
+
+      expect(identityMatches).toHaveBeenLastCalledWith('BewerberPro Cloud', '', true);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mit „BewerberPro Cloud“ verknüpfen' }));
+      expect(screen.queryByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' })).toBeNull();
+    });
+
+    it('asks once when the form opens for an unlinked product, and links it with its change', async () => {
+      const { fixture } = await openForm(candidateView({ criteria: null }), { matches: [OFFICE] });
+
+      expect(identityMatches).toHaveBeenCalledWith('BewerberPro', 'Beispiel Software GmbH', true);
+      screen.getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' }).click();
+      await settle(fixture);
+      await save(fixture);
+
+      expect(change).toHaveBeenCalledWith('c-1', expect.objectContaining({ softwareProductId: 'prod-1' }), TEST_CANDIDATE.etag);
+    });
+
+    it('a linked product shows its link without „Verknüpfung aufheben“ and asks nothing', async () => {
+      const linked = { ...TEST_CANDIDATE, directoryProduct: { id: 'prod-1', name: 'BewerberPro' } };
+      const { fixture } = await openForm(candidateView({ candidate: linked, criteria: null }), { matches: [OFFICE] });
+      await leave(fixture, 'Produktname');
+
+      expect(screen.getByText('Verknüpft mit „BewerberPro“ im Produktverzeichnis.')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Verknüpfung aufheben' })).toBeNull();
+      expect(identityMatches).not.toHaveBeenCalled();
+      await save(fixture);
+      expect(change.mock.calls[0][1]).not.toHaveProperty('softwareProductId');
+    });
+
+    it('409 candidate-duplicate shows „Dieses Produkt ist schon in diesem Projekt.“ in the error summary and keeps the link', async () => {
+      const { fixture } = await openForm(NEW_VIEW, {
+        matches: [OFFICE],
+        api: vi.fn().mockRejectedValue(problem(409, { type: `${base}candidate-duplicate`, status: 409 })),
+      });
+      type('Produktname', 'BewerberPro');
+      await leave(fixture, 'Produktname');
+      screen.getByRole('button', { name: 'Mit „BewerberPro“ verknüpfen' }).click();
+      await settle(fixture);
+
+      await save(fixture);
+
+      expect(document.activeElement?.closest('pa-error-summary')?.textContent).toContain('Dieses Produkt ist schon in diesem Projekt.');
+      expect(screen.getByRole('button', { name: 'Verknüpfung aufheben' })).toBeTruthy();
+    });
   });
 });

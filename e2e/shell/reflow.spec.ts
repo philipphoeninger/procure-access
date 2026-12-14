@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07; S32's dialog „Produkt aus dem Verzeichnis übernehmen“ and S41's chooser „Zu welchem Projekt hinzufügen?“, each with its error notice, since S8-21b. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -608,6 +608,114 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expectNoAxeViolations(page, testInfo, 'S32 dialog „Kriterienliste ersetzen“ with the error summary at 320 px');
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test('S32\'s dialog „Produkt aus dem Verzeichnis übernehmen“ with results, paginator and error notice, and S41\'s chooser with its errors, need no horizontal scrolling', async ({ page }, testInfo) => {
+    // The project and the organisation's projects are answered here, every „Merken“ is refused with
+    // 409: the seeded organisation stays unchanged (owner decision S5-16 7a); the search is read only
+    const projectId = '0e2e0000-0000-4000-8000-0000000000f1';
+    const projectName = 'Barrierefreie Beschaffung einer Fachanwendung für die Personalverwaltung der Stadtwerke';
+    await page.route(`**/api/v1/projects/${projectId}`, (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { ETag: '"1-1"' },
+        json: {
+          id: projectId,
+          organizationId: E2E_ORGANIZATION.id,
+          name: projectName,
+          status: 'open',
+          productCount: 0,
+          createdAt: '2026-11-18T09:00:00Z',
+          modifiedAt: '2026-11-18T09:00:00Z',
+          criteriaList: null,
+          criteriaListLocked: false,
+          candidates: [],
+        },
+      }),
+    );
+    await page.route(`**/api/v1/organizations/${E2E_ORGANIZATION.id}/projects`, (route) =>
+      route.fulfill({
+        status: 200,
+        json: [{ id: projectId, name: projectName, status: 'open', productCount: 0, modifiedAt: '2026-11-18T09:00:00Z', criteriaListId: null }],
+      }),
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/candidates'),
+      (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill({
+              status: 409,
+              contentType: 'application/problem+json',
+              json: { type: 'https://procureaccess.de/problems/candidate-duplicate', title: 'Duplicate', status: 409 },
+            })
+          : route.continue(),
+    );
+    const result = (id: string, name: string, vendor: string) => ({
+      id,
+      name,
+      vendor,
+      appTypes: [],
+      vendorEntryCount: 0,
+      independentEntryCount: 1,
+      reportCount: 0,
+      lastPublishedAt: '2026-11-18T09:00:00Z',
+      useCaseEntryCount: null,
+    });
+    await page.route(
+      (url) => url.pathname === '/api/v1/directory/products' && url.searchParams.get('q') === 'Personal',
+      (route) =>
+        route.fulfill({
+          status: 200,
+          json: {
+            total: 25,
+            page: 1,
+            pageSize: 20,
+            items: [
+              result('0e2e0000-0000-4000-8000-0000000000f2', 'Personalverwaltung und Bewerbermanagement für Kommunen', 'Beispiel Software für die öffentliche Verwaltung GmbH'),
+              result('0e2e0000-0000-4000-8000-0000000000f3', 'Personalakte digital', 'Kontor AG'),
+            ],
+          },
+        }),
+    );
+    await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+
+    // S32: the dialog with the results of a search that fills more than one page
+    await page.goto(`/projekte/${projectId}`);
+    await expect(main.getByRole('heading', { level: 1, name: /^Barrierefreie Beschaffung/ })).toBeVisible();
+    await main.getByRole('button', { name: 'Produkt hinzufügen' }).click();
+    await page.getByRole('menuitem', { name: 'Aus dem Produktverzeichnis übernehmen' }).click();
+    const fromDirectory = page.getByRole('dialog', { name: 'Produkt aus dem Verzeichnis übernehmen' });
+    const search = fromDirectory.getByRole('textbox', { name: 'Produkt oder Anbieter suchen' });
+    await expect(search).toBeFocused();
+    await search.fill('Personal');
+    await search.press('Enter');
+    await expect(fromDirectory.getByRole('button', { name: 'Nächste Seite' })).toBeVisible();
+    await expectReflow(page);
+    await fromDirectory.getByRole('button', { name: '„Personalakte digital“ übernehmen' }).click();
+    await expect(fromDirectory).toContainText('Das Produkt wurde nicht übernommen.');
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S32 dialog „Produkt aus dem Verzeichnis übernehmen“ with its error notice at 320 px');
+    await page.keyboard.press('Escape');
+    await expect(fromDirectory).toBeHidden();
+
+    // S41: the chooser, submitted without a choice, then refused
+    await page.goto(`/produkte?q=${encodeURIComponent(OFFICE_PRODUCT.name)}`);
+    await main.getByRole('link', { name: OFFICE_PRODUCT.name, exact: true }).first().click();
+    await expect(main.getByRole('heading', { level: 1, name: OFFICE_PRODUCT.name })).toBeVisible();
+    await main.getByRole('button', { name: 'Zu einem Projekt hinzufügen' }).click();
+    const chooser = page.getByRole('dialog', { name: 'Zu welchem Projekt hinzufügen?' });
+    await expect(chooser.getByRole('radio', { name: projectName })).toBeFocused();
+    await chooser.getByRole('button', { name: 'Hinzufügen' }).click();
+    await expect(chooser).toContainText('Bitte wählen Sie eine Option.');
+    await expectReflow(page);
+    await chooser.getByRole('radio', { name: projectName }).check();
+    await chooser.getByRole('button', { name: 'Hinzufügen' }).click();
+    await expect(chooser).toContainText('Dieses Produkt ist schon in diesem Projekt.');
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S41 chooser „Zu welchem Projekt hinzufügen?“ with its error notice at 320 px');
+    await chooser.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(chooser).toBeHidden();
   });
 
   test('S33 with its error summary, and S34 Überblick with K1, the open legend and its tabs, need no horizontal scrolling', async ({ page }, testInfo) => {

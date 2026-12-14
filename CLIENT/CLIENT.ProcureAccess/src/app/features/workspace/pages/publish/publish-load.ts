@@ -34,9 +34,13 @@ export class PublishLoad {
   readonly view = signal<PublishView>({ kind: 'notFound' });
 }
 
-/** Whether the candidate needs step 1: it has no entry, whose product the next version keeps (SPEC §8.19). */
+/**
+ * Whether the candidate needs step 1: it has no entry, whose product the next version keeps, and no
+ * link to a product of the directory, to which the server publishes whatever step 1 names (SPEC
+ * §8.19, §8.32; R-PUB-03).
+ */
 export function choosesProduct(candidate: Candidate): boolean {
-  return !updatesEntry(candidate);
+  return !updatesEntry(candidate) && candidate.directoryProduct === null;
 }
 
 /**

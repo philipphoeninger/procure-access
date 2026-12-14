@@ -492,7 +492,7 @@ describe('ProjectDetailPage (S32)', () => {
       expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
     });
 
-    it('offers „Produkt hinzufügen“ as a menu with „Neu erfassen“ to S33; „Aus dem Produktverzeichnis“ comes with M6', async () => {
+    it('offers „Produkt hinzufügen“ as a menu with „Aus dem Produktverzeichnis übernehmen“ and „Neu erfassen“ to S33', async () => {
       await openPage(withList());
 
       const button = screen.getByRole('button', { name: 'Produkt hinzufügen' });
@@ -500,8 +500,43 @@ describe('ProjectDetailPage (S32)', () => {
       button.click();
       const menu = await screen.findByRole('menu');
       const items = within(menu).getAllByRole('menuitem');
-      expect(items.map((item) => item.textContent?.trim())).toEqual(['Neu erfassen']);
-      expect(items[0].getAttribute('href')).toBe('/projekte/p-1/produkte/neu');
+      expect(items.map((item) => item.textContent?.trim())).toEqual(['Aus dem Produktverzeichnis übernehmen', 'Neu erfassen']);
+      expect(items[1].getAttribute('href')).toBe('/projekte/p-1/produkte/neu');
+    });
+
+    describe('„Aus dem Produktverzeichnis übernehmen“ (R-CAN-01, S8-21b)', () => {
+      async function chooseFromDirectory(result: unknown, stored?: Project) {
+        const rendered = await openPage(withList(), { changed: result, stored });
+        screen.getByRole('button', { name: 'Produkt hinzufügen' }).click();
+        const menu = await screen.findByRole('menu');
+        within(menu).getByRole('menuitem', { name: 'Aus dem Produktverzeichnis übernehmen' }).click();
+        await rendered.fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve));
+        await rendered.fixture.whenStable();
+        return rendered;
+      }
+
+      it('opens the dialog for the project and then S34 of the new candidate', async () => {
+        const { fixture } = await chooseFromDirectory({ kind: 'added', candidate: { id: 'c-new' } });
+
+        expect(openDialog).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: WITH_LIST, autoFocus: 'input' }));
+        expect(fixture.debugElement.injector.get(Router).url).toBe('/projekte/p-1/produkte/c-new');
+      });
+
+      it('reads the project again and announces the archived note when the project was archived meanwhile', async () => {
+        await chooseFromDirectory({ kind: 'reload', announce: 'projects.archived.note' }, { ...PROJECT, status: 'archived' });
+
+        expect(getProject).toHaveBeenCalledWith('p-1');
+        expect(focusPageHeading).toHaveBeenCalled();
+        expect(announce).toHaveBeenCalledWith('projects.archived.note');
+      });
+
+      it('changes nothing when the dialog is closed', async () => {
+        const { fixture } = await chooseFromDirectory(undefined);
+
+        expect(fixture.debugElement.injector.get(Router).url).toBe('/');
+        expect(getProject).not.toHaveBeenCalled();
+      });
     });
   });
 
