@@ -41,8 +41,8 @@ namespace ProcureAccess.Tests.Integration.IdentityAccess;
 /// „Einzelbüro“ whose only member is <see cref="TestUsers.Member"/>, with a list, a share link and
 /// an open invitation. Since S6-25 each of the two organisations also has a procurement project
 /// with a candidate, its private section, an assessment (S6-18), a test evidence with its private
-/// note and the project's copy of the list. The parts of R-AUTH-10 that later steps build (contributor profiles, entries,
-/// experience reports) are not here (owner decision S5-28 3).
+/// note and the project's copy of the list. Contributor profiles, entries and experience reports
+/// (step 6, S8-24) are in <see cref="AccountContributionsTests"/>.
 /// </summary>
 public sealed class AccountDeletionTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
 {

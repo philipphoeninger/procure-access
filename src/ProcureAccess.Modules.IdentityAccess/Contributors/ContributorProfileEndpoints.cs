@@ -27,7 +27,7 @@ namespace ProcureAccess.Modules.IdentityAccess.Contributors;
 /// sends it back when publishing; the directory never shows it. A user may hold several profiles;
 /// only this list, private to the user, shows them together.</para>
 /// <para>No endpoint changes or deletes a profile: name and kind are fixed after creation
-/// (SPEC R-CTR-01 names no change; account deletion detaches profiles in S8-24).</para>
+/// (SPEC R-CTR-01 names no change; account deletion detaches profiles and leaves them as they are, S8-24).</para>
 /// </remarks>
 internal static class ContributorProfileEndpoints
 {

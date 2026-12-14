@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
+using ProcureAccess.Modules.IdentityAccess.Contracts.Contributors;
 using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.IdentityAccess.Organizations;
 using ProcureAccess.Modules.Platform.Contracts.Time;
@@ -39,10 +40,13 @@ namespace ProcureAccess.Modules.IdentityAccess.Accounts;
 /// <para><b>Settings</b> (S5-25a, owner decision S5-25 4): <c>preferences</c> holds the effective
 /// values — the defaults for a user who never saved any —, spelled as the settings API does, with
 /// the state of the S34b rating legend since S6-19b (format still 1).</para>
-/// <para><b>Section not built yet</b> (owner decision S5-27 1a): <c>contributions</c> (step 6) is
-/// an empty array. Its task fills it and its part of PRV-07; the format stays
-/// <c>formatVersion</c> 1. <c>account.createdAt</c> is <c>null</c> for accounts created before
-/// S5-27 (decision 2a).</para>
+/// <para><b>Contributions</b> (S8-24; PRV-07 complete): what was published under the user's own
+/// contributor profiles — project entries, test results and experience reports in every state,
+/// with every version and its content — from <see cref="IContributionDataExport"/>, which gets
+/// the profiles of the signed-in user and nothing else. Each names its profile by display name;
+/// the content of a withdrawn report is <c>null</c> where it was purged (PRV-10); a consent
+/// record is the user's own statement and is listed. The format stays <c>formatVersion</c> 1.
+/// <c>account.createdAt</c> is <c>null</c> for accounts created before S5-27 (decision 2a).</para>
 /// <para><b>Answer.</b> Generated synchronously; <c>Cache-Control: no-store</c> on every answer of
 /// the handler; the file name carries the UTC day of <c>generatedAt</c>, as the criteria export
 /// does. Needs a sign-in (401), but no confirmed address: an unconfirmed account may read its data
@@ -93,6 +97,8 @@ internal static class AccountExportEndpoints
         IUserPreferences preferences,
         ICriteriaListDataExport criteriaLists,
         IProjectDataExport projects,
+        ICallerContributorProfiles ownProfiles,
+        IContributionDataExport contributions,
         TimeProvider clock,
         AppTimeZone timeZone,
         HttpContext context,
@@ -113,6 +119,9 @@ internal static class AccountExportEndpoints
         var settings = await preferences.GetAsync(userId, cancellationToken);
         var lists = await criteriaLists.GetCreatedByAsync(userId, cancellationToken);
         var createdProjects = await projects.GetCreatedByAsync(userId, cancellationToken);
+        // The user's own profiles and what was published under them — never another profile (PRV-04, PRV-07).
+        var profiles = await ownProfiles.OfCallerAsync(principal, cancellationToken);
+        var published = await contributions.GetOfProfilesAsync([.. profiles.Keys], cancellationToken);
         var generatedAt = clock.GetUtcNow();
         var document = new AccountExportDocument(
             generatedAt,
@@ -120,7 +129,7 @@ internal static class AccountExportEndpoints
             new AccountExportAccount(user.Email, user.CreatedAt, user.EmailConfirmed, PreferencesOf(settings)),
             [.. part.Memberships.Select(m => new AccountExportMembership(m.Organization, OrganizationEndpoints.NameOf(m.Role), m.Since))],
             [.. part.ContributorProfiles.Select(p => new AccountExportContributorProfile(p.DisplayName, p.Kind, p.CreatedAt))],
-            Contributions: [],
+            [.. published.Select(c => ContributionOf(c, profiles[c.ContributorProfileId].DisplayName))],
             new AccountExportCreatedByMe([.. lists.Select(ListOf)], [.. createdProjects.Select(ProjectOf)]));
 
         return TypedResults.File(JsonSerializer.SerializeToUtf8Bytes(document, Json), ContentType, FileNameOf(generatedAt, timeZone));
@@ -147,6 +156,42 @@ internal static class AccountExportEndpoints
                 e.TestKind, e.TestType, e.OtherTestTypeName, e.TestedBy, e.TestDate, e.TestedVersion, e.EvidenceUrl, e.QualificationNote))],
             [.. c.Assessments.Select(a => new AccountExportAssessment(a.Number, a.Title, a.Value, a.Note))]))]);
 
+    private static AccountExportContribution ContributionOf(ExportedContribution contribution, string profile) => new(
+        contribution.Product,
+        contribution.Kind,
+        profile,
+        contribution.State,
+        contribution.WithdrawnAt,
+        [.. contribution.Versions.Select(v => new AccountExportContributionVersion(v.VersionNumber, v.PublishedAt, ContentOf(v)))]);
+
+    /// <summary>The content by the kind of the entry: a report's or a test result's.</summary>
+    private static object ContentOf(ExportedContributionVersion version) => version switch
+    {
+        { Report: { } report } => new AccountExportReportContent(
+            report.Release,
+            report.Narrative,
+            report.AssistiveTechnologyContext,
+            report.ProductVersionUsed,
+            report.AppTypes,
+            [.. report.Assessments.Select(AssessmentOf)],
+            new AccountExportReportConsent(report.Consent.ConsentedAt, report.Consent.TextVersion)),
+        { TestResult: { } result } => new AccountExportTestResultContent(
+            result.Release,
+            result.Tested,
+            [.. result.TestEvidences.Select(e => new AccountExportPublishedEvidence(
+                e.TestKind, e.TestType, e.OtherTestTypeName, e.TestedBy, e.TestDate, e.TestedVersion, e.EvidenceUrl))],
+            result.AppTypes,
+            result.UseCases,
+            [.. result.Assessments.Select(AssessmentOf)],
+            result.Consent is { } consent
+                ? new AccountExportPublicationConsent(consent.GivenBy, consent.OnBehalfOf, consent.ConsentedAt, consent.Note)
+                : null),
+        _ => throw new InvalidOperationException("A version of a contribution has neither a report nor a test result."),
+    };
+
+    private static AccountExportAssessment AssessmentOf(ExportedAssessment assessment) =>
+        new(assessment.Number, assessment.Title, assessment.Value, assessment.Note);
+
     private static AccountExportPreferences PreferencesOf(UserPreferencesValues settings) =>
         new(settings.Language, settings.Appearance, settings.Motion, settings.Contrast, settings.AssessmentLegend);
 }
@@ -158,7 +203,7 @@ internal sealed record AccountExportDocument(
     AccountExportAccount Account,
     IReadOnlyList<AccountExportMembership> Memberships,
     IReadOnlyList<AccountExportContributorProfile> ContributorProfiles,
-    IReadOnlyList<object> Contributions,
+    IReadOnlyList<AccountExportContribution> Contributions,
     AccountExportCreatedByMe CreatedByMe);
 
 /// <summary>The account: address, creation time (<c>null</c> before S5-27), confirmation, settings.</summary>
@@ -177,6 +222,50 @@ internal sealed record AccountExportMembership(string Organization, string Role,
 internal sealed record AccountExportContributorProfile(string DisplayName, string Kind, DateTimeOffset CreatedAt);
 
 /// <summary>What the user created: criteria lists (S5-19) and procurement projects (S6-25).</summary>
+/// <summary>One published entry of the user (SPEC §8.4): the product by name, kind and state as §8.28, the profile by its display name.</summary>
+internal sealed record AccountExportContribution(
+    string Product,
+    string Kind,
+    string Profile,
+    string State,
+    DateTimeOffset? WithdrawnAt,
+    IReadOnlyList<AccountExportContributionVersion> Versions);
+
+/// <param name="Content">An <see cref="AccountExportReportContent"/> or an <see cref="AccountExportTestResultContent"/>, by the kind of the entry.</param>
+internal sealed record AccountExportContributionVersion(int VersionNumber, DateTimeOffset PublishedAt, object Content);
+
+internal sealed record AccountExportTestResultContent(
+    string Release,
+    bool Tested,
+    IReadOnlyList<AccountExportPublishedEvidence> TestEvidences,
+    IReadOnlyList<string> AppTypes,
+    IReadOnlyList<string> UseCases,
+    IReadOnlyList<AccountExportAssessment> Assessments,
+    AccountExportPublicationConsent? Consent);
+
+internal sealed record AccountExportPublishedEvidence(
+    string TestKind,
+    string? TestType,
+    string? OtherTestTypeName,
+    string? TestedBy,
+    DateOnly? TestDate,
+    string? TestedVersion,
+    string? EvidenceUrl);
+
+internal sealed record AccountExportPublicationConsent(string GivenBy, string OnBehalfOf, DateTimeOffset ConsentedAt, string? Note);
+
+/// <summary>The text and its context are <c>null</c> once the report was withdrawn (PRV-10).</summary>
+internal sealed record AccountExportReportContent(
+    string Release,
+    string? Narrative,
+    string? AssistiveTechnologyContext,
+    string? ProductVersionUsed,
+    IReadOnlyList<string> AppTypes,
+    IReadOnlyList<AccountExportAssessment> Assessments,
+    AccountExportReportConsent Consent);
+
+internal sealed record AccountExportReportConsent(DateTimeOffset ConsentedAt, string TextVersion);
+
 internal sealed record AccountExportCreatedByMe(
     IReadOnlyList<AccountExportCriteriaList> CriteriaLists, IReadOnlyList<AccountExportProject> Projects);
 
