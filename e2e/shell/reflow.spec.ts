@@ -26,7 +26,7 @@ import { CONFIRMED_USER, E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASS
  * S5-28b; the session warning since S5-30; the open rating legend on S11, a saved list and S16 since
  * S5-31; the project list S30 and the create dialog S31 since S6-13; the product form S33 and S34
  * Überblick with its tabs since S6-16; the project overview S32 with its menu and the dialog „Projekt
- * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07; S32's dialog „Produkt aus dem Verzeichnis übernehmen“ and S41's chooser „Zu welchem Projekt hinzufügen?“, each with its error notice, since S8-21b. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19. The legacy screens are
+ * bearbeiten“ since S6-14; the evidence tab S34a since S6-17; the assessment tab S34b since S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07; S32's dialog „Produkt aus dem Verzeichnis übernehmen“ and S41's chooser „Zu welchem Projekt hinzufügen?“, each with its error notice, since S8-21b. The directory search S40 with its open disclosure, results and paginator since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list per criterion since S7-29; the contributor profile S50 with its error summary since S8-12; the experience report S51 with its criteria list and the product request S52, each with its error summary, since S8-16; the publication S35 (blocked, steps 1, 2 and 4) since S8-14; S34 with its entry, the withdrawal S36 with its error notice and S35 updating (step 3) since S8-15; „Meine Beiträge“ S53 with its three kinds, a withdrawn item and S36 with the note of a report since S8-18b. „Prüfergebnis veröffentlichen“ S55 without a vendor profile and its steps 1 – 3 (with the error summaries of steps 1 and 2) since S8-19. The administration S81 with the dialog „Ablehnen“ and the merge confirmation since S8-23. The legacy screens are
  * checked by hand until they are rebuilt (protocol S2-18). A rebuilt screen joins this list in its
  * step (TESTING V87).
  *
@@ -1655,6 +1655,98 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(main.locator('pa-assessment-input').first()).toBeVisible();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S55 step 3 with K6 at 320 px');
+  });
+
+  test('S81 with two requests, the dialog „Ablehnen“ with its error summary and the merge with its confirmation needs no horizontal scrolling', async ({ page }, testInfo) => {
+    // No seeded E2E user holds PlatformAdmin, and nothing may be decided or merged on the shared
+    // stack: the probe's answer gains the role, the list and the matches are routed answers, the
+    // dialog „Ablehnen“ is submitted empty and both dialogs are cancelled (owner decision S8-23 4 (a)).
+    const longName = 'Personalverwaltungssoftware für Kommunalverwaltungen und Zweckverbände';
+    const longVendor = 'Beispielhafte Softwaregesellschaft für öffentliche Verwaltungen mbH';
+    const product = (id: string, name: string, vendor: string | null, websiteUrl: string | null) => ({
+      id: `0e2e0000-0000-4000-8000-0000000000${id}`,
+      name,
+      vendor,
+      websiteUrl,
+    });
+    await page.route('**/api/v1/auth/session', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      const body = (await response.json()) as { user: { roles: string[] } | null };
+      if (body.user) body.user.roles = [...body.user.roles, 'PlatformAdmin'];
+      return route.fulfill({ response, json: body });
+    });
+    await page.route('**/api/v1/admin/product-identity-requests', (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: {
+              total: 2,
+              requests: [
+                {
+                  id: '0e2e0000-0000-4000-8000-0000000000a1',
+                  name: longName,
+                  vendor: longVendor,
+                  websiteUrl: 'https://www.personalverwaltung-fuer-kommunen.example.invalid/produkte/bewerbermanagement',
+                  createdAt: '2026-12-10T09:00:00Z',
+                  matches: [product('b1', `${longName} Plus`, longVendor, null), product('b2', 'Personalverwaltung Kommunal', null, null)],
+                },
+                { id: '0e2e0000-0000-4000-8000-0000000000a2', name: 'BewerberPortal', vendor: 'Portal AG', websiteUrl: null, createdAt: '2026-12-11T09:00:00Z', matches: [] },
+              ],
+            },
+          })
+        : route.abort(),
+    );
+    await page.route((url) => url.pathname.endsWith('/api/v1/directory/products/identity-matches'), (route) =>
+      route.fulfill({
+        json: {
+          matches: [
+            product('c1', longName, longVendor, 'https://www.personalverwaltung-fuer-kommunen.example.invalid/produkte'),
+            product('c2', `${longName} Plus`, null, null),
+          ],
+        },
+      }),
+    );
+    await signInThroughApi(page, CONFIRMED_USER, TEST_USER_PASSWORD);
+    const main = page.getByRole('main');
+
+    // S81 (R-ADM-02): two cards, the matches before the buttons
+    await page.goto('/verwaltung/produktvorschlaege');
+    await expect(main.getByRole('heading', { level: 1, name: 'Produktvorschläge' })).toBeVisible();
+    await expect(main.getByRole('listitem')).toHaveCount(2);
+    await expect(main.getByText(/^Ähnliche Produkte im Verzeichnis:/)).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S81 at 320 px');
+
+    // „Ablehnen“ submitted empty: the error summary; „Abbrechen“ rejects nothing
+    await main.getByRole('listitem').first().getByRole('button', { name: 'Ablehnen' }).click();
+    const reject = page.getByRole('dialog', { name: `Vorschlag „${longName}“ ablehnen` });
+    const reason = reject.getByRole('textbox', { name: 'Begründung für die vorschlagende Person' });
+    await expect(reason).toBeFocused();
+    // Material adds `mat-form-field-animations-enabled` 300 ms after a field starts (see register.spec.ts)
+    await expect(reject.locator('mat-form-field.mat-form-field-animations-enabled')).toHaveCount(1);
+    await reject.getByRole('button', { name: 'Ablehnen' }).click();
+    await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S81 „Ablehnen“ with the error summary at 320 px');
+    await reject.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(reject).toBeHidden();
+
+    // The merge: both searches with long matches, then the confirmation; „Abbrechen“ merges nothing
+    await main.getByRole('textbox', { name: 'Welches Produkt ist doppelt?' }).fill('Personal');
+    await main.getByRole('group', { name: 'Gefundene Produkte' }).getByRole('radio', { name: new RegExp(`^${longName} Plus`) }).check();
+    await main.getByRole('textbox', { name: `In welches Produkt soll „${longName} Plus“ aufgehen?` }).fill('Personal');
+    const target = main.getByRole('group', { name: 'Gefundene Produkte' }).nth(1);
+    await expect(target.getByRole('radio')).toHaveCount(1);
+    await target.getByRole('radio').check();
+    await expectReflow(page);
+    await main.getByRole('button', { name: 'Zusammenführen' }).click();
+    const merge = page.getByRole('dialog', { name: 'Produkte zusammenführen' });
+    await expect(merge.getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(merge.getByText(`„${longName} Plus“ geht in „${longName}“ auf.`)).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S81 merge confirmation at 320 px');
+    await merge.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(merge).toBeHidden();
   });
 
   test('S13 fills the screen with its actions at the bottom and needs no horizontal scrolling', async ({ page }, testInfo) => {

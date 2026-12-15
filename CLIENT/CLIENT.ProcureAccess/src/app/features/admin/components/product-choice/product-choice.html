@@ -1,0 +1,48 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let shown = matches();
+@let fieldError = error();
+<!-- The question above the field, not as Material's floating label: it names a product and must
+     wrap instead of being cut off (Handoff §6, no truncation) -->
+<label class="pa-product-choice__label" [for]="inputId()">{{ label() }}</label>
+<mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-product-choice__field">
+  <input matInput type="text" autocomplete="off" [id]="inputId()" [formControl]="query"
+    [attr.aria-describedby]="fieldError && shown.length === 0 ? errorId() : null" />
+</mat-form-field>
+
+@if (shown.length > 0) {
+  <fieldset class="pa-product-choice__group" [attr.aria-describedby]="fieldError ? errorId() : null">
+    <legend class="pa-product-choice__legend">{{ 'admin.merge.matches' | translate }}</legend>
+    @if (fieldError) {
+      <p class="pa-product-choice__error" [id]="errorId()">{{ fieldError.key | translate: fieldError.params }}</p>
+    }
+    <mat-radio-group class="pa-product-choice__options" [name]="groupName()" [value]="chosen()?.id ?? null"
+      (change)="choose($event.value)">
+      @for (match of shown; track match.id) {
+        <mat-radio-button [id]="optionId(match.id)" [value]="match.id">
+          <span class="pa-product-choice__option">
+            <!-- &ngsp; keeps a space between the lines in the accessible name -->
+            <span>{{ match.name }}</span>
+            @if (vendorLine(match.vendor); as vendor) {
+              &ngsp;<span class="pa-product-choice__detail">{{ vendor }}</span>
+            }
+            @if (match.websiteUrl) {
+              &ngsp;<span class="pa-product-choice__detail">{{ match.websiteUrl }}</span>
+            }
+          </span>
+        </mat-radio-button>
+      }
+    </mat-radio-group>
+  </fieldset>
+} @else {
+  @if (searched()) {
+    <p class="pa-product-choice__text">{{ 'directory.results.zero' | translate }}</p>
+  }
+  @if (fieldError) {
+    <p class="pa-product-choice__error" [id]="errorId()">{{ fieldError.key | translate: fieldError.params }}</p>
+  }
+}

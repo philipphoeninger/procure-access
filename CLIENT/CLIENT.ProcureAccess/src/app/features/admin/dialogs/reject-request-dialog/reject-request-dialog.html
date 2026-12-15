@@ -1,0 +1,39 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 mat-dialog-title>{{ 'admin.requests.reject.title' | translate: { product: request.name } }}</h2>
+
+<form class="pa-reject-request" novalidate (submit)="submit($event)">
+  <mat-dialog-content class="pa-reject-request__content">
+    <pa-error-summary [items]="summary()" />
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'admin.requests.reason' | translate }}</mat-label>
+      <textarea matInput [id]="reasonId" name="reason" rows="4" required [formControl]="reason"
+        [errorStateMatcher]="errorState"></textarea>
+      @if (reasonMessage(); as message) {
+        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+      }
+    </mat-form-field>
+
+    @if (error(); as error) {
+      <pa-notice kind="error" live="assertive" [title]="'admin.requests.error.title' | translate">
+        <p>{{ error | translate }}</p>
+      </pa-notice>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="pa-reject-request__actions">
+    <button matButton type="button" (click)="cancel()">{{ 'common.actions.cancel' | translate }}</button>
+    <!-- While sending: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+    <button matButton="filled" type="submit" [attr.aria-disabled]="busy() ? 'true' : null">
+      @if (busy()) {
+        <mat-progress-spinner class="pa-reject-request__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+      }
+      {{ 'admin.requests.reject' | translate }}
+    </button>
+  </mat-dialog-actions>
+</form>

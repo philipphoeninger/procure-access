@@ -31,6 +31,7 @@ export const SHELL_TEST_ROUTES: Routes = [
   'projekte',
   'projekte/:id',
   'einstellungen',
+  'verwaltung/produktvorschlaege',
   'organisation',
   'organisation/:id/mitglieder',
   'impressum',
@@ -58,7 +59,7 @@ export const TEST_ORGANIZATIONS: OrganizationSummary[] = [
  * The store as the shell reads it. `organizations` and the active one behave like `withIdentity()`
  * (S5-18): the choice of the switch while it is one of the list, otherwise the first by name.
  */
-export function createShellDoubles(signedIn = false, organizations: OrganizationSummary[] = []) {
+export function createShellDoubles(signedIn = false, organizations: OrganizationSummary[] = [], platformAdmin = false) {
   const signedInState = signal(signedIn);
   const organizationsState = signal(organizations);
   const activeOrganizationId = signal<string | null>(null);
@@ -66,7 +67,10 @@ export function createShellDoubles(signedIn = false, organizations: Organization
     user: signal<object | null>(signedIn ? { id: 'u1' } : null),
     isLoading: signal(false),
     signedIn: signedInState,
-    session: computed(() => (signedInState() ? { id: 'u1', email: 'ada@example.test', roles: [], permissions: [] } : null)),
+    session: computed(() =>
+      signedInState() ? { id: 'u1', email: 'ada@example.test', roles: platformAdmin ? ['PlatformAdmin'] : [], permissions: [] } : null,
+    ),
+    isPlatformAdmin: computed(() => signedInState() && platformAdmin),
     organizations: organizationsState,
     activeOrganization: computed(
       () => organizationsState().find((o) => o.id === activeOrganizationId()) ?? organizationsState()[0] ?? null,

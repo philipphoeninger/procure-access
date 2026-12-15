@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT
         <li>
           @if (item.field; as field) {
             @if (field.labelKey; as labelKey) {
-              @let label = labelKey | translate;
+              @let label = labelKey | translate: field.labelParams;
               @let fieldName = field.group ? (field.group.key | translate: field.group.params) + ' – ' + label : label;
               <a [href]="'#' + field.id" (click)="focusField($event, field.id)">
                 {{ 'errors.summary.item' | translate: { field: fieldName, message: (item.message.key | translate: item.message.params) } }}

@@ -1,0 +1,63 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let shown = view();
+@if (shown.kind === 'list') {
+  <h1 class="pa-admin__title">{{ 'admin.requests.title' | translate }}</h1>
+
+  @if (notNotified()) {
+    <pa-notice kind="info">
+      <p>{{ 'admin.requests.notNotified' | translate }}</p>
+    </pa-notice>
+  }
+
+  @if (shown.list.requests.length > 0) {
+    <ul class="pa-admin__list">
+      @for (request of shown.list.requests; track request.id) {
+        <li class="pa-admin__card">
+          <h2 class="pa-admin__item" tabindex="-1" [id]="headingId(request.id)">
+            {{ 'admin.requests.item' | translate: { product: request.name, vendor: request.vendor, date: day(request.createdAt) } }}
+          </h2>
+          @if (request.websiteUrl) {
+            <p class="pa-admin__text"><a class="pa-admin__website" [href]="request.websiteUrl">{{ request.websiteUrl }}</a></p>
+          }
+          @if (request.matches.length > 0) {
+            <p class="pa-admin__text">{{ 'admin.requests.match' | translate: { matches: matchList(request) } }}</p>
+          }
+          @if (errors().get(request.id); as error) {
+            <!-- Takes the focus when it appears -->
+            <div class="pa-admin__error" tabindex="-1" [id]="errorId(request.id)">
+              <pa-notice kind="error" live="assertive" [title]="'admin.requests.error.title' | translate">
+                <p>{{ error | translate }}</p>
+              </pa-notice>
+            </div>
+          }
+          @if (!decided(request.id)) {
+            <div class="pa-admin__actions">
+              <!-- While accepting: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+              <button matButton="filled" type="button" [attr.aria-describedby]="headingId(request.id)"
+                [attr.aria-disabled]="busyId() === request.id ? 'true' : null" (click)="accept(request)">
+                @if (busyId() === request.id) {
+                  <mat-progress-spinner class="pa-admin__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+                }
+                {{ 'admin.requests.accept' | translate }}
+              </button>
+              <button matButton="outlined" type="button" [attr.aria-describedby]="headingId(request.id)" (click)="reject(request)">
+                {{ 'admin.requests.reject' | translate }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="pa-admin__empty" id="pa-admin-empty" tabindex="-1">{{ 'admin.requests.empty' | translate }}</p>
+  }
+
+  <pa-product-merge />
+} @else {
+  <pa-error-page [kind]="shown.kind" />
+}

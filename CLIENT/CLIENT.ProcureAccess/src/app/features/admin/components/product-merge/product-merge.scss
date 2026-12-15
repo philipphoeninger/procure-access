@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// „Produkte zusammenführen“ on S81 (Handoff §5.3): H2 title-large as the sections of S53; the two
+// searches one below the other; „Zusammenführen“ full width below 600 px, its own width from there.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-product-merge__title {
+  margin: var(--pa-space-sm) 0 0;
+  font: var(--mat-sys-title-large);
+}
+
+.pa-product-merge__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-product-merge__submit {
+  @media (min-width: 37.5em) {
+    align-self: flex-start;
+  }
+}
