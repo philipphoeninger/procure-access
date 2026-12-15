@@ -87,7 +87,7 @@ With the checklist of `/engineering:code-review` on the whole diff.
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | No E2E journey decides a request or merges for real, and the browser redirect of a merged product's address (S8-22b P3) has no E2E case: no seeded E2E user holds `PlatformAdmin` (TESTING V666) | A follow-up issue: an E2E PlatformAdmin in the seeder (`e2e-platform-admin@example.invalid`), then J-case S52 request → accept → S51 link, and merge → redirect, on accounts the test creates |
+| P1 | No E2E journey decides a request or merges for real, and the browser redirect of a merged product's address (S8-22b P3) has no E2E case: no seeded E2E user holds `PlatformAdmin` (TESTING V666) | **Issue #577** (opened 2026-12-15): an E2E PlatformAdmin in the seeder (`e2e-platform-admin@example.invalid`), then a journey on accounts and products the test creates — request → accept → S51 link, reject with reason, merge → redirect |
 | P2 | The list shows at most 50 requests (SPEC §8.29); after the shown ones are decided it reads the next ones, but there is no paging and no „50 of n“ (carried S8-22a P4) | enough while the owner decides them one by one |
 | P3 | A client that holds an old probe still shows the menu entry after the role was revoked, until the next page load; the server refuses, and S81 shows „Kein Zugriff“ | no change; stated in `TECHNICAL.md` §5.3 |
 | P4 | Carried: S8-22a P5 (accept by linking an existing product), S8-22b P1 (search by a duplicate's name) | as named there |
