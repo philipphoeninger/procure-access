@@ -2,7 +2,7 @@
 
 > **Sprint:** 08 · **Task:** S8-27 (1.5 points) · **Issues:** #515 (TD-109), #482
 > **Requirements / invariants:** R-ENT-04, R-PRJ-02, R-PRJ-04, R-PRJ-05; TEN-03, TEN-04, A11Y-02 (J4); **WSP-05 new and `active`**. New versions `TESTING_v167.md` (V667 – V671; v165 deleted), `ux_copy_procureaccess_v65.md` (U255; v63 deleted), SPEC v2.109, codebase §2.177
-> **Status:** done — pull request open (2026-12-15)
+> **Status:** done — pull request #578 open (2026-12-15)
 > **Scope:** journey J4 on S41 and S42 with an account, organisation and list of its own; a `CookieSessionTests` case for the signed-in `no-store` of the product page; the invariant „an archived project is read-only“ (R-PRJ-05) on the existing tests; same-named saved lists told apart in S31's select, S32's list dialog and S41's compare select. No endpoint, no EF migration, no package, no project.
 > **Owner decisions (2026-12-15, on the plan):** **O-S8-6 (a)** only when names collide, the day of the last change after the name — `criteria.saved.option` „{{name}} (geändert am {{date}})“ — and, for lists of one name changed on the same day, the time too — `criteria.saved.option.time` „{{name}} (geändert am {{date}}, {{time}} Uhr)“ (UX copy U255) · **2 (a)** two running projects of one name in S41's compare select are not part of this PR: open point · **3 (a)** „an archived project is read-only“ becomes the invariant **WSP-05**, `active`, on the existing tests
 
