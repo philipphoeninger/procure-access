@@ -10,76 +10,89 @@ SPDX-License-Identifier: MIT
   <pa-error-summary [items]="summary()" />
 }
 
-<!-- Produktname first, its matches directly below (U57) -->
-<mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__narrow">
-  <mat-label>{{ 'vendor.step1.search' | translate }}</mat-label>
-  <input matInput type="text" autocomplete="off" required [id]="ids.name" name="productName"
-    [formControl]="d.name" [errorStateMatcher]="errorState" />
-  @if (message('name'); as message) {
-    <mat-error>{{ message.key | translate: message.params }}</mat-error>
-  }
-</mat-form-field>
-
-@if (d.matches().length > 0) {
-  <fieldset class="pa-vendor-step__group" [attr.aria-describedby]="productError() ? ids.productError : null">
-    <legend class="pa-vendor-step__text">{{ 'vendor.step1.matches' | translate }}</legend>
-    @if (productError(); as error) {
-      <p class="pa-vendor-step__error" [id]="ids.productError">{{ error.key | translate: error.params }}</p>
+@if (d.fixedProduct(); as fixed) {
+  <!-- The update mode (R-VEN-07, owner decision S8-20 2 (a)): the entry keeps its product, shown as text -->
+  <div class="pa-vendor-step__product">
+    <p class="pa-vendor-step__product-name">{{ fixed.name }}</p>
+    @if (matchVendor(fixed.vendor); as vendor) {
+      <p class="pa-vendor-step__option-detail">{{ vendor.key | translate: vendor.params }}</p>
     }
-    <mat-radio-group class="pa-vendor-step__options" [name]="ids.products" [value]="d.product()"
-      (change)="chooseProduct($event.value)">
-      @for (match of d.matches(); track match.id) {
-        <mat-radio-button [id]="productOptionId(match.id)" [value]="match.id">
-          <span class="pa-vendor-step__option">
-            <!-- &ngsp; keeps a space between the lines in the accessible name -->
-            <span>{{ match.name }}</span>
-            @if (matchVendor(match.vendor); as vendor) {
-              &ngsp;<span class="pa-vendor-step__option-detail">{{ vendor.key | translate: vendor.params }}</span>
-            }
-            @if (match.websiteUrl) {
-              &ngsp;<span class="pa-vendor-step__option-detail">{{ match.websiteUrl }}</span>
-            }
-          </span>
-        </mat-radio-button>
-      }
-      <mat-radio-button [id]="productOptionId(newProduct)" [value]="newProduct">
-        {{ 'vendor.step1.new' | translate: { name: matchedName() } }}
-      </mat-radio-button>
-    </mat-radio-group>
-  </fieldset>
-}
+    @if (fixed.websiteUrl) {
+      <p class="pa-vendor-step__option-detail">{{ fixed.websiteUrl }}</p>
+    }
+  </div>
+} @else {
+  <!-- Produktname first, its matches directly below (U57) -->
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__narrow">
+    <mat-label>{{ 'vendor.step1.search' | translate }}</mat-label>
+    <input matInput type="text" autocomplete="off" required [id]="ids.name" name="productName"
+      [formControl]="d.name" [errorStateMatcher]="errorState" />
+    @if (message('name'); as message) {
+      <mat-error>{{ message.key | translate: message.params }}</mat-error>
+    }
+  </mat-form-field>
 
-<div class="pa-vendor-step__pair">
-  @if (d.chosenMatch(); as match) {
-    <!-- A product of the directory keeps its stored vendor and website (SPEC §8.26): read only -->
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>{{ 'vendor.step1.vendorName' | translate }}</mat-label>
-      <input matInput type="text" readonly [id]="ids.vendor" name="vendor" [value]="match.vendor ?? ''" />
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>{{ 'vendor.step1.website' | translate }}</mat-label>
-      <input matInput type="url" readonly [id]="ids.website" name="website" [value]="match.websiteUrl ?? ''" />
-    </mat-form-field>
-  } @else {
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>{{ 'vendor.step1.vendorName' | translate }}</mat-label>
-      <input matInput type="text" autocomplete="off" required [id]="ids.vendor" name="vendor"
-        [formControl]="d.vendor" [errorStateMatcher]="errorState" />
-      @if (message('vendor'); as message) {
-        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+  @if (d.matches().length > 0) {
+    <fieldset class="pa-vendor-step__group" [attr.aria-describedby]="productError() ? ids.productError : null">
+      <legend class="pa-vendor-step__text">{{ 'vendor.step1.matches' | translate }}</legend>
+      @if (productError(); as error) {
+        <p class="pa-vendor-step__error" [id]="ids.productError">{{ error.key | translate: error.params }}</p>
       }
-    </mat-form-field>
-    <!-- „Webseite des Produkts“ is optional: the UX copy writes no „(optional)“ into its label -->
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>{{ 'vendor.step1.website' | translate }}</mat-label>
-      <input matInput type="url" autocomplete="off" [id]="ids.website" name="website"
-        [formControl]="d.website" [errorStateMatcher]="errorState" />
-      @if (message('website'); as message) {
-        <mat-error>{{ message.key | translate: message.params }}</mat-error>
-      }
-    </mat-form-field>
+      <mat-radio-group class="pa-vendor-step__options" [name]="ids.products" [value]="d.product()"
+        (change)="chooseProduct($event.value)">
+        @for (match of d.matches(); track match.id) {
+          <mat-radio-button [id]="productOptionId(match.id)" [value]="match.id">
+            <span class="pa-vendor-step__option">
+              <!-- &ngsp; keeps a space between the lines in the accessible name -->
+              <span>{{ match.name }}</span>
+              @if (matchVendor(match.vendor); as vendor) {
+                &ngsp;<span class="pa-vendor-step__option-detail">{{ vendor.key | translate: vendor.params }}</span>
+              }
+              @if (match.websiteUrl) {
+                &ngsp;<span class="pa-vendor-step__option-detail">{{ match.websiteUrl }}</span>
+              }
+            </span>
+          </mat-radio-button>
+        }
+        <mat-radio-button [id]="productOptionId(newProduct)" [value]="newProduct">
+          {{ 'vendor.step1.new' | translate: { name: matchedName() } }}
+        </mat-radio-button>
+      </mat-radio-group>
+    </fieldset>
   }
-</div>
+
+  <div class="pa-vendor-step__pair">
+    @if (d.chosenMatch(); as match) {
+      <!-- A product of the directory keeps its stored vendor and website (SPEC §8.26): read only -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'vendor.step1.vendorName' | translate }}</mat-label>
+        <input matInput type="text" readonly [id]="ids.vendor" name="vendor" [value]="match.vendor ?? ''" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'vendor.step1.website' | translate }}</mat-label>
+        <input matInput type="url" readonly [id]="ids.website" name="website" [value]="match.websiteUrl ?? ''" />
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'vendor.step1.vendorName' | translate }}</mat-label>
+        <input matInput type="text" autocomplete="off" required [id]="ids.vendor" name="vendor"
+          [formControl]="d.vendor" [errorStateMatcher]="errorState" />
+        @if (message('vendor'); as message) {
+          <mat-error>{{ message.key | translate: message.params }}</mat-error>
+        }
+      </mat-form-field>
+      <!-- „Webseite des Produkts“ is optional: the UX copy writes no „(optional)“ into its label -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'vendor.step1.website' | translate }}</mat-label>
+        <input matInput type="url" autocomplete="off" [id]="ids.website" name="website"
+          [formControl]="d.website" [errorStateMatcher]="errorState" />
+        @if (message('website'); as message) {
+          <mat-error>{{ message.key | translate: message.params }}</mat-error>
+        }
+      </mat-form-field>
+    }
+  </div>
+}
 
 <!-- The question is the visible label above the field (as S51's questions); chips with a searchable list (H19) -->
 <div class="pa-vendor-step__question-field">

@@ -55,6 +55,8 @@ function normalize(text: string): string {
  * - „Anbieter“ and „Webseite des Produkts“: for a new product the vendor is required and the
  *   website optional (`https://`); for a product of the directory both show its stored values read
  *   only, as the publication keeps them (SPEC §8.26, S8-17 P4).
+ * - In the update mode (R-VEN-07, S8-20) the entry keeps its product: name, vendor line and
+ *   website as text instead of these fields, no matches (owner decision S8-20 2 (a)).
  * - The use cases (optional, several): chips with a searchable list (Handoff H19), before the app
  *   types, because a use case can exclude app types as in S10. The page asks the filter options
  *   once per use case and merges them; a ticked app type that becomes excluded is unticked and
@@ -234,7 +236,8 @@ export class VendorProductStep implements OnInit {
    */
   async check(): Promise<ErrorSummaryItem[]> {
     const draft = this.draft();
-    await this.readMatches();
+    // The update mode reads no matches: the entry keeps its product (SPEC §8.26)
+    if (draft.fixedProduct() === null) await this.readMatches();
     if (this.exclusionRead !== null) await this.exclusionRead;
     this.submitted.set(true);
     for (const control of [draft.name, draft.vendor, draft.website]) control.updateValueAndValidity({ emitEvent: false });
@@ -323,7 +326,7 @@ export class VendorProductStep implements OnInit {
 
   private productMessage(): TextKey | null {
     const draft = this.draft();
-    return draft.matches().length > 0 && draft.product() === null ? { key: 'errors.field.requiredChoice' } : null;
+    return draft.fixedProduct() === null && draft.matches().length > 0 && draft.product() === null ? { key: 'errors.field.requiredChoice' } : null;
   }
 
   private appTypeMessage(): TextKey | null {
@@ -338,6 +341,12 @@ export class VendorProductStep implements OnInit {
       const message = this.message(field);
       if (message !== null && control.invalid) lines.push({ message, field: { id, labelKey: LABELS[field] } });
     };
+    // The update mode shows the product as text: nothing of it to check
+    if (draft.fixedProduct() !== null) {
+      const appTypes = this.appTypeError();
+      if (appTypes !== null) lines.push(this.appTypeLine(appTypes));
+      return lines;
+    }
     text('name', this.ids.name, draft.name);
     const product = this.productError();
     if (product !== null) {
@@ -349,11 +358,13 @@ export class VendorProductStep implements OnInit {
       text('website', this.ids.website, draft.website);
     }
     const appTypes = this.appTypeError();
-    if (appTypes !== null) {
-      // The message names the group: the line is the message alone (as the consent of S51)
-      const first = this.appTypes().find((option) => option.excludedBy.length === 0) ?? this.appTypes()[0];
-      lines.push({ message: appTypes, field: { id: `pa-vendor-app-type-${first?.id ?? ''}-input` } });
-    }
+    if (appTypes !== null) lines.push(this.appTypeLine(appTypes));
     return lines;
+  }
+
+  /** The message names the group: the line is the message alone (as the consent of S51). */
+  private appTypeLine(message: TextKey): ErrorSummaryItem {
+    const first = this.appTypes().find((option) => option.excludedBy.length === 0) ?? this.appTypes()[0];
+    return { message, field: { id: `pa-vendor-app-type-${first?.id ?? ''}-input` } };
   }
 }

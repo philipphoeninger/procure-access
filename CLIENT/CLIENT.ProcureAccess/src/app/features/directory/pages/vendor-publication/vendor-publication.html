@@ -6,79 +6,111 @@ SPDX-License-Identifier: MIT
 
 @if (view.kind === 'form') {
   <div class="pa-vendor">
-    <h1 class="pa-vendor__title">{{ 'vendor.title' | translate }}</h1>
-    <p class="pa-vendor__intro">{{ 'vendor.intro' | translate }}</p>
-    <!-- &ngsp; keeps the space between the two texts of one paragraph (Figma S55-1) -->
-    <p class="pa-vendor__intro">{{ 'vendor.intro.label' | translate }}&ngsp;{{ 'vendor.noOrgNote' | translate }}</p>
-
-    @if (!profileReady()) {
-      <!-- R-VEN-01: a vendor or auditor profile first; the chooser offers only these two kinds -->
-      <mat-card class="pa-step" appearance="outlined">
-        <p class="pa-step__text">{{ 'vendor.noProfile' | translate }}</p>
-        <pa-profile-chooser legendKey="vendor.step5.profile" [kinds]="vendorKinds" [value]="draft.profileId()"
-          (valueChange)="profileCreated($event)" />
-      </mat-card>
+    @if (result(); as published) {
+      <!-- Success in place, as S35 (owner decision S8-20 1 (a)): the H1 takes the focus with its page title -->
+      <h1 class="pa-vendor__title">{{ 'vendor.success.title' | translate }}</h1>
+      <p class="pa-vendor__intro">{{ 'vendor.success' | translate }}</p>
+      <div class="pa-step__actions">
+        <a matButton="filled" [routerLink]="entryLink(published)">{{ 'publish.success.view' | translate }}</a>
+      </div>
     } @else {
-      <pa-stepper linear stepLabelKey="vendor.stepIndicator" (selectionChange)="stepChanged($event.selectedIndex)">
-        <!-- 1 Produkt (R-VEN-02) -->
-        <cdk-step [label]="stepNameKeys[0] | translate">
-          <mat-card class="pa-step" appearance="outlined">
-            <h2 class="pa-step__title">{{ stepNameKeys[0] | translate }}</h2>
-            <p class="pa-step__text">{{ 'vendor.step1.intro' | translate }}</p>
-            <p class="pa-step__text">{{ 'common.requiredNote' | translate }}</p>
-            <pa-vendor-product-step #productStep [draft]="draft" [useCaseOptions]="view.options.useCases" />
-          </mat-card>
-          <div class="pa-step__actions">
-            <a matButton [routerLink]="cancelLink">{{ 'common.actions.cancel' | translate }}</a>
-            <button matButton="filled" type="button" class="pa-step__next" (click)="next(productStep)">{{ 'common.actions.next' | translate }}</button>
-          </div>
-        </cdk-step>
+      @if (update()) {
+        <h1 class="pa-vendor__title">{{ 'vendor.republish.title' | translate: { product: draft.productName() } }}</h1>
+        <p class="pa-vendor__intro">{{ 'vendor.republish.intro' | translate }}</p>
+      } @else {
+        <h1 class="pa-vendor__title">{{ 'vendor.title' | translate }}</h1>
+        <p class="pa-vendor__intro">{{ 'vendor.intro' | translate }}</p>
+      }
+      <!-- &ngsp; keeps the space between the two texts of one paragraph (Figma S55-1) -->
+      <p class="pa-vendor__intro">{{ 'vendor.intro.label' | translate }}&ngsp;{{ 'vendor.noOrgNote' | translate }}</p>
 
-        <!-- 2 Prüfung (R-VEN-03) -->
-        <cdk-step [label]="stepNameKeys[1] | translate">
-          <mat-card class="pa-step" appearance="outlined">
-            <h2 class="pa-step__title">{{ stepNameKeys[1] | translate }}</h2>
-            <p class="pa-step__text">{{ 'vendor.step2.intro' | translate }}</p>
-            <p class="pa-step__text">{{ 'common.requiredNote' | translate }}</p>
-            <pa-vendor-test-step #testStep [draft]="draft" />
-          </mat-card>
-          <div class="pa-step__actions">
-            <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
-            <button matButton="filled" type="button" class="pa-step__next" (click)="next(testStep)">{{ 'common.actions.next' | translate }}</button>
-          </div>
-        </cdk-step>
+      @if (!profileReady()) {
+        <!-- R-VEN-01: a vendor or auditor profile first; the chooser offers only these two kinds -->
+        <mat-card class="pa-step" appearance="outlined">
+          <p class="pa-step__text">{{ 'vendor.noProfile' | translate }}</p>
+          <pa-profile-chooser legendKey="vendor.step5.profile" [kinds]="vendorKinds" [value]="draft.profileId()"
+            (valueChange)="profileCreated($event)" />
+        </mat-card>
+      } @else {
+        <pa-stepper linear stepLabelKey="vendor.stepIndicator" (selectionChange)="stepChanged($event.selectedIndex)">
+          <!-- 1 Produkt (R-VEN-02); in the update mode the product as text (owner decision S8-20 2 (a)) -->
+          <cdk-step [label]="stepNameKeys[0] | translate">
+            <mat-card class="pa-step" appearance="outlined">
+              <h2 class="pa-step__title">{{ stepNameKeys[0] | translate }}</h2>
+              @if (!update()) {
+                <p class="pa-step__text">{{ 'vendor.step1.intro' | translate }}</p>
+              }
+              <p class="pa-step__text">{{ 'common.requiredNote' | translate }}</p>
+              <pa-vendor-product-step #productStep [draft]="draft" [useCaseOptions]="view.options.useCases" />
+            </mat-card>
+            <div class="pa-step__actions">
+              <a matButton [routerLink]="cancelLink">{{ 'common.actions.cancel' | translate }}</a>
+              <button matButton="filled" type="button" class="pa-step__next" (click)="next(productStep)">{{ 'common.actions.next' | translate }}</button>
+            </div>
+          </cdk-step>
 
-        <!-- 3 Kriterien (optional) (R-VEN-04); no required field, so no required note -->
-        <cdk-step [label]="stepNameKeys[2] | translate">
-          <mat-card class="pa-step" appearance="outlined">
-            <h2 class="pa-step__title">{{ stepNameKeys[2] | translate }}</h2>
-            <p class="pa-step__text">{{ 'vendor.step3.intro' | translate }}</p>
-            <pa-vendor-criteria-step #criteriaStep [draft]="draft" />
-          </mat-card>
-          <div class="pa-step__actions">
-            <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
-            <button matButton="outlined" type="button" class="pa-step__next" (click)="skipCriteria()">{{ 'vendor.step3.skip' | translate }}</button>
-            <button matButton="filled" type="button" (click)="next(criteriaStep)">{{ 'common.actions.next' | translate }}</button>
-          </div>
-        </cdk-step>
+          <!-- 2 Prüfung (R-VEN-03) -->
+          <cdk-step [label]="stepNameKeys[1] | translate">
+            <mat-card class="pa-step" appearance="outlined">
+              <h2 class="pa-step__title">{{ stepNameKeys[1] | translate }}</h2>
+              <p class="pa-step__text">{{ 'vendor.step2.intro' | translate }}</p>
+              <p class="pa-step__text">{{ 'common.requiredNote' | translate }}</p>
+              <pa-vendor-test-step #testStep [draft]="draft" />
+            </mat-card>
+            <div class="pa-step__actions">
+              <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
+              <button matButton="filled" type="button" class="pa-step__next" (click)="next(testStep)">{{ 'common.actions.next' | translate }}</button>
+            </div>
+          </cdk-step>
 
-        <!-- 4 Zustimmung: its form, the preview of step 5 and the submit follow with S8-20 (owner decision S8-19 3 (a)) -->
-        <cdk-step [label]="stepNameKeys[3] | translate">
-          <mat-card class="pa-step" appearance="outlined">
-            <h2 class="pa-step__title">{{ stepNameKeys[3] | translate }}</h2>
-            <p class="pa-step__text">{{ 'vendor.step4.intro' | translate }}</p>
-          </mat-card>
-          <div class="pa-step__actions">
-            <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
-          </div>
-        </cdk-step>
+          <!-- 3 Kriterien (optional) (R-VEN-04); no required field, so no required note -->
+          <cdk-step [label]="stepNameKeys[2] | translate">
+            <mat-card class="pa-step" appearance="outlined">
+              <h2 class="pa-step__title">{{ stepNameKeys[2] | translate }}</h2>
+              <p class="pa-step__text">{{ 'vendor.step3.intro' | translate }}</p>
+              <pa-vendor-criteria-step #criteriaStep [draft]="draft" />
+            </mat-card>
+            <div class="pa-step__actions">
+              <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
+              <button matButton="outlined" type="button" class="pa-step__next" (click)="skipCriteria()">{{ 'vendor.step3.skip' | translate }}</button>
+              <button matButton="filled" type="button" (click)="next(criteriaStep)">{{ 'common.actions.next' | translate }}</button>
+            </div>
+          </cdk-step>
 
-        <cdk-step [label]="stepNameKeys[4] | translate">
-          <mat-card class="pa-step" appearance="outlined">
-            <h2 class="pa-step__title">{{ stepNameKeys[4] | translate }}</h2>
-          </mat-card>
-        </cdk-step>
-      </pa-stepper>
+          <!-- 4 Zustimmung ⚖️ (R-VEN-05; Figma `2027:1125`): never prefilled -->
+          <cdk-step [label]="stepNameKeys[3] | translate">
+            <mat-card class="pa-step" appearance="outlined">
+              <h2 class="pa-step__title">{{ stepNameKeys[3] | translate }}</h2>
+              <p class="pa-step__text">{{ 'vendor.step4.intro' | translate }}</p>
+              <p class="pa-step__text">{{ 'common.requiredNote' | translate }}</p>
+              <pa-vendor-consent-step #consentStep [draft]="draft" />
+            </mat-card>
+            <div class="pa-step__actions">
+              <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
+              <button matButton="filled" type="button" class="pa-step__next" (click)="next(consentStep)">{{ 'common.actions.next' | translate }}</button>
+            </div>
+          </cdk-step>
+
+          <!-- 5 Vorschau und Veröffentlichen (R-VEN-06, R-VEN-07) -->
+          <cdk-step [label]="stepNameKeys[4] | translate">
+            <mat-card class="pa-step" appearance="outlined">
+              <h2 class="pa-step__title">{{ stepNameKeys[4] | translate }}</h2>
+              <pa-vendor-preview-step #previewStep [draft]="draft" />
+            </mat-card>
+            <div class="pa-step__actions">
+              <button matButton type="button" (click)="back()">{{ 'common.actions.back' | translate }}</button>
+              <!-- While the server publishes: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+              <button matButton="filled" type="button" class="pa-step__next" [attr.aria-disabled]="previewStep.busy() || null"
+                (click)="submit(previewStep)">
+                @if (previewStep.busy()) {
+                  <mat-progress-spinner class="pa-vendor__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+                }
+                {{ 'vendor.submit' | translate }}
+              </button>
+            </div>
+          </cdk-step>
+        </pa-stepper>
+      }
     }
   </div>
 } @else {

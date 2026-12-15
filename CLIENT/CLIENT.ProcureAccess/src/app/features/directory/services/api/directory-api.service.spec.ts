@@ -11,7 +11,7 @@ import { API_URL } from '@app/app.config';
 import { BACKGROUND_REQUEST, CALLER_HANDLES_PROBLEMS, CALLER_SHOWS_FAILURES } from '@app/core/errors/problem-details';
 
 import { DirectorySearchResponse, EMPTY_DIRECTORY_QUERY } from '../../models/directory';
-import { DirectoryApiService } from './directory-api.service';
+import { DirectoryApiService, VENDOR_PREVIEW_PROBLEMS } from './directory-api.service';
 
 const ANSWER: DirectorySearchResponse = { total: 0, page: 1, pageSize: 20, items: [] };
 
@@ -235,5 +235,47 @@ describe('DirectoryApiService', () => {
     expect(request.request.context.get(CALLER_SHOWS_FAILURES)).toBe(true);
     request.flush({ items: [{ entryId: 'e-1' }] });
     await expect(answer).resolves.toEqual([{ entryId: 'e-1' }]);
+  });
+
+  it('previews a vendor publication, in the update mode for its entry; the page shows the refusals of the preview (SPEC §8.27)', async () => {
+    const body = { contributorProfileId: 'cp-1', productIdentity: { softwareProductId: 'p-1' }, context: { appTypeIds: ['web'], useCaseTemplateIds: [] }, wasTested: false, testEvidences: [] };
+    const fresh = api.vendorPreview(body, null);
+    const first = backend.expectOne('/api/v1/directory/vendor-publications/preview');
+    expect(first.request.method).toBe('POST');
+    expect(first.request.body).toEqual(body);
+    expect(first.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual(VENDOR_PREVIEW_PROBLEMS);
+    first.flush({ product: { id: 'p-1' } });
+    await expect(fresh).resolves.toEqual({ product: { id: 'p-1' } });
+
+    const update = api.vendorPreview(body, 'e 1');
+    backend.expectOne('/api/v1/directory/vendor-publications/e%201/preview').flush({ product: { id: 'p-1' } });
+    await update;
+  });
+
+  it('INV:PUB-06 publishes a test result with POST and a new version with PUT, the same body each time (SPEC §8.26)', async () => {
+    const body = {
+      contributorProfileId: 'cp-1',
+      clientRequestId: 'c-1',
+      productIdentity: { name: 'BewerberPro', vendor: 'Beispiel GmbH' },
+      context: { appTypeIds: ['web'], useCaseTemplateIds: [] },
+      wasTested: false,
+      testEvidences: [],
+      consent: { givenBy: 'Leitung IT', onBehalfOf: 'Beispiel GmbH', consentedAt: '2026-12-01', confirmed: true as const },
+    };
+    const result = { softwareProductId: 'p-1', entryId: 'e-1', versionNumber: 1, publishedAt: '2026-12-14T09:00:00Z' };
+
+    const created = api.publishVendor(body, null);
+    const post = backend.expectOne('/api/v1/directory/vendor-publications');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual(body);
+    expect(post.request.context.get(CALLER_HANDLES_PROBLEMS)).toEqual([...VENDOR_PREVIEW_PROBLEMS, 'conflict', 'request-conflict', 'rate-limit']);
+    post.flush(result);
+    await expect(created).resolves.toEqual(result);
+
+    const updated = api.publishVendor(body, 'e 1');
+    const put = backend.expectOne('/api/v1/directory/vendor-publications/e%201');
+    expect(put.request.method).toBe('PUT');
+    put.flush({ ...result, versionNumber: 2 });
+    await expect(updated).resolves.toMatchObject({ versionNumber: 2 });
   });
 });

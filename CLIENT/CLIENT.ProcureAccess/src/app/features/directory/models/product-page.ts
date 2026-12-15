@@ -169,3 +169,13 @@ export interface ProductEntries {
   experienceReports: ExperienceReport[];
   comparison: DirectoryComparison | null;
 }
+
+/**
+ * Answer of the preview of S55 step 5 (SPEC §8.27, R-VEN-06): the entry card the product page
+ * would show after the publication, member for member, and its product. Nothing is stored: a
+ * product or an entry that does not exist yet has the id of all zeros, which is never linked.
+ */
+export interface EntryPreview {
+  product: { id: string; name: string; vendor: string | null };
+  entry: DirectoryEntry;
+}
