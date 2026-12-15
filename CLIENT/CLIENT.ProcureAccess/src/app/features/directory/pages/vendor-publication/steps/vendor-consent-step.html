@@ -1,0 +1,48 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let d = draft();
+@if (summary().length > 0) {
+  <pa-error-summary [items]="summary()" />
+}
+
+@if (update()) {
+  <!-- PUB-05: every new version needs the consent again; nothing of the last one is prefilled -->
+  <pa-notice kind="info">
+    <p>{{ 'vendor.republish.consentNote' | translate }}</p>
+  </pa-notice>
+}
+
+<!-- Figma step 4: 2 × 2 from 600 px, one column below -->
+<div class="pa-vendor-step__pair">
+  @for (field of fields; track field) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ labels[field] | translate }}</mat-label>
+      <input matInput type="text" autocomplete="off" [id]="fieldId(field)" [name]="field" [required]="field !== 'evidenceNote'"
+        [formControl]="d[field]" [errorStateMatcher]="errorState" />
+      @if (shownMessage(field); as message) {
+        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+      } @else if (field === 'consentedAt') {
+        <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
+      }
+    </mat-form-field>
+  }
+</div>
+
+<!-- Required; the label is the whole confirmation ⚖️, its error under it (Handoff §6.4 rule 6) -->
+<div class="pa-vendor-step__confirm">
+  <mat-checkbox [id]="ids.confirm" name="confirmed" required [formControl]="d.confirmed"
+    [aria-describedby]="confirmError() ? ids.confirmError : ''" (change)="confirmChanged()">
+    {{ 'vendor.step4.confirm' | translate }}
+  </mat-checkbox>
+  @if (confirmError(); as message) {
+    <p class="pa-vendor-step__error" [id]="ids.confirmError">{{ message.key | translate: message.params }}</p>
+  }
+</div>
+
+<pa-notice kind="info">
+  <p>{{ 'vendor.step4.notShown' | translate }}</p>
+</pa-notice>

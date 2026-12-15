@@ -7,8 +7,16 @@
 /** S55 „Prüfergebnis veröffentlichen“ (UX copy §3: `/beitragen/pruefergebnis`), signed in only. */
 export const VENDOR_PUBLICATION_PATH = 'beitragen/pruefergebnis';
 
+/** S55 in update mode for the entry `entryId` (R-VEN-07, S8-20): opened from S53. */
+export function vendorRepublishPath(entryId: string): string {
+  return `/${VENDOR_PUBLICATION_PATH}/${encodeURIComponent(entryId)}`;
+}
+
 /** Field limits of step 1 (SPEC §7.2, §8.26); the server checks the same, after trimming. */
 export const VENDOR_PRODUCT_LIMITS = { name: 200, vendor: 200, website: 2048 } as const;
+
+/** Field limits of the consent of step 4 (SPEC §8.26); the server checks the same, after trimming. */
+export const VENDOR_CONSENT_LIMITS = { givenBy: 200, onBehalfOf: 200, evidenceNote: 200 } as const;
 
 /** What `productIdentity` names (SPEC §8.26): a product of the directory, or a new one. */
 export type VendorProductIdentity = { softwareProductId: string } | { name: string; vendor: string; website?: string };
@@ -44,4 +52,36 @@ export interface VendorStatement {
   testEvidences: VendorTestEvidence[];
   scope?: { productPartIds: string[] };
   assessments?: VendorAssessment[];
+}
+
+/**
+ * The consent of step 4 ⚖️ (SPEC R-VEN-05, §8.26): who gave it, for whom, on which day
+ * (`yyyy-MM-dd`, not in the future) and, optionally, how; `confirmed` is the publisher's
+ * confirmation, required and never stored. Never prefilled, not even in the update mode (PUB-05).
+ */
+export interface VendorConsent {
+  givenBy: string;
+  onBehalfOf: string;
+  consentedAt: string;
+  evidenceNote?: string;
+  confirmed: true;
+}
+
+/** The body of the preview (SPEC §8.27): the statement with the chosen profile, without consent and request id. */
+export interface VendorPreviewRequest extends VendorStatement {
+  contributorProfileId: string;
+}
+
+/** The body of the publication and the republication (SPEC §8.26). */
+export interface VendorPublicationRequest extends VendorPreviewRequest {
+  clientRequestId: string;
+  consent: VendorConsent;
+}
+
+/** The answer of a publication (SPEC §8.26). */
+export interface VendorPublicationResult {
+  softwareProductId: string;
+  entryId: string;
+  versionNumber: number;
+  publishedAt: string;
 }

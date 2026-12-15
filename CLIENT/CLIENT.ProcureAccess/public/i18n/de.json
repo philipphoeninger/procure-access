@@ -278,7 +278,11 @@
     "contribute": "Meine Beiträge",
     "contribute.report": "Erfahrungsbericht schreiben – {{product}}",
     "vendor": {
-      "step": "Schritt {{n}} von 5: {{step}} – Prüfergebnis veröffentlichen"
+      "step": "Schritt {{n}} von 5: {{step}} – Prüfergebnis veröffentlichen",
+      "republish": {
+        "step": "Schritt {{n}} von 5: {{step}} – Neues Prüfergebnis für {{product}}"
+      },
+      "success": "Prüfergebnis veröffentlicht – {{product}}"
     },
     "admin": {
       "requests": "Produktvorschläge – Verwaltung"
@@ -1454,7 +1458,8 @@
     },
     "error": {
       "withdrawn": "Dieser Eintrag wurde zurückgezogen und kann nicht mehr aktualisiert werden. Veröffentlichen Sie das Prüfergebnis bitte als neuen Eintrag."
-    }
+    },
+    "success.title": "Prüfergebnis veröffentlicht"
   },
   "admin": {
     "requests": {

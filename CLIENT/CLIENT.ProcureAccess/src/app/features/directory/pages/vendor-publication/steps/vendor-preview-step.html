@@ -1,0 +1,47 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+@let d = draft();
+@if (summary().length > 0) {
+  <pa-error-summary [items]="summary()" />
+}
+
+@if (d.fixedProfile(); as fixed) {
+  <!-- The update mode keeps the profile of the first publication (R-VEN-07, PUB-15): no choice -->
+  <p class="pa-vendor-step__text">{{ 'publish.step3.fixed' | translate: { displayName: fixed.displayName } }}</p>
+} @else {
+  <pa-profile-chooser legendKey="vendor.step5.profile" [kinds]="vendorKinds" [error]="profileError()"
+    [value]="d.profileId()" (valueChange)="chooseProfile($event)" />
+}
+
+@if (preview(); as shown) {
+  <!-- The real entry card (K1 – K4) as the product page will show it (SPEC §8.27); no link: nothing is stored yet -->
+  <section class="pa-vendor-step__preview" aria-labelledby="pa-vendor-preview-title">
+    <h3 class="pa-vendor-step__preview-title" id="pa-vendor-preview-title">{{ 'vendor.step5.preview' | translate }}</h3>
+    <div class="pa-vendor-step__product">
+      <p class="pa-vendor-step__product-name">{{ shown.product.name }}</p>
+      @if (vendorLine(); as vendor) {
+        <p class="pa-vendor-step__option-detail">{{ vendor.key | translate: vendor.params }}</p>
+      }
+    </div>
+    <pa-entry-card [entry]="shown.entry" [cardId]="cardId" />
+  </section>
+}
+
+@if (failure(); as failed) {
+  @if (failed.kind === 'unconfirmed') {
+    <!-- The gate refused the unconfirmed address (SEC-10); focused when it appears -->
+    <div #confirmNotice tabindex="-1">
+      <pa-confirm-required-notice />
+    </div>
+  } @else {
+    <div #failureNotice tabindex="-1">
+      <pa-notice kind="error" [title]="'publish.error.title' | translate">
+        <p>{{ failed.text.key | translate: failed.text.params }}</p>
+      </pa-notice>
+    </div>
+  }
+}

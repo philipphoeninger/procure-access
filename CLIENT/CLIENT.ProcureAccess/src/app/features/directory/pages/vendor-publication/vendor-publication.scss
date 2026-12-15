@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-// S55 (Figma S55-1 `2145:3653`, S55-2 `2145:4312`, S55-M `2039:2739`): H1, intro, then the
-// stepper with one outlined card per step and its actions below it (Handoff §5.1, as S35).
+// S55 (Figma S55-1 `2145:3653`, S55-2 `2145:4312`, step 4 `2027:1125`, S55-M `2039:2739`): H1,
+// intro, then the stepper with one outlined card per step and its actions below it (Handoff §5.1,
+// as S35); after the publication H1, text and the link to the entry in place.
 :host {
   display: block;
   inline-size: 100%;
@@ -69,4 +70,9 @@
 
 .pa-step__next {
   margin-inline-start: auto;
+}
+
+// Button spinner of „Prüfergebnis veröffentlichen“ (Handoff §6.2): 20 px before the label, in the label colour
+.pa-vendor__spinner {
+  --mat-progress-spinner-active-indicator-color: currentColor;
 }

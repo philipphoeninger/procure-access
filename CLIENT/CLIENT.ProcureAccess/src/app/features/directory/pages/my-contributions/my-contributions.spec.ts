@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { render, screen, within } from '@testing-library/angular';
 import { of } from 'rxjs';
 
@@ -70,11 +72,28 @@ describe('MyContributions (S53, R-CTR-05)', () => {
       'PersonalPlus Recruiting – Prüfergebnis',
       'TalentFlow – Eintrag aus einem Beschaffungsprojekt',
     ]);
-    // The way to S50 (U236); the link to S55 and „Neues Prüfergebnis veröffentlichen“ wait for S55 (S8-18 D3 (a))
-    expect(screen.getByRole('link', { name: 'Neues Beitragsprofil anlegen' }).getAttribute('href')).toBe('/beitragen/profil');
-    expect(screen.queryByRole('link', { name: /Prüfergebnis veröffentlichen/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Neues Prüfergebnis veröffentlichen' })).toBeNull();
+    // The way to S55 (owner decision S8-19 4 (a)), then to S50 (U236)
+    const links = screen.getAllByRole('link').filter((link) => link.closest('.pa-my-contributions__more') !== null);
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Sie bieten Software an oder prüfen sie im Auftrag? Prüfergebnis veröffentlichen', '/beitragen/pruefergebnis'],
+      ['Neues Beitragsprofil anlegen', '/beitragen/profil'],
+    ]);
+    // „Neues Prüfergebnis veröffentlichen“ only on the test result (R-VEN-07)
+    expect(within(items()[0]).queryByRole('button', { name: 'Neues Prüfergebnis veröffentlichen' })).toBeNull();
+    expect(within(items()[1]).getByRole('button', { name: 'Neues Prüfergebnis veröffentlichen' })).toBeTruthy();
+    expect(within(items()[2]).queryByRole('button', { name: 'Neues Prüfergebnis veröffentlichen' })).toBeNull();
     await expectNoAxeViolations(container);
+  });
+
+  it('INV:PUB-15 „Neues Prüfergebnis veröffentlichen“ opens S55 in the update mode for the entry; a withdrawn test result offers it not', async () => {
+    const withdrawn: MyContribution = { ...TEST_RESULT, entryId: 'e-4', state: 'withdrawn', withdrawnAt: '2026-12-01T09:00:00+00:00' };
+    await renderPage({ kind: 'list', items: [TEST_RESULT, withdrawn] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    within(items()[0]).getByRole('button', { name: 'Neues Prüfergebnis veröffentlichen' }).click();
+
+    expect(navigate).toHaveBeenCalledWith('/beitragen/pruefergebnis/e-2');
+    expect(within(items()[1]).queryByRole('button', { name: 'Neues Prüfergebnis veröffentlichen' })).toBeNull();
   });
 
   it('shows the empty state with „Produkt suchen“ to S40 when nothing is published', async () => {
