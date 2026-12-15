@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
         <mat-label>{{ 'projects.criteria.list' | translate }}</mat-label>
         <mat-select [id]="listId" required [formControl]="list" [errorStateMatcher]="errorState">
           @for (option of lists; track option.id) {
-            <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            <mat-option [value]="option.id">{{ labels.get(option.id) }}</mat-option>
           }
         </mat-select>
         <mat-hint [id]="hintId">{{ 'projects.criteria.list.hint' | translate }}</mat-hint>

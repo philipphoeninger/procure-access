@@ -459,7 +459,8 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         await ShouldHaveStoredNothingAsync();
     }
 
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Publish_ArchivedProject_Returns409ProjectArchivedAndStoresNothing))]
+    [Trait("Invariant", "WSP-05")]
     public async Task Publish_ArchivedProject_Returns409ProjectArchivedAndStoresNothing()
     {
         var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);

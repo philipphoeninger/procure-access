@@ -15,12 +15,14 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorSummaryItem } from '@app/core/errors/error-summary-item';
 import { problemTypeName } from '@app/core/errors/problem-details';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { savedListLabels } from '@app/features/configurator/models/saved-list-labels';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
 import { ConflictDialog } from '@app/shared/components/conflict-dialog/conflict-dialog';
 import { changesText, EditConflict } from '@app/shared/components/conflict-dialog/edit-conflict';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
+import { injectServerDay, injectServerTime } from '@app/shared/date/server-day';
 
 import { Project, ProjectCriteriaList } from '../../models/projects';
 
@@ -47,7 +49,9 @@ type AssignError = 'failed' | 'antiforgery';
  * - The select „Kriterienliste“ (first focus) with its hint offers the saved lists of the project's
  *   organisation by name, as S31 does: the server lists no project's copy (WSP-02). Without a saved
  *   list the dialog shows `projects.criteria.noLists` and only „Abbrechen“. The choice is required:
- *   submitting without one shows the error summary.
+ *   submitting without one shows the error summary. Lists that share a name show the day of their
+ *   last change, or day and time, after it (`criteria.saved.option`, owner decision O-S8-6, #482);
+ *   S37 names the chosen list the same way.
  * - Replacing (the project has a list) asks first in one step (O-S7-3 D2 (a)): the attention notice
  *   `projects.criteria.replace.warning` above the actions says what is deleted, and describes
  *   „Ersetzen“ (`aria-describedby`).
@@ -112,6 +116,12 @@ export class AssignCriteriaListDialog {
   /** `{{current}}` of `projects.criteria.replace.warning`. */
   protected readonly currentName = this.data.project.criteriaList?.name ?? '';
   protected readonly lists = this.data.lists;
+  /** The option text of each list by id: the name, with the change when names collide (O-S8-6). */
+  protected readonly labels = savedListLabels(this.lists, {
+    day: injectServerDay(),
+    time: injectServerTime(),
+    translate: (key, params) => this.translate.instant(key, params) as string,
+  });
 
   protected readonly list = new FormControl<string | null>(null, { validators: (control) => Validators.required(control) });
   protected readonly listId = 'pa-assign-criteria-list';
@@ -182,7 +192,7 @@ export class AssignCriteriaListDialog {
 
   /** S37 with the chosen list; „Neue Fassung laden“ closes this dialog too, so S32 reads the project again. */
   private async showConflict(sourceId: string): Promise<void> {
-    const value = this.lists.find((list) => list.id === sourceId)?.name ?? '';
+    const value = this.labels.get(sourceId) ?? '';
     const reload = await ConflictDialog.show(this.dialog, {
       editorDisplayName: this.conflict.editorDisplayName,
       changes: changesText([{ fields: [{ label: this.translate.instant('projects.criteria.list') as string, value }] }]),

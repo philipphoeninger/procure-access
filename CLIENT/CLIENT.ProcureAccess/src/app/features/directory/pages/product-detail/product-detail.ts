@@ -17,6 +17,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { SavedListLabelFormat, savedListLabels } from '@app/features/configurator/models/saved-list-labels';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { ProjectSummary } from '@app/features/workspace/models/projects';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
@@ -24,6 +25,7 @@ import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
 import { Notice } from '@app/shared/components/notice/notice';
 import { RatingLegend } from '@app/shared/components/rating-legend/rating-legend';
+import { injectServerDay, injectServerTime } from '@app/shared/date/server-day';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { EntryCard } from '../../components/entry-card/entry-card';
@@ -51,10 +53,12 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  *   when the browser refuses the clipboard), then the notice `directory.product.noVerdict`.
  * - Compare select (R-ENT-04) only signed in with an organisation: „Keine“, the organisation's saved
  *   lists, then the copies of its running projects (`directory.product.compare.projectCopy`; owner
- *   decision S7-28 2 (a)(i)). A choice reads the entries with `configurationId`, cancels a read
- *   still running, keeps the focus on the select and announces `directory.product.compare.updated`
- *   or `.off`; a failed read keeps the previous choice and entries (the error interceptor shows the
- *   failure). Anonymous: `directory.product.compare.login`; signed in without organisation: nothing.
+ *   decision S7-28 2 (a)(i)); saved lists that share a name show the day of their last change, or day
+ *   and time, after it (`criteria.saved.option`, owner decision O-S8-6, #482). A choice reads the
+ *   entries with `configurationId`, cancels a read still running, keeps the focus on the select and
+ *   announces `directory.product.compare.updated` or `.off`; a failed read keeps the previous choice
+ *   and entries (the error interceptor shows the failure). Anonymous: `directory.product.compare.login`;
+ *   signed in without organisation: nothing.
  *   Another organisation in the header, or the sign-out, turns the comparison off. The choice is
  *   remembered in memory for S42 and for S41 opened again in this tab, never in the address (owner
  *   decision S7-29 D1 (a)); the resolver compares with it.
@@ -135,6 +139,13 @@ export class ProductDetailPage {
 
   /** The lists the compare select offers after „Keine“ (R-ENT-04). */
   protected readonly options = signal<readonly CompareOption[]>([]);
+  /** The text of each saved list among {@link options} by id: the name, with the change when names collide (O-S8-6). */
+  private listLabels = new Map<string, string>();
+  private readonly labelFormat: SavedListLabelFormat = {
+    day: injectServerDay(),
+    time: injectServerTime(),
+    translate: (key, params) => this.translate.instant(key, params) as string,
+  };
   /** The chosen list; null for „Keine“. The resolver may have compared with the remembered one. */
   protected readonly compared = signal<string | null>(this.comparedOf(this.load.view));
   /** The organisation the shown comparison belongs to. */
@@ -262,7 +273,7 @@ export class ProductDetailPage {
   protected optionLabel(option: CompareOption): string {
     return option.kind === 'projectCopy'
       ? (this.translate.instant('directory.product.compare.projectCopy', { project: option.name }) as string)
-      : option.name;
+      : (this.listLabels.get(option.configurationId) ?? option.name);
   }
 
   /**
@@ -357,7 +368,9 @@ export class ProductDetailPage {
     try {
       const [lists, projects] = await Promise.all([this.configuratorApi.list(organizationId), this.projectsApi.list(organizationId)]);
       // The organisation may have changed meanwhile
-      if (this.store.activeOrganization()?.id === organizationId) this.options.set(compareOptions(lists, projects, this.collator));
+      if (this.store.activeOrganization()?.id !== organizationId) return;
+      this.listLabels = savedListLabels(lists, this.labelFormat);
+      this.options.set(compareOptions(lists, projects, this.collator));
     } catch {
       // The error interceptor shows the failure; the select offers „Keine“ only.
     }

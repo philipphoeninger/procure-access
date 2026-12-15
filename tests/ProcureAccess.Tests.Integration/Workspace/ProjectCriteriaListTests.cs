@@ -237,7 +237,8 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
     }
 
     /// <summary>R-PRJ-05: an archived project is read-only, its list too.</summary>
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Assign_ArchivedProject_Returns409ProjectArchivedAndCopiesNothing))]
+    [Trait("Invariant", "WSP-05")]
     public async Task Assign_ArchivedProject_Returns409ProjectArchivedAndCopiesNothing()
     {
         var (sourceId, _) = await SaveListAsync("Liste");
@@ -502,7 +503,8 @@ public sealed class ProjectCriteriaListTests(ApiFixture api) : IntegrationTest(a
     /// O-30 (S7-08; SPEC R-PRJ-05): the copy of an archived project is read-only on the server too,
     /// not only on S11 — Configurator asks Workspace for the project's status before it saves.
     /// </summary>
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Decide_CopyOfAnArchivedProject_Returns409ProjectArchivedAndKeepsTheCopy))]
+    [Trait("Invariant", "WSP-05")]
     public async Task Decide_CopyOfAnArchivedProject_Returns409ProjectArchivedAndKeepsTheCopy()
     {
         var (sourceId, criteria) = await SaveListAsync("Liste");

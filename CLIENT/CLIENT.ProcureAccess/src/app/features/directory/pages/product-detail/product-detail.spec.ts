@@ -17,6 +17,7 @@ import { ConfiguratorApiService } from '@app/features/configurator/services/api/
 import { OrganizationRole } from '@app/features/organization/models/organization';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
@@ -69,7 +70,11 @@ describe('ProductDetailPage (S41)', () => {
     view: ProductPageView,
     session: 'anonymous' | 'noOrganization' | 'organization' = 'anonymous',
     navigationState?: Record<string, unknown>,
-    { role = 'editor', added }: { role?: OrganizationRole; added?: unknown } = {},
+    {
+      role = 'editor',
+      added,
+      lists = [{ id: 'list-1', name: 'HR-Software 2027', releaseVersion: '2026.2', createdAt: '', modifiedAt: '', etag: '"1"' }],
+    }: { role?: OrganizationRole; added?: unknown; lists?: SavedListSummary[] } = {},
   ) {
     openDialog = vi.fn().mockReturnValue({ afterClosed: () => of(added) });
     showError = vi.fn();
@@ -80,9 +85,7 @@ describe('ProductDetailPage (S41)', () => {
     forgetComparison = vi.fn();
     signedIn = signal(session !== 'anonymous');
     activeOrganization = signal(session === 'organization' ? { id: 'org-1', role } : null);
-    listLists = vi.fn().mockResolvedValue([
-      { id: 'list-1', name: 'HR-Software 2027', releaseVersion: '2026.2', createdAt: '', modifiedAt: '', etag: '"1"' },
-    ]);
+    listLists = vi.fn().mockResolvedValue(lists);
     listProjects = vi.fn().mockResolvedValue([
       { id: 'pr-1', name: 'Neues Bewerbungsportal', status: 'open', productCount: 1, modifiedAt: '', criteriaListId: 'copy-1' },
       { id: 'pr-2', name: 'Altes Projekt', status: 'archived', productCount: 1, modifiedAt: '', criteriaListId: 'copy-2' },
@@ -305,6 +308,25 @@ describe('ProductDetailPage (S41)', () => {
       'HR-Software 2027',
       'Kriterienliste des Projekts „Neues Bewerbungsportal“',
     ]);
+  });
+
+  it('tells two saved lists of one name apart by their last change, and compares with the chosen one (O-S8-6, #482)', async () => {
+    const list = (id: string, modifiedAt: string): SavedListSummary => ({ id, name: 'HR-Software 2027', releaseVersion: '2026.2', createdAt: '', modifiedAt, etag: '"1"' });
+    const lists = [list('list-1', '2026-11-12T08:00:00Z'), list('list-2', '2026-11-20T08:00:00Z')];
+    const { fixture } = await openPage(page(), 'organization', undefined, { lists });
+
+    screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).click();
+    await fixture.whenStable();
+    expect(screen.getAllByRole('option').map((option) => option.textContent?.trim())).toEqual([
+      'Keine – Angaben so anzeigen, wie sie veröffentlicht wurden',
+      'HR-Software 2027 (geändert am 12.11.2026)',
+      'HR-Software 2027 (geändert am 20.11.2026)',
+      'Kriterienliste des Projekts „Neues Bewerbungsportal“',
+    ]);
+    screen.getByRole('option', { name: 'HR-Software 2027 (geändert am 20.11.2026)' }).click();
+    await fixture.whenStable();
+
+    expect(entriesCalls.at(-1)?.configurationId).toBe('list-2');
   });
 
   it('compares with the chosen list when its answer arrives after the page was created, keeps the focus and announces it (#82 Z3/R5)', async () => {
