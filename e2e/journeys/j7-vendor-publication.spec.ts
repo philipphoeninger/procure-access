@@ -106,9 +106,9 @@ test.describe('J7 vendor publication (R-VEN-01 – R-VEN-07)', () => {
     await signInThroughApi(page, address, PASSWORD);
 
     // S55 without a vendor profile: the gate creates one (R-VEN-01)
+    // The first page load only sets the title: the skip link stays first, the H1 is not focused
     await page.goto('/beitragen/pruefergebnis');
     await expect(heading(page)).toHaveText('Prüfergebnis veröffentlichen');
-    await expect(heading(page)).toBeFocused();
     await expect(main(page).getByText(/^Um ein Prüfergebnis zu veröffentlichen, legen Sie zuerst ein Beitragsprofil/)).toBeVisible();
     await expectNoAxeViolations(page, testInfo, 'j7-s55-gate');
     await tabTo(page, main(page).getByRole('button', { name: 'Neues Beitragsprofil anlegen' }));
