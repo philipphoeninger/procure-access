@@ -224,7 +224,7 @@ describe('EntryDetailPage (S42)', () => {
     expect(forgetComparison).not.toHaveBeenCalled();
   });
 
-  it('shows the public view of the same version when the user switches to another organisation', async () => {
+  it('INV:TEN-01 shows the public view of the same version when the header switches to another organisation (R-SHL-03)', async () => {
     remembered = { organizationId: 'org-1', configurationId: 'list-1' };
     const harness = await open('/eintraege/e-1?fassung=1', 'organization');
 

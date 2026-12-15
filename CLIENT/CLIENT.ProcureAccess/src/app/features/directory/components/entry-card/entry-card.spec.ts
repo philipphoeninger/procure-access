@@ -81,9 +81,17 @@ describe('EntryCard (pa-entry-card, Handoff §4.8)', () => {
     expect(texts(container, '.pa-entry-card__meta')).toHaveLength(1);
   });
 
-  it('notes the age of a stale entry above the signals (R-ENT-07)', async () => {
+  it('INV:DIR-03 notes the age of a stale entry above the signals (R-ENT-07)', async () => {
     await renderCard(vendorEntry({ isStale: true, ageInMonths: 20 }));
     expect(screen.getByRole('note').textContent).toContain('Dieser Eintrag ist 20 Monate alt. Die Software kann sich seitdem verändert haben.');
+  });
+
+  it('INV:DIR-03 shows no staleness note unless the server says the entry is stale, whatever its age', async () => {
+    // The threshold is the server's (🔧 Directory:Entries:StaleAfterMonths, tested at the day there): the card reads `isStale` alone
+    await renderCard(vendorEntry({ isStale: false, ageInMonths: 40 }));
+
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(screen.queryByText(/Monate alt/)).toBeNull();
   });
 
   it('shows the day the server counted the age from, with its staleness note, also with the browser in Los Angeles (R-ENT-07, S8-07)', async () => {

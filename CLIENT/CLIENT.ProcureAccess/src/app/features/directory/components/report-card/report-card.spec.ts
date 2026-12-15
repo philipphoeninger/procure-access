@@ -78,10 +78,16 @@ describe('ReportCard (pa-report-card, S41 „Erfahrungsberichte“)', () => {
     expect(screen.queryByRole('button', { name: /Eingeschätzte Kriterien/ })).toBeNull();
   });
 
-  it('notes the age of a stale report (R-ENT-07)', async () => {
+  it('INV:DIR-03 notes the age of a stale report (R-ENT-07)', async () => {
     await renderCard(experienceReport({ isStale: true, ageInMonths: 19 }));
 
     expect(screen.getByRole('note').textContent).toContain('Dieser Eintrag ist 19 Monate alt.');
+  });
+
+  it('INV:DIR-03 shows no staleness note for a report the server does not call stale', async () => {
+    await renderCard(experienceReport({ isStale: false, ageInMonths: 40 }));
+
+    expect(screen.queryByText(/Monate alt/)).toBeNull();
   });
 });
 
