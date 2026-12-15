@@ -1,0 +1,30 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 mat-dialog-title>{{ 'admin.merge.title' | translate }}</h2>
+<mat-dialog-content class="pa-merge-confirm__content">
+  <p class="pa-merge-confirm__body">
+    {{ 'admin.merge.confirm' | translate: { product: data.duplicate.name, target: data.target.name } }}
+  </p>
+  <pa-notice kind="attention">
+    <p>{{ 'admin.merge.note' | translate }}</p>
+  </pa-notice>
+  @if (error(); as error) {
+    <pa-notice kind="error" live="assertive" [title]="'admin.merge.error.title' | translate">
+      <p>{{ error.key | translate: error.params }}</p>
+    </pa-notice>
+  }
+</mat-dialog-content>
+<mat-dialog-actions class="pa-merge-confirm__actions">
+  <button matButton type="button" (click)="cancel()">{{ 'common.actions.cancel' | translate }}</button>
+  <!-- While merging: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+  <button matButton="filled" type="button" [attr.aria-disabled]="busy() ? 'true' : null" (click)="merge()">
+    @if (busy()) {
+      <mat-progress-spinner class="pa-merge-confirm__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+    }
+    {{ 'admin.merge.submit' | translate }}
+  </button>
+</mat-dialog-actions>

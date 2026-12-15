@@ -11,6 +11,7 @@ import { OrganizationSummary } from '@app/features/organization/models/organizat
 import { OrganizationApiService } from '@app/features/organization/services/api/organization-api.service';
 import { LOADING_INPUT } from '@app/shared/state/with-loading';
 import { SessionResponse, SessionUser } from '../models/session';
+import { EnUserRole } from '../models/user-roles.enum';
 import { User } from '../models/user.model';
 import { AuthService } from '../services/auth.service';
 
@@ -79,6 +80,13 @@ export const withIdentity = () =>
       signedIn: computed(() => state.session() !== null),
       /** The permissions of the signed-in user's roles (e.g. `moderation:review`); empty when signed out. */
       permissions: computed(() => state.session()?.permissions ?? []),
+      /**
+       * The signed-in user holds the platform role `PlatformAdmin` (ARCHITECTURE §9.1): S81 and its
+       * entry in the menu „Konto“ (R-ADM-02, S8-23). The role carries no permission, and the server's
+       * policy checks the role alone, so this reads `roles` (owner decision S8-23 1 (a)); the server
+       * stays the authority (TEN-06).
+       */
+      isPlatformAdmin: computed(() => state.session()?.roles.includes(EnUserRole.platformAdmin) ?? false),
       /**
        * The organisation lists, projects and the compare select are scoped to (R-SHL-03): the one
        * chosen with the switch while the user is still its member, otherwise the first by name;

@@ -14,8 +14,8 @@ import { OrganizationSummary } from '@app/features/organization/models/organizat
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { MainNav } from './main-nav';
 
-async function renderNav(layout: 'bar' | 'drawer' = 'bar', signedIn = false, organizations: OrganizationSummary[] = []) {
-  const doubles = createShellDoubles(signedIn, organizations);
+async function renderNav(layout: 'bar' | 'drawer' = 'bar', signedIn = false, organizations: OrganizationSummary[] = [], platformAdmin = false) {
+  const doubles = createShellDoubles(signedIn, organizations, platformAdmin);
   const navigated = vi.fn();
   const { fixture } = await render(MainNav, {
     inputs: { layout },
@@ -180,6 +180,52 @@ describe('MainNav', () => {
       expect(screen.getByRole('link', { name: 'Einstellungen' }).getAttribute('href')).toBe('/einstellungen');
       expect(screen.getByRole('button', { name: 'Abmelden' })).toBeTruthy();
       expect(screen.queryByRole('menu')).toBeNull();
+    });
+  });
+
+  describe('the platform role PlatformAdmin (R-ADM-02, U247; S8-23)', () => {
+    it('lists „Produktvorschläge“ after „Einstellungen“ in the menu „Konto“, leading to S81', async () => {
+      const { fixture } = await renderNav('bar', true, ONE_ORGANIZATION, true);
+
+      const menu = await openAccountMenu(fixture);
+
+      const items = within(menu).getAllByRole('menuitem');
+      expect(items.map((item) => item.textContent?.trim())).toEqual([
+        'Konto',
+        'Organisation',
+        'Kriterienlisten',
+        'Einstellungen',
+        'Produktvorschläge',
+        'Abmelden',
+      ]);
+      expect(items[4].getAttribute('href')).toBe('/verwaltung/produktvorschlaege');
+    });
+
+    it('marks „Produktvorschläge“ as the current page on S81', async () => {
+      const { fixture } = await renderNav('bar', true, [], true);
+      await TestBed.inject(Router).navigateByUrl('/verwaltung/produktvorschlaege');
+
+      const menu = await openAccountMenu(fixture);
+
+      expect(within(menu).getByRole('menuitem', { name: 'Produktvorschläge' }).getAttribute('aria-current')).toBe('page');
+    });
+
+    it('lists „Produktvorschläge“ after „Einstellungen“ in the compact menu', async () => {
+      await renderNav('drawer', true, [], true);
+
+      const names = screen.getAllByRole('link').map((link) => link.textContent?.trim());
+      expect(names.indexOf('Produktvorschläge')).toBe(names.indexOf('Einstellungen') + 1);
+      expect(screen.getByRole('link', { name: 'Produktvorschläge' }).getAttribute('href')).toBe('/verwaltung/produktvorschlaege');
+    });
+
+    it.each(['bar', 'drawer'] as const)('shows no „Produktvorschläge“ without the role in the layout %s', async (layout) => {
+      const { fixture } = await renderNav(layout, true, ONE_ORGANIZATION);
+      if (layout === 'bar') {
+        const menu = await openAccountMenu(fixture);
+        expect(within(menu).queryByRole('menuitem', { name: 'Produktvorschläge' })).toBeNull();
+      } else {
+        expect(screen.queryByRole('link', { name: 'Produktvorschläge' })).toBeNull();
+      }
     });
   });
 

@@ -18,7 +18,8 @@ export interface ErrorSummaryItem {
    * `group` names the part of the form a repeated label belongs to, e.g. „Prüfnachweis 2“ in S34a:
    * the line then reads „Prüfnachweis 2 – Wer hat geprüft?: …“. Without `labelKey` the line is the
    * message alone, linked to the field: a checkbox whose label is a whole sentence, such as the
-   * consent of S51 (Figma S51-E `2039:1803`).
+   * consent of S51 (Figma S51-E `2039:1803`). `labelParams` fill a label with a placeholder, such
+   * as the target search of S81 (`admin.merge.target`, S8-23).
    */
-  field?: { id: string; labelKey?: string; group?: TextKey };
+  field?: { id: string; labelKey?: string; labelParams?: Record<string, unknown>; group?: TextKey };
 }

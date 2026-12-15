@@ -92,6 +92,27 @@ describe('withIdentity (session from GET /auth/session, ARCHITECTURE §8.3)', ()
     expect(store.sessionStatus()).toBe('ready');
   });
 
+  it('knows the platform role PlatformAdmin from the probe\'s roles, which grant it no permission (S81, S8-23 1 (a))', async () => {
+    const store = setUp();
+    expect(store.isPlatformAdmin()).toBe(false);
+
+    const loading = store.loadSession();
+    await answerProbe({ ...moderator, user: { id: 'u1', email: 'admin@example.test', roles: ['PlatformAdmin'], permissions: [] } });
+    await loading;
+
+    expect(store.isPlatformAdmin()).toBe(true);
+  });
+
+  it('is no PlatformAdmin with another role', async () => {
+    const store = setUp();
+
+    const loading = store.loadSession();
+    await answerProbe(moderator);
+    await loading;
+
+    expect(store.isPlatformAdmin()).toBe(false);
+  });
+
   it('shows the limits the expiry headers moved, and none once nobody is signed in (SEC-07)', async () => {
     const store = setUp();
     const limits = TestBed.inject(SessionLimits);

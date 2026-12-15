@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// A product search of S81's merge (Handoff §5.3; the matches as S55 step 1): the field, then the
+// matches one per line; a long name or address breaks instead of widening the page.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  min-inline-size: 0;
+}
+
+.pa-product-choice__label {
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.pa-product-choice__field {
+  inline-size: 100%;
+
+  @media (min-width: 37.5em) {
+    max-inline-size: 30rem;
+  }
+}
+
+.pa-product-choice__text,
+.pa-product-choice__legend {
+  margin: 0;
+  padding: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-product-choice__legend {
+  font: var(--mat-sys-title-small);
+}
+
+.pa-product-choice__error {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+}
+
+.pa-product-choice__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pa-product-choice__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+}
+
+// A match: its name, then vendor and website on their own lines
+.pa-product-choice__option {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.pa-product-choice__detail {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

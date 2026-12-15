@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// S81 (Handoff §5.3: Angular Material defaults, the list as S53): one column; H1 headline-small
+// below 600 px and headline-medium from it; one outlined card per request; its actions stacked at
+// full width below 600 px and side by side from it. Long names and addresses break.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+  inline-size: 100%;
+}
+
+.pa-admin__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 37.5em) {
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.pa-admin__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-admin__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  padding: var(--pa-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.pa-admin__item {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  overflow-wrap: anywhere;
+}
+
+.pa-admin__text,
+.pa-admin__empty,
+.pa-admin__error pa-notice p,
+:host > pa-notice p {
+  margin: 0;
+}
+
+.pa-admin__text {
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+
+.pa-admin__empty {
+  font: var(--mat-sys-body-large);
+}
+
+// A link of its own line: 48 px high to touch (CLAUDE §9); a long address breaks inside it
+.pa-admin__website {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pa-admin__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+// Button spinner (Handoff §6.2): 20 px before the label, in the label colour.
+.pa-admin__spinner {
+  margin-inline-end: var(--pa-space-xs);
+  --mat-progress-spinner-active-indicator-color: currentColor;
+}

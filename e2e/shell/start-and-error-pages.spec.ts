@@ -94,8 +94,8 @@ test.describe('Error pages S80', () => {
   });
 
   test('INV:A11Y-01 INV:A11Y-08 a page without the permission shows „Kein Zugriff“', async ({ page }, testInfo) => {
-    // No route needs a permission since the legacy proposal list went (S6-23); the moderation screens of
-    // step 7 will send visitors without the permission here again. Until then the page is opened directly.
+    // The page as its own address; S81 shows it in place for a user without the platform role
+    // (admin/s81-access.spec.ts, S8-23), and the moderation screens of step 7 will too.
     await page.goto('/unauthorized');
 
     await expect(page).toHaveURL(/\/unauthorized$/);

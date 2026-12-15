@@ -6,6 +6,7 @@ import { Routes } from '@angular/router';
 import { Home } from '@pages/home/home';
 import { authGuard } from '@core/guards/auth.guard';
 import { serverTimeZoneGuard } from '@core/guards/server-time-zone.guard';
+import { platformAdminGuard } from '@features/admin/guards/platform-admin.guard';
 import { CONFIRM_EMAIL_PATH, LOGIN_PATH, NEW_PASSWORD_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '@features/identity/models/login-navigation';
 import { ERROR_PAGE_KEY, ErrorPage } from './pages/error/error-page';
 import { PAGE_TITLE_KEY } from './core/a11y/page-title.strategy';
@@ -22,6 +23,7 @@ import { VENDOR_PUBLICATION_PATH } from './features/directory/models/vendor-publ
 import { SETTINGS_PATH } from './features/settings/models/user-preferences';
 import { PROJECTS_PATH } from './features/workspace/models/projects';
 import { DIRECTORY_PATH, ENTRY_PATH, REPORT_SEGMENT } from './features/directory/models/directory';
+import { ADMIN_REQUESTS_PATH } from './features/admin/models/admin';
 
 // Every page that shows a date of the server (S14, a saved list with S15, S30, S40 – S42) waits
 // for the server's time zone (`serverTimeZoneGuard`, S8-07), so its days are the server's days.
@@ -253,6 +255,15 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/directory/pages/my-contributions/my-contributions.routing').then((m) => m.MY_CONTRIBUTIONS_ROUTES),
     canActivate: [authGuard, serverTimeZoneGuard],
+  },
+  // S81 „Produktvorschläge“ (R-ADM-02, S8-23): the platform role PlatformAdmin only; anyone else
+  // signed in gets „Kein Zugriff“ in place, an anonymous visitor the sign-in first. „Produktvorschläge“
+  // in the menu „Konto“ leads here. The resolver loads the open requests and names the page title.
+  {
+    path: ADMIN_REQUESTS_PATH,
+    loadChildren: () =>
+      import('./features/admin/pages/product-administration/product-administration.routing').then((m) => m.PRODUCT_ADMINISTRATION_ROUTES),
+    canActivate: [authGuard, platformAdminGuard, serverTimeZoneGuard],
   },
   // S80 error pages (R-SHL-08); the page title is the H1
   {

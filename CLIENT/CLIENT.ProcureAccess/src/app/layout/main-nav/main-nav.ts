@@ -22,6 +22,7 @@ import { SETTINGS_PATH } from '@app/features/settings/models/user-preferences';
 import { PROJECTS_PATH } from '@app/features/workspace/models/projects';
 import { DIRECTORY_PATH } from '@app/features/directory/models/directory';
 import { MY_CONTRIBUTIONS_PATH } from '@app/features/directory/models/my-contributions';
+import { ADMIN_REQUESTS_PATH } from '@app/features/admin/models/admin';
 
 /**
  * Main navigation and account actions of the header (Handoff §3.1; SPEC R-SHL-02, R-SHL-03). `bar`
@@ -36,7 +37,9 @@ import { MY_CONTRIBUTIONS_PATH } from '@app/features/directory/models/my-contrib
  * its visible text, with one `menuitemradio` per organisation (a select would change the context
  * on input, WCAG 3.2.2); in the drawer a list of buttons, the active one `aria-current`. The menu
  * „Konto“ (`shell.userMenu.label`) holds „Konto“, „Organisation“ (S21 of the active organisation,
- * S20 without one; decision 2a), „Einstellungen“ and „Abmelden“; the drawer lists them flat.
+ * S20 without one; decision 2a), „Einstellungen“ and „Abmelden“; the drawer lists them flat. For
+ * the platform role `PlatformAdmin` alone „Produktvorschläge“ (S81, U247) follows „Einstellungen“
+ * (S8-23).
  *
  * „Kriterien“ links S10; without an active catalog release its guard opens the legacy filter
  * instead (O-S4-3), so the item counts as current on both.
@@ -108,6 +111,10 @@ export class MainNav {
   /** „Einstellungen“ (U138, U140): S60, the last entry before „Abmelden“. */
   protected readonly accountLink = `/${ACCOUNT_PATH}`;
   protected readonly settingsLink = `/${SETTINGS_PATH}`;
+
+  /** „Produktvorschläge“ (U247): S81, only for the platform role `PlatformAdmin` (R-ADM-02, S8-23). */
+  protected readonly isPlatformAdmin = this.store.isPlatformAdmin;
+  protected readonly adminLink = `/${ADMIN_REQUESTS_PATH}`;
 
   /** S20, S21 and the page of the invitation link count as „Organisation“. */
   protected readonly organizationCurrent = computed(() => {

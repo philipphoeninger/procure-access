@@ -1,0 +1,21 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 class="pa-product-merge__title">{{ 'admin.merge.title' | translate }}</h2>
+<form class="pa-product-merge__form" novalidate (submit)="submit($event)">
+  <pa-error-summary [items]="summary()" />
+
+  <pa-product-choice #duplicateChoice idPrefix="pa-merge-duplicate" [label]="'admin.merge.duplicate' | translate"
+    [error]="duplicateError()" [chosen]="duplicate()" (chosenChange)="chooseDuplicate($event)" />
+
+  @if (duplicate(); as chosen) {
+    <pa-product-choice #targetChoice idPrefix="pa-merge-target"
+      [label]="'admin.merge.target' | translate: { product: chosen.name }" [exclude]="chosen.id"
+      [error]="targetError()" [(chosen)]="target" />
+  }
+
+  <button matButton="filled" type="submit" class="pa-product-merge__submit">{{ 'admin.merge.submit' | translate }}</button>
+</form>

@@ -43,7 +43,8 @@
       "login": "Anmelden",
       "logout": "Abmelden",
       "organization": "Organisation",
-      "savedLists": "Kriterienlisten"
+      "savedLists": "Kriterienlisten",
+      "admin": "Produktvorschläge"
     },
     "skipLink": "Zum Inhalt springen",
     "appName": "ProcureAccess",
@@ -1459,5 +1460,37 @@
       "withdrawn": "Dieser Eintrag wurde zurückgezogen und kann nicht mehr aktualisiert werden. Veröffentlichen Sie das Prüfergebnis bitte als neuen Eintrag."
     },
     "success.title": "Prüfergebnis veröffentlicht"
+  },
+  "admin": {
+    "requests": {
+      "title": "Produktvorschläge",
+      "empty": "Es gibt keine offenen Produktvorschläge.",
+      "item": "„{{product}}“ von {{vendor}} · vorgeschlagen am {{date}}",
+      "accept": "Ins Verzeichnis aufnehmen",
+      "reject": "Ablehnen",
+      "reject.title": "Vorschlag „{{product}}“ ablehnen",
+      "reason": "Begründung für die vorschlagende Person",
+      "match": "Ähnliche Produkte im Verzeichnis: {{matches}}",
+      "error": {
+        "title": "Entscheidung nicht gespeichert"
+      },
+      "decided": "Über diesen Vorschlag wurde inzwischen entschieden.",
+      "notNotified": "Die E-Mail an die vorschlagende Person konnte nicht gesendet werden."
+    },
+    "merge": {
+      "title": "Produkte zusammenführen",
+      "duplicate": "Welches Produkt ist doppelt?",
+      "target": "In welches Produkt soll „{{product}}“ aufgehen?",
+      "matches": "Gefundene Produkte",
+      "submit": "Zusammenführen",
+      "confirm": "„{{product}}“ geht in „{{target}}“ auf.",
+      "note": "Alle Einträge werden danach beim gewählten Produkt angezeigt. Das lässt sich nicht rückgängig machen.",
+      "error": {
+        "title": "Produkte nicht zusammengeführt"
+      },
+      "conflict": "Eines der beiden Produkte wurde inzwischen zusammengeführt. Bitte suchen Sie die Produkte noch einmal.",
+      "invalidTarget": "„{{product}}“ lässt sich nicht in dieses Produkt zusammenführen."
+    },
+    "done": "Erledigt."
   }
 }
