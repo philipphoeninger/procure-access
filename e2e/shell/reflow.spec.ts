@@ -136,6 +136,8 @@ async function routeCandidate(page: Page, candidate: Record<string, unknown> = {
         modifiedAt: '2026-11-18T09:00:00Z',
         progress: { done: 36, total: 146 },
         fulfillment: { fulfilled: 22, slightRestriction: 3, restriction: 6, barrier: 2, blockade: 1, notApplicable: 2, unknown: 110 },
+        // The server always names the link, null without one; S35 skips step 1 for anything else (SPEC §8.32)
+        directoryProduct: null,
         ...candidate,
       },
     }),
