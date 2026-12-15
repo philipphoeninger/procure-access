@@ -56,6 +56,6 @@ Checklist: security (no new endpoint, no data leaves the organisation: the label
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | Two running projects of one name offer two equal options „Kriterienliste des Projekts „…““ in S41's compare select (owner decision 2 (a); TESTING V671) | A new issue: the same rule with the project's last change, a key like `directory.product.compare.projectCopy.changed` |
+| P1 | Two running projects of one name offer two equal options „Kriterienliste des Projekts „…““ in S41's compare select (owner decision 2 (a); TESTING V671) | Issue #579: the same rule with the project's last change, a key like `directory.product.compare.projectCopy.changed` |
 | P2 | TD-109 and #482 are closed by this PR; TECH_DEBT_v7 is not edited during the sprint | TECH_DEBT_v8 (process step 14) records them as done |
 | P3 | WebKit (desktop and mobile Safari) runs J4 only in CI | Check the first CI run |
