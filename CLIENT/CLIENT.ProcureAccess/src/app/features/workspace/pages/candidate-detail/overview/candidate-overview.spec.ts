@@ -202,7 +202,7 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
     expect(container.querySelector('progress, meter, [role="progressbar"], [role="meter"], svg, canvas')).toBeNull();
   });
 
-  it('keeps the private notes in their own card on the overview, with the text that they are never published (PRV-02, client part; tagged with step 6)', async () => {
+  it('INV:PRV-02 keeps the private notes in their own card on the overview, with the text that they are never published', async () => {
     const { container } = await openTab();
 
     const card = screen.getByRole('heading', { level: 2, name: 'Nur für Ihre Organisation' }).closest('section')!;

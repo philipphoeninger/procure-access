@@ -264,6 +264,19 @@ describe('ProductDetailPage (S41)', () => {
     expect(announce).toHaveBeenLastCalledWith('directory.sort.updated', { sort: 'Name' });
   });
 
+  it('INV:DIR-03 keeps a stale entry in its place in both orders: staleness is a note, never an order', async () => {
+    const stale = { isStale: true, ageInMonths: 20 };
+    const entries = { ...ENTRIES, entries: [ENTRIES.entries[0], independentEntry(stale), ENTRIES.entries[2]] };
+    const { fixture } = await openPage(page(entries));
+
+    // „Zuletzt veröffentlicht“: by the date alone, the stale entry first as without the note
+    expect(rowHeadings(section('Unabhängige Angaben'))).toEqual(['Team Vergabe Nord', 'Inklusionsteam Süd']);
+    await chooseOption(fixture, 'Sortieren nach', 'Name');
+    await fixture.whenStable();
+
+    expect(rowHeadings(section('Unabhängige Angaben'))).toEqual(['Inklusionsteam Süd', 'Team Vergabe Nord']);
+  });
+
   it('asks an anonymous user to sign in to compare, and offers no compare select (R-ENT-04)', async () => {
     await openPage(page());
 
@@ -336,17 +349,27 @@ describe('ProductDetailPage (S41)', () => {
     expect(announce).not.toHaveBeenCalledWith('directory.product.compare.updated', expect.anything());
   });
 
-  it('turns the comparison off when the user switches to another organisation', async () => {
+  it('INV:TEN-01 turns the comparison off and offers only the other organisation’s lists when the header switches to it (R-SHL-03)', async () => {
     const { fixture } = await openPage(page(), 'organization');
     await chooseOption(fixture, 'Mit welcher Kriterienliste vergleichen?', 'HR-Software 2027');
     entriesCalls[0].answer.next({ ...ENTRIES, comparison: { ...COMPARISON, configurationId: 'list-1' } });
     await fixture.whenStable();
 
+    // What the API answers for organisation B: one list, no project
+    listLists.mockResolvedValue([{ id: 'list-b', name: 'Liste von B', releaseVersion: '2026.2', createdAt: '', modifiedAt: '', etag: '"1"' }]);
+    listProjects.mockResolvedValue([]);
     activeOrganization.set({ id: 'org-2' });
     await fixture.whenStable();
 
     expect(entriesCalls.at(-1)?.configurationId).toBeNull();
     expect(listLists).toHaveBeenLastCalledWith('org-2');
+    expect(listProjects).toHaveBeenLastCalledWith('org-2');
+    screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).click();
+    await fixture.whenStable();
+    expect(screen.getAllByRole('option').map((option) => option.textContent?.trim())).toEqual([
+      'Keine – Angaben so anzeigen, wie sie veröffentlicht wurden',
+      'Liste von B',
+    ]);
   });
 
   it('remembers the compared list with its organisation for S42, and forgets it with „Keine“ (S7-29 D1 (a))', async () => {
