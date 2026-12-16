@@ -112,6 +112,26 @@ mat-form-field {
   font: var(--mat-sys-title-medium);
 }
 
+// The chosen use cases as chips above their field (#580): outlined, the name and its remove button
+.pa-vendor-step__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-vendor-step__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pa-space-xs);
+  padding-inline-start: var(--pa-space-sm);
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-label-large);
+}
+
 // Step 2: the test status in an outlined box (Figma S55-2), then one outlined card per evidence
 .pa-vendor-step__box,
 .pa-vendor-step__card {

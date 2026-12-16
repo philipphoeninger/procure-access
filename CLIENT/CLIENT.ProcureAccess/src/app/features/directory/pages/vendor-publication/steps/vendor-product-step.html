@@ -94,22 +94,29 @@ SPDX-License-Identifier: MIT
   </div>
 }
 
-<!-- The question is the visible label above the field (as S51's questions); chips with a searchable list (H19) -->
+<!--
+  The question is the visible label above the field (as S51's questions); the chosen use cases as
+  chips with their remove buttons, then the searchable list (H19). The chips are a list outside the
+  field, not a chip grid: a grid may not hold the combobox (#580, axe aria-required-children).
+-->
 <div class="pa-vendor-step__question-field">
   <label class="pa-vendor-step__question" [id]="ids.useCaseQuestion" [for]="ids.useCases">{{ 'vendor.step1.useCases' | translate }}</label>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__narrow">
-    <mat-chip-grid #useCaseChips [attr.aria-labelledby]="ids.useCaseQuestion">
+  @if (d.useCases().length > 0) {
+    <ul class="pa-vendor-step__chips">
       @for (id of d.useCases(); track id) {
-        <mat-chip-row (removed)="removeUseCase(id)">
-          {{ useCaseName(id) }}
-          <button matChipRemove type="button" [attr.aria-label]="'vendor.step1.useCases.remove' | translate: { name: useCaseName(id) }">
+        <li class="pa-vendor-step__chip">
+          <span>{{ useCaseName(id) }}</span>
+          <button matIconButton type="button" (click)="removeUseCase(id)"
+            [attr.aria-label]="'vendor.step1.useCases.remove' | translate: { name: useCaseName(id) }">
             <mat-icon aria-hidden="true">cancel</mat-icon>
           </button>
-        </mat-chip-row>
+        </li>
       }
-      <input [id]="ids.useCases" type="text" autocomplete="off" [formControl]="useCaseSearch"
-        [matChipInputFor]="useCaseChips" [matAutocomplete]="useCaseList" />
-    </mat-chip-grid>
+    </ul>
+  }
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pa-vendor-step__narrow">
+    <input matInput [id]="ids.useCases" type="text" autocomplete="off" [formControl]="useCaseSearch"
+      [matAutocomplete]="useCaseList" />
     <mat-autocomplete #useCaseList="matAutocomplete" (optionSelected)="addUseCase($event)">
       @for (option of offeredUseCases(); track option.id) {
         <mat-option [value]="option.id">{{ option.name }}</mat-option>
