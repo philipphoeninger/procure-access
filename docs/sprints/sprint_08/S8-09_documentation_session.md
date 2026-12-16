@@ -72,7 +72,10 @@ For a documentation pull request with one test change: does every new statement 
 | R6 | Protocols and older versions cite „`directory-domain.md` §2.149“ and the like; they are history (CLAUDE §2) and the numbers resolve through the index §3. Only the live cross-references in `docs/codebase/` were changed | Won't fix: history |
 | R7 | `CLAUDE.md` lost the explanations behind two E2E rules (why `MatDialog` needs the wait, why Firefox crashes) — the rules stay, with their TESTING and protocol references | Kept |
 | R8 | ARCHITECTURE C237 and SPEC v2.110 name the version numbers of this pull request; if another pull request merges first with the same numbers, this one renumbers (P6) | P6 |
-| R9 | Review with `/engineering:code-review` over the diff: see §4 row 9 | see there |
+| R9 | Review with `/engineering:code-review` over the hand-written diff (the queries and the test, C237, §16.5, V672 – V674, SPEC v2.110, the CLAUDE word diff): C237 and §12 step 6 called the list of sprint 08 complete but left out S8-16a's C232 (the signed-in read of the product page past the browser cache) | **Fixed** (correctness of the record) |
+| R10 | Same review: the change numbers named in §12 step 6 were checked against the „Changes from …“ headings (v131 C219 – v148 C236); the SQL against the column types (`FirstPublishedAt` is `timestamptz`, so `AT TIME ZONE 'UTC'` gives the UTC month); the rule sentences added to `CLAUDE.md` against `server-day.ts`, `server-time-zone.guard.ts` and `PageTitleStrategy.focusOnOpen` | No finding |
+
+No correctness or security finding that affects behaviour; no further review round needed.
 
 ## 4. Checks
 
@@ -86,8 +89,8 @@ For a documentation pull request with one test change: does every new statement 
 | 6 | `dotnet test --project tests/ProcureAccess.Tests.Integration --filter-class …MetricQueryTests` (SDK 10.0.404, Testcontainers) | ✅ 8 of 8 passed (7 queries + the document test) |
 | 7 | `dotnet build tests/ProcureAccess.Tests.Integration -warnaserror …`; `dotnet format whitespace --verify-no-changes` on the test file | ✅ 0 warnings, 0 errors; ✅ |
 | 8 | Split check (scratchpad script, R1); keys of SPEC §14.2 and the eight requirement texts against `de.json` (56 keys, none missing); `wc -m CLAUDE.md` 37 950 | ✅ |
-| 9 | `/engineering:code-review` over the diff | see the pull request; findings sorted per CLAUDE §6.8 |
-| 10 | `reuse lint` | ✅ see the pull request (`docs/**` by `REUSE.toml`, the protocol by its header) |
+| 9 | `/engineering:code-review` over the diff | ✅ one documentation finding fixed (R9), none open |
+| 10 | `reuse lint-file` on the eleven new or renamed files (Docker image `fsfe/reuse`; the full `reuse lint` scans build output locally) | ✅ compliant (`docs/**` by `REUSE.toml`, the protocol by its header); CI runs the full `reuse lint` |
 | 11 | Unit, architecture, the other integration tests, Vitest, E2E | – not run: documents and one integration test only; CI runs them |
 
 ## 5. Open points
