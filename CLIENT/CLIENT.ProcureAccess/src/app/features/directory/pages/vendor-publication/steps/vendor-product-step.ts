@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -57,8 +57,9 @@ function normalize(text: string): string {
  *   only, as the publication keeps them (SPEC §8.26, S8-17 P4).
  * - In the update mode (R-VEN-07, S8-20) the entry keeps its product: name, vendor line and
  *   website as text instead of these fields, no matches (owner decision S8-20 2 (a)).
- * - The use cases (optional, several): chips with a searchable list (Handoff H19), before the app
- *   types, because a use case can exclude app types as in S10. The page asks the filter options
+ * - The use cases (optional, several): the chosen ones as a list of chips, each with its remove
+ *   button `vendor.step1.useCases.remove`, above a searchable list (Handoff H19; not a chip grid,
+ *   which may not hold the combobox, #580), before the app types, because a use case can exclude app types as in S10. The page asks the filter options
  *   once per use case and merges them; a ticked app type that becomes excluded is unticked and
  *   shows its reason (owner decision S8-19 7 (a)).
  * - The app types: a required checkbox group whose question is the `legend`; excluded types stay
@@ -77,7 +78,7 @@ function normalize(text: string): string {
     ErrorSummary,
     FilterOptionCheckbox,
     MatAutocompleteModule,
-    MatChipsModule,
+    MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,

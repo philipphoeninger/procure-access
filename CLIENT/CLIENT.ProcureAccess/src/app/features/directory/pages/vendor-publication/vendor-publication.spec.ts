@@ -330,6 +330,8 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     expect(document_.checked).toBe(false);
     expect(document_.getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText('Passt nicht zum Verwendungszweck HR')).toBeTruthy();
+    // With a chip in the field (#580: J7 checks this state)
+    await expectNoAxeViolations();
 
     await click(screen.getByRole('button', { name: 'HR entfernen' }), fixture);
     expect(screen.queryByRole('button', { name: 'HR entfernen' })).toBeNull();
