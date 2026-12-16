@@ -7,6 +7,7 @@ import { ResolveFn, Routes } from '@angular/router';
 
 import { PAGE_TITLE_KEY } from '@app/core/a11y/page-title.strategy';
 import { authGuard } from '@app/core/guards/auth.guard';
+import { serverTimeZoneGuard } from '@app/core/guards/server-time-zone.guard';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
@@ -53,7 +54,8 @@ export const PROJECT_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     component: ProjectDetailPage,
-    canActivate: [authGuard],
+    // The list dialog names the day of a list's last change when names collide (O-S8-6, S8-07)
+    canActivate: [authGuard, serverTimeZoneGuard],
     providers: [ProjectLoad],
     resolve: { [PAGE_TITLE_KEY]: projectResolver },
   },

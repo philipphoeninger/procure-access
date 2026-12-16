@@ -303,7 +303,8 @@ public sealed class ProjectEndpointsTests(ApiFixture api) : IntegrationTest(api)
     }
 
     /// <summary>R-PRJ-05: an archived project is read-only for everyone, the Owner too.</summary>
-    [Theory]
+    [Theory(DisplayName = "INV:WSP-05 " + nameof(Change_NameOfAnArchivedProject_Returns409ProjectArchivedAndChangesNothing))]
+    [Trait("Invariant", "WSP-05")]
     [InlineData("owner-a", false)]
     [InlineData("editor-a", false)]
     [InlineData("owner-a", true)]
@@ -324,7 +325,8 @@ public sealed class ProjectEndpointsTests(ApiFixture api) : IntegrationTest(api)
                 p => p.ModifiedAt.ShouldBe(project.ModifiedAt));
     }
 
-    [Theory]
+    [Theory(DisplayName = "INV:WSP-05 " + nameof(Change_StatusOfAnArchivedProject_ReopensItForARename))]
+    [Trait("Invariant", "WSP-05")]
     [InlineData("open")]
     [InlineData("done")]
     public async Task Change_StatusOfAnArchivedProject_ReopensItForARename(string status)

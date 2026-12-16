@@ -136,7 +136,8 @@ export const CANDIDATE_ROUTES: Routes = [
   {
     path: `:pid/${PUBLISH_SEGMENT}`,
     component: PublishPage,
-    canActivate: [authGuard],
+    // Its list dialog names the day of a list's last change when names collide (O-S8-6, S8-07)
+    canActivate: [authGuard, serverTimeZoneGuard],
     providers: [PublishLoad],
     resolve: { [PAGE_TITLE_KEY]: publishResolver },
   },

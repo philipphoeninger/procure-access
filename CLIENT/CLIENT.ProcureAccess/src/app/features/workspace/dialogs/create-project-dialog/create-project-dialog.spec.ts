@@ -205,6 +205,28 @@ describe('„Projekt anlegen“ on S30 and the create dialog S31 (R-PRJ-02)', ()
       expect(screen.getAllByRole('option').map((option) => option.textContent.trim())).toEqual(['Keine Liste', 'Alpha', 'Beta']);
     });
 
+    it('tells two lists of one name apart by their last change, and copies the chosen one (O-S8-6, #482)', async () => {
+      const older = { ...savedList('l-old', 'Bürosoftware'), modifiedAt: '2026-11-12T08:00:00Z' };
+      const newer = { ...savedList('l-new', 'Bürosoftware'), modifiedAt: '2026-11-13T23:30:00Z' };
+      const { fixture, dialog } = await openDialog({ lists: [older, newer, savedList('l-a', 'Alpha')] });
+
+      within(dialog).getByRole('combobox', { name: 'Kriterienliste (optional)' }).click();
+      await fixture.whenStable();
+      // The day is the server's (Europe/Berlin, CET): 23:30 UTC is already the 14th there.
+      expect(screen.getAllByRole('option').map((option) => option.textContent.trim())).toEqual([
+        'Keine Liste',
+        'Alpha',
+        'Bürosoftware (geändert am 12.11.2026)',
+        'Bürosoftware (geändert am 14.11.2026)',
+      ]);
+      await expectNoAxeViolations();
+      screen.getByRole('option', { name: 'Bürosoftware (geändert am 12.11.2026)' }).click();
+      await fixture.whenStable();
+      await submit(fixture, dialog, 'Mit Liste');
+
+      expect(assignCriteriaList).toHaveBeenCalledWith('p-2', 'l-old', expect.anything());
+    });
+
     it('INV:WSP-02 gives the new project its own copy of the chosen list, then opens S32', async () => {
       const { fixture, dialog } = await openDialog({ lists: LISTS });
 

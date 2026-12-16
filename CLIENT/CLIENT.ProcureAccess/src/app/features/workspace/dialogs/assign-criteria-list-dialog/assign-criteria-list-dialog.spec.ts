@@ -13,6 +13,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { Project } from '../../models/projects';
@@ -36,7 +37,14 @@ const PROJECT: Project = {
 };
 const WITH_LIST: Project = { ...PROJECT, criteriaList: { id: 'copy-1', name: 'HR-Software 2027', releaseVersion: 'T.1' } };
 
-const list = (id: string, name: string): SavedListSummary => ({ id, name, releaseVersion: 'T.1', createdAt: '', modifiedAt: '', etag: '"1-1"' });
+const list = (id: string, name: string, modifiedAt = '2026-11-10T09:00:00Z'): SavedListSummary => ({
+  id,
+  name,
+  releaseVersion: 'T.1',
+  createdAt: '2026-11-01T09:00:00Z',
+  modifiedAt,
+  etag: '"1-1"',
+});
 const LISTS = [list('list-a', 'Allgemeine Bürosoftware'), list('list-b', 'Barrierefreie Fachverfahren')];
 
 /** S32's button, as far as the dialog needs it: opens the dialog and keeps what it closes with. */
@@ -73,6 +81,7 @@ describe('dialog „Kriterienliste zuordnen / ersetzen“ of S32 (R-PRJ-04)', ()
       inputs: { data: { project, lists } },
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProjectsApiService, useValue: { assignCriteriaList: assign } },
         { provide: A11yAnnouncerService, useValue: { announce: vi.fn().mockResolvedValue(undefined) } },
@@ -120,6 +129,33 @@ describe('dialog „Kriterienliste zuordnen / ersetzen“ of S32 (R-PRJ-04)', ()
       'Allgemeine Bürosoftware',
       'Barrierefreie Fachverfahren',
     ]);
+  });
+
+  it('tells lists of one name apart by the day of their last change, and by the time on the same day (O-S8-6, #482)', async () => {
+    const lists = [
+      list('l-1', 'Bürosoftware', '2026-11-12T08:05:00Z'),
+      list('l-2', 'bürosoftware', '2026-11-12T13:40:00Z'),
+      list('l-3', 'Bürosoftware', '2026-11-03T10:00:00Z'),
+      list('l-4', 'Fachverfahren', '2026-11-12T08:05:00Z'),
+    ];
+    const copy = { id: 'copy-2', name: 'bürosoftware', releaseVersion: 'T.1' };
+    const { fixture, dialog } = await openDialog({ lists, api: vi.fn().mockResolvedValue(copy) });
+
+    screen.getByRole('combobox', { name: /^Kriterienliste/ }).click();
+    await settle(fixture);
+    // Each option has its own accessible name; times and days in the server's zone (CET).
+    expect(screen.getAllByRole('option').map((option) => option.textContent?.trim())).toEqual([
+      'Bürosoftware (geändert am 12.11.2026, 09:05 Uhr)',
+      'bürosoftware (geändert am 12.11.2026, 14:40 Uhr)',
+      'Bürosoftware (geändert am 03.11.2026)',
+      'Fachverfahren',
+    ]);
+    await expectNoAxeViolations();
+    screen.getByRole('option', { name: 'bürosoftware (geändert am 12.11.2026, 14:40 Uhr)' }).click();
+    await settle(fixture);
+    await submit(fixture, dialog, 'Zuordnen');
+
+    expect(assign).toHaveBeenCalledWith('p-1', 'l-2', '"1-1"');
   });
 
   it('sends the chosen list with the project tag and closes with the new copy', async () => {

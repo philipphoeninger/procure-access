@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormControl, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,11 +20,13 @@ import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { applyServerErrors, problemTypeName } from '@app/core/errors/problem-details';
 import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { savedListLabels } from '@app/features/configurator/models/saved-list-labels';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
+import { injectServerDay, injectServerTime } from '@app/shared/date/server-day';
 
 import { PROJECT_NAME_MAX_LENGTH, projectPath } from '../../models/projects';
 
@@ -68,7 +70,8 @@ const NO_LIST = '';
  *   read, the field is left out: the list can be assigned later. With a list chosen, the project
  *   gets its own copy right after it is created (`PUT …/criteria-configuration`). If that fails,
  *   S32 of the new project still opens and the general notice shows (owner decision S6-12 D5 (b)):
- *   the project exists, without a list.
+ *   the project exists, without a list. Lists that share a name show the day of their last change,
+ *   or day and time, after it (`criteria.saved.option`, owner decision O-S8-6, #482).
  *
  * Below 600 px the dialog fills the screen and stacks its actions in DOM order (S13-M).
  *
@@ -132,6 +135,13 @@ export class CreateProjectDialog {
   protected readonly criteriaHintId = 'pa-create-project-criteria-hint';
   /** The saved lists of the organisation by name (German collation); empty hides the field. */
   protected readonly savedLists = signal<SavedListSummary[]>([]);
+  private readonly labelFormat = {
+    day: injectServerDay(),
+    time: injectServerTime(),
+    translate: (key: string, params: Record<string, string>) => this.translate.instant(key, params) as string,
+  };
+  /** The option text of each list by id: the name, with the change when names collide (O-S8-6). */
+  protected readonly listLabels = computed(() => savedListLabels(this.savedLists(), this.labelFormat));
 
   protected readonly busy = signal(false);
   protected readonly summary = signal<ErrorSummaryItem[]>([]);

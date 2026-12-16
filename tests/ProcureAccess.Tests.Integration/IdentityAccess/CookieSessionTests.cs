@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using MODELS.ProcureAccess.Entities;
 using Npgsql;
+using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Commands;
 using ProcureAccess.Modules.IdentityAccess.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Session;
@@ -22,6 +23,7 @@ using ProcureAccess.Modules.Platform.Contracts.Email;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Modules.Platform.Contracts.Tenancy;
 using ProcureAccess.Tests.Integration.Infrastructure;
+using ProcureAccess.Tests.Shared.Builders.PublishedDirectory;
 using ProcureAccess.Tests.Shared.Fixtures;
 using Shouldly;
 using Xunit;
@@ -603,6 +605,48 @@ public sealed class CookieSessionTests(ApiFixture api) : IAsyncLifetime
             c => c.Public.ShouldBeFalse());
         signedIn.Headers.Contains(ExpiresAtHeader).ShouldBeTrue();
         signedIn.Headers.Contains(MarkerHeader).ShouldBeTrue();
+    }
+
+    // TD-109 (#515; S7-27a open point 6): the product page has its own public cache age (O-S8-4),
+    // so a signed-in read of it is checked here too, not only through the shared handler (TEN-04).
+    [Fact(DisplayName = "INV:TEN-04 " + nameof(ProductPage_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl))]
+    [Trait("Invariant", "TEN-04")]
+    public async Task ProductPage_SignedIn_IsNotStoredAndAnonymousKeepsItsCacheControl()
+    {
+        var path = $"/api/v1/directory/products/{await PublishedProductAsync()}";
+        using var client = CreateClient(Host);
+
+        using var anonymous = await client.GetAsync(path, Cancellation);
+        await LoginAsync(client);
+        using var signedIn = await client.GetAsync(path, Cancellation);
+
+        anonymous.StatusCode.ShouldBe(HttpStatusCode.OK);
+        anonymous.Headers.CacheControl.ShouldNotBeNull().ShouldSatisfyAllConditions(
+            c => c.Public.ShouldBeTrue(),
+            c => c.MaxAge.ShouldNotBeNull());
+        anonymous.Headers.Contains(MarkerHeader).ShouldBeFalse();
+        signedIn.StatusCode.ShouldBe(HttpStatusCode.OK);
+        SetCookie(signedIn, SessionCookie).ShouldNotBeNull();
+        signedIn.Headers.CacheControl.ShouldNotBeNull().ShouldSatisfyAllConditions(
+            c => c.NoStore.ShouldBeTrue(),
+            c => c.Public.ShouldBeFalse(),
+            c => c.MaxAge.ShouldBeNull());
+        signedIn.Headers.Contains(ExpiresAtHeader).ShouldBeTrue();
+    }
+
+    /// <summary>Stores one published entry of an institution (Flow B) and returns its product's id.</summary>
+    private async Task<Guid> PublishedProductAsync()
+    {
+        var profile = ContributorProfile.Create("Stadt Beispielhausen", ContributorKind.Institution, _clock.GetUtcNow());
+        var published = DirectoryData.APublishedEntry().PublishedBy(profile.Id).WithoutAssessments().Build();
+        using var scope = Host.Services.CreateScope();
+        var identity = scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>();
+        identity.Add(profile);
+        await identity.SaveChangesAsync(Cancellation);
+        var directory = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        directory.AddRange(published.Rows);
+        await directory.SaveChangesAsync(Cancellation);
+        return published.Product.Id;
     }
 
     private ProcureAccessApiFactory NewHost()

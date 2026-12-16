@@ -654,7 +654,8 @@ public sealed class CandidateEndpointsTests(ApiFixture api) : IntegrationTest(ap
     }
 
     /// <summary>R-PRJ-05: nothing of an archived project changes, its candidates included; reading stays possible.</summary>
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Changes_ArchivedProject_Return409ProjectArchivedAndChangeNothing))]
+    [Trait("Invariant", "WSP-05")]
     public async Task Changes_ArchivedProject_Return409ProjectArchivedAndChangeNothing()
     {
         var (project, candidate) = await StoreCandidateAsync(Fixture.A.Id, TestStatus.Tested);

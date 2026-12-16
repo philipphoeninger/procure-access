@@ -83,7 +83,8 @@ public class ProcurementProjectTests
         project.ModifiedAt.ShouldBe(CreatedAt);
     }
 
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Rename_ArchivedProject_Throws))]
+    [Trait("Invariant", "WSP-05")]
     public void Rename_ArchivedProject_Throws()
     {
         var project = Project();

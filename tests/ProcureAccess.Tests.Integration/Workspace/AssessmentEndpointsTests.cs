@@ -350,7 +350,8 @@ public sealed class AssessmentEndpointsTests(ApiFixture api) : IntegrationTest(a
         (await CountAssessmentsAsync()).ShouldBe(0);
     }
 
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Set_ArchivedProject_Returns409ProjectArchivedAndKeepsTheAssessment))]
+    [Trait("Invariant", "WSP-05")]
     public async Task Set_ArchivedProject_Returns409ProjectArchivedAndKeepsTheAssessment()
     {
         var (candidate, criteria) = await CandidateWithListAsync(WebSelection);

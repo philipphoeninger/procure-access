@@ -588,7 +588,9 @@
       "delete.title": "Kriterienliste löschen?",
       "delete.body": "Die Liste „{{name}}“ wird gelöscht. Freigabelinks zu dieser Liste funktionieren danach nicht mehr. Beschaffungsprojekte, die eine Kopie der Liste nutzen, sind nicht betroffen.",
       "delete.confirm": "Liste löschen",
-      "deleted": "Die Liste „{{name}}“ wurde gelöscht."
+      "deleted": "Die Liste „{{name}}“ wurde gelöscht.",
+      "option": "{{name}} (geändert am {{date}})",
+      "option.time": "{{name}} (geändert am {{date}}, {{time}} Uhr)"
     },
     "share": {
       "title": "Freigabelink erstellen",

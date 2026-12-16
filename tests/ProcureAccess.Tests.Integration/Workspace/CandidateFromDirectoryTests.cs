@@ -204,7 +204,8 @@ public sealed class CandidateFromDirectoryTests(ApiFixture api) : IntegrationTes
         (await CandidatesOfAsync(project.Id)).ShouldBe(0);
     }
 
-    [Fact]
+    [Fact(DisplayName = "INV:WSP-05 " + nameof(Add_DirectoryProductToArchivedProject_Returns409ProjectArchived))]
+    [Trait("Invariant", "WSP-05")]
     public async Task Add_DirectoryProductToArchivedProject_Returns409ProjectArchived()
     {
         SoftwareProduct product = ASoftwareProduct().Named("Beispiel Office");

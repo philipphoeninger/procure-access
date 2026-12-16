@@ -27,3 +27,19 @@ export function injectServerDay(): (isoDateTime: string) => string {
   const language = inject(DOCUMENT).documentElement.lang || 'de';
   return serverDayFormat(language, inject(ServerTimeZone).zone());
 }
+
+/**
+ * The time of day of a point in time in `timeZone`, as `language` writes it: „14:05“ in German.
+ * Next to the day where the day alone does not tell two things apart (`criteria.saved.option.time`,
+ * S8-27, O-S8-6).
+ */
+export function serverTimeFormat(language: string, timeZone: string): (isoDateTime: string) => string {
+  const format = new Intl.DateTimeFormat(language, { timeStyle: 'short', timeZone });
+  return (isoDateTime) => format.format(new Date(isoDateTime));
+}
+
+/** {@link serverTimeFormat} as {@link injectServerDay}: the page's language and the server's zone. */
+export function injectServerTime(): (isoDateTime: string) => string {
+  const language = inject(DOCUMENT).documentElement.lang || 'de';
+  return serverTimeFormat(language, inject(ServerTimeZone).zone());
+}
