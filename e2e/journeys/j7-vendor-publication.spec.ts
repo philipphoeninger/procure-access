@@ -5,6 +5,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { registerConfirmedAccount } from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
+import { chooseFirstOption } from '../support/combobox';
 import { arrowTo, arrowToOption, settled, tabTo } from '../support/keyboard';
 import { signInThroughApi } from '../support/session';
 
@@ -133,10 +134,9 @@ test.describe('J7 vendor publication (R-VEN-01 – R-VEN-07)', () => {
     const useCases = main(page).getByRole('combobox', { name: 'Für welche Verwendungszwecke ist das Produkt gedacht? (optional)' });
     await tabTo(page, useCases);
     await page.keyboard.type('HR');
-    await page.keyboard.press('ArrowDown');
-    await arrowToOption(page, USE_CASE);
-    await page.keyboard.press('Enter');
-    await expect(main(page).getByRole('button', { name: `${USE_CASE} entfernen` })).toBeVisible();
+    // An autocomplete, not a select: Material may clear the highlighted option one task later (#580)
+    await chooseFirstOption(page, useCases, USE_CASE, main(page).getByRole('button', { name: `${USE_CASE} entfernen` }));
+    await expect(useCases).toBeFocused();
     await page.keyboard.press('Escape');
     const appType = main(page).getByRole('checkbox', { name: APP_TYPE, exact: true });
     await tabTo(page, appType);
@@ -219,6 +219,8 @@ test.describe('J7 vendor publication (R-VEN-01 – R-VEN-07)', () => {
 
     // S40 finds the product through its app-type filter, S41 shows the entry in the vendor channel (DIR-01)
     await page.goto(`/produkte?q=${encodeURIComponent(product)}`);
+    // isVisible() does not wait: before S40 has rendered it would skip the disclosure of the compact layout
+    await expect(main(page).getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
     const disclosure = main(page).getByRole('button', { name: /^Filter und Sortierung/ });
     if (await disclosure.isVisible()) {
       await tabTo(page, disclosure);

@@ -6,7 +6,7 @@
 > - `prd_procureaccess_werteit_v5.md` (product scope, P0/P1 requirements)
 > - `ux_copy_procureaccess_v65.md` (domain components K1–K6, UI terminology used in test assertions)
 > - `kriterienkatalog_bit_inklusiv_v1.md` (1.5; filter layers, exclusion rules, BIT inklusiv rating scale)
-> - `design_handoff_procureaccess_v1.md` (1.67; screens, components and the reflow rule of §2.2 that the tests check)
+> - `design_handoff_procureaccess_v1.md` (1.68; screens, components and the reflow rule of §2.2 that the tests check)
 > - `accessibility_review_procureaccess_v2.md` (manual device checks, §7.2), `a11y_pruefanleitung_v1.md` (German guide for the tester's pass, §7.2) and `figma_code_mapping_procureaccess_v1.md` (1.48; Figma link check, §8.2)
 > - `pruefung_hauptdokumente_v1.md` (review of the main documents, German; findings A and B, owner decisions D1–D7)
 > - `SPEC_v2.md` (v2.109; feature specification; requirement IDs `R-…`, limits §7.2, rate limits §7.3, appearance §7.5, e-mail §7.6, contracts §8)
