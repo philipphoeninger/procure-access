@@ -504,13 +504,13 @@ Without `-T` and `< query.sql` the same command opens an interactive `psql`.
 | Saved lists | §8.2 `saved-lists` |
 | Workspace entries | §8.2 `workspace-entries` |
 | Expert and pilot feedback on prioritisation (supporting data) | §8.2 `priority-overrides` |
-| Published vs. private workspace entries | **not yet:** follows with migration step 6, which builds the publication of workspace entries (`WorkspacePublication`) |
-| Growth of Kanal-1 and Kanal-2 entries | **not yet:** follows with migration step 6, which builds the directory (`PublishedEntry`, `FirstPublishedAt`) |
+| Published vs. private workspace entries | §8.2 `published-workspace-entries` |
+| Growth of Kanal-1 and Kanal-2 entries | §8.2 `channel-growth` |
 | Pilot procurements | recorded by hand by the project team; no query |
 
 ### 8.1 How the queries stay correct
 
-Each query below is a `sql` block whose first line is `-- metric: <name>`. The integration test `MetricQueryTests` (`tests/ProcureAccess.Tests.Integration/Operations/`) reads exactly these blocks from this file, runs each in a read-only transaction against a database with known rows and compares the result. A renamed table or column therefore fails CI, not the next report. Whoever changes a query, adds one (step 6 adds the two missing ones) or renames a `-- metric:` line changes the test in the same pull request.
+Each query below is a `sql` block whose first line is `-- metric: <name>`. The integration test `MetricQueryTests` (`tests/ProcureAccess.Tests.Integration/Operations/`) reads exactly these blocks from this file, runs each in a read-only transaction against a database with known rows and compares the result. A renamed table or column therefore fails CI, not the next report. Whoever changes a query, adds one or renames a `-- metric:` line changes the test in the same pull request.
 
 ### 8.2 The queries
 
@@ -562,6 +562,38 @@ FROM workspace."CandidateProducts";
 
 Both are counts at the time of the query: a deleted list or a removed candidate is gone. Run them on the same day each month to follow the trend.
 
+**Published vs. private workspace entries** — candidate products in procurement projects today, and how many of them have an entry in the directory that is not withdrawn (Flow B, `ARCHITECTURE §4.4`); the others are private:
+
+```sql
+-- metric: published-workspace-entries
+SELECT count(*)                              AS candidates,
+       count(*) FILTER (WHERE published)     AS published,
+       count(*) FILTER (WHERE NOT published) AS private
+FROM (SELECT EXISTS (SELECT 1
+                     FROM directory."PublishedEntries" e
+                     WHERE e."SourceCandidateProductId" = c."Id"
+                       AND e."State" <> 'Withdrawn') AS published
+      FROM workspace."CandidateProducts" c) AS candidate;
+```
+
+A count at the time of the query, like the workspace entries above. An entry whose candidate was removed stays in the directory but no longer names the candidate (`SourceCandidateProductId` is cleared, S8-10b), so it is counted by `channel-growth` below and not here. A flagged, restricted or under-review entry (moderation, step 7) still counts as published.
+
+**Growth of Kanal-1 and Kanal-2 entries** — entries by the UTC month of their first publication, by channel (`VendorOrAuditor` = Kanal 1 „Angaben der Anbieterseite“, `Independent` = Kanal 2 „Unabhängige Angaben“) and by origin (`VendorPublication` = Flow E, `WorkspacePublication` = Flow B, `DirectContribution` = experience reports, Flow D), with how many of them were withdrawn since:
+
+```sql
+-- metric: channel-growth
+SELECT date_trunc('month', "FirstPublishedAt" AT TIME ZONE 'UTC')::date AS month,
+       "Channel"                                                       AS channel,
+       "OriginKind"                                                    AS origin,
+       count(*)                                                        AS first_published,
+       count(*) FILTER (WHERE "State" = 'Withdrawn')                   AS withdrawn_since
+FROM directory."PublishedEntries"
+GROUP BY 1, 2, 3
+ORDER BY 1, 2, 3;
+```
+
+An update is a new version of the same entry (`ARCHITECTURE §5.5`) and does not count again; a publication after a withdrawal is a new entry and does. Entries of the test directory (§2.2) exist only in `Development` and `E2E`, never on staging or production.
+
 **Prioritisation in saved lists** — per criterion: in how many saved lists it appears, how often the priority level was changed from the recommended one, how often a weight was set, how often it was excluded. It supports the experts' and pilots' feedback on the recommended priorities; it is not a verdict on a criterion or a product:
 
 ```sql
@@ -592,7 +624,7 @@ A criterion is counted by its stable key (`Criterion.Key`), so lists of differen
 | What exactly it must do | `docs/SPEC_v*.md` — requirements `R-<AREA>-nn`, limits, rate limits, open questions §13 |
 | How it is built, and why | `docs/ARCHITECTURE_v*.md` — modules §4, domain §5, API §7, client §8, cross-cutting §9, operations §10, migration steps §12, ADRs |
 | What the tests guarantee | `docs/TESTING_v*.md` — invariant catalogue §4, levels and tooling §2, §3, CI stages §8.2 |
-| What each task built, and every command | `docs/codebase/` — `README.md` (index), one file per area, `layout.md` (repository layout), `commands.md` |
+| What each task built, and every command | `docs/codebase/` — `README.md` (index), `summary.md`, one file per area, `layout.md` and `layout-client.md` (repository layout), `commands.md` |
 | The rules for changing code (also for AI assistants) | `CLAUDE.md` |
 | Known debt and when it is paid | `docs/TECH_DEBT_v*.md` |
 | What was decided in a task | `docs/sprints/sprint_NN/` — the sprint plan and one protocol per task |

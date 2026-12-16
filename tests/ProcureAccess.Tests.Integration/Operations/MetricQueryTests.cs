@@ -7,6 +7,8 @@ using System.Text.RegularExpressions;
 using Npgsql;
 using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.Configurator.Domain;
+using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Domain;
 using ProcureAccess.Modules.Platform.Analytics;
 using ProcureAccess.Modules.Workspace.Domain;
 using ProcureAccess.Tests.Integration.Configurator;
@@ -16,6 +18,7 @@ using ProcureAccess.Tests.Shared.Auth;
 using ProcureAccess.Tests.Shared.Fixtures;
 using Shouldly;
 using Xunit;
+using static ProcureAccess.Tests.Shared.Builders.PublishedDirectory.DirectoryData;
 
 namespace ProcureAccess.Tests.Integration.Operations;
 
@@ -23,8 +26,9 @@ namespace ProcureAccess.Tests.Integration.Operations;
 /// The indicator queries of <c>docs/TECHNICAL.md</c> §8 (SPEC R-MET-02, §9.2; S6-30), read from the
 /// document itself: every <c>sql</c> block whose first line is <c>-- metric: &lt;name&gt;</c>. Each
 /// runs in a read-only transaction against rows whose aggregates are known — two organisations'
-/// saved lists with decisions, a project's copy that must not count, candidates in two projects and
-/// usage events in two months — and returns exactly those aggregates, with no id column. A renamed
+/// saved lists with decisions, a project's copy that must not count, candidates in two projects,
+/// directory entries of all three origins in two months (one of them withdrawn) and usage events in
+/// two months — and returns exactly those aggregates, with no id column. A renamed
 /// table or column therefore fails here, not in the next report (TESTING OPS-05, S7-04).
 /// </summary>
 public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(api), IAsyncLifetime
@@ -60,6 +64,18 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
         await StoreAsync(listA, listB, projectA, projectB, copy);
         await StoreAsync([.. candidates, .. candidates.Select(c => CandidatePrivateSection.Of(c, null, null))]);
 
+        // Directory entries (S8-09): the first candidate published, the second published and withdrawn,
+        // the third private; a vendor publication and an experience report a month later.
+        var withdrawn = APublishedEntry().FromCandidate(candidates[1].Id).PublishedAt(Day("2026-10-20")).Build();
+        withdrawn.Entry.Withdraw(Day("2026-11-02"));
+        await StoreAsync(
+        [
+            .. APublishedEntry().FromCandidate(candidates[0].Id).PublishedAt(Day("2026-10-05")).Build().Rows,
+            .. withdrawn.Rows,
+            .. AVendorPublication().PublishedAt(Day("2026-11-03")).Build().Rows,
+            .. AnExperienceReport().PublishedAt(Day("2026-11-30")).Build().Rows,
+        ]);
+
         await StoreAsync(
             Event(UsageEventType.CriteriaListShown, "2026-10-03", "anonymous"),
             Event(UsageEventType.CriteriaListShown, "2026-10-31", "anonymous"),
@@ -76,7 +92,8 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
     public void Document_MetricBlocks_AreExactlyTheQueriesThisTestKnows()
     {
         Queries().Keys.ShouldBe(
-            ["completed-configurations", "exports", "saved-lists", "workspace-entries", "priority-overrides"],
+            ["completed-configurations", "exports", "saved-lists", "workspace-entries", "priority-overrides",
+             "published-workspace-entries", "channel-growth"],
             ignoreOrder: true);
     }
 
@@ -87,6 +104,8 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
     [InlineData("saved-lists")]
     [InlineData("workspace-entries")]
     [InlineData("priority-overrides")]
+    [InlineData("published-workspace-entries")]
+    [InlineData("channel-growth")]
     public async Task Query_OnKnownRows_ReturnsOnlyItsAggregates(string name)
     {
         var (columns, rows) = await RunReadOnlyAsync(Queries()[name]);
@@ -111,6 +130,13 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
                 _ => "2|0|0|0",
             }))
             .Select(r => $"{r.Key}|{r.Row}")],
+        "published-workspace-entries" => ["3|1|2"],
+        "channel-growth" =>
+        [
+            $"2026-10-01|{nameof(Channel.Independent)}|{nameof(OriginKind.WorkspacePublication)}|2|1",
+            $"2026-11-01|{nameof(Channel.Independent)}|{nameof(OriginKind.DirectContribution)}|1|0",
+            $"2026-11-01|{nameof(Channel.VendorOrAuditor)}|{nameof(OriginKind.VendorPublication)}|1|0",
+        ],
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No expectation for this query."),
     };
 
@@ -135,6 +161,10 @@ public sealed partial class MetricQueryTests(ApiFixture api) : IntegrationTest(a
 
     private CandidateProduct Candidate(ProcurementProject project, string name) =>
         CandidateProduct.Create(project, new CandidateFacts(name, null, null, null), Clock.GetUtcNow());
+
+    /// <summary>Noon UTC of <paramref name="day"/>: a publication moment inside that UTC day.</summary>
+    private static DateTimeOffset Day(string day) =>
+        new(DateOnly.Parse(day, CultureInfo.InvariantCulture), new TimeOnly(12, 0), TimeSpan.Zero);
 
     private static UsageEvent Event(UsageEventType type, string day, string dimension1, string? dimension2 = null) => new()
     {
