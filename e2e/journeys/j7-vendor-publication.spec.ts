@@ -219,6 +219,8 @@ test.describe('J7 vendor publication (R-VEN-01 – R-VEN-07)', () => {
 
     // S40 finds the product through its app-type filter, S41 shows the entry in the vendor channel (DIR-01)
     await page.goto(`/produkte?q=${encodeURIComponent(product)}`);
+    // isVisible() does not wait: before S40 has rendered it would skip the disclosure of the compact layout
+    await expect(main(page).getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeVisible();
     const disclosure = main(page).getByRole('button', { name: /^Filter und Sortierung/ });
     if (await disclosure.isVisible()) {
       await tabTo(page, disclosure);
