@@ -1,6 +1,6 @@
 # ProcureAccess — Feature Specification
 
-> **Status:** v3.0 (2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
+> **Status:** v3.1 (2026-12-17; v3.0 of the same day) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
 > **Combines** (the inputs of v1; the current versions are in the line „Current versions“ below):
 > - `prd_procureaccess_werteit_v5.md` — product scope, personas, P0/P1/P2 (authoritative for *what* and *why*)
 > - `ARCHITECTURE_v10.md` — modules, flows A–E, domain model, API (authoritative for *how it is built*)
@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v3.0):** `ARCHITECTURE_v149.md`, `TESTING_v168.md`, `ux_copy_procureaccess_v65.md`, `design_handoff_procureaccess_v1.md` (1.69), `figma_code_mapping_procureaccess_v1.md` (1.49), `CLAUDE.md`, `docs/codebase/`. What these documents still have to take over from v3.0 is listed in §14.3.
+> **Current versions of the related documents (v3.1):** `ARCHITECTURE_v149.md`, `TESTING_v169.md`, `ux_copy_procureaccess_v66.md`, `design_handoff_procureaccess_v1.md` (1.70), `figma_code_mapping_procureaccess_v1.md` (1.50), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -40,6 +40,17 @@ The spec is versioned like the other documents: a new file per version, the two 
 The change tables of v2.1 – v2.110 are **not** carried over (owner decision O-S9-8 I1 (a), SD36): they are in `SPEC_v2.md`, which stays as the second-newest version, and afterwards in the git history (`git log --oneline -- docs/SPEC_v2.md`).
 
 A new version is due when the bundled legal review returns results (O-4), when a migration step forces a deviation from an acceptance criterion, or when the owner changes a decision. Clarifications that do not change behaviour are recorded as „v3.x“ in a change table of this file, as v2.x was.
+
+#### Changes in v3.1 (2026-12-17)
+
+Source: sprint 09 task S9-11, round 3 (`docs/sprints/sprint_09/S9-11_spec_v3_step7.md`), after the owner's approval of v3.0 and of the lists on 2026-12-17 and after the frames of S9-30 (`docs/sprints/sprint_09/S9-30_m7_figma_frames.md`). Clarifications only: no requirement changes its behaviour.
+
+| # | Change | Driver |
+|---|---|---|
+| v3.1-1 | §0.1: N1 – N7 are confirmed by the owner („as written“, 2026-12-17) | owner, 2026-12-17 |
+| v3.1-2 | SD38, R-MOD-17: the marker a ⚖️ key carries is the sentence „Text folgt nach der rechtlichen Prüfung.“, followed by the placeholders of the later text; the „⚖️“ in front of it marks the row in the UX copy and is not part of the shown text, as for every ⚖️ text (UX copy U264). The release check looks for that sentence | UX copy v66; `check-i18n.mjs` |
+| v3.1-3 | FA-18 – FA-20: S83 with its decision dialog, the counter-statement on S41 and S42, the conformance report in S55 step 2 and K2 with a report have Figma frames (S9-30); the other screens of step 7 stay without one (Handoff §5.3). `pa-counter-statement` and `pa-file-field` are shared components the owner approved (Handoff §3.5, §3.6) | S9-30 |
+| v3.1-4 | §14.3: what was taken over (UX copy, Handoff, Figma mapping) and where the proposals for TESTING and ARCHITECTURE are; this header | – |
 
 #### Changes in v3.0 (2026-12-17)
 
@@ -113,9 +124,9 @@ The owner decided the 40 questions and four contradictions of round 1 of task S9
 | SD35 | Account deletion and data export (H1, H2) | A deleted account's reports stay without the reporter, its counter-statements are withdrawn, the log keeps its actions as a moderator ⚖️. The personal data export gains the user's own reports and counter-statements |
 | SD36 | Shape of v3 (I1, I2) | A new file without the change tables of v2; four feature areas with `R-MOD-`, `R-CST-`, `R-REP-`, `R-ADV-`/`R-EXT-`; `R-P1-01` – `-06` stay as umbrella IDs |
 | SD37 | Two tabs (C23, C24) | #488: after a 403 the client asks the session probe again and takes over the roles it answers. #544: a signed-out tab takes the session of another tab over silently and keeps its anonymous draft |
-| SD38 | ⚖️ texts of step 7 | A text that needs the legal review gets its key and its place now and **no wording**: the UX copy carries a marker instead, and the release check refuses a build that still shows one (R-MOD-17) |
+| SD38 | ⚖️ texts of step 7 | A text that needs the legal review gets its key and its place now and **no wording**: the UX copy carries a marker instead — the sentence „Text folgt nach der rechtlichen Prüfung.“ with the placeholders of the later text (v3.1-2) —, and the release check refuses a build that still shows one (R-MOD-17) |
 
-**Filled in while writing v3.0, for the owner's confirmation with this version** (round 1 did not ask them; each is marked „(N*n*)“ where it is used and listed in the protocol): N1 a profile may post a new statement after a moderator removed its earlier one; N2 a moderator opens an unreported entry from S42 or the report card; N3 the author's view of a restricted item is a page of its own (S54); N4 the release check for ⚖️ markers (SD38); N5 the declaration of a counter-statement and the rights confirmation of a file are required and not stored, as the consent confirmation of Flow E; N6 a moderator's screens show no consent record; N7 the author of an experience report a moderator withdrew can still withdraw the consent, which purges the text.
+**Filled in while writing v3.0 and confirmed by the owner on 2026-12-17, „as written“ (v3.1-1)** (round 1 did not ask them; each is marked „(N*n*)“ where it is used and listed in the protocol): N1 a profile may post a new statement after a moderator removed its earlier one; N2 a moderator opens an unreported entry from S42 or the report card; N3 the author's view of a restricted item is a page of its own (S54); N4 the release check for ⚖️ markers (SD38); N5 the declaration of a counter-statement and the rights confirmation of a file are required and not stored, as the consent confirmation of Flow E; N6 a moderator's screens show no consent record; N7 the author of an experience report a moderator withdrew can still withdraw the consent, which purges the text.
 
 ---
 
@@ -547,7 +558,7 @@ Words used in FA-18 – FA-20: an **item** is what can be reported and moderated
 
 ### FA-18 Reporting and moderation (S90, S82, S83, S54)
 
-PRD §7 („Umgang mit kritischen Einträgen“), §9 P1 „Basis-Moderation“; `ARCH §4.3` (module Moderation), §5.5 (`PublishedEntry.State`), §5.6, §7.2, §9.1; decisions SD27 – SD29, SD31, SD35, SD37, SD38. Contracts: §8.33, §8.34, §8.36. Screens without a Figma frame: Handoff §5.3.
+PRD §7 („Umgang mit kritischen Einträgen“), §9 P1 „Basis-Moderation“; `ARCH §4.3` (module Moderation), §5.5 (`PublishedEntry.State`), §5.6, §7.2, §9.1; decisions SD27 – SD29, SD31, SD35, SD37, SD38. Contracts: §8.33, §8.34, §8.36. Frames: S83 and its decision dialog (S9-30; Handoff §5.1); the screens without a Figma frame: Handoff §5.3 (v3.1-3).
 
 **User stories**
 - US-MOD-01 — As a reader of the directory, I want to report an entry that I think is false or violates someone's rights, so that somebody responsible looks at it.
@@ -1822,13 +1833,13 @@ The UX copy is the only source of every key's wording; this table only says whic
 
 ### 14.3 Follow-ups of v3.0 (S9-11)
 
-What the other documents take over from this version. The owner approves the UX copy keys, the Handoff descriptions and the Figma mapping rows as lists before they are written (S9-11, rounds 2 and 3).
+What the other documents take over from this version. *v3.1:* the owner approved the UX copy keys, the Handoff descriptions and the Figma mapping rows as lists on 2026-12-17; the three documents are written (UX copy v66, Handoff 1.70, Figma mapping 1.50). For TESTING and ARCHITECTURE the wording is proposed as numbered lists in the protocol of S9-11 (§10, §11); the task that starts step 7 (S9-12) writes their next versions from the proposals the owner accepted.
 
 | Document | Change |
 |---|---|
 | TESTING | **MOD-01** names the transitions of FA-18 „States“ — the reinstatement, the review a moderator begins without a report, the withdrawal from every state, and that nothing leaves `Withdrawn`. **MOD-02** names every action that appends to the log (begin review, leave visible, restrict, withdraw, reinstate, leave or remove a statement) and the closing of the reports. **MOD-05**, **TEN-07**: a counter-statement only on an entry of „Unabhängige Angaben“, never under the entry's own profile, one per profile and entry. **SEC-04**, **SEC-05**: the three file types with the signature check, the separate origin, the upload bound to its account. **API-05**: the three policies of §7.3. **EXP-05**: the file store. Journey **J6** in the order of SD30. Proposals for new invariants: a reported entry is unchanged in every public answer (R-MOD-04); a restricted entry is in no public answer and its file answers 404 (R-MOD-11, R-REP-07); no moderation answer names a reporter (R-MOD-08). No invariant changes its status with this document |
 | ARCHITECTURE | §5.5: `ConformanceReport` with the format list, the name of another format and the upload; the uploaded file as an entity of its own. §5.6: `CounterStatement` with a state, the moment it ended and the removal; `ContentReport` with its outcome; `ModerationAction` for an entry **or** a statement and with the further actions. §7.2: the endpoints of §8.33 – §8.38. §7.3: `documentation.conformanceReport` instead of the flat names; `statements`. §4.3: how the Directory's reads get the counter-statements of the Moderation module without referencing it. §9.1: the policy `moderation:review` without `PlatformAdmin`; the record of role changes. §9.2: the three policies; the upload rules as decided. §10: the second host name and the file store in the backup. §16.5: O-40 – O-45 |
-| UX copy | The next version with the keys of S90, S91, S82 – S84, S54, the additions to S53, S55 step 2, K2, S32, S40, the e-mails and the page titles — exactly as the owner approved them; the ⚖️ keys with the marker (SD38); „Stellungnahme“ in the glossary; S90 in the screen inventory and its open point O10 |
-| Handoff | §5.3: S90, S91, S82, S83, S84, S54 and the file field, from existing patterns; §4.2 K2 and §4.10 `pa-contribution-item` with the step-7 parts |
-| Figma mapping | Rows „no frame (Handoff §5.3)“ for the new screens and dialogs |
+| UX copy | *Done (v66, U256 – U265).* The next version with the keys of S90, S91, S82 – S84, S54, the additions to S53, S55 step 2, K2, S32, S40, the e-mails and the page titles — exactly as the owner approved them; the ⚖️ keys with the marker (SD38); „Stellungnahme“ in the glossary; S90 in the screen inventory and its open point O10 |
+| Handoff | *Done (1.70), with the frames of S9-30 and the two shared components §3.5, §3.6.* §5.3: S90, S91, S82, S83, S84, S54 and the file field, from existing patterns; §4.2 K2 and §4.10 `pa-contribution-item` with the step-7 parts |
+| Figma mapping | *Done (1.50).* Rows for the frames of S9-30 (S83, its decision dialog, the two components, the further frames of S41, S42 and S55 step 2); the screens without a frame are named with their planned paths |
 | `@spec` tags of the client | The client's files name `docs/SPEC_v2.md`; the owner decides between renaming them and a pattern rule (S9-11, round 3) |

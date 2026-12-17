@@ -30,6 +30,8 @@ export const COMPONENTS = {
   'src/app/features/directory/components/contribution-item/contribution-item.ts': { nodes: ['2056-593'], selector: 'pa-contribution-item' },
   'src/app/shared/components/rating-legend/rating-legend.ts': { nodes: ['2099-760'], selector: 'pa-rating-legend' },
   'src/app/layout/header/header.ts': { nodes: ['2017-650', '2039-2131'], selector: 'pa-header' },
+  'src/app/shared/components/counter-statement/counter-statement.ts': { nodes: ['2203-5'], selector: 'pa-counter-statement' }, // step 7, S9-17
+  'src/app/shared/components/file-field/file-field.ts': { nodes: ['2214-2498'], selector: 'pa-file-field' }, // step 7, S9-19
 };
 
 // Screens of mapping §2.2: the first @figma line of the file is the base frame (360 px where one exists,
@@ -49,6 +51,8 @@ export const PAGES = {
   'src/app/features/directory/pages/experience-report/experience-report.ts': '2136-4005', // S51
   'src/app/features/directory/pages/my-contributions/my-contributions.ts': '2056-2334', // S53
   'src/app/features/directory/pages/vendor-publication/vendor-publication.ts': '2145-3653', // S55
+  'src/app/features/moderation/pages/case-detail/case-detail.ts': '2210-1706', // S83 (step 7, S9-15)
+  'src/app/features/moderation/dialogs/decision-dialog/decision-dialog.ts': '2212-2438', // S83 decision dialog
 };
 
 // Mapped paths where a file exists that is not the mapped component or page yet (TESTING V60), with the reason.
