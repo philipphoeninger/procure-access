@@ -9,7 +9,7 @@ import { recordThirdPartyRequests, thirdPartyLinksInDocument } from '../support/
 import { chooseFirstOption } from '../support/combobox';
 import { readXlsxSheet } from '../support/xlsx';
 import { organizationOfAccount, registerConfirmedAccount } from '../support/accounts';
-import { accountMenuButton } from '../support/session';
+import { accountMenuButton, hasAccountMenu } from '../support/session';
 import { arrowTo, DOWNLOAD_TIMEOUT, settled, tabTo } from '../support/keyboard';
 
 /**
@@ -491,7 +491,7 @@ test.describe('J1 configurator without account', () => {
     });
 
     await test.step('S14 through „Kriterienlisten“ of the account menu, sorted by name (R-SAV-02)', async () => {
-      if (await accountMenuButton(page).isVisible()) {
+      if (await hasAccountMenu(page)) {
         // Back up to the header: past the end of the page Firefox goes on inside `main` (#355).
         await tabTo(page, accountMenuButton(page), 'Shift+Tab');
         await page.keyboard.press('Enter');

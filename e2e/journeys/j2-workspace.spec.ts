@@ -14,7 +14,7 @@ import {
 } from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
 import { signInThroughApi } from '../support/session';
-import { activeOption, arrowTo, arrowToOption, settled, tabTo } from '../support/keyboard';
+import { activeOption, arrowTo, arrowToOption, isShownInsteadOf, settled, tabTo } from '../support/keyboard';
 
 /**
  * J2, workspace and Kanal-2 publication (TESTING §5.4, §6.1), in two tests with the keyboard only
@@ -111,7 +111,9 @@ async function assess(page: Page, input: Locator, note?: string): Promise<string
     page.waitForResponse((response) => response.request().method() === 'PUT' && new URL(response.url()).pathname.includes('/assessments/'));
   const valueSaved = saved();
   const levelSelect = input.getByRole('combobox', { name: 'Einschätzung' });
-  const compact = (await levelSelect.count()) > 0;
+  const checkedLevel = input.getByRole('radio', { checked: true });
+  // Not `count()`: right after the tab opens, the list is not rendered yet (#584)
+  const compact = await isShownInsteadOf(levelSelect, checkedLevel);
   if (compact) {
     await tabTo(page, levelSelect);
     await page.keyboard.press('Enter');
@@ -120,7 +122,7 @@ async function assess(page: Page, input: Locator, note?: string): Promise<string
     await page.keyboard.press('Enter');
   } else {
     // ArrowUp checks the level before „Nicht eingeschätzt“
-    await tabTo(page, input.getByRole('radio', { checked: true }));
+    await tabTo(page, checkedLevel);
     await page.keyboard.press('ArrowUp');
   }
   const stored = await valueSaved;

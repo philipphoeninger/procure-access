@@ -6,7 +6,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { organizationOfAccount, registerConfirmedAccount, saveListThroughApi } from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
 import { OFFICE_PRODUCT } from '../support/directory';
-import { arrowToOption, settled, tabTo } from '../support/keyboard';
+import { arrowToOption, isShownInsteadOf, settled, tabTo } from '../support/keyboard';
 
 /**
  * J4, directory read (TESTING §5.4, Flow C), with the keyboard only (A11Y-02): the test never
@@ -51,10 +51,10 @@ const announcement = (page: Page) => page.locator('.cdk-live-announcer-element')
  */
 async function openSignIn(page: Page): Promise<void> {
   const login = page.getByRole('banner').getByRole('button', { name: 'Anmelden' });
-  if (await login.isVisible()) {
+  const menu = page.getByRole('button', { name: 'Menü', exact: true });
+  if (await isShownInsteadOf(login, menu)) {
     await tabTo(page, login, 'Shift+Tab');
   } else {
-    const menu = page.getByRole('button', { name: 'Menü', exact: true });
     await tabTo(page, menu, 'Shift+Tab');
     await page.keyboard.press('Enter');
     const drawer = page.getByRole('dialog', { name: 'Menü' });

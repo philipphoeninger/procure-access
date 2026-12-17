@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { registerConfirmedAccount } from '../support/accounts';
-import { accountMenuButton, signInThroughApi, signOutThroughHeader } from '../support/session';
+import { accountMenuButton, hasAccountMenu, signInThroughApi, signOutThroughHeader } from '../support/session';
 
 /**
  * A signed-in user's settings (S5-25b; SPEC R-SET-01, R-SET-02, §8.12; TESTING A11Y-06, A11Y-08):
@@ -39,7 +39,7 @@ async function savePreferences(page: Page, preferences: Record<string, string>):
 
 /** „Abmelden“ in the menu „Konto“ of the full header, or in the compact menu on a narrow screen. */
 async function signOut(page: Page): Promise<void> {
-  if (await accountMenuButton(page).isVisible()) {
+  if (await hasAccountMenu(page)) {
     await signOutThroughHeader(page);
     return;
   }
@@ -49,7 +49,7 @@ async function signOut(page: Page): Promise<void> {
 
 /** Opens S60 through „Einstellungen“ in the menu „Konto“, or in the compact menu on a narrow screen. */
 async function openSettings(page: Page): Promise<void> {
-  if (await accountMenuButton(page).isVisible()) {
+  if (await hasAccountMenu(page)) {
     await accountMenuButton(page).click();
     await page.getByRole('menuitem', { name: 'Einstellungen' }).click();
   } else {
