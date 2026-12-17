@@ -13,3 +13,5 @@ Added after the move: `docs/TECHNICAL.md` as the operations and onboarding docum
 The indicator queries of step 6 — published against private workspace entries, the growth of both channels — in `TECHNICAL.md` §8.2, checked by OPS-05; the documents brought up to the end of sprint 08, `docs/codebase/` split below 40 000 characters per file and `CLAUDE.md` below 38 000 (S8-09, §2.178).
 
 The reflow specs (A11Y-09 with axe in both appearances) split by area into `e2e/reflow/<area>.spec.ts` with their helpers in `e2e/support/reflow.ts`, the same 57 tests per browser project (S9-07, §2.179).
+
+The German guide for the tester's manual accessibility pass extended to M6, `docs/a11y_pruefanleitung_v2.md`: part C on the dev stack's test directory (S40 – S42, S35, S36, S50 – S53, S55, S81, „Merken“) and a section for the owner with the open points of TD-49 (S9-09, §2.180).
