@@ -18,8 +18,8 @@ SPDX-License-Identifier: MIT
       would bring 10.0.4, a conflict the build refuses. The Identity package pinned it until S7-02
       (TD-95); the API ships this version anyway.
     -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
-    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4">
      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

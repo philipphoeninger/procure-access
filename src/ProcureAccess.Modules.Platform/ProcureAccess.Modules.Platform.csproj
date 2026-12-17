@@ -13,7 +13,7 @@ SPDX-License-Identifier: MIT
 
   <!-- Moved with the platform code from SERVICES and DAL (S2-07); versions unchanged. -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
 
   <!-- E-mail over SMTP (S5-11, ARCHITECTURE C71); moved from SERVICES, version unchanged. -->
   <ItemGroup>
-    <PackageReference Include="MailKit" Version="5.0.0" />
+    <PackageReference Include="MailKit" Version="5.1.0" />
   </ItemGroup>
 
   <!-- The e-mail texts from the UX copy, written by scripts/check-i18n.mjs (S5-11). -->
