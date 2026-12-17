@@ -44,7 +44,8 @@
       "logout": "Abmelden",
       "organization": "Organisation",
       "savedLists": "Kriterienlisten",
-      "admin": "Produktvorschläge"
+      "admin": "Produktvorschläge",
+      "moderation": "Meldungen"
     },
     "skipLink": "Zum Inhalt springen",
     "appName": "ProcureAccess",
@@ -309,7 +310,13 @@
     "publish.update": "Eintrag aktualisieren – {{product}}",
     "publish.update.step": "Schritt {{n}} von 4: {{step}} – Eintrag aktualisieren – {{product}}",
     "publish.update.success": "Eintrag aktualisiert – {{product}}",
-    "contribute.productRequest": "Produkt zur Aufnahme vorschlagen"
+    "contribute.productRequest": "Produkt zur Aufnahme vorschlagen",
+    "contribute.restricted": "Eingeschränkter Eintrag – {{product}}",
+    "statement": "Stellungnahme schreiben – {{product}}",
+    "moderation": {
+      "cases": "Meldungen – Verwaltung",
+      "case": "Fall: {{product}} – Verwaltung"
+    }
   },
   "home": {
     "title": "Barrierefreie Software beschaffen – Schritt für Schritt",
@@ -859,7 +866,8 @@
       "empty": "Noch keine Produkte in diesem Projekt. Fügen Sie die Produkte hinzu, die Sie in Betracht ziehen.",
       "lookup": "Im Produktverzeichnis ansehen",
       "noResults": {
-        "werteit": "Sie finden keine passenden Produkte? Das Projekt WERTE.IT berät Sie gern."
+        "werteit": "Sie finden keine passenden Produkte? Das Projekt WERTE.IT berät Sie gern.",
+        "werteit.link": "Zur Beratung des Projekts WERTE.IT"
       },
       "fromDirectory": {
         "title": "Produkt aus dem Verzeichnis übernehmen",
@@ -867,6 +875,14 @@
         "error": {
           "title": "Das Produkt wurde nicht übernommen."
         }
+      },
+      "addProduct.external": "In anderen Verzeichnissen suchen",
+      "product": {
+        "restricted": "Eintrag eingeschränkt"
+      },
+      "external": {
+        "title": "In anderen Verzeichnissen suchen",
+        "note": "Diese Verzeichnisse gehören nicht zu ProcureAccess. ProcureAccess hat ihre Angaben nicht geprüft. Ein Produkt, das Sie dort finden, legen Sie hier mit „Neu erfassen“ an."
       }
     },
     "filter": {
@@ -1017,7 +1033,8 @@
       "republish": "Eintrag aktualisieren",
       "otherProfile": "Dieser Eintrag wurde unter dem Beitragsprofil „{{displayName}}“ veröffentlicht. Aktualisieren kann ihn nur, wer dieses Profil nutzt. Sie können die Veröffentlichung zurückziehen und den Eintrag danach unter Ihrem Profil neu veröffentlichen.",
       "withdraw": "Veröffentlichung zurückziehen",
-      "profile": "Veröffentlicht unter dem Beitragsprofil „{{displayName}}“."
+      "profile": "Veröffentlicht unter dem Beitragsprofil „{{displayName}}“.",
+      "restricted": "Dieser Eintrag ist eingeschränkt und nicht öffentlich sichtbar. Die Begründung hat die Person erhalten, die ihn veröffentlicht hat."
     },
     "remove": "Produkt aus dem Projekt entfernen",
     "remove.title": "Produkt entfernen?",
@@ -1090,12 +1107,15 @@
       "report": {
         "yes": "Konformitätsbericht vorhanden: {{format}} vom {{date}}",
         "no": "Kein Konformitätsbericht angegeben",
-        "open": "Konformitätsbericht öffnen (Datei, {{size}})"
+        "open": "Konformitätsbericht herunterladen ({{type}}, {{size}})",
+        "link": "Konformitätsbericht öffnen"
       },
       "age": "{{months}} Monate alt",
       "testType": "Art der Prüfung: {{testTypes}}",
       "explain.toggle": "Was sagt ein Konformitätsbericht aus?",
-      "explain": "Ein Konformitätsbericht (VPAT oder ACR) ist eine strukturierte Selbstauskunft des Anbieters, welche Anforderungen das Produkt erfüllt. Er sagt etwas darüber, wie gut ein Produkt dokumentiert ist – nicht darüber, wie gut es Ihre Anforderungen erfüllt."
+      "explain": "Ein Konformitätsbericht (VPAT oder ACR) ist eine strukturierte Selbstauskunft des Anbieters, welche Anforderungen das Produkt erfüllt. Er sagt etwas darüber, wie gut ein Produkt dokumentiert ist – nicht darüber, wie gut es Ihre Anforderungen erfüllt.",
+      "age.one": "1 Monat alt",
+      "age.zero": "Weniger als 1 Monat alt"
     }
   },
   "directory": {
@@ -1142,7 +1162,11 @@
       "previousVersion": "Frühere Fassung vom {{date}} ansehen",
       "olderVersion": "Sie sehen eine frühere Fassung vom {{date}}. Die aktuelle Fassung ist vom {{currentDate}}.",
       "olderVersion.current": "Aktuelle Fassung ansehen",
-      "view": "Eintrag ansehen"
+      "view": "Eintrag ansehen",
+      "report": "Eintrag melden",
+      "moderate": "In der Moderation öffnen",
+      "statements": "{{count}} Stellungnahmen",
+      "statements.one": "1 Stellungnahme"
     },
     "title": "Produktverzeichnis",
     "intro": "Hier finden Sie Angaben zur Barrierefreiheit von Produkten – veröffentlicht von Anbietern und Prüfstellen sowie von Organisationen und Menschen, die die Produkte nutzen. ProcureAccess selbst bewertet keine Produkte.",
@@ -1231,7 +1255,8 @@
       "addToProject.submit": "Hinzufügen",
       "addToProject.empty": "Ihre Organisation hat kein laufendes Projekt. Legen Sie unter „Projekte“ ein Projekt an.",
       "addToProject.error.title": "Das Produkt wurde nicht hinzugefügt."
-    }
+    },
+    "empty.werteit.link": "Zur Beratung des Projekts WERTE.IT"
   },
   "conflict": {
     "title": "Inzwischen geändert",
@@ -1317,7 +1342,14 @@
       "website": "Webseite des Produkts (optional)",
       "submit": "Vorschlag senden",
       "sent": "Danke. Wir prüfen Ihren Vorschlag, in der Regel innerhalb von {{days}} Werktagen."
-    }
+    },
+    "mine.moderation.restricted": "Die Moderation hat diesen Eintrag am {{date}} eingeschränkt. Er ist nicht öffentlich sichtbar.",
+    "mine.moderation.withdrawn": "Die Moderation hat diesen Eintrag am {{date}} zurückgezogen.",
+    "mine.moderation.reason": "Begründung: {{reason}}",
+    "mine.restricted.title": "Ihr eingeschränkter Eintrag zu {{product}}",
+    "mine.restricted.notice": "Nur Sie sehen diese Seite. Der Eintrag ist nicht öffentlich sichtbar.",
+    "mine.restricted.remedy": "Text folgt nach der rechtlichen Prüfung. {{contact}}",
+    "mine.restricted.back": "Zurück zu „Meine Beiträge“"
   },
   "publish": {
     "step3": {
@@ -1427,8 +1459,41 @@
       "version": "Geprüfte Version (optional)",
       "url": "Link zum Prüfbericht (optional)",
       "add": "Weiteren Prüfnachweis hinzufügen",
-      "report": "Konformitätsbericht (VPAT oder ACR) hochladen (optional)",
-      "report.hint": "PDF, ODF oder Office-Datei, höchstens {{maxMb}} MB."
+      "report": "Datei mit dem Konformitätsbericht",
+      "report.hint": "PDF, ODT oder DOCX, höchstens {{maxMb}} MB.",
+      "report.title": "Konformitätsbericht (optional)",
+      "report.intro": "Wenn es für das Produkt einen Konformitätsbericht (VPAT oder ACR) gibt, können Sie ihn hochladen oder verlinken.",
+      "report.mode": "Möchten Sie einen Konformitätsbericht angeben?",
+      "report.mode.none": "Keinen Bericht angeben",
+      "report.mode.file": "Datei hochladen",
+      "report.mode.link": "Link angeben",
+      "report.file.choose": "Datei auswählen",
+      "report.file.replace": "Andere Datei auswählen",
+      "report.file.selected": "Ausgewählt: {{name}} ({{type}}, {{size}})",
+      "report.file.remove": "Datei entfernen",
+      "report.file.uploading": "Die Datei wird hochgeladen.",
+      "report.file.uploaded": "Die Datei wurde hochgeladen.",
+      "report.error.required": "Bitte wählen Sie eine Datei aus.",
+      "report.error.type": "Diese Datei können wir nicht annehmen. Bitte wählen Sie eine Datei im Format PDF, ODT oder DOCX.",
+      "report.error.size": "Die Datei ist zu groß. Sie darf höchstens {{maxMb}} MB haben.",
+      "report.error.failed": "Die Datei konnte nicht hochgeladen werden. Bitte versuchen Sie es noch einmal.",
+      "report.url": "Link zum Konformitätsbericht",
+      "report.format": "Format des Berichts",
+      "report.format.vpatEu": "VPAT 2.x EU",
+      "report.format.vpatInt": "VPAT 2.x INT",
+      "report.format.vpatWcag": "VPAT 2.x WCAG",
+      "report.format.vpat508": "VPAT 2.x 508",
+      "report.format.other": "Anderes Format",
+      "report.format.otherName": "Name des Formats",
+      "report.date": "Datum des Berichts",
+      "report.publicNote": "Die Datei wird unverändert veröffentlicht. Jede Person kann sie ohne Konto herunterladen.",
+      "report.rights": "Text folgt nach der rechtlichen Prüfung.",
+      "report.rights.error": "Bitte bestätigen Sie die Erklärung.",
+      "report.update": "Was soll mit dem bisherigen Konformitätsbericht geschehen?",
+      "report.update.current": "Bisher angegeben: {{format}} vom {{date}}",
+      "report.update.keep": "Beibehalten",
+      "report.update.replace": "Ersetzen",
+      "report.update.remove": "Entfernen"
     },
     "step3": {
       "name": "Kriterien (optional)",

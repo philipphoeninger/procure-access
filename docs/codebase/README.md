@@ -228,3 +228,4 @@ Every section of the former `CODEBASE_v1.md` §2 with its task and its file. Pro
 | 2.179 | S9-07 | The reflow specs split by area: `e2e/reflow/<area>.spec.ts` and `e2e/support/reflow.ts` | [`quality.md`](quality.md) |
 | 2.180 | S9-09 | The guide for the manual accessibility pass extended to M6 | [`quality.md`](quality.md) |
 | 2.181 | S9-01 | The vulnerability pull requests and the Dependabot batch of sprint 09: alerts 20 and 22, SDK 10.0.405, Playwright 1.66.0 | [`quality.md`](quality.md) |
+| 2.182 | S9-11 | The documents of migration step 7: `SPEC_v3.md`, UX copy v66, Handoff 1.70, Figma mapping 1.50; the generated texts | [`quality.md`](quality.md) |

@@ -8,16 +8,18 @@ SPDX-License-Identifier: MIT
 
 > **Sprint:** 09, task S9-11 (M7.0, 3 points). **Issues:** none closed; #488 and #544 are decided here and built in S9-21.
 > **Requirements / invariants:** R-P1-01 – R-P1-06, R-SET-04, R-VEN-08, R-DIR-02; MOD-01 – MOD-06, TEN-07, SEC-04, SEC-05, ARC-04, API-05, EXP-05 — all planned for step 7, **none changes its status here**.
-> **Status:** round 2 of 3 — the draft `docs/SPEC_v3.md` and the three lists of §6 – §8 wait for the owner's approval (2026-12-17). Documents only: no product code, no test, no EF migration, no new dependency.
+> **Status:** round 3 of 3 done (2026-12-17) — rounds 1 and 2 were merged as #601 (`SPEC_v3.md`, the lists of §6 – §8); round 3 is this pull request: UX copy v66, Handoff 1.70, Figma mapping 1.50, SPEC v3.1, the proposals for TESTING and ARCHITECTURE (§10, §11), the `@spec` proposal (§12), the room in `CLAUDE.md` (§13) and the re-estimate (§14). Documents only: no product code, no test, no EF migration, no new dependency. Two generated or listed files outside `docs/` changed (§2.2).
 > **Scope:** the sprint row: SPEC_v3 as the next full version (SPEC_v1 deleted, SPEC_v2 second-newest); as lists for approval the UX copy keys with their German wording, the Handoff §5.3 descriptions and the Figma mapping rows. After the approval (round 3): the next UX copy version exactly as approved, the Handoff and the mapping, proposals for TESTING and ARCHITECTURE, the `@spec` references, the re-estimate of S9-12 – S9-22.
 > **Owner decisions:**
 > - **O-S9-1** — M7 in this sprint: taken as „yes“ because the owner started this task; `SPRINT_09.md` still shows it as open (§5 P1).
 > - **O-S9-8 (2026-12-17)** — the four contradictions K1 – K4 and the 40 questions A1 – I2 of round 1: **„as proposed for all“**. §9 lists each with its options and what was decided; SPEC §0.1 records them as SD27 – SD38.
-> - **Open with round 2:** N1 – N7 (§5 P2), the three lists (§6 – §8), two changed existing texts (§6.10) and two new shared pieces of the Handoff (§7.9).
+> - **Approval of round 2 (2026-12-17):** „approved as proposed, N1 – N7 as written“ — SPEC_v3, the UX copy keys (§6, with the three changed texts of §6.10), the Handoff descriptions (§7, with the two new shared pieces of §7.9) and the mapping rows (§8).
+> - **S9-30 (2026-12-17, the owner's separate chat;** `S9-30_m7_figma_frames.md`**):** the frames of the page „M7 (Entwurf)“; `pa-counter-statement` without a card shape; four draft keys accepted; S83 as SPEC R-MOD-08 says. Round 3 takes its node IDs and its corrections of §7 (§2.2).
+> - **Open with round 3:** §5 P7 – P13 — among them the proposals of §10 – §13, each with options and a recommendation.
 
 ## 1. Starting point
 
-`main` at `267375c1` (#593, sprint 09 prepared). Branch `sprint09/S9-11-spec-v3-step7`.
+Rounds 1 and 2: `main` at `267375c1` (#593, sprint 09 prepared). Round 3: `main` at `5348e3c4` (#601, round 2 merged), the branch `sprint09/S9-11-spec-v3-step7` created anew from it; the protocol of S9-30 read from its open pull request #602. Findings F9 – F12 are of round 3.
 
 | # | Finding | Consequence |
 |---|---|---|
@@ -28,11 +30,15 @@ SPDX-License-Identifier: MIT
 | F5 | As built: `EntryVisibility` already treats `Restricted` as hidden; `PublishedEntry.Withdraw` leads from every state; S53 offers no withdrawal for a restricted item (S8-18 P4); S32's link of a restricted entry 404s (S8-10b P4); republication by another profile answers 409 for a hidden entry (S8-17a P6); a product whose entries are all hidden stays in the identity matches (S8-14a P2) | R-MOD-10 – R-MOD-12 settle each |
 | F6 | `CLAUDE.md` has 38 165 characters, over its own limit of 38 000 | Nothing is added to it; round 3 proposes what to move out (the sprint's DoD gives `CLAUDE.md` to S9-23) |
 | F7 | 88 client files name `docs/SPEC_v2.md` in an `@spec` tag (TECH_DEBT says 87) | SPEC_v2 stays in `docs/`, so no tag is dead; the choice is a round-3 proposal |
+| F9 | `check-i18n.mjs` strips a „⚖️“ at the start of a text: it marks a preliminary text in the UX copy and is not part of it (UX copy §5.13). The approved marker „⚖️ Text folgt nach der rechtlichen Prüfung.“ therefore reaches `de.json` and the e-mail texts as „Text folgt nach der rechtlichen Prüfung.“; a placeholder in backticks would be refused as Markdown | The UX copy carries the marker as approved, the placeholders without backticks; SPEC v3.1-2 and UX copy U264 say what is shown; §5 P7 |
+| F10 | The three texts §6.10 changes are read by no template: `documentation-signal` shows only `signals.documentation.report.no`, no file uses `vendor.step2.report*` | The generated change of `de.json` changes nothing a user sees and no test |
+| F11 | S9-30 corrects three points of §7: the statement block has no card shape (owner decision 4); the action rows stand on S42 and the report cards only, not at an entry card of S41 (SPEC R-MOD-01, R-CST-01 — §7.6 was wrong); no icon `flag` in the kit | The Handoff follows the frames and SPEC; §3 below lists each difference from the approved §7 |
+| F12 | `CLAUDE.md` §2 already says „a code comment names a versioned file by its pattern“; the 87 `@spec` tags that name `docs/SPEC_v2.md` (one further file names it elsewhere in a comment) do not follow it | §12 |
 | F8 | New UX copy keys in areas the i18n check carries in full (`directory`, `contribute`, `vendor`, `signals`, `projects`, `candidate`, `email`, `shell`, `pageTitle`) must be copied into `de.json` and the Platform's e-mail texts by `check-i18n.mjs --write` | Round 3 includes that generated change; the new areas `moderation` and `statement` join `AREAS` with the task that builds their screens |
 
 ## 2. Changes
 
-### 2.1 Round 2 (this state)
+### 2.1 Round 2 (merged as #601)
 
 | File | Change |
 |---|---|
@@ -40,9 +46,20 @@ SPDX-License-Identifier: MIT
 | `docs/SPEC_v1.md` | Deleted (third-newest; `CLAUDE.md` §2) |
 | `docs/sprints/sprint_09/S9-11_spec_v3_step7.md` | This protocol |
 
-### 2.2 Round 3 (after the approval)
+### 2.2 Round 3 (this pull request)
 
-Planned, not done: `ux_copy_procureaccess_v66.md` (v64 deleted) exactly as approved; Handoff 1.70; Figma mapping 1.50; the generated `de.json` and e-mail texts; proposals for TESTING and ARCHITECTURE as numbered lists in this protocol; the `@spec` proposal; the current-versions line of SPEC_v3; `docs/codebase/README.md` and `summary.md`; the re-estimate of S9-12 – S9-22.
+| File | Change |
+|---|---|
+| `docs/ux_copy_procureaccess_v66.md` | **New** (v64 deleted, v65 second-newest). The keys of §6 exactly as approved, in the sections of their key roots: §5.1 `shell.nav.moderation`; §5.8 `projects.detail.*`, `candidate.published.restricted`; §5.10 `directory.entry.report`, `.moderate`, `.statements`, `directory.empty.werteit.link`; §5.11 K2; §5.12 `contribute.mine.moderation.*`, `.restricted.*`; §5.13 `vendor.step2.report.*`; §5.16 four page titles; §5.17 the e-mails; **new §5.20** `moderation.*` (S90, S82, S83) and **§5.21** `statement.*` (display, S91, S53); §6.3 four problem types; §2 glossary, §3 inventory; O10 closed; change rows U256 – U265. The three changed texts of §6.10. From S9-30 (P1, accepted by the owner there): `vendor.step2.report.file.choose`, `.file.replace`, `signals.documentation.age.one`, `.age.zero`; `vendor.step2.report.file.uploaded` is also visible text. The examples of K2 name „VPAT 2.x EU“ (S9-30 P9). **How the list was written out:** a row „`….subject`, `.body`“ became two rows; a ⚖️ subject carries the marker alone, the body the marker and its placeholders |
+| `docs/design_handoff_procureaccess_v1.md` | **1.70.** §0.1 and §10: the page „M7 (Entwurf)“ and its nodes; **§3.5 `pa-counter-statement`** and **§3.6 `pa-file-field`** (the two pieces of §7.9, as the frames draw them); §4.2 K2 with the report as a file or a link; §4.7 the statements count and the report short form in the entry row; §4.10 the restricted and moderator-withdrawn item; §5.1 rows S83 and its decision dialog; §5.2 four state rows; §5.3 nine rows „Step 7: …“ (S90 with the actions on the page, S82, S83, S91, S54, S53, S34 / S32 / S41 / S42, S55 step 2 / K2 / S40 / advice note, S84) |
+| `docs/figma_code_mapping_procureaccess_v1.md` | **1.50.** §2 two component rows (not built); §2.1 their properties and K2's step-7 inputs; §2.2 rows S83 and its decision dialog, further frames for S41, S42, S55; the screens without a frame with their planned paths; §4 counts |
+| `docs/SPEC_v3.md` | **v3.1**, clarifications only: N1 – N7 confirmed; what the marker of SD38 is as shown (F9); which screens have frames; §14.3 says what was taken over; the current-versions line |
+| `docs/codebase/quality.md` §2.182, `README.md` §3, `summary.md` | The entry of this task |
+| `CLIENT/…/public/i18n/de.json`, `src/ProcureAccess.Modules.Platform/Email/Texts/de.json` | **Generated** by `node scripts/check-i18n.mjs --write` (F8): 59 new keys and three changed texts in the client's file, 16 new `email.*` keys in the Platform's. Nothing reads them yet (F10); `EmailTexts.Required` is unchanged |
+| `scripts/check-figma-links.mjs` | `COMPONENTS` + 2, `PAGES` + 2 (mapping §4 and §6 ask for both in one pull request); the four files do not exist, the check reports „4 not built yet“ |
+| This protocol | Status, F9 – F12, §2.2, §3 – §5, §10 – §14 |
+
+Not changed, on purpose: `TESTING` and `ARCHITECTURE` (proposals in §10, §11 — the approved plan of round 2, §2.2 there), `CLAUDE.md` (§13), `SPRINT_09.md` and `TASK_PROMPTS.md` (§14 names the rows), the client's `@spec` tags (§12), `AREAS` of `check-i18n.mjs` (the areas `moderation` and `statement` join with their first screen).
 
 ## 3. Self-review
 
@@ -57,7 +74,28 @@ Round 2, against the task and `CLAUDE.md` §6:
 | 5 | Product rules (`CLAUDE.md` §8) | A report, a statement and a conformance report are in no count, no order and no K1 (R-MOD-04, R-CST-04, R-REP-08); no reporter and no account in any moderation answer (PRV-04); the anonymous export stays without files (R-REP-10) |
 | 6 | Precedence | SPEC now differs from TESTING (MOD-01, MOD-02, J6) and ARCHITECTURE (§5.5, §5.6, §7.2, §7.3) where the owner decided; SPEC §14.3 lists each; round 3 proposes the wording |
 
+Round 3:
+
+| # | Check | Result |
+|---|---|---|
+| 7 | The UX copy is exactly the approved list | Every key of §6 is in v66 with its text (compared by script: 201 keys of §6, each found in a key cell of v66; the texts were copied from §6, not retyped). Additions beyond §6: the four keys of S9-30 P1. No ⚖️ text is worded |
+| 8 | The Handoff against the approved §7 — **differences, each from S9-30 or SPEC** | (a) §7.9 no. 2: no card shape, a line above (owner decision 4 of S9-30). (b) §7.6: no action row at an open entry card of S41 (SPEC R-MOD-01, R-CST-01; S9-30 P2). (c) §7.1: „Eintrag melden“ without the icon `flag` (S9-30 P4) and the actions in two rows at every width (S9-30 B2). (d) §7.2: `moderation.case.back` on a 48 px line of its own (B1); the notice of the decision dialog is its `aria-describedby` (L1); `moderation.case.statements.title` is an H3 and a statement an H4 on S83 (B4). (e) §7.9 no. 1: the button texts `.file.choose` / `.file.replace`; `.file.uploaded` visible; a long file name wraps (L4). (f) error-summary lines are links (L2); „Stellungnahme melden“ is described by its statement's heading (L3). Everything else is §7 word for word in content |
+| 9 | Where the statement list sits in the DOM (S9-30 P3 left it to round 3) | Written as: inside the entry's `<article>` on S41 and S83, a page section on S42 — a proposal the owner confirms with this pull request (§5 P8) |
+| 10 | Nothing a user sees changes | F10; the Vitest suite was not run for a text file — the three changed keys and the new keys are read by no template or test (`grep`), and `check-i18n.mjs` check 4 resolves every literal key of the templates |
+| 11 | No decision taken silently | §5 P7 – P13; §10 – §13 are proposals; no invariant flipped; `CLAUDE.md` untouched |
+
 ## 4. Checks
+
+Round 3 (before the push):
+
+| Check | Result |
+|---|---|
+| `node scripts/check-invariants.mjs` | „Invariant gate passed.“ (TESTING v169 unchanged) |
+| `node scripts/check-figma-links.mjs` and its self-test | 26 checked, 4 not built yet, 0 pending; self-test 10 passed |
+| `node scripts/check-i18n.mjs` | 0 errors in the three text files against UX copy v66 |
+| `reuse lint` | compliant, 2271 / 2271 files |
+| `node scripts/check-icons.mjs`; `npm run lint` in `e2e/` (covers `scripts/*.mjs`) | 0 errors; clean |
+| CI on the pull request | see the pull request; reported in the final message |
 
 Round 2 (documents only):
 
@@ -69,20 +107,30 @@ Round 2 (documents only):
 | `reuse lint` | compliant, 2257 / 2257 files |
 | Body of SPEC_v3 against SPEC_v2 (`diff` from „## 0.“ on) | 26 lines of v2 changed or replaced — the rows named in §2.1 and the six-row outline of FA-18 — and nothing else; everything else is added text |
 
-The table is completed with the final results before the pull request (round 3).
 
 ## 5. Open points
 
 | # | Point | Proposal |
 |---|---|---|
 | P1 | O-S9-1 and O-S9-8 are still „open“ in `SPRINT_09.md` | The owner's control chat records them; this task changes only its own row's documents |
-| P2 | **N1 – N7**, filled in while writing because round 1 did not ask them. **N1** after a moderator removed a statement the profile may post a new one (alternative: not for this entry). **N2** a moderator opens an unreported entry through „In der Moderation öffnen“ on S42 and the report card (alternative: the moderator reports it like anyone). **N3** the author reads a restricted item on a page of its own, S54 (alternative: status and reason on S53 only — B12 (b)). **N4** the release check refuses a build with ⚖️ markers (alternative: a manual release step). **N5** the declaration of a statement and the rights confirmation of a file are required and not stored, as the consent confirmation of Flow E (alternative: store the time and the text version — a question for O-4 either way). **N6** S83 shows no consent record (SPEC O-41). **N7** the author of an experience report a moderator withdrew can still withdraw the consent, which purges the text (alternative: only the account deletion purges) | Recommended as written; the owner confirms or changes each with the approval |
-| P3 | The Directory's public reads must show counter-statements the Moderation module owns, and the Directory may not reference Moderation (`ARCH §4.3`) | An interface in `Directory.Contracts` that Moderation implements, as `IEntrySourceAuthorizer`; round 3 writes it as a numbered ARCHITECTURE proposal |
+| P2 | *Closed: confirmed „as written“ by the owner on 2026-12-17 (SPEC v3.1-1).* **N1 – N7**, filled in while writing because round 1 did not ask them. **N1** after a moderator removed a statement the profile may post a new one (alternative: not for this entry). **N2** a moderator opens an unreported entry through „In der Moderation öffnen“ on S42 and the report card (alternative: the moderator reports it like anyone). **N3** the author reads a restricted item on a page of its own, S54 (alternative: status and reason on S53 only — B12 (b)). **N4** the release check refuses a build with ⚖️ markers (alternative: a manual release step). **N5** the declaration of a statement and the rights confirmation of a file are required and not stored, as the consent confirmation of Flow E (alternative: store the time and the text version — a question for O-4 either way). **N6** S83 shows no consent record (SPEC O-41). **N7** the author of an experience report a moderator withdrew can still withdraw the consent, which purges the text (alternative: only the account deletion purges) | Confirmed |
+| P3 | The Directory's public reads must show counter-statements the Moderation module owns, and the Directory may not reference Moderation (`ARCH §4.3`) | §11 A7, with its options |
 | P4 | SPEC O-40: a restriction can be left behind by withdrawing and publishing anew | Owner, before the pilot |
 | P5 | The second host name for files, the volume and D14 are O-S9-9 (S9-18) | Unchanged; SPEC names the setting only |
-| P6 | Estimates: S54 (N3) and the statement list on S53 are more than the sprint rows assumed | Round 3 re-estimates S9-12 – S9-22 |
+| P6 | Estimates: S54 (N3) and the statement list on S53 are more than the sprint rows assumed | §14 |
+| P7 | **The ⚖️ marker as shown (F9).** The approved marker text starts with „⚖️“; the i18n check strips a leading „⚖️“, as for every ⚖️ text. Shown is „Text folgt nach der rechtlichen Prüfung.“ (which also settles S9-30 P6: Roboto has no ⚖️ glyph) | (a) **keep** — recommended: one rule for all ⚖️ texts, no script change, the release check looks for the sentence; (b) show the glyph: change `check-i18n.mjs` for these keys and add a glyph to the font subset |
+| P8 | **Where the statement list sits in the DOM** (S9-30 P3) | (a) **inside the entry's `<article>`** on S41 and S83, a page section on S42 — recommended and written into Handoff §3.5: a screen reader meets the statements as part of their entry; (b) a sibling after the article, as the frames draw it |
+| P9 | **TESTING** — §10, T1 – T13 | The owner accepts or changes each; S9-12 writes the accepted wording into the next TESTING version when it flips its invariants |
+| P10 | **ARCHITECTURE** — §11, A1 – A13; A2 and A7 carry options | As P9; A7 before S9-16, A2 before S9-18 |
+| P11 | **`@spec` tags** — §12 | (a) recommended |
+| P12 | **`CLAUDE.md`** — §13: 38 156 characters, 156 over its limit; nothing added | S9-23 moves the two bullets named there; until then no step-7 task adds a rule |
+| P13 | **Estimates** — §14: + 7.5 points for S9-12 – S9-22, and the release check for the ⚖️ markers (N4) is in no row | The owner changes the rows named in §14 or cuts as the cut line says |
+| P14 | S9-30: the header shows an active item on S81 – S83 in the frames (P5), K2 has no property for the link text (P7), defects of existing Figma components (P8), `pa-counter-statement` and `pa-file-field` have no documentation link (P11) | Figma to-dos for the tasks that build the components (S9-17, S9-19); in code no navigation item is current on S82 and S83 (Handoff §5.3) |
+| P15 | `errors.forbidden.body` on S82 and S83 names the role „Verwalten“ of an organisation, as on S81 today (§6.10, shown to the owner and approved unchanged) | A text of its own for platform-role pages would be a UX copy change for S9-15, if wanted |
 
 ## 6. For approval: UX copy keys with their German wording
+
+*Approved by the owner on 2026-12-17 „as proposed“; written into `ux_copy_procureaccess_v66.md` (§2.2). Kept as the record of what was approved.*
 
 To be written into the next UX copy version exactly as approved. **⚖️M** in the text column stands for the marker text of SD38 — proposed as `⚖️ Text folgt nach der rechtlichen Prüfung.` followed by the placeholders the text will carry, so that a build can be tested with it; no ⚖️ text is worded here. Placeholders follow G11. „(reuse)“ names an existing key that is used unchanged.
 
@@ -328,6 +376,8 @@ Open point O10 of the UX copy closes with the new version; S90's row of the inve
 
 ## 7. For approval: Handoff §5.3 descriptions
 
+*Approved by the owner on 2026-12-17 „as proposed“; written into Handoff 1.70 with the corrections of S9-30 that §3 no. 8 lists. Kept as the record of what was approved.*
+
 Every screen is built from Angular Material defaults, the foundations and the patterns named; none has a Figma frame. Widths, focus and announcements follow the pattern unless stated.
 
 ### 7.1 S90 „Eintrag melden“ (dialog)
@@ -382,6 +432,8 @@ S13 dialog rules: title `projects.detail.external.title` (first focus); `pa-noti
 2. **Statement block** (a small shared component, working name `pa-counter-statement`; not a K-component): an outlined card inside the entry's content column (`outline-variant`, corner-medium, surface-container-low, padding md), heading `statement.title` (title-small; the level is an input), `common.date.published`, `statement.aboutVersion` when it applies, the text as paragraphs (body-medium, line breaks kept, no links), then „Stellungnahme melden“ (text button). It looks the same under entries of every origin and carries no colour of its own.
 
 ## 8. For approval: Figma mapping rows
+
+*Approved by the owner on 2026-12-17; superseded in part by S9-30, which drew S83, the decision dialog, the two components and further frames of S41, S42 and S55 — the mapping 1.50 carries their node IDs, and names the screens that stay without a frame.*
 
 No new frame. The mapping gains, in its sentence „Screens without a frame (Handoff §5.3) have no row and no `@figma` tag“, the screens and dialogs of step 7 with their planned paths (confirmed by the task that builds each):
 
@@ -455,3 +507,87 @@ Existing rows that gain a note: K2 `pa-documentation-signal` (the report inputs 
 | H2 | Data export | gains reports and statements | §8.4 |
 | I1 | Change history: (a) start clean; (b) carry over | (a) | header |
 | I2 | IDs | FA-18 – FA-21; S90, S91, S82, S83, S84 (S54 added, N3) | §5, §6 |
+
+## 10. Round 3: proposals for TESTING (no invariant flipped)
+
+Checked: TESTING §4 MOD-01 – MOD-06, TEN-07, SEC-04, SEC-05, ARC-04, API-05, EXP-05, TEN-06 (V655), §7.3 J6 and §9 step 7 against SPEC FA-18 – FA-21. Each proposal names today's wording, what SPEC decides and the proposed wording. The task that flips an invariant writes the accepted wording into the next TESTING version (the „First in“ column).
+
+| # | Where | Today | Proposed | First in |
+|---|---|---|---|---|
+| T1 | **MOD-01** | `Published → Flagged → UnderReview → (Published \| Restricted \| Withdrawn)`; all others fail | „`PublishedEntry.State` allows only the transitions of SPEC FA-18 „States“: `Published → Flagged` (the first open report); `Flagged → UnderReview` and `Published → UnderReview` (a moderator begins the review); `UnderReview → Published \| Restricted \| Withdrawn`; `Restricted → Published \| Withdrawn`; and `→ Withdrawn` from every other state (the author, the account deletion). Nothing leaves `Withdrawn`; all others fail“ — U. Reason: K2 (reinstatement, a case without a report), and the withdrawal from every state is built since S8-11 | S9-12 |
+| T2 | **MOD-02** | Each action (restrict, withdraw, reinstate) changes only the state and appends a `ModerationAction` | „Each moderation action — begin review, leave visible, restrict, withdraw, reinstate; leave or remove a counter-statement — changes only the state of its item and appends exactly one `ModerationAction`; a decision closes the open reports of the item with their outcome in the same transaction; an integration test runs every action and compares the entry's version rows before and after“ (R-MOD-09) | S9-13; the statement actions S9-16 |
+| T3 | **MOD-03** | unchanged | No change. Its test also covers a row that names a statement | S9-13 |
+| T4 | **MOD-04**, **MOD-06** | deferred parts „step 7“ | No new wording. Due parts: the moderation endpoints delete no row (MOD-04); a report, a statement and an action store the version shown, and a republication keeps a `Restricted` state (MOD-06; R-MOD-10) | S9-12, S9-13, S9-16 |
+| T5 | **MOD-05** | A counter-statement is returned alongside its entry, never replacing it — C | „… never replacing it; the entry's signals, counts and order are the same with and without statements; a statement that is withdrawn or removed, and every statement of a hidden entry, is in no public answer“ — C, I (R-CST-04, R-CST-07) | S9-16 |
+| T6 | **TEN-07** | only by profiles of kind vendor or auditor | „Counter-statements may only be posted under a vendor or auditor profile of the caller, only on a visible entry of „Unabhängige Angaben“, never under the profile the entry was published under, and at most one published statement per profile and entry“ (R-CST-03) | S9-16 |
+| T7 | **SEC-04** | disallowed MIME types or extensions and files above the cap are rejected; generated names; attachment; restrictive CSP | „Uploads: only `.pdf`, `.odt` and `.docx` whose extension, declared type and file signature name the same allowed type, at most the 🔧 size cap, are stored — under a generated name, outside the web root; a download is served only from the separate origin, for a version of a visible entry, with `Content-Disposition: attachment`, `nosniff`, the sandbox CSP and `no-store`, and that origin sets and reads no cookie“ (R-REP-02, R-REP-06, R-REP-07) | S9-18 |
+| T8 | **SEC-05** | only from authenticated Flow E submitters | „Uploads are only accepted from a signed-in user with a confirmed address who holds a vendor or auditor profile; an upload can be named only by the account that sent it and only in a vendor publication; an upload no version names is deleted after 🔧 `Uploads:OrphanAfter`“ (R-REP-03; D14 boundary) | S9-18 |
+| T9 | **API-05** | „… reports, counter-statements …“ | Names the three policies of SPEC §7.3 — content report, counter-statement, attachment upload, each per signed-in user — with one test each | S9-12, S9-16, S9-18 |
+| T10 | **EXP-05** | „Active without the file-store part“ | The file-store part becomes due: the anonymous export writes no file to the store (R-REP-10) | S9-18 |
+| T11 | **ARC-04**, **TEN-06** | unchanged | ARC-04: no new wording; its test names the interface of §11 A3. TEN-06: the test of V655 lists the routes of SPEC §8.34 for `Moderator`, and none of them accepts `PlatformAdmin` alone (R-MOD-06) | S9-12 |
+| T12 | **J6** (§7.3) | report → moderator restricts → vendor posts counter-statement → both visible | „report an entry → the moderator begins the review and restricts it → the public gets 404, the author sees the status with the reason (S54) → the moderator reinstates it → a vendor posts a counter-statement → entry and statement are both visible“ (SD30, K1 (a); R-CST-07) | S9-14 (report), S9-15, S9-17 (complete) |
+| T13 | **New invariants** (three, numbers free: MOD-07 – MOD-09) | – | **MOD-07** „A reported entry (`Flagged`, `UnderReview`) is the same in every public answer as before the report: no field, count, order or header differs“ — C (R-MOD-04). **MOD-08** „A `Restricted` entry is in no public answer, count, search or comparison; its counter-statements and its file answer as if they did not exist (404); its product identity stays in the identity matches“ — I (R-MOD-11, R-CST-07, R-REP-07). **MOD-09** „No answer outside the moderation endpoints, no e-mail and no log line above `Debug` holds a report's description, and no answer at all names a reporter“ — I, sentinel (R-MOD-08; PRV-04). §9 step 7 then lists MOD-01 – MOD-09, TEN-07, SEC-04, SEC-05, ARC-04, API-05 and the deferred parts of DIR-01 (`hasReport`), PUB-13, PRV-10, EXP-05, TEN-06 | S9-12 (07), S9-13 (08, 09) |
+
+Options for T13: (a) **three new invariants** — recommended, they are the risks R3 of the sprint names; (b) the same clauses as additions to MOD-02 and MOD-05, no new IDs.
+
+## 11. Round 3: proposals for ARCHITECTURE (only what SPEC_v3 decides differently)
+
+As numbered changes for the next ARCHITECTURE version; the change numbers C238 … are given by the task that writes it. A2 and A7 are design choices SPEC leaves open and carry options.
+
+| # | Section | Today | Proposed |
+|---|---|---|---|
+| A1 | §5.5 `ConformanceReport` | `Format` (VPAT 2.x EU/INT), `ReportDate`, `AttachmentId?`, `SourceUrl?` | `Format` (`VpatEu`, `VpatInt`, `VpatWcag`, `Vpat508`, `Other`), `FormatName?` (required with `Other`, ≤ 120), `ReportDate`, and exactly one of `AttachmentId` and `SourceUrl`. A child of the version, so immutable (`ImmutableTypes`); „keep“ in a republication names the same attachment in the new version (R-REP-01, R-REP-04) |
+| A2 | §5.5, new: the uploaded file | – | An entity for the file: id, a random public token, the generated stored name, MIME type, size, the uploading account, the upload time. **Options:** (a) **the entity in Directory, the store behind an interface in `Platform.Contracts`** with a file-system implementation in Platform — recommended: the report is Directory's, the store is infrastructure the backup and the anonymous-export test (EXP-05) know; (b) entity and store both in Directory. The orphan clean-up runs as a hosted service like the log retention (one instance) |
+| A3 | §5.5 `PublishedEntry.State`, §4.3 „Moderation only reads and state-transitions Directory entries“ | the chain of MOD-01 | The transitions of T1. The „designated API“ of ARC-04 is one interface in `Directory.Contracts` that Directory implements and only Moderation calls: flag, begin review, restore, restrict, withdraw — each returns whether the state allowed it — and the read a case needs (the entry's card data in its current version, also for a hidden entry) |
+| A4 | §5.6 `ContentReport` | `PublishedEntryId`, `PublishedEntryVersionId?`, `ReporterUserId?`, `Reason`, `Description`, `State`, `CreatedAt` | + `CounterStatementId?` (a report names an entry **or** a statement), `Reason` with the five values of SPEC §8.33, `State` `Open` / `Closed`, `Outcome?` (`Kept`, `Hidden`, `WithdrawnByAuthor`), `ClosedAt?`; at most one open report per reporter and item; `ReporterUserId` is emptied by the account deletion (R-MOD-16) |
+| A5 | §5.6 `CounterStatement` | `PublishedEntryId`, `PublishedEntryVersionId?`, `AuthorContributorProfileId`, `TextDe`, `PublishedAt` | + `State` (`Published`, `Withdrawn`, `Removed`) and `EndedAt?`; at most one `Published` statement per entry and profile; never changed after publication (R-CST-03, R-CST-06, R-CST-08) |
+| A6 | §5.6 `ModerationAction` | `PublishedEntryId`, …, `Action`, `ReasonDe` | + `CounterStatementId?`; `Action` with `BeginReview`, `Keep`, `Restrict`, `Withdraw`, `Reinstate`, `KeepStatement`, `RemoveStatement`; `ReasonDe` empty only for `BeginReview` (R-MOD-09) |
+| A7 | §4.3: how a directory read shows statements | not said; Directory may not reference Moderation | **Options:** (a) **an interface in `Directory.Contracts` that Moderation implements** (the published statements for a set of visible entry ids), called by the product-page and entry-detail reads; two queries, no join across contexts; the dependency table stays as it is — recommended, the pattern of `IEntrySourceAuthorizer`; (b) `CounterStatement` moves into Directory — simpler reads, but §4.3, §5.6 and MOD-05 change and the Moderation module shrinks to reports and the log; (c) a public statements endpoint of Moderation the client calls beside the entry — two requests and two cache ages per page. With (a) the statements are part of the cached public answers, so a new or removed statement shows within the cache age of SPEC §8.14, §8.15 |
+| A8 | §7.2 endpoint map | two lines: `…/reports`, `…/counter-statements` | The endpoints of SPEC §8.33 – §8.38 |
+| A9 | §7.3 | `hasConformanceReport`, `reportFormat`, `reportDate` flat in `documentation` | `documentation.conformanceReport` as SPEC §8.37 (absent without a report); `statements[]` beside the entry as SPEC §8.35; the search's `hasReport` |
+| A10 | §9.1 | „step 7 brings the moderation endpoints with their policy“ | The policy for `moderation:review` is the role `Moderator` alone — `PlatformAdmin` does not include it (R-MOD-06); grants and revocations of a platform role are appended to the administration log (R-MOD-18, TD-43); a client that gets a 403 asks the session probe and takes over the roles it answers (#488, SD37) |
+| A11 | §9.2 | „report submission, counter-statements“; uploads: „PDF, ODF, OOXML“ | The three policies of SPEC §7.3; uploads as T7 and T8 — three types with the signature check, the token address on the separate origin, bound to the account, the orphan clean-up. D14 unchanged |
+| A12 | §9.3, §9.7, §10, §10.4 | – | The data export gains the user's reports and statements; the deletion rules of R-MOD-16; the 🔧 settings of step 7 (SPEC §7.6, §8.39 and FA-20); the second host name per environment and the file volume in the nightly backup (O-S9-9) |
+| A13 | §12 step 7, §16.5 | „Content reports, counter-statements, moderation log …, ACR upload“ | Step 7 names the advice note and the external directories too; §16.5 mirrors SPEC O-40 – O-45 |
+
+## 12. Round 3: the `@spec` references
+
+87 client files carry `@spec docs/SPEC_v2.md R-…` (88 name the file in a comment). `SPEC_v2.md` stays in `docs/` as the second-newest version, so no tag is dead today; it becomes dead with `SPEC_v4.md`. `CLAUDE.md` §2 already has the rule: „a code comment names a versioned file by its pattern“.
+
+| Option | What | For | Against |
+|---|---|---|---|
+| (a) **Pattern, in one mechanical pull request — recommended** | `@spec docs/SPEC_v2.md` → `@spec docs/SPEC_v*.md` in the 88 files; no rule changes, because §2 has it; a new tag follows the pattern | Never again; follows the existing rule; requirement IDs are stable across versions | 88 files touched once; not in this pull request (documents only) — proposed for S9-22 or S9-23, on a quiet `main` |
+| (b) Rename to `docs/SPEC_v3.md` | the same files | Names the version that holds the requirement | Repeats with every SPEC version; against the §2 rule |
+| (c) Leave | – | Nothing to do | 87 tags name the older of two versions; step-7 files would name v3 beside them |
+
+No change of `CLAUDE.md` is needed for (a). The task prompt asked for the choice „in this pull request or the rule“; this pull request renames nothing.
+
+## 13. Round 3: room in `CLAUDE.md`
+
+`CLAUDE.md` has 38 156 characters, 156 over its limit of 38 000. This task adds nothing and moves nothing: the sprint's Definition of done gives `CLAUDE.md` to S9-23, and TD-135 names what moves. Proposed for S9-23, before any step-7 rule is added:
+
+| Move | From | To | Room |
+|---|---|---|---|
+| The details of the bullet „E2E“ (§3; 1 005 characters), leaving two lines: axe only through the helper in both appearances; the seeded users are shared | `CLAUDE.md` §3 | `docs/codebase/quality.md` | ≈ 750 |
+| The details of the bullet „Session (S5-29)“ (757 characters), leaving one line that names `SessionCookieEvents.ValidatePrincipal` and `SessionLimits` | `CLAUDE.md` §3 | `docs/codebase/accounts.md` | ≈ 550 |
+
+That gives ≈ 1 150 characters under the limit. Rules step 7 will want there (≈ 600 characters, written by the task that builds each): Directory shows statements only through its contract interface (A7); only the designated interface changes an entry's state (ARC-04); files only through the store, never under the web root; a ⚖️ key of step 7 is never worded.
+
+## 14. Round 3: re-estimate of S9-12 – S9-22 against SPEC_v3
+
+| Task | Row | Now | Why |
+|---|---|---|---|
+| S9-12 | 4 | **4** | Adds `Published → UnderReview`, `own-content` and `report-exists`, the new-case e-mail and its 🔧 address; the report of a **statement** moves to S9-16, where statements exist |
+| S9-13 | 4 | **5.5**, split proposed: **13a** decisions, log, closing of reports, the four ⚖️ e-mails with `authorNotified` / `reportersNotified` (3); **13b** the visibility duties, the author's read §8.36 for S54, the reason on S53, account deletion and data export, N7 (2.5) | „Begin review“ and „leave visible“ are actions too; reports get outcomes; S54 needs a read of its own; R-MOD-16 is larger than „the moderation records of a deleted account“ |
+| S9-14 | 2 | **2** | Unchanged; the action stands on S42 and the report cards, not on S41's entry cards |
+| S9-15 | 3 | **4.5**, split proposed: **15a** S82, S83, the decision dialog, the guard and the menu entry (3); **15b** S54, the restricted and moderator-withdrawn states on S53, the notices on S34 and S32 (1.5) | S54 is a new page (N3); two lists on S82; frames exist for S83 and the dialog |
+| S9-16 | 2 | **4** | A state with withdraw and remove; reporting and moderating a statement (cases, two actions); two e-mails; the read interface of A7; statements in the account deletion, the data export and the list of S53 |
+| S9-17 | 3 | **4** | `pa-counter-statement`, the count in the entry row, S91, „Meine Stellungnahmen“ with its withdrawal dialog, the statement case on S83; J6 is two steps longer (reinstate first) |
+| S9-18 | 5 | **5** | The link as an alternative, the upload before the publication with its clean-up, the signature check and keep / replace / remove are added; the estimate was the largest already. Stays first to move at the cut line |
+| S9-19 | 3 | **3.5** | `pa-file-field` as a shared component with five states; the choice of three modes and the update choice; K2 with two link forms |
+| S9-20 | 3 | **3** | S84 is a dialog instead of menu links; both settings are served by the API (§8.39) |
+| S9-21 | 2 | **2** | Unchanged: R-MOD-18, #488 as SD37 decides, TD-103; #544 is decided (R-AUTH-07) |
+| S9-22 | 1.5 | **2.5** | The release check for the ⚖️ markers (N4, R-MOD-17) is in no row and fits here; three more invariants if T13 (a) is accepted |
+| **Sum** | **32.5** | **40** | **+ 7.5** |
+
+**Rows of `SPRINT_09.md` that would change:** the task rows S9-12 (text), S9-13, S9-15, S9-16, S9-17, S9-19, S9-22 (text and points; S9-13 and S9-15 as two rows each if the split is taken), S9-14 (text: „and on S41's entry cards if SPEC_v3 says so“ → the report cards of S41); the row of S9-11 and the Definition-of-done line „M7 documents“ (done with this pull request and #602); „Planned load“ (51.5 → 59 points, 76 % → 87 % of the assumed capacity; M7.1 13 → 16, M7.2 5 → 8, M7.3 8 → 8.5, M7.7d 3.5 → 4.5); the cut line (M7.3 is then 8.5 points; with 59 points committed the owner may want it to move to sprint 10 from the start); the dependencies (S9-14: the statement report after S9-16; S9-16 after the choice A7; S9-18 after the choice A2); the order of part 2 if the splits are taken (S9-13a → S9-13b; S9-15a after S9-13a, S9-15b after S9-13b); the owner decisions O-S9-1 and O-S9-8 (taken). `TASK_PROMPTS.md`: the prompts of the same tasks; its note that SPEC_v3 wins already covers the differences.

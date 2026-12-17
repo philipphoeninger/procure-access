@@ -17,3 +17,5 @@ The reflow specs (A11Y-09 with axe in both appearances) split by area into `e2e/
 The German guide for the tester's manual accessibility pass extended to M6, `docs/a11y_pruefanleitung_v2.md`: part C on the dev stack's test directory (S40 – S42, S35, S36, S50 – S53, S55, S81, „Merken“) and a section for the owner with the open points of TD-49 (S9-09, §2.180).
 
 No known vulnerability: alerts 20 (ASP.NET Core Identity, with the 10.0.16 servicing set) and 22 (css-what) fixed, and the Dependabot batch merged — SDK 10.0.405, Playwright 1.66.0, Angular 22.3.3, material-symbols 0.51.0 with its icon subset (S9-01, §2.181).
+
+Migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) is specified, not built: `SPEC_v3.md` FA-18 – FA-21, the texts in the UX copy (⚖️ texts as placeholders), the screens in the Handoff and the Figma mapping with the frames of the page „M7 (Entwurf)“; the new texts of the existing areas are already in `de.json` and the e-mail texts, unused (S9-11, §2.182).

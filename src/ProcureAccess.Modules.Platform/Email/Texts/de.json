@@ -38,6 +38,42 @@
         "subject": "Ihr Produktvorschlag",
         "body": "Guten Tag,\\n\\nwir konnten „{{product}}“ nicht ins Produktverzeichnis aufnehmen. Begründung: {{reason}}\\n\\nWenn Sie Fragen haben, schreiben Sie uns über die Kontaktseite."
       }
+    },
+    "moderation": {
+      "newCase": {
+        "subject": "Neue Meldung im Produktverzeichnis",
+        "body": "Guten Tag,\\n\\nim Produktverzeichnis wurde ein Inhalt gemeldet: {{kind}} zu „{{product}}“.\\n\\nFall öffnen:\\n{{link}}"
+      },
+      "restricted": {
+        "subject": "Text folgt nach der rechtlichen Prüfung.",
+        "body": "Text folgt nach der rechtlichen Prüfung. {{product}} {{reason}} {{contact}} {{link}}"
+      },
+      "withdrawn": {
+        "subject": "Text folgt nach der rechtlichen Prüfung.",
+        "body": "Text folgt nach der rechtlichen Prüfung. {{product}} {{reason}} {{contact}}"
+      },
+      "reinstated": {
+        "subject": "Text folgt nach der rechtlichen Prüfung.",
+        "body": "Text folgt nach der rechtlichen Prüfung. {{product}} {{reason}} {{link}}"
+      },
+      "reportClosed": {
+        "subject": "Text folgt nach der rechtlichen Prüfung.",
+        "body": {
+          "kept": "Text folgt nach der rechtlichen Prüfung. {{product}}",
+          "hidden": "Text folgt nach der rechtlichen Prüfung. {{product}}",
+          "withdrawnByAuthor": "Text folgt nach der rechtlichen Prüfung. {{product}}"
+        }
+      }
+    },
+    "statement": {
+      "published": {
+        "subject": "Neue Stellungnahme zu Ihrem Eintrag",
+        "body": "Guten Tag,\\n\\nzu Ihrem Eintrag zu „{{product}}“ wurde eine Stellungnahme veröffentlicht, unter dem Namen „{{displayName}}“. Sie steht direkt unter Ihrem Eintrag:\\n{{link}}\\n\\nIhr Eintrag bleibt unverändert."
+      },
+      "removed": {
+        "subject": "Text folgt nach der rechtlichen Prüfung.",
+        "body": "Text folgt nach der rechtlichen Prüfung. {{product}} {{reason}} {{contact}}"
+      }
     }
   }
 }
