@@ -15,3 +15,5 @@ The indicator queries of step 6 — published against private workspace entries,
 The reflow specs (A11Y-09 with axe in both appearances) split by area into `e2e/reflow/<area>.spec.ts` with their helpers in `e2e/support/reflow.ts`, the same 57 tests per browser project (S9-07, §2.179).
 
 The German guide for the tester's manual accessibility pass extended to M6, `docs/a11y_pruefanleitung_v2.md`: part C on the dev stack's test directory (S40 – S42, S35, S36, S50 – S53, S55, S81, „Merken“) and a section for the owner with the open points of TD-49 (S9-09, §2.180).
+
+No known vulnerability: alerts 20 (ASP.NET Core Identity, with the 10.0.16 servicing set) and 22 (css-what) fixed, and the Dependabot batch merged — SDK 10.0.405, Playwright 1.66.0, Angular 22.3.3, material-symbols 0.51.0 with its icon subset (S9-01, §2.181).
