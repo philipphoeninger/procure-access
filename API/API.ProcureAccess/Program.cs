@@ -18,54 +18,9 @@ if (IdentityAccessModule.IsRolesCommand(args))
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers()
-                .AddJsonOptions(x =>
-                {
-                    x.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-                    x.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-                });
-builder.Services.AddSwaggerExplorer(builder.Configuration)
-                .AddProcureAccessApiVersionConfiguration(new ApiVersion(1, 0))
-                .AddPostgreSQLConnection(builder.Configuration)
-                .AddHttpContextAccessor()
-                .AddIdentityAuth()
-                .AddRepositories()
-                .AddDataServices()
-                .AddLocalization(options => options.ResourcesPath = "Resources");
-
-// Module projects (ARCHITECTURE §4.3). Platform holds time, logging with retention, usage events,
-// the health checks (S2-07) and Problem Details (S2-10); IdentityAccess the Data Protection key
-// store (S3-24), the session and, since S6-10, the users with ASP.NET Core Identity; Catalog its
-// database context (S3-12), Workspace the procurement projects (S6-11). E-mail (S5-11) is registered only here, not in
-// the command hosts, which send none. The others register nothing yet: the legacy
-// code in API, DAL, MODELS and SERVICES moves into them with the migration step that replaces it
-// (S2-06, owner decision O-S2-1).
-builder.Services.AddPlatformModule(builder.Configuration)
-                .AddPlatformEmail(builder.Configuration, builder.Environment)
-                .AddIdentityAccessModule(builder.Configuration, builder.Environment)
-                .AddCatalogModule(builder.Configuration)
-                .AddConfiguratorModule(builder.Configuration)
-                .AddExportModule(builder.Configuration)
-                .AddDirectoryModule(builder.Configuration)
-                .AddWorkspaceModule(builder.Configuration)
-                .AddModerationModule();
-
-// The movable clock of the E2E stack, only in Development and E2E when the stack switches it on
-// (S5-30; TESTING §3.3); after the modules, so it replaces Platform's TimeProvider
-builder.Services.AddTestClockIfAllowed(builder.Configuration, builder.Environment);
-
-// Legacy logging wrapper of the legacy controllers; Serilog itself is set up by the Platform module
-builder.Services.RegisterLoggingInterfaces();
-
-// Configure localization
-builder.Services.Configure<RequestLocalizationOptions>(options =>
-{
-    var supportedCultures = new[] { "en", "de" };
-
-    options.SetDefaultCulture("de")
-        .AddSupportedCultures(supportedCultures)
-        .AddSupportedUICultures(supportedCultures);
-});
+// Every service of the API in one call, so a unit test can build the same container with scope
+// validation (#589, S9-02)
+builder.Services.AddProcureAccessApi(builder.Configuration, builder.Environment);
 
 Console.WriteLine($"Environment: {builder.Environment.EnvironmentName}");
 

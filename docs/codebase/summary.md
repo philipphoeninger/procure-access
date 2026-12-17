@@ -17,3 +17,5 @@ The reflow specs (A11Y-09 with axe in both appearances) split by area into `e2e/
 The German guide for the tester's manual accessibility pass extended to M6, `docs/a11y_pruefanleitung_v2.md`: part C on the dev stack's test directory (S40 – S42, S35, S36, S50 – S53, S55, S81, „Merken“) and a section for the owner with the open points of TD-49 (S9-09, §2.180).
 
 No known vulnerability: alerts 20 (ASP.NET Core Identity, with the 10.0.16 servicing set) and 22 (css-what) fixed, and the Dependabot batch merged — SDK 10.0.405, Playwright 1.66.0, Angular 22.3.3, material-symbols 0.51.0 with its icon subset (S9-01, §2.181).
+
+The E2E keyboard helpers fail within 5 s and name the control; a spec chooses between the controls of two layouts with `isShownInsteadOf` or `hasAccountMenu` — the cause of the three runs that hung for 300 s was a layout chosen with `isVisible()`/`count()` before the page had rendered. A unit test builds the API's service container, registered in one call (`ApiServiceRegistration`), with scope validation (S9-02, §2.182).

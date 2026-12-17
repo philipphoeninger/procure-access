@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { createOrganizationThroughApi, registerConfirmedAccount, saveListThroughApi } from '../support/accounts';
 import { DOWNLOAD_TIMEOUT } from '../support/keyboard';
-import { accountMenuButton, signInThroughApi } from '../support/session';
+import { accountMenuButton, hasAccountMenu, signInThroughApi } from '../support/session';
 import { E2E_ORGANIZATION, ORG_OWNER, TEST_USER_PASSWORD } from '../support/users';
 
 /**
@@ -23,7 +23,7 @@ const REASON = 'Das Löschen ist erst möglich, wenn Sie Ihre E-Mail-Adresse gen
 
 /** Opens S61 through „Konto“ in the menu „Konto“, or in the compact menu on a narrow screen. */
 async function openAccount(page: Page): Promise<void> {
-  if (await accountMenuButton(page).isVisible()) {
+  if (await hasAccountMenu(page)) {
     await accountMenuButton(page).click();
     await page.getByRole('menuitem', { name: 'Konto', exact: true }).click();
   } else {

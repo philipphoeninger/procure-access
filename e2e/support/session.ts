@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, type Locator, type Page } from '@playwright/test';
+import { isShownInsteadOf } from './keyboard';
 
 /**
  * Answers the next request to `url` with 401, as after an expired session (R-AUTH-07); later ones
@@ -43,6 +44,16 @@ export async function signInThroughApi(page: Page, email: string, password: stri
  */
 export function accountMenuButton(page: Page): Locator {
   return page.getByRole('banner').getByRole('button', { name: /^Konto, angemeldet als / });
+}
+
+/**
+ * Whether the header shows the menu „Konto“ (the full header of a signed-in user) and not the
+ * compact header's „Menü“. It waits for one of the two: the full header shows the menu only once
+ * the session probe has answered, and `isVisible()` alone would take that moment for the compact
+ * layout (#584, S9-02).
+ */
+export function hasAccountMenu(page: Page): Promise<boolean> {
+  return isShownInsteadOf(accountMenuButton(page), page.getByRole('banner').getByRole('button', { name: 'Menü', exact: true }));
 }
 
 /** Opens the menu „Konto“ of the full header with the keyboard and returns the menu. */
