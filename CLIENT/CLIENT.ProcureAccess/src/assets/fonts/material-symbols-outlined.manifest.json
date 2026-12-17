@@ -1,6 +1,6 @@
 {
   "package": "material-symbols",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "icons": [
     "arrow_drop_down",
     "cancel",
@@ -11,5 +11,5 @@
     "info",
     "warning"
   ],
-  "sha256": "d8853939def1df3f30b1b7908c573081f13233188bd944c86f9b605394007079"
+  "sha256": "12f162dc65f3368373e2b91c7cabeec720953e5737bad0ce01de8a2902466d55"
 }
