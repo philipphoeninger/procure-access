@@ -10,7 +10,7 @@ import { CONFIRMED_USER, TEST_USER_PASSWORD } from '../support/users';
 /**
  * Who reaches S81 „Produktvorschläge“ (R-ADM-02; S8-23), on the real stack: the platform role
  * `PlatformAdmin` only. No seeded E2E user holds it (TESTING §6.3), so the screen itself is checked
- * with routed answers in `shell/reflow.spec.ts`; here a seeded user without the role gets „Kein
+ * with routed answers in `reflow/admin.spec.ts`; here a seeded user without the role gets „Kein
  * Zugriff“ in place and no menu entry, and an anonymous visitor the sign-in first. Nothing is
  * changed.
  */
