@@ -92,7 +92,7 @@ npx ng test                               # Vitest; watch mode in a terminal, si
 npm run test:coverage                     # single run (also in a terminal), plus coverage summary and lcov report in coverage/procure-access/ (models/ folders excluded)
 npm run lint                              # ESLint: template rules incl. accessibility + type-aware TypeScript rules (CI stage 1)
 
-# .NET SDK (S5-03): global.json pins it (10.0.404); dotnet refuses another feature band. Install: curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 10.0.404 --install-dir ~/.dotnet, then export PATH=$HOME/.dotnet:$PATH DOTNET_ROOT=$HOME/.dotnet
+# .NET SDK (S5-03): global.json pins it (10.0.405); dotnet refuses another feature band. Install: curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 10.0.405 --install-dir ~/.dotnet, then export PATH=$HOME/.dotnet:$PATH DOTNET_ROOT=$HOME/.dotnet
 # Backend tests (run from the repository root). Microsoft.Testing.Platform (global.json) needs --solution
 dotnet test --solution ProcureAccess.sln   # integration tests need a running Docker (Testcontainers starts postgres:17-alpine)
 #   coverage as in CI: add --coverlet --coverlet-output-format cobertura --coverlet-include "[API.ProcureAccess]*" (one per production assembly, see ci.yml)

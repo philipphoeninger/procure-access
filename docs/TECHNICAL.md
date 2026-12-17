@@ -47,7 +47,7 @@ ProcureAccess is a **modular monolith**: one ASP.NET Core API, one Angular singl
 | Tool | Version | Why |
 |---|---|---|
 | Docker with Compose v2 | current | The local stacks, Testcontainers for the integration tests, the backup scripts |
-| .NET SDK | **exactly the feature band of `global.json`** (10.0.404, later patches allowed) | `dotnet` refuses another band. Install beside a system SDK: `curl -sSL https://dot.net/v1/dotnet-install.sh \| bash -s -- --version 10.0.404 --install-dir ~/.dotnet`, then `export PATH=$HOME/.dotnet:$PATH DOTNET_ROOT=$HOME/.dotnet`. After an SDK update, regenerate the API's licence notices (`node scripts/check-api-notices.mjs --write`) |
+| .NET SDK | **exactly the feature band of `global.json`** (10.0.405, later patches allowed) | `dotnet` refuses another band. Install beside a system SDK: `curl -sSL https://dot.net/v1/dotnet-install.sh \| bash -s -- --version 10.0.405 --install-dir ~/.dotnet`, then `export PATH=$HOME/.dotnet:$PATH DOTNET_ROOT=$HOME/.dotnet`. After an SDK update, regenerate the API's licence notices (`node scripts/check-api-notices.mjs --write`) |
 | Node.js | **the version of `.nvmrc`** in the client and in `e2e/` | The Angular CLI refuses older versions; `nvm use` in either folder |
 | Optional | `reuse` (`pipx install reuse`), `openssl` | Licence check (`CLAUDE.md §5`); the key-ring certificate (§7.6) and the restore rehearsal (§7.5) |
 

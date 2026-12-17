@@ -38,7 +38,7 @@ project's code. Anyone who deploys an image receives them from the image's publi
 
 | Image | Used for | Note |
 |---|---|---|
-| `mcr.microsoft.com/dotnet/sdk:10.0.404` | Build stage of the API image | Pinned to `global.json`; nothing of it reaches the final image |
+| `mcr.microsoft.com/dotnet/sdk:10.0.405` | Build stage of the API image | Pinned to `global.json`; nothing of it reaches the final image |
 | `node:24.22.1-alpine` | Build stage of the client image | Nothing of it reaches the final image |
 | `axllent/mailpit:v1.33.1` | Development and E2E mail catcher (`docker-compose.dev.yml`, `docker-compose.e2e.yml`) | Development only (MIT) |
 | `mcr.microsoft.com/playwright:v1.65.2-noble` | Browser image of the E2E tests (`e2e/playwright-image/Dockerfile`) | Test tool only |
