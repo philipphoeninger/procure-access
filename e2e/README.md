@@ -26,6 +26,7 @@ Browser projects: `chromium`, `firefox`, `webkit`, `mobile-chrome` (Pixel 7), `m
 | `support/axe.ts` | `expectNoAxeViolations(page, testInfo, state)`: call it after every significant state change. WCAG 2.0/2.1 A/AA blocks; WCAG 2.2 AA is only reported. Results are attached as `axe-<state>.json` |
 | `support/axe-suppressions.ts` | The **only** place to suppress an axe violation: one rule on one selector, with an issue link and a reason. Reviewed at the end of every migration step; must be empty before the pilot |
 | `support/axe-helper.spec.ts` | Self-test of the helper and the suppression rules |
+| `reflow/` | The reflow specs (A11Y-09 with axe in both appearances): every rebuilt page at 320 × 256 CSS px, one spec per area; a new page joins the spec of its area. Shared helpers in `support/reflow.ts` (S9-07) |
 | `smoke/` | Smoke test of the stack |
 | `journeys/` | Journeys J1–J7 (TESTING §5.4). Today: `j1-configurator.spec.ts`, J1 in its current form (characterisation of the criteria filter on `/filters`; the expected criteria come from the CAT-10 fixture in `tests/ProcureAccess.Tests.Integration/Catalog/Fixtures/`) |
 
