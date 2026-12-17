@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 
 > **Sprint:** 09 · **Task:** S9-01 (0.5 points) · **Pull requests:** #573 (successor of #563), #574, #568, #569, #570, #571, #599 (successor of #572); Dependabot alerts 20 and 22; TECH_DEBT_v8 TD-120, §9.4 (Dependabot, the SDK image, `Microsoft.Extensions.Identity.Core`, material-symbols, Playwright), §9.5 (Weekly)
 > **Requirements / invariants:** none; every test level stays green; no invariant flipped, no new TESTING version
-> **Status:** done by Claude Code (2026-12-17). #573, #574, #568, #569, #570 and #571 merged by the owner one at a time (11:41 – 16:16 UTC), each rebased on the previous merge and green in CI (18/18); #599 PENDING. This pull request (protocol, CODEBASE) open, not merged. **E2E left to CI:** another session used the local E2E stack, so it was not started; CI ran the five browser jobs on every pull request of the batch.
+> **Status:** done by Claude Code (2026-12-17). #573, #574, #568, #569, #570, #571 and #599 merged by the owner one at a time (11:41 – 19:09 UTC), each on the previous merge and green in CI (18/18); afterwards no open Dependabot alert (alerts 20 and 22 `fixed`) and no open Dependabot pull request. This pull request (protocol, CODEBASE) open, not merged. **E2E left to CI:** another session used the local E2E stack, so it was not started; CI ran the five browser jobs on every pull request of the batch.
 > **Scope:** exactly the row of S9-01. No EF migration, no .NET or client code, no screen, no UI string, no new package (only new versions of existing ones).
 > **Owner decisions (2026-12-17, in the session, "as proposed"):** (1) #573 is taken, #563 is superseded by it; (2) Claude rebases each pull request with `gh pr update-branch <n> --rebase` after the owner's previous merge and pushes its fixes onto the Dependabot branch without force; (3) `CLAUDE.md` §5 keeps naming SDK 10.0.404 until S9-23 (only S9-23 changes `CLAUDE.md`).
 
@@ -45,7 +45,7 @@ Each pull request was rebased with `gh pr update-branch <n> --rebase` (decision 
 | Commit | Change |
 |---|---|
 | 8352e2af | Dependabot's commit, rebased on 267375c1 |
-| 42108d68 | `THIRD-PARTY-NOTICES.txt` regenerated (`check-api-notices.mjs --write`, SDK 10.0.404): MailKit and MimeKit.Core 5.0.0 → **5.1.0**; DataProtection.EF, Identity.EF, EF Core, EF Core Abstractions and Relational, Extensions.DependencyModel 10.0.15 → **10.0.16**; the Microsoft notice text gains an ICU section (the ICU licence, the Time Zone Database in the public domain, Google double-conversion under BSD-3-Clause) and an AMD copyright year 2020 → 2022. 38 packages |
+| 42108d68 | `THIRD-PARTY-NOTICES.txt` regenerated (`check-api-notices.mjs --write`, SDK 10.0.404): MailKit and MimeKit.Core 5.0.0 → **5.1.0**; DataProtection.EF, Identity.EF, EF Core, EF Core Abstractions and Relational, Extensions.DependencyModel 10.0.15 → **10.0.16**; the notice text that Microsoft.Extensions.DependencyModel 10.0.16 ships (the .NET runtime's third-party notices) gains an ICU section (the ICU licence, the Time Zone Database in the public domain, Google double-conversion under BSD-3-Clause) and an AMD copyright year 2020 → 2022. 38 packages |
 
 Licences from the nuspecs: MailKit 5.1.0, MimeKit.Core 5.1.0 and every Microsoft 10.0.16 package MIT; VS.Threading.Analyzers 18.13.4 MIT (analyzer, not shipped). CI 18/18 green at 42108d68; merged by the owner at 211cf091. **Alert 20 `fixed`** at 11:42 UTC; #563 closed by Dependabot.
 
@@ -83,7 +83,7 @@ CI 18/18 green at 4a0e95a9, the five E2E jobs in the 1.66.0 image; merged by the
 
 Angular 22.3.2 → **22.3.3** (cdk, common, compiler, compiler-cli, core, forms, material, platform-browser, router), CLI, build and devkit 22.3.0 → 22.3.1 (MIT; patches). No change needed. Rebased to b1abed3c on 5a32af13; CI 18/18 green; merged by the owner at a4eec5d1.
 
-### 2.7 #599 (other) — successor of #572
+### 2.7 #599 (other) — successor of #572, merged 2026-12-17 19:09 UTC
 
 marked 18.4.0 → **18.4.1** (MIT, shipped as the peer of ngx-markdown, in `3rdpartylicenses.txt`), @fontsource/roboto 5.3.0 → **5.3.1** (OFL-1.1, shipped, in `3rdpartylicenses.txt`), material-symbols 0.50.0 → **0.51.0** (Apache-2.0; the subset ships, REUSE.toml and the client Dockerfile name its licence), and the development tools @testing-library/angular 19.7.0, jsdom 31.3.0, prettier 3.10.3, eslint 10.17.0, typescript-eslint 8.75.0 (MIT).
 
@@ -92,7 +92,7 @@ marked 18.4.0 → **18.4.1** (MIT, shipped as the peer of ngx-markdown, in `3rdp
 | 51df9c1e | Dependabot's commit on a4eec5d1 (recreated, F11) |
 | d483ae42 | `scripts/subset-material-symbols.sh`: `material-symbols-outlined.woff2` from 0.51.0, the same 8 icons, 5 812 → 5 836 bytes; the manifest names 0.51.0 and the new hash |
 
-PENDING: CI at d483ae42; merge.
+CI 18/18 green at d483ae42 on a4eec5d1; merged by the owner at c64aaf78 (19:09 UTC).
 
 ### 2.8 This branch
 
@@ -104,14 +104,14 @@ Checklist of CLAUDE §6.7 over the commits on the Dependabot branches and this b
 
 | Finding | Sorting |
 |---|---|
-| Shipped changes: the ASP.NET Core and EF Core 10.0.16 servicing set (security fix of alert 20), MailKit and MimeKit.Core 5.1.0 (minor), Angular 22.3.3 (patches), marked 18.4.1 and @fontsource/roboto 5.3.1 (patches), the icon font from material-symbols 0.51.0. Licences unchanged; no new package in either image; the API notices gain only the ICU text of Microsoft's own notice | — |
+| Shipped changes: the ASP.NET Core and EF Core 10.0.16 servicing set (security fix of alert 20), MailKit and MimeKit.Core 5.1.0 (minor), Angular 22.3.3 (patches), marked 18.4.1 and @fontsource/roboto 5.3.1 (patches), the icon font from material-symbols 0.51.0. Licences unchanged; no new package in either image; the API notices gain only the ICU text of the .NET runtime's third-party notices that Microsoft.Extensions.DependencyModel ships | — |
 | EF Core 10.0.16: no model change in any of the seven contexts (`has-pending-model-changes`), full .NET suite green | — |
 | `ClockedUserManager`: its base methods are unchanged between the two versions (F4); the lockout tests of SEC-11 ran green in the suite | — |
 | SDK 10.0.405: same feature band (4xx), `rollForward: latestPatch` unchanged; CI built, tested and generated the notices with it. A developer machine with only 10.0.404 can no longer build the repository; `TECHNICAL.md` §2 names the install line | Open point 2 |
 | The icon subset: same icon list, the font changed by 24 bytes; the icons render from the same code points (E2E with axe in both appearances green) | — |
 | a11y: no screen changed; Angular Material 22.3.3 and the font are covered by the five E2E jobs with axe in both appearances | — |
 
-No correctness or security finding that affects current behaviour.
+Review with `engineering:code-review` over the four commits on the Dependabot branches (42108d68, ed8f8615, 4a0e95a9, d483ae42) and this branch, with the protocol's claims checked against the repository and GitHub (who closed #563 and #572, where the ICU text of the notices comes from, where the licence of the icon subset is named): one precision fixed in this protocol (the ICU text belongs to the notices that Microsoft.Extensions.DependencyModel ships). No correctness or security finding that affects current behaviour.
 
 ## 4. Checks
 
@@ -132,11 +132,12 @@ No correctness or security finding that affects current behaviour.
 | #599 locally (d483ae42): `npm ci`, `npm ls`, `npm audit`, `check-icons` and its self-test, lint, `ng test`, `build:release`; marked and @fontsource/roboto in `3rdpartylicenses.txt` | Green; 0 vulnerabilities; 11/11; 1709/1709; MIT, OFL-1.1 |
 | Licences of every new version (nuspec, `npm view … license`) | MIT, Apache-2.0, BSD-2-Clause, OFL-1.1 — all allowed (CLAUDE §10) |
 | CI at the merged heads, each on the previous merge: #573 42108d68, #574 b6293d46, #568 ed8f8615, #569 4fa6ee57, #570 4a0e95a9, #571 b1abed3c | 18/18 green each |
-| CI #599 at d483ae42 | PENDING |
-| GitHub after the last merge: open Dependabot alerts, Dependabot pull requests older than a week | PENDING |
-| `main` after the batch: `npm audit --package-lock-only` (client, `e2e/`), `dotnet list ProcureAccess.sln package --vulnerable --include-transitive` | PENDING |
-| This branch: `check-invariants`, `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images` | PENDING |
-| `reuse lint-file` on the changed files (Docker; in a worktree the full `reuse lint` also scans build output) | PENDING |
+| CI #599 at d483ae42 (on a4eec5d1) | 18/18 green |
+| GitHub after #599: open Dependabot alerts, open Dependabot pull requests | 0, 0 (alert 20 `fixed` 11:42 UTC, alert 22 `fixed` 14:30 UTC; #563 and #572 closed by Dependabot) |
+| `main` c64aaf78 after the batch: `npm audit --package-lock-only` (client, `e2e/`; all and `--omit=dev`) | 0 each |
+| NuGet on `main`: NuGet audit in stage 2 of #599 (the code of c64aaf78; transitive packages included in .NET 10) — `dotnet list … --vulnerable` was not run locally, because since #568 it needs SDK 10.0.405 and the disk was kept free for the owner's demo (open point 2) | No NU1901 – NU1904, 0 warnings |
+| This branch: `check-invariants`, `check-figma-links`, `check-i18n`, `check-icons`, `check-base-images` | Green |
+| `reuse lint-file` on the changed files (Docker; in a worktree the full `reuse lint` also scans build output) | No finding |
 | E2E | Not run locally: another session used the local E2E stack; CI ran the five E2E jobs on every pull request of the batch |
 
 ## 5. Open points
