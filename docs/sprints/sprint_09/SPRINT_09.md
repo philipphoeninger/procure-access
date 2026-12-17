@@ -18,7 +18,7 @@
 
 **The pilot candidate is clean again — protected `main`, current staging, no known vulnerability, the defects sprint 08 found on the new public paths fixed, the tester's guide covering M6 — the release is prepared as far as no outsider is needed, and the directory gets what a public directory needs on its first day: entries can be reported and moderated, vendors can answer with a counter-statement, test results can carry their conformance report.**
 
-The sprint has **two parts**. Part 1 (waves 1 – 3, ≈ 13 points) is debt and release preparation and needs only the owner's decisions. Part 2 is **M7** (35.5 points) and starts with its documents: `SPEC_v3.md`, the UX copy keys and the Handoff descriptions (S9-11, attended), then one **server line in the Moderation module** with the screens following in parallel windows. Building M7 before the G-R gate changes the roadmap's order and is the owner's decision (**O-S9-1**); without it the sprint is part 1 plus whatever arrives. Six tasks wait for outside input and start on arrival.
+The sprint has **two parts**. Part 1 (waves 1 – 3, ≈ 13 points) is debt and release preparation and needs only the owner's decisions. Part 2 is **M7** (37.5 points) and starts with its documents: `SPEC_v3.md`, the UX copy keys and the Handoff descriptions (S9-11, attended) and Figma frames for the four screens that need a new design decision (S9-30, in a separate chat of the owner), then one **server line in the Moderation module** with the screens following in parallel windows. Building M7 before the G-R gate changes the roadmap's order and is the owner's decision (**O-S9-1**); without it the sprint is part 1 plus whatever arrives. Six tasks wait for outside input and start on arrival.
 
 ### Success criteria
 
@@ -29,7 +29,7 @@ The sprint has **two parts**. Part 1 (waves 1 – 3, ≈ 13 points) is debt and 
 - [ ] **M6 closed** on GitHub (#579).
 - [ ] **The tester can start on M6:** `a11y_pruefanleitung_v2.md` covers S35, S36, S40 – S42, S50 – S53, S55, S81.
 - [ ] **Release preparation (G-R):** the production deploy workflow exists and stops on today's placeholders (#480, #481, TD-105); `SECURITY.md`; Prettier decided and done.
-- [ ] **M7 documents:** `SPEC_v3.md` approved; every new screen, dialog, state, error and e-mail of M7 has its UX copy key and its Handoff description.
+- [ ] **M7 documents:** `SPEC_v3.md` approved; every new screen, dialog, state, error and e-mail of M7 has its UX copy key and its Handoff description; the counter-statement, the moderator's detail, the upload field and K2 have approved Figma frames (S9-30).
 - [ ] **Moderation (M7.1):** a signed-in user reports an entry; a `Moderator` restricts, withdraws or reinstates it; every action is in an append-only log; a restricted entry is gone from public pages within the cache age and its author sees why; **MOD-01 – MOD-04, MOD-06, ARC-04** `active`.
 - [ ] **Counter-statements (M7.2):** a vendor or auditor profile posts a statement that is shown beside the entry, never instead of it; **MOD-05, TEN-07** `active`; **journey J6** green on all five browser projects.
 - [ ] **Conformance report (M7.3):** upload in S55, download as attachment from the separate origin, the report in K2, „Mit Konformitätsbericht“ on S40; **SEC-04, SEC-05** `active`, **EXP-05** complete; the store is in the backup.
@@ -50,7 +50,7 @@ The sprint has **two parts**. Part 1 (waves 1 – 3, ≈ 13 points) is debt and 
 
 **Basis:** sprint 05 ≈ 16, sprint 06 ≈ 13, sprint 07 ≈ 12, sprint 08 ≈ 9 points per development day. The capacity is set at ≈ 8.5 per day: M7 starts without designs and keys, its server tasks carry moderation and privacy invariants, and with the required checks back every pull request waits for the full pipeline again.
 
-**Planned load:** **49.5 points committed (73 %** of the assumed capacity): G-P 9.5 (GP.g), M6 0.5 (M6.11d), G-R 3 (GR.2 part 2, GR.d 1), M7 35.5 (M7.0 3, M7.1 13, M7.2 5, M7.3 8, M7.4 1, M7.5 2, M7.7d 3.5), general 1 (documentation). No stretch. Not counted, **on arrival** (≈ 21): S7-18 (4, floating), S9-25 (1), S9-26 (≈ 5), S9-27 (≈ 3), S9-28 (≈ 5), S9-29 (3).
+**Planned load:** **51.5 points committed (76 %** of the assumed capacity): G-P 9.5 (GP.g), M6 0.5 (M6.11d), G-R 3 (GR.2 part 2, GR.d 1), M7 37.5 (M7.0 5 — SPEC_v3 3, frames 2, M7.1 13, M7.2 5, M7.3 8, M7.4 1, M7.5 2, M7.7d 3.5), general 1 (documentation). No stretch. Not counted, **on arrival** (≈ 21): S7-18 (4, floating), S9-25 (1), S9-26 (≈ 5), S9-27 (≈ 3), S9-28 (≈ 5), S9-29 (3).
 
 **Cut line:** if the server line is late at the mid-sprint check, **M7.3 moves to sprint 10 first** (S9-18, S9-19: 8 points), then S9-21. Nothing of part 1 is cut.
 
@@ -62,7 +62,7 @@ The sprint has **two parts**. Part 1 (waves 1 – 3, ≈ 13 points) is debt and 
 
 Points use the roadmap scale; task estimates add up to the package estimates of `ROADMAP_v11.md`, debt items use the register's sizes. One task ≈ one Claude Code session and, as a rule, one pull request; a task may be split if its plan shows more than one session. Order = recommended working order (Sequence below). Invariants per task are a **proposal**; Claude Code confirms them against TESTING §4 and §9 in its plan. The M7 rows are written against the outline FA-18; **S9-11 re-estimates them against `SPEC_v3.md`**.
 
-### P0 — committed (49.5 points)
+### P0 — committed (51.5 points)
 
 #### Part 1 — pilot debt (GP.g 9.5 points, M6.11d 0.5 point)
 
@@ -85,11 +85,12 @@ Points use the roadmap scale; task estimates add up to the package estimates of 
 | S9-10 | *(was S8-28)* **Production deploy workflow** (GR.2 part) per **O-S9-6**: like the staging workflow, but only for a commit with green CI, the commit named in the images and proven by the smoke check (#480), the production sender as a placeholder default with its release check (#481), base images by digest with the tag in a comment (TD-105) | 2 | #480, #481 closed; the workflow stops on today's placeholders as expected; no deployment to production |
 | S9-24 | *(was S8-29)* **`SECURITY.md`** for private vulnerability reports (S6-30 P6); **Prettier** per **O-S9-7** (TD-77): one formatting pull request on a quiet `main`, then a stage-1 check — or the config removed | 1 | `SECURITY.md` merged; Prettier enforced in stage 1 or gone; the formatting pull request changes nothing but format |
 
-#### Part 2 — M7: moderation and P1 (35.5 points; only with O-S9-1)
+#### Part 2 — M7: moderation and P1 (37.5 points; only with O-S9-1)
 
 | ID | Task | Pts | Done when |
 |---|---|---:|---|
 | S9-11 | **`SPEC_v3.md`: moderation and P1 in detail** (M7.0; process step 8 for migration step 7) per **O-S9-8**: FA-18 becomes detailed feature areas with requirements, acceptance criteria, states, limits, problem types and screen IDs; with it the proposed UX copy keys and wordings for the owner's approval, the Handoff §5.3 descriptions of the new screens and dialogs, the step-7 test plan checked, the rule for the `@spec` references (87 client files) | 3 | `SPEC_v3.md` approved and merged; the keys approved and in the next UX copy version; Handoff and Figma mapping updated; S9-12 – S9-22 re-estimated against it |
+| S9-30 | **Figma frames for the new M7 screens** (M7.0; process steps 7c, 7e, 7f): the counter-statement beside its entry on S41 and S42; the moderator's detail (the version shown and the current version, actions, log); the upload field in S55 step 2 with its states; K2 „Nachweise“ with the conformance report — each at 360 and 1280 px, with error and keyboard states where they exist; built from the library's components and variables, then design critique and accessibility review. The report dialog, the queue, the author's notices, the S40 filter, the advice note and the external directories stay without a frame (Handoff §5.3). Done in a separate chat of the owner with the Figma connection, not in Claude Code | 2 | The frames approved by the owner; critique and accessibility findings fixed or recorded; their node IDs handed to S9-11 round 3 for the Figma mapping and the Handoff |
 | S9-12 | **Moderation server 1** (M7.1): the Moderation module with its own context; `ContentReport` and the report endpoint for signed-in users (reasons, limits, rate limit); `PublishedEntry.State` with only the transitions of MOD-01, reached by Moderation only through the designated API (ARC-04); a policy of its own for `moderation:review`; the moderator's queue read | 4 | **MOD-01, ARC-04** `active`; MOD-06 for reports; report texts and reporter identities in no public answer and no log (sentinel tests); OPS-03 green for the new migration history |
 | S9-13 | **Moderation server 2** (M7.1): restrict, withdraw and reinstate, each changing only the entry's state and appending a `ModerationAction`; the log append-only; the visibility duties of the step-7 row (`Restricted` on the workspace views and S53, identity matches, the 409 that reveals a restricted entry, reinstate, the cache age); the e-mails SPEC_v3 names; the moderation records of a deleted account | 4 | **MOD-02, MOD-03** `active`, **MOD-04** complete; a restricted entry leaves public answers within the cache age; every bullet of the step-7 row ticked in the protocol |
 | S9-14 | **„Eintrag melden“** (M7.1): the report action on S42 (and on S41's entry cards if SPEC_v3 says so) with its dialog — reason, description, the version shown, sign-in with the return path kept, limit and error states, the confirmation announced | 2 | The report half of J6 green on all five browser projects; the dialog in the reflow specs with axe in both appearances |
@@ -128,7 +129,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | Phase | Days (approx.) | Tasks | Checkpoint |
 |---|---|---|---|
 | Before D1 | owner | Required checks restored (TD-118); `main` deployed to staging, the sprint-08 review done there, staging's SMTP variables checked (TD-119); disk space (TD-74); ROADMAP_v8 and v9 deleted | **Owner decisions O-S9-1 – O-S9-7 taken** |
-| Start | D1 – D2 | **S9-01** first; **S9-11** round 1 and 2 (attended); S9-02; batch S9-07, S9-09 | The questions of S9-11 answered (O-S9-8); the keys and Handoff descriptions approved |
+| Start | D1 – D2 | **S9-01** first; **S9-11** round 1 and 2 (attended), then **S9-30** (frames, separate chat); S9-02; batch S9-07, S9-09 | The questions of S9-11 answered (O-S9-8); the keys and Handoff descriptions approved; the frames approved |
 | Part 1 | D2 – D4 | S9-03, S9-08, S9-04, then S9-06, S9-05; S9-11 round 3 merged; **S9-12** starts the server line | **Mid-sprint check (end of D4):** part 1 done except S9-10; milestone M6 closed; `SPEC_v3.md` merged; a report can be sent through the API (≈ 20 points). Decide here whether M7.3 stays |
 | Part 2 | D4 – D7 | Server line **S9-12 → S9-13 → S9-16 → S9-18 → S9-22**; S9-14 after S9-12; S9-15 after S9-13; S9-17 after S9-16 and S9-15; S9-19 after S9-18; S9-20, S9-10, S9-21 beside the line | M7 exit: J6 green; the step-7 invariants active |
 | End | D8 | **S9-23**, then **S9-24** alone | `CLAUDE.md` has room; Prettier decided |
@@ -150,15 +151,16 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | S9-07 | no open branch on `e2e/shell/reflow.spec.ts` | ready at the sprint start |
 | S9-08 | O-S9-5 | decision open |
 | S9-10 | O-S9-6; S9-01 merged | decision open |
-| S9-11 | O-S9-1, O-S9-8; the owner's time for three rounds | decision open |
+| S9-11 | O-S9-1, O-S9-8; the owner's time for three rounds; round 3 after S9-30 | decision open |
+| S9-30 | S9-11 rounds 1 and 2; the owner in a separate chat | – |
 | S9-12 | S9-11 merged; S9-04 merged | – |
 | S9-13 | S9-12 | – |
 | S9-14 | S9-12; the keys of S9-11 | – |
-| S9-15 | S9-13; S9-08 (seeded Moderator) | – |
+| S9-15 | S9-13; S9-08 (seeded Moderator); S9-30 | – |
 | S9-16 | S9-13 | – |
-| S9-17 | S9-16, S9-15 | – |
+| S9-17 | S9-16, S9-15; S9-30 | – |
 | S9-18 | S9-16 (the line); O-S9-9; for staging and production a host name for the download origin (owner) | decision open |
-| S9-19 | S9-18 | – |
+| S9-19 | S9-18; S9-30 | – |
 | S9-20 | S9-11; O-S9-10 (may be "not yet") | decision open |
 | S9-21 | S9-13, S9-15; the IdentityAccess migration branch free | – |
 | S9-22 | S9-13, S9-16, S9-18 | – |
@@ -198,7 +200,7 @@ Not decisions but **owner actions before wave 1:** TD-118, TD-119, TD-74 (disk s
 
 | # | Risk | Impact | Mitigation |
 |---|---|---|---|
-| R1 | M7 starts without SPEC, keys, Handoff descriptions or Figma frames | Tasks stop for missing keys; rework | S9-11 first, attended, with the strongest model; one approved batch of keys and descriptions before any M7 code; every M7 prompt names SPEC_v3 as the source and stops where it is silent |
+| R1 | M7 starts without SPEC, keys, Handoff descriptions or Figma frames | Tasks stop for missing keys; rework | S9-11 first, attended, with the strongest model; one approved batch of keys and descriptions before any M7 code; frames for the four screens with a new design decision (S9-30), Handoff §5.3 for the rest; every M7 prompt names SPEC_v3 as the source and stops where it is silent |
 | R2 | The owner's time: three rounds of S9-11, eleven decisions, approvals, the server steps for the upload origin | Window A waits | Part 1 runs in windows B and C meanwhile and needs only O-S9-2 – O-S9-5; "as proposed" is possible for every decision |
 | R3 | Moderation changes what the public sees of other people's content | An entry is hidden or shown wrongly; a report or a reporter becomes public | Only the designated API changes the state (ARC-04); MOD-02 compares version rows; sentinel tests for report texts and identities; the strongest model for S9-12, S9-13, S9-16, S9-18, S9-22 |
 | R4 | ⚖️ Moderation, counter-statements and uploads touch legal ground (notice and reaction duties, the right of reply, liability for uploaded files) that the first question list did not cover | Rules or texts change after a review | Marked ⚖️ in SPEC_v3; texts stay placeholders; no public directory before G-R; the owner decides in S9-11 which questions go to a lawyer |
