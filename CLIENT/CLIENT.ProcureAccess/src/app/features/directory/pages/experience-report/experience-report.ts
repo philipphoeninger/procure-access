@@ -33,6 +33,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { applyServerErrors, problemDetails, problemTypeName, ServerErrorField } from '@app/core/errors/problem-details';
+import { serverFieldMessage, ServerFieldTexts } from '@app/core/errors/server-field-messages';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
 import { ProfileChooser } from '@app/features/identity/components/profile-chooser/profile-chooser';
@@ -114,7 +115,8 @@ type Field = Omit<ServerErrorField, 'labelKey'> & { message: () => TextKey | nul
  *   still offered keeps its note and its level while still allowed. The count is announced.
  * - Checked on submit only (Handoff §6.4): the summary takes the focus, each field shows its error,
  *   the page title starts with „Fehler:“. The server's field errors land at their fields
- *   (`applyServerErrors`, API-02); `consent-required` at the checkbox (U233).
+ *   (`applyServerErrors`, API-02) with German texts, never the server's sentence
+ *   (`serverFieldMessage`, #587); `consent-required` at the checkbox (U233).
  * - The send carries the consent-text version and one `clientRequestId` per page (PUB-06); a
  *   `request-conflict` takes a new one. A refused send shows `contribute.report.error.title` with
  *   `contribute.report.rateLimited`, `errors.antiforgery` or `errors.server.body` above the actions,
@@ -349,7 +351,11 @@ export class ExperienceReportPage {
   private refused(error: unknown): void {
     switch (problemTypeName(error)) {
       case 'validation': {
-        const lines = applyServerErrors(error, (path) => this.serverField(path));
+        const lines = applyServerErrors(
+          error,
+          (path) => this.serverField(path),
+          (path, messages, field) => serverFieldMessage(path, messages, field && this.serverTexts(path)),
+        );
         this.profileError.set(this.profileMessage());
         this.consentError.set(this.consentMessage());
         // The chooser and the checkbox show their own errors: their lines link to them
@@ -434,8 +440,32 @@ export class ExperienceReportPage {
     return length ? { key: 'errors.field.maxLength', params: length } : null;
   }
 
+  /** The German text `applyServerErrors` stored at the control (#587). */
   private serverMessage(control: AbstractControl): TextKey {
-    return { key: 'errors.field.server', params: { message: control.getError('server') as string } };
+    return control.getError('server') as TextKey;
+  }
+
+  /**
+   * The form's own texts for a field the server refused (SPEC §8.23; #587): the profile and the
+   * consent keep the texts of their own checks, the narrative its required text, the text fields
+   * their length; a consent to an older text version says so (U268).
+   */
+  private serverTexts(path: string): ServerFieldTexts {
+    const length = (control: FormControl<string>) => control.value.trim().length;
+    switch (path.split(/[.[]/)[0]) {
+      case 'contributorProfileId':
+        return { other: { key: 'errors.field.requiredChoice' } };
+      case 'narrative':
+        return { required: { key: 'contribute.report.narrative.error' }, length: length(this.narrative) };
+      case 'assistiveTechnologyContext':
+        return { length: length(this.at) };
+      case 'productVersionUsed':
+        return { length: length(this.version) };
+      case 'consent':
+        return { other: { key: path === 'consent.textVersion' ? 'contribute.report.consent.outdated' : 'contribute.report.consent.error' } };
+      default:
+        return {};
+    }
   }
 
   /** The fields in the order of the form, with the label of their summary line (a visible label without „(optional)“). */

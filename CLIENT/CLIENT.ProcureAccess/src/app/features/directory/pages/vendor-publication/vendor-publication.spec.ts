@@ -540,27 +540,46 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     await expectNoAxeViolations();
   });
 
-  it('INV:API-02 a consent the server refuses returns to step 4 with the message at its field', async () => {
+  it('INV:API-02 INV:A11Y-01 a consent the server refuses returns to step 4 with German messages at its fields, never the server\'s sentences (#587)', async () => {
     const { fixture } = await openPage(form(), { mine: [VENDOR_PROFILE] });
     await toStep5(fixture);
     await click(screen.getByRole('radio', { name: /^Beispiel Software/ }), fixture);
-    publishVendor.mockRejectedValueOnce(problem(400, 'validation', { 'consent.consentedAt': ['The date of the consent lies in the future.'] }));
+    // The server's sentences as SPEC §8.26's endpoint answers them (protocol S9-03 §2)
+    const english = {
+      'consent.consentedAt': ['The date of the consent lies in the future.'],
+      'consent.givenBy': ['No control characters.'],
+      'consent.confirmed': ['A test result is published only with the confirmed consent of the commissioning party.'],
+    };
+    publishVendor.mockRejectedValueOnce(problem(400, 'validation', english));
 
     await click(submitButton(), fixture);
 
     expect(screen.getByRole('heading', { level: 2, name: 'Zustimmung' })).toBeTruthy();
-    expect(summaryLines()).toEqual(['Datum der Zustimmung: The date of the consent lies in the future.']);
+    expect(summaryLines()).toEqual([
+      'Datum der Zustimmung: Das Datum liegt in der Zukunft. Bitte prüfen Sie es.',
+      'Zustimmung erteilt von: Diese Angabe wurde nicht angenommen. Bitte prüfen Sie sie.',
+      'Bitte bestätigen Sie die Zustimmung der auftraggebenden Stelle.',
+    ]);
     expect(document.activeElement?.closest('pa-error-summary')).not.toBeNull();
+    for (const sentence of Object.values(english).flat()) expect(document.body.textContent).not.toContain(sentence);
   });
 
-  it('a refused preview shows the server\'s messages in step 5; a withdrawn entry says so', async () => {
+  it('INV:A11Y-01 a refused preview shows German lines in step 5, never the server\'s sentences (#587); a withdrawn entry says so', async () => {
     const { fixture } = await openPage(form(), { mine: [VENDOR_PROFILE] });
-    vendorPreview.mockRejectedValueOnce(problem(400, 'validation', { 'testEvidences[0].testDate': ['The test date lies in the future.'] }));
+    const english = {
+      'testEvidences[0].testDate': ['The test date lies in the future.'],
+      'context.appTypeIds[0]': ["'document' is excluded by use case 'hr'."],
+      'assessments[0].criterionRevisionId': ['This criterion is not in the scope of the stated app types and product parts under the current catalog release.'],
+    };
+    vendorPreview.mockRejectedValueOnce(problem(400, 'validation', english));
     await toStep5(fixture);
     await click(screen.getByRole('radio', { name: /^Beispiel Software/ }), fixture);
 
-    const summary = screen.getByRole('heading', { level: 2, name: /muss noch korrigiert werden/ }).closest('pa-notice') as HTMLElement;
-    expect(within(summary).getByText('The test date lies in the future.')).toBeTruthy();
+    const summary = screen.getByRole('heading', { level: 2, name: /3 Angaben müssen noch korrigiert werden/ }).closest('pa-notice') as HTMLElement;
+    expect(within(summary).getByText('Das Datum liegt in der Zukunft. Bitte prüfen Sie es.')).toBeTruthy();
+    expect(within(summary).getByText(/^Diese Angabe passt nicht zu Ihrer übrigen Auswahl\./)).toBeTruthy();
+    expect(within(summary).getByText('Eine Angabe wurde nicht angenommen. Bitte prüfen Sie Ihre Eingaben.')).toBeTruthy();
+    for (const sentence of Object.values(english).flat()) expect(document.body.textContent).not.toContain(sentence);
     expect(setPageTitleState).toHaveBeenLastCalledWith({ params: { n: 5, step: 'Vorschau und Veröffentlichen' }, error: true });
 
     publishVendor.mockRejectedValueOnce(problem(409, 'entry-withdrawn'));
