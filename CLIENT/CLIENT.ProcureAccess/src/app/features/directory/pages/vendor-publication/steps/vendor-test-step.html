@@ -78,8 +78,8 @@ SPDX-License-Identifier: MIT
         </mat-form-field>
 
         <!-- „Geprüfte Version (optional)“ and „Link zum Prüfbericht (optional)“ carry the word in their own text -->
-        <ng-container *ngTemplateOutlet="text; context: { card, field: 'testedVersion' }" />
-        <ng-container *ngTemplateOutlet="text; context: { card, field: 'evidenceUrl', url: true }" />
+        <ng-container *ngTemplateOutlet="text; context: { card, field: 'testedVersion', long: true }" />
+        <ng-container *ngTemplateOutlet="text; context: { card, field: 'evidenceUrl', url: true, long: true }" />
       </div>
       @if (d.cards().length > 1) {
         <div>
@@ -95,13 +95,21 @@ SPDX-License-Identifier: MIT
   </div>
 }
 
-<ng-template #text let-card="card" let-field="field" let-wide="wide" let-required="required" let-url="url">
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.pa-vendor-step__wide]="wide">
-    <mat-label>{{ labels[field] | translate }}</mat-label>
-    <input matInput autocomplete="off" [id]="fieldId(card, field)" [name]="field" [type]="url ? 'url' : 'text'"
-      [required]="!!required" [formControl]="card.control(field)" [errorStateMatcher]="matcher(card)" />
-    @if (shownMessage(card, field); as message) {
-      <mat-error>{{ message.key | translate: message.params }}</mat-error>
+<ng-template #text let-card="card" let-field="field" let-wide="wide" let-required="required" let-url="url" let-long="long">
+  <!-- Too long to float at 320 px, a `long` label stands above its field below 600 px (#586, as S34a) -->
+  <div class="pa-labelled-field" [class.pa-vendor-step__wide]="wide">
+    @if (long && !wideLayout()) {
+      <label class="pa-labelled-field__label" [for]="fieldId(card, field)">{{ labels[field] | translate }}</label>
     }
-  </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      @if (!long || wideLayout()) {
+        <mat-label>{{ labels[field] | translate }}</mat-label>
+      }
+      <input matInput autocomplete="off" [id]="fieldId(card, field)" [name]="field" [type]="url ? 'url' : 'text'"
+        [required]="!!required" [formControl]="card.control(field)" [errorStateMatcher]="matcher(card)" />
+      @if (shownMessage(card, field); as message) {
+        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+      }
+    </mat-form-field>
+  </div>
 </ng-template>

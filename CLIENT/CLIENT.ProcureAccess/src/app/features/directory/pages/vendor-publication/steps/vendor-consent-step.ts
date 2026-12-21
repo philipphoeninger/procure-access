@@ -13,6 +13,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { applyServerErrors } from '@app/core/errors/problem-details';
 import { serverFieldMessage, ServerFieldTexts } from '@app/core/errors/server-field-messages';
+import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
 import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
@@ -75,6 +76,8 @@ export class VendorConsentStep {
 
   protected readonly fields = CONSENT_FIELDS;
   protected readonly labels = LABELS;
+  /** From 600 px a long label floats in its field; below it stands above (#586). */
+  protected readonly wideLayout = injectWideLayout();
   protected readonly dateExample = formatGermanDate(todayIsoDate());
   protected readonly summary = signal<ErrorSummaryItem[]>([]);
   /** Field errors show after the first „Weiter“ (Handoff §6.4), or once the server named the field. */

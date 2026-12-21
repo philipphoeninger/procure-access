@@ -73,14 +73,14 @@ SPDX-License-Identifier: MIT
               }
             </mat-form-field>
 
-            <ng-container *ngTemplateOutlet="text; context: { card, field: 'testedVersion' }" />
-            <ng-container *ngTemplateOutlet="text; context: { card, field: 'evidenceUrl', url: true }" />
+            <ng-container *ngTemplateOutlet="text; context: { card, field: 'testedVersion', long: true }" />
+            <ng-container *ngTemplateOutlet="text; context: { card, field: 'evidenceUrl', url: true, long: true }" />
 
             <!-- Private (PRV-01): never published; the hint says so, as S33's private section. Its label
-                 is too long for a floating label at 320 px, so it stands above the field (Handoff §2.2
-                 „Forms“; owner decision S6-17 D7 (a)) -->
-            <div class="pa-evidence__wide pa-evidence__labelled">
-              <label class="pa-evidence__label" [for]="fieldId(card, 'qualificationNote')">
+                 is too long for a floating label, so it stands above the field on every width (Handoff
+                 §2.2 „Forms“; owner decision S6-17 D7 (a)) -->
+            <div class="pa-evidence__wide pa-labelled-field">
+              <label class="pa-labelled-field__label" [for]="fieldId(card, 'qualificationNote')">
                 {{ labels.qualificationNote | translate }} {{ 'common.optional' | translate }}
               </label>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -183,14 +183,22 @@ SPDX-License-Identifier: MIT
   </div>
 }
 
-<ng-template #text let-card="card" let-field="field" let-wide="wide" let-required="required" let-url="url">
-  <!-- „Geprüfte Version (optional)“ and „Link zum Prüfbericht (optional)“ carry the word in their own text -->
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.pa-evidence__wide]="wide">
-    <mat-label>{{ labels[field] | translate }}</mat-label>
-    <input matInput [id]="fieldId(card, field)" [name]="field" [type]="url ? 'url' : 'text'" autocomplete="off"
-      [required]="!!required" [formControl]="card.control(field)" [errorStateMatcher]="matcher(card)" />
-    @if (message(card, field); as message) {
-      <mat-error>{{ message.key | translate: message.params }}</mat-error>
+<ng-template #text let-card="card" let-field="field" let-wide="wide" let-required="required" let-url="url" let-long="long">
+  <!-- „Geprüfte Version (optional)“ and „Link zum Prüfbericht (optional)“ carry the word in their own
+       text. Too long to float at 320 px, they stand above their field below 600 px (`long`; #586) -->
+  <div class="pa-labelled-field" [class.pa-evidence__wide]="wide">
+    @if (long && !wideLayout()) {
+      <label class="pa-labelled-field__label" [for]="fieldId(card, field)">{{ labels[field] | translate }}</label>
     }
-  </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      @if (!long || wideLayout()) {
+        <mat-label>{{ labels[field] | translate }}</mat-label>
+      }
+      <input matInput [id]="fieldId(card, field)" [name]="field" [type]="url ? 'url' : 'text'" autocomplete="off"
+        [required]="!!required" [formControl]="card.control(field)" [errorStateMatcher]="matcher(card)" />
+      @if (message(card, field); as message) {
+        <mat-error>{{ message.key | translate: message.params }}</mat-error>
+      }
+    </mat-form-field>
+  </div>
 </ng-template>

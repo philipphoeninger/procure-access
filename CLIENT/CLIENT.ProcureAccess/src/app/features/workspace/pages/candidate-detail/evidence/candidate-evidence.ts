@@ -39,6 +39,7 @@ import { problemDetails, problemFieldErrors, problemTypeName } from '@app/core/e
 import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
+import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
@@ -142,6 +143,8 @@ export class CandidateEvidence {
   protected readonly procedures = TEST_PROCEDURES;
   protected readonly fields = EVIDENCE_FIELDS;
   protected readonly labels = EVIDENCE_LABELS;
+  /** From 600 px a long label floats in its field; below it stands above (#586). */
+  protected readonly wideLayout = injectWideLayout();
   /** `common.date.hint`'s example: today, as the user would type it. */
   protected readonly dateExample = formatGermanDate(todayIsoDate());
 

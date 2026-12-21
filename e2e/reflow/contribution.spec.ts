@@ -7,7 +7,7 @@ import { expectNoAxeViolations } from '../support/axe';
 import { signInThroughApi } from '../support/session';
 import { OFFICE_PRODUCT } from '../support/directory';
 import { CONFIRMED_USER, TEST_USER_PASSWORD } from '../support/users';
-import { ZOOM_400, expectReflow } from '../support/reflow';
+import { ZOOM_400, expectNoCutLabels, expectReflow } from '../support/reflow';
 
 /**
  * Reflow of the contributions (A11Y-09, A11Y-01, A11Y-08; the rule and the helpers in
@@ -169,6 +169,8 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await main.getByRole('button', { name: 'Weiter', exact: true }).click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    // Every label of an empty field whole, above the field below 600 px where it is long (#586)
+    await expectNoCutLabels(page);
     await expectNoAxeViolations(page, testInfo, 'S55 step 1 with the error summary at 320 px');
 
     await main.getByRole('textbox', { name: 'Produktname' }).fill('Bewerbermanagementsystem für Kommunalverwaltungen und Zweckverbände');
@@ -194,6 +196,7 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await main.getByRole('button', { name: 'Weiter', exact: true }).click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoCutLabels(page);
     await expectNoAxeViolations(page, testInfo, 'S55 step 2 with an evidence card and the error summary at 320 px');
 
     // At 320 px the empty select's label covers its centre, so the list opens from the keyboard
@@ -218,6 +221,7 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await main.getByRole('button', { name: 'Weiter', exact: true }).click();
     await expect(page.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page);
+    await expectNoCutLabels(page);
     await expectNoAxeViolations(page, testInfo, 'S55 step 4 with the error summary at 320 px');
 
     await main.getByRole('textbox', { name: 'Zustimmung erteilt von' }).fill('Leitung Qualitätsmanagement und Barrierefreiheit');
