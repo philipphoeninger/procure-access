@@ -151,7 +151,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | S9-04 | O-S9-3; before S9-12 | decision open |
 | S9-06 | O-S9-4 | decision open |
 | S9-07 | no open branch on `e2e/shell/reflow.spec.ts` | ready at the sprint start |
-| S9-08 | O-S9-5 | decision open |
+| S9-08 | O-S9-5 | done (#607) |
 | S9-10 | O-S9-6; S9-01 merged | decision open |
 | S9-11 | O-S9-1, O-S9-8; the owner's time for three rounds; round 3 after S9-30 | done (#601, #603) |
 | S9-30 | S9-11 rounds 1 and 2; the owner in a separate chat | done (#602) |
@@ -187,7 +187,7 @@ Each has a proposal; "as proposed" is a valid answer. Claude Code never takes th
 | O-S9-2 | Accessibility choices and keys: #586 labels above the field below 600 px (TD-112); the key `vendor.step1.appTypes.reset` (TD-115); #587 how German field messages reach the summaries; the key for S32's published state (#588); the keys of #579 | S9-03, S9-05 | #586 yes, as a shared form-field rule; #587 (a) the client maps the server's field codes to keys; the keys as the tasks propose them, by the rule of #482 for #579 |
 | O-S9-3 | **O-35 / #562:** merged products and stored candidate links | S9-04 | (b) resolve on use |
 | O-S9-4 | **O-36 / #526** profile limit; **O-34 / #543** the request of a changed session; **O-39 / TD-122** limit of assessments per body | S9-06 | (a) 5 profiles per day 🔧; (a) marker request header and 409 `session-changed`; at most the number of criteria of the release |
-| O-S9-5 | #577: a seeded `PlatformAdmin` on the E2E stack — and a seeded `Moderator` for M7 | S9-08 | Yes, both, in `E2E` only |
+| O-S9-5 | **Taken (2026-12-21): yes, both, in `E2E` only** — `e2e-platform-admin@example.invalid` (`PlatformAdmin`) and `e2e-moderator@example.invalid` (`Moderator`), seeded by S9-08 (#607; `S9-08_e2e_admin_journey.md`), so S9-15a and S9-17 need no seeder change. #577: a seeded `PlatformAdmin` on the E2E stack — and a seeded `Moderator` for M7 | S9-08 | Yes, both, in `E2E` only |
 | O-S9-6 | *(was O-S8-7)* Production: #481 the placeholder sender default; TD-105 base images by digest; `PRODUCTION_URL` as a repository variable | S9-10 | `noreply@procureaccess.invalid` as default, the real sender only through the deployment; digests with the tag in a comment, checked by `check-base-images.mjs`; yes |
 | O-S9-7 | *(was O-S8-8)* TD-77: enforce Prettier or drop the config | S9-24 | Enforce: one formatting pull request on a quiet `main`, then a stage-1 check |
 | O-S9-8 | **Taken (2026-12-17): „as proposed for all“** — SPEC SD27 – SD38, with N1 – N7 confirmed as written; the proposals of round 3 accepted on 2026-12-21 (`S9-11_spec_v3_step7.md` §5, §9 – §14). **The moderation and P1 rules for `SPEC_v3.md`** — taken in round 1 of S9-11, where every question comes with options | S9-11 | Starting positions: only signed-in users report, with a fixed list of reasons and a rate limit; a reported entry stays visible until a moderator decides; „restricted“ hides the entry from the public and shows it to its author with a notice; the author and the reporter get an e-mail on a decision; the Moderator role is granted by the console like `PlatformAdmin`; one counter-statement per profile and entry, not editable, withdrawable; everything a lawyer must word is marked ⚖️ and stays a placeholder |

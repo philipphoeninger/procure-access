@@ -54,7 +54,7 @@
 | O-S9-2 (#586, the TD-115 key, #587; the keys of #588 and #579) | S9-03, S9-05 | owner choice (before wave 2) |
 | O-S9-3 (O-35, #562) | S9-04 | owner choice (before wave 2) |
 | O-S9-4 (O-36, O-34, O-39) | S9-06 | owner choice (before wave 3) |
-| O-S9-5 (seeded PlatformAdmin and Moderator) | S9-08 | owner choice (before wave 2) |
+| O-S9-5 (seeded PlatformAdmin and Moderator) | S9-08 | **taken (2026-12-21): yes, both, in `E2E` only**; S9-08 is done (#607) |
 | O-S9-6 (production sender, digests, `PRODUCTION_URL`) | S9-10 | owner choice (before wave 5) |
 | O-S9-7 (Prettier) | S9-24 | owner choice |
 | O-S9-8 (moderation and P1 rules) | S9-11 | **taken (2026-12-17): "as proposed for all"**; S9-11 is done |
