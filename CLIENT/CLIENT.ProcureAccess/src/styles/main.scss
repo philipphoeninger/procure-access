@@ -70,7 +70,8 @@ body { margin: 0; }
    „Forms“; #586, owner decision O-S9-2): Material would cut it off with „…“. The template renders
    either this `<label for>` (below 600 px, `injectWideLayout()`, or on every width for a whole
    sentence) or the field's `mat-label`, never both, so the field has one name. The field fills the
-   row below its label. */
+   row below its label. Without a `mat-label` Material shows no required marker: a required field
+   under this rule carries it in its `<label>` (all fields under it are optional so far). */
 .pa-labelled-field {
   display: flex;
   flex-direction: column;
