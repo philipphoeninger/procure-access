@@ -15,7 +15,7 @@ SPDX-License-Identifier: MIT
 > - **O-S9-8 (2026-12-17)** — the four contradictions K1 – K4 and the 40 questions A1 – I2 of round 1: **„as proposed for all“**. §9 lists each with its options and what was decided; SPEC §0.1 records them as SD27 – SD38.
 > - **Approval of round 2 (2026-12-17):** „approved as proposed, N1 – N7 as written“ — SPEC_v3, the UX copy keys (§6, with the three changed texts of §6.10), the Handoff descriptions (§7, with the two new shared pieces of §7.9) and the mapping rows (§8).
 > - **S9-30 (2026-12-17, the owner's separate chat;** `S9-30_m7_figma_frames.md`**):** the frames of the page „M7 (Entwurf)“; `pa-counter-statement` without a card shape; four draft keys accepted; S83 as SPEC R-MOD-08 says. Round 3 takes its node IDs and its corrections of §7 (§2.2).
-> - **Decisions on round 3 (2026-12-21):** „as proposed for all six decisions“ — the ⚖️ marker is shown without the glyph (P7 (a)); the statement list sits inside the entry's `<article>` on S41 and S83 (P8 (a)); TESTING T1 – T13 with three new invariants MOD-07 – MOD-09 (P9, T13 (a)); ARCHITECTURE A1 – A13 with A2 (a) and A7 (a) (P10); the `@spec` tags become the pattern in one mechanical pull request (P11 (a)); the re-estimate of §14 with both splits (P13). Nothing of this is written into TESTING, ARCHITECTURE or `SPRINT_09.md` here: §5 names who writes each.
+> - **Decisions on round 3 (2026-12-21):** „as proposed for all six decisions“ — the ⚖️ marker is shown without the glyph (P7 (a)); the statement list sits inside the entry's `<article>` on S41 and S83 (P8 (a)); TESTING T1 – T13 with three new invariants MOD-07 – MOD-09 (P9, T13 (a)); ARCHITECTURE A1 – A13 with A2 (a) and A7 (a) (P10); the `@spec` tags become the pattern in one mechanical pull request (P11 (a)); the re-estimate of §14 with both splits (P13). Nothing of this is written into TESTING or ARCHITECTURE here: §5 names who writes each. `SPRINT_09.md` and `TASK_PROMPTS.md` follow §14 since 2026-12-21, at the owner's request (§15).
 
 ## 1. Starting point
 
@@ -112,7 +112,7 @@ Round 2 (documents only):
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | O-S9-1 and O-S9-8 are still „open“ in `SPRINT_09.md` | The owner's control chat records them; this task changes only its own row's documents |
+| P1 | *Closed 2026-12-21: both are marked as taken in `SPRINT_09.md` and `TASK_PROMPTS.md`, at the owner's request.* O-S9-1 and O-S9-8 were still „open“ in `SPRINT_09.md` | – |
 | P2 | *Closed: confirmed „as written“ by the owner on 2026-12-17 (SPEC v3.1-1).* **N1 – N7**, filled in while writing because round 1 did not ask them. **N1** after a moderator removed a statement the profile may post a new one (alternative: not for this entry). **N2** a moderator opens an unreported entry through „In der Moderation öffnen“ on S42 and the report card (alternative: the moderator reports it like anyone). **N3** the author reads a restricted item on a page of its own, S54 (alternative: status and reason on S53 only — B12 (b)). **N4** the release check refuses a build with ⚖️ markers (alternative: a manual release step). **N5** the declaration of a statement and the rights confirmation of a file are required and not stored, as the consent confirmation of Flow E (alternative: store the time and the text version — a question for O-4 either way). **N6** S83 shows no consent record (SPEC O-41). **N7** the author of an experience report a moderator withdrew can still withdraw the consent, which purges the text (alternative: only the account deletion purges) | Confirmed |
 | P3 | The Directory's public reads must show counter-statements the Moderation module owns, and the Directory may not reference Moderation (`ARCH §4.3`) | §11 A7, with its options |
 | P4 | SPEC O-40: a restriction can be left behind by withdrawing and publishing anew | Owner, before the pilot |
@@ -124,7 +124,7 @@ Round 2 (documents only):
 | P10 | *Decided 2026-12-21: A1 – A13 accepted as proposed; A2 (a) — the file entity in Directory, the store behind an interface in `Platform.Contracts`; A7 (a) — an interface in `Directory.Contracts` that Moderation implements.* **ARCHITECTURE** — §11 | The task that builds a change writes it into the next ARCHITECTURE version with its change number: S9-12 (A3, A4, A8 and A10 as far as it builds them), S9-13, S9-16 (A5 – A7), S9-18 (A1, A2, A11), S9-20, S9-21 (A10: #488, the administration log) |
 | P11 | *Decided 2026-12-21: (a).* **`@spec` tags** — §12 | One mechanical pull request on a quiet `main`, with S9-22 or S9-23; until then a new step-7 file writes `@spec docs/SPEC_v*.md` |
 | P12 | **`CLAUDE.md`** — §13: 38 156 characters, 156 over its limit; nothing added | S9-23 moves the two bullets named there; until then no step-7 task adds a rule |
-| P13 | *Decided 2026-12-21: the re-estimate of §14 accepted, with the splits S9-13a/b and S9-15a/b and the release check for the ⚖️ markers in S9-22.* **Estimates** — §14: + 7.5 points for S9-12 – S9-22 | `SPRINT_09.md` and `TASK_PROMPTS.md` are the owner's control chat's: the rows §14 names are still to be changed there, and whether M7.3 moves to sprint 10 at 59 committed points is not decided by this answer |
+| P13 | *Decided 2026-12-21: the re-estimate of §14 accepted, with the splits S9-13a/b and S9-15a/b and the release check for the ⚖️ markers in S9-22.* **Estimates** — §14: + 7.5 points for S9-12 – S9-22 | Written into `SPRINT_09.md` and `TASK_PROMPTS.md` on 2026-12-21 at the owner's request (§15). Whether M7.3 moves to sprint 10 at 59 committed points is not decided by this answer: the cut line stands as it was, with 8.5 points |
 | P14 | S9-30: the header shows an active item on S81 – S83 in the frames (P5), K2 has no property for the link text (P7), defects of existing Figma components (P8), `pa-counter-statement` and `pa-file-field` have no documentation link (P11) | Figma to-dos for the tasks that build the components (S9-17, S9-19); in code no navigation item is current on S82 and S83 (Handoff §5.3) |
 | P15 | `errors.forbidden.body` on S82 and S83 names the role „Verwalten“ of an organisation, as on S81 today (§6.10, shown to the owner and approved unchanged) | A text of its own for platform-role pages would be a UX copy change for S9-15, if wanted |
 
@@ -591,3 +591,25 @@ That gives ≈ 1 150 characters under the limit. Rules step 7 will want there (�
 | **Sum** | **32.5** | **40** | **+ 7.5** |
 
 **Rows of `SPRINT_09.md` that would change:** the task rows S9-12 (text), S9-13, S9-15, S9-16, S9-17, S9-19, S9-22 (text and points; S9-13 and S9-15 as two rows each if the split is taken), S9-14 (text: „and on S41's entry cards if SPEC_v3 says so“ → the report cards of S41); the row of S9-11 and the Definition-of-done line „M7 documents“ (done with this pull request and #602); „Planned load“ (51.5 → 59 points, 76 % → 87 % of the assumed capacity; M7.1 13 → 16, M7.2 5 → 8, M7.3 8 → 8.5, M7.7d 3.5 → 4.5); the cut line (M7.3 is then 8.5 points; with 59 points committed the owner may want it to move to sprint 10 from the start); the dependencies (S9-14: the statement report after S9-16; S9-16 after the choice A7; S9-18 after the choice A2); the order of part 2 if the splits are taken (S9-13a → S9-13b; S9-15a after S9-13a, S9-15b after S9-13b); the owner decisions O-S9-1 and O-S9-8 (taken). `TASK_PROMPTS.md`: the prompts of the same tasks; its note that SPEC_v3 wins already covers the differences.
+
+## 15. After round 3: `SPRINT_09.md` and `TASK_PROMPTS.md` follow §14 (2026-12-21)
+
+At the owner's request („update SPRINT_09.md and TASK_PROMPTS.md as §14 says“). No other document changed.
+
+| File | What changed |
+|---|---|
+| `SPRINT_09.md` | The rows S9-12, S9-14, S9-16, S9-17, S9-19 and S9-22 rewritten against SPEC_v3 with the points of §14; S9-13 and S9-15 are two rows each (S9-13a 3, S9-13b 2.5, S9-15a 3, S9-15b 1.5); S9-11 and S9-30 marked done, the success criterion „M7 documents“ ticked; planned load 59 points (87 %), M7 45 (M7.1 16, M7.2 8, M7.3 8.5, M7.7d 4.5); the cut line names 8.5 points; sequence, parallel work and dependencies with the splits and the two choices A2 and A7; O-S9-1 and O-S9-8 marked as taken; the success criteria of M7.1 and M7.2 name MOD-07 – MOD-09 and what SPEC_v3 added |
+| `TASK_PROMPTS.md` | v2: the prompts of S9-12, S9-14, S9-16, S9-17, S9-19 and S9-22 changed in their requirements, dependencies and instructions; S9-13 and S9-15 are two prompts each with their own branch and protocol names; S9-18 names the choice A2, S9-21 its dependencies by half; each server prompt names the accepted proposals of §10 and §11 it writes into TESTING and ARCHITECTURE; overview, placeholders, rules, prompt 3 and the waves — nine instead of eight |
+
+Decided while writing, because §14 names the change but not its detail — each is the owner's to change:
+
+| # | Point | Written |
+|---|---|---|
+| S1 | **Where „Stellungnahme melden“ is built.** §14 says only that it cannot be in S9-14 (wave 4, before statements exist) | In S9-17, which builds the statement on the pages; S9-14 builds S90 for entries and keeps it open for a second kind of item |
+| S2 | **The waves with two more tasks.** | 4: S9-13a ‖ S9-14 ‖ S9-20; 5: S9-13b ‖ S9-15a ‖ S9-10; 6: S9-16 ‖ S9-15b ‖ S9-21; 7: S9-18 ‖ S9-17; 8: S9-22 ‖ S9-19; 9: S9-23, S9-24. One wave more than before; S9-21 stays in wave 6 because it needs only S9-13a and S9-15a |
+| S3 | **Which half the other tasks wait for.** | S9-16 after S9-13b (statements join its account deletion and export); S9-17 after S9-15b (both change S53); S9-22 after S9-13b |
+| S4 | **Which task writes which accepted proposal** of §10 and §11 into TESTING and ARCHITECTURE | By the column „First in“ of §10; for §11 by who builds the change — named in each prompt's line „Owner decisions“ |
+| S5 | **A split hint for S9-16** (4 points now) | Its prompt allows a split into a (model, post, withdraw, public read) and b (report, moderation, e-mails, account), as the prompts of S9-18 already did |
+| S6 | **The areas `moderation` and `statement` in `AREAS`** of `check-i18n.mjs` | Named in the prompts of S9-14 and S9-17, the first tasks that build a screen of each |
+
+Not changed: the rows and prompts of S9-18 (apart from A2) and S9-20, which §14 leaves at their points — S9-20's row still says „add-product menu“ where SPEC has the dialog S84 as its third item; SPEC_v3 wins, as the prompts' header says. `ROADMAP_v11.md` still shows M7 with 37.5 points: a change for the sprint's close-out.
