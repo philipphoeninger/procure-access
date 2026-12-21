@@ -52,7 +52,7 @@ The sprint has **two parts**. Part 1 (waves 1 – 3, ≈ 13 points) is debt and 
 
 **Planned load:** **59 points committed (87 %** of the assumed capacity; 51.5 points and 76 % before the re-estimate of S9-11 on 2026-12-21): G-P 9.5 (GP.g), M6 0.5 (M6.11d), G-R 3 (GR.2 part 2, GR.d 1), M7 45 (M7.0 5 — SPEC_v3 3, frames 2, M7.1 16, M7.2 8, M7.3 8.5, M7.4 1, M7.5 2, M7.7d 4.5), general 1 (documentation). No stretch. Not counted, **on arrival** (≈ 21): S7-18 (4, floating), S9-25 (1), S9-26 (≈ 5), S9-27 (≈ 3), S9-28 (≈ 5), S9-29 (3).
 
-**Cut line:** if the server line is late at the mid-sprint check, **M7.3 moves to sprint 10 first** (S9-18, S9-19: 8.5 points), then S9-21. Nothing of part 1 is cut.
+**Cut line:** if the server line is late at the mid-sprint check, **M7.3 moves to sprint 10 first** (S9-18, S9-19: 8.5 points), then S9-21. Confirmed by the owner on 2026-12-21 with the load at 59 points: M7.3 starts in this sprint. Nothing of part 1 is cut.
 
 **If O-S9-1 is "no":** the sprint is S9-01 – S9-10, S9-23 and S9-24 (14 points) plus the tasks on arrival; M7 follows G-R as in `ROADMAP_v10.md`.
 
