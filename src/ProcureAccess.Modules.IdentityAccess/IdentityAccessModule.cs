@@ -296,6 +296,26 @@ public static class IdentityAccessModule
     }
 
     /// <summary>
+    /// The E2E users of a platform role (TESTING §6.3; S9-08, owner decision O-S9-5): creates the
+    /// users of <paramref name="users"/> that do not exist yet, confirmed and with
+    /// <paramref name="password"/>, and grants each its role (one of <see cref="PlatformRoles.All"/>)
+    /// unless it holds it. The host calls it only in <c>E2E</c>, never in <c>Development</c>, after
+    /// the migrations, which create the roles; nothing here checks the environment.
+    /// </summary>
+    public static async Task SeedTestPlatformRoleUsersAsync(
+        IServiceProvider services,
+        IReadOnlyList<(string Email, string Role)> users,
+        string password)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(users);
+        ArgumentException.ThrowIfNullOrEmpty(password);
+
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SeedUsers>().EnsureWithRolesAsync(users, password);
+    }
+
+    /// <summary>
     /// The contributor profiles of the test directory (TESTING §6.3; S7-24): one institution, one
     /// individual, one vendor and one auditor profile with the given display names, linked to no
     /// user. A profile of the same name and kind without a user is used again; one that belongs to

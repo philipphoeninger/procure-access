@@ -69,6 +69,20 @@ export async function createProfileThroughApi(
   return ((await response.json()) as { id: string }).id;
 }
 
+/**
+ * Sends a product request (S52's endpoint, SPEC §8.29) as the confirmed user `page` is signed in as
+ * and returns its id: for journeys that need more requests than the one they send on S52, such as
+ * the S81 journey. Products are global, so callers pass a name with the test's suffix.
+ */
+export async function requestProductThroughApi(page: Page, name: string, vendor: string): Promise<string> {
+  const response = await page.request.post('/api/v1/directory/product-identity-requests', {
+    headers: { 'X-XSRF-TOKEN': await xsrfToken(page.request) },
+    data: { name, vendor },
+  });
+  expect(response.status(), `requesting ${name}`).toBe(201);
+  return ((await response.json()) as { id: string }).id;
+}
+
 /** Invites `email` into the organisation as the Owner `page` is signed in as. */
 export async function inviteThroughApi(page: Page, organizationId: string, email: string, role: string): Promise<void> {
   const response = await page.request.post(`/api/v1/organizations/${organizationId}/invitations`, {

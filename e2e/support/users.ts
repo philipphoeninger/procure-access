@@ -30,6 +30,20 @@ export const ORG_EDITOR = 'e2e-org-editor@example.invalid';
 export const ORG_READER = 'e2e-org-reader@example.invalid';
 
 /**
+ * Holds the platform role `PlatformAdmin` (S81; S9-08, owner decision O-S9-5). Seeded only in the
+ * environment `E2E`, never in Development, staging or production
+ * (`TestUserSeedExtensions.PlatformRoleUsers`). Shared like the others: never change it or its role,
+ * and decide or merge only the requests and products a test created itself — products are global.
+ */
+export const PLATFORM_ADMIN = 'e2e-platform-admin@example.invalid';
+
+/**
+ * Holds the platform role `Moderator` (M7, S82/S83; S9-08, owner decision O-S9-5), seeded like
+ * {@link PLATFORM_ADMIN}. A user of its own, because a PlatformAdmin does not moderate (SPEC SD29).
+ */
+export const MODERATOR = 'e2e-moderator@example.invalid';
+
+/**
  * The seeded organisation with its three members; E2E tests only read it (owner decision S5-16 7a).
  * The id is fixed by the seeder (`TestUserSeedExtensions.OrganizationId`) — change both together.
  */

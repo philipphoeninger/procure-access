@@ -77,8 +77,10 @@ services:
       Catalog__TestRelease__Path: /app/catalog/test-releases
       Catalog__TestRelease__Version: T.1
       # E2E users e2e-confirmed@ / e2e-unconfirmed@example.invalid, seeded at startup in
-      # Development/E2E only, when this password is set (S5-14). Test data, not a secret: the same
-      # value is in e2e/support/users.ts (owner decision S5-14 3 (a))
+      # Development/E2E only, when this password is set (S5-14); with it, in E2E only, also
+      # e2e-platform-admin@ (PlatformAdmin) and e2e-moderator@example.invalid (Moderator; S9-08,
+      # owner decision O-S9-5). Test data, not a secret: the same value is in e2e/support/users.ts
+      # (owner decision S5-14 3 (a))
       TestUsers__Password: e2e-Testkonto-Passwort
       # The movable clock of the session journey J5 (S5-30): a request with the cookie pa-test-clock
       # sees the API's time moved by that many seconds; Development/E2E only
