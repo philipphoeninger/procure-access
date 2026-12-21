@@ -46,6 +46,23 @@ export async function expectReflow(page: Page, { scrollingTabBars = false } = {}
   await expect.poll(tooWide).toEqual({ pageWidth: 0, outside: [] });
 }
 
+/**
+ * No label of a form field in `main` is cut off (#586; CLAUDE §9 „no truncation“, Handoff §2.2
+ * „Forms“): Material draws the label of an outlined field on one line and ends it with „…“ when it
+ * does not fit — inside the empty field and in the notch of the border. Returns the cut labels'
+ * texts through the poll, so a failure names them.
+ */
+export async function expectNoCutLabels(page: Page): Promise<void> {
+  const cut = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('main .mdc-floating-label')]
+        .filter((label) => label.checkVisibility())
+        .filter((label) => label.scrollWidth > label.clientWidth)
+        .map((label) => label.textContent?.trim() ?? ''),
+    );
+  await expect.poll(cut).toEqual([]);
+}
+
 export const combobox = (page: Page) => page.getByRole('combobox', { name: 'Verwendungszweck' });
 
 /** Types into the combobox and takes the first matching use case by keyboard. */

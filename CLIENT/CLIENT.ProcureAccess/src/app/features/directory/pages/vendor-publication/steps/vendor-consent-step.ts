@@ -12,6 +12,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { applyServerErrors } from '@app/core/errors/problem-details';
+import { serverFieldMessage, ServerFieldTexts } from '@app/core/errors/server-field-messages';
+import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
 import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
@@ -74,6 +76,8 @@ export class VendorConsentStep {
 
   protected readonly fields = CONSENT_FIELDS;
   protected readonly labels = LABELS;
+  /** From 600 px a long label floats in its field; below it stands above (#586). */
+  protected readonly wideLayout = injectWideLayout();
   protected readonly dateExample = formatGermanDate(todayIsoDate());
   protected readonly summary = signal<ErrorSummaryItem[]>([]);
   /** Field errors show after the first „Weiter“ (Handoff §6.4), or once the server named the field. */
@@ -126,12 +130,16 @@ export class VendorConsentStep {
    */
   showServerErrors(error: unknown): ErrorSummaryItem[] {
     const draft = this.draft();
-    const lines = applyServerErrors(error, (path) => {
-      const field = PATHS[path];
-      if (field === undefined) return undefined;
-      if (field === 'confirmed') return { control: draft.confirmed, id: `${this.ids.confirm}-input`, labelKey: '' };
-      return { control: this.control(field), id: this.fieldId(field), labelKey: LABELS[field] };
-    });
+    const lines = applyServerErrors(
+      error,
+      (path) => {
+        const field = PATHS[path];
+        if (field === undefined) return undefined;
+        if (field === 'confirmed') return { control: draft.confirmed, id: `${this.ids.confirm}-input`, labelKey: '' };
+        return { control: this.control(field), id: this.fieldId(field), labelKey: LABELS[field] };
+      },
+      (path, messages, field) => serverFieldMessage(path, messages, field && this.serverTexts(PATHS[path])),
+    );
     if (lines.length === 0) return [];
     this.confirmError.set(this.confirmMessage());
     // The checkbox's label is the whole confirmation: its line is the message alone (as S51's consent)
@@ -140,11 +148,22 @@ export class VendorConsentStep {
     return shown;
   }
 
-  /** The message at a field, also its line of the error summary (E12). */
+  /** The step's own texts for a field the server refused (#587): its required text, its length, the confirmation's text. */
+  private serverTexts(field: ConsentField | 'confirmed' | undefined): ServerFieldTexts {
+    if (field === undefined) return {};
+    if (field === 'confirmed') return { other: { key: 'vendor.step4.confirm.error' } };
+    return { required: this.requiredMessage(field), length: this.control(field).value.trim().length };
+  }
+
+  private requiredMessage(field: ConsentField): TextKey {
+    return { key: 'errors.field.required', params: { field: this.translate.instant(LABELS[field]) as string } };
+  }
+
+  /** The message at a field, also its line of the error summary (E12); a server error holds its German text (#587). */
   private message(field: ConsentField): TextKey | null {
     const control = this.control(field);
-    if (control.hasError('server')) return { key: 'errors.field.server', params: { message: control.getError('server') as string } };
-    if (control.hasError('required')) return { key: 'errors.field.required', params: { field: this.translate.instant(LABELS[field]) as string } };
+    if (control.hasError('server')) return control.getError('server') as TextKey;
+    if (control.hasError('required')) return this.requiredMessage(field);
     if (control.hasError('date')) return { key: 'errors.field.date' };
     if (control.hasError('dateFuture')) return { key: 'errors.field.dateFuture' };
     if (control.hasError('maxlength')) {
@@ -155,7 +174,7 @@ export class VendorConsentStep {
 
   private confirmMessage(): TextKey | null {
     const confirmed = this.draft().confirmed;
-    if (confirmed.hasError('server')) return { key: 'errors.field.server', params: { message: confirmed.getError('server') as string } };
+    if (confirmed.hasError('server')) return confirmed.getError('server') as TextKey;
     return confirmed.value ? null : { key: 'vendor.step4.confirm.error' };
   }
 

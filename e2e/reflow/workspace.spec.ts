@@ -7,7 +7,7 @@ import { expectNoAxeViolations } from '../support/axe';
 import { signInThroughApi } from '../support/session';
 import { OFFICE_PRODUCT } from '../support/directory';
 import { E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASSWORD } from '../support/users';
-import { ZOOM_400, expectReflow, routeCandidate } from '../support/reflow';
+import { ZOOM_400, expectNoCutLabels, expectReflow, routeCandidate } from '../support/reflow';
 
 /**
  * Reflow of the workspace (A11Y-09, A11Y-01, A11Y-08; the rule and the helpers in
@@ -463,6 +463,8 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await main.getByRole('button', { name: 'Speichern' }).click();
     await expect(main.locator('pa-error-summary pa-notice')).toBeFocused();
     await expectReflow(page, { scrollingTabBars: true });
+    // The empty fields of the third card show their whole labels, above the field below 600 px (#586)
+    await expectNoCutLabels(page);
     await expectNoAxeViolations(page, testInfo, 'S34a with the error summary at 320 px');
   });
 

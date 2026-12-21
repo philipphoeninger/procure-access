@@ -66,6 +66,25 @@
 html, body { height: 100%; }
 body { margin: 0; }
 
+/* A label too long to float inside its outlined field at 320 px stands above it, whole (Handoff §2.2
+   „Forms“; #586, owner decision O-S9-2): Material would cut it off with „…“. The template renders
+   either this `<label for>` (below 600 px, `injectWideLayout()`, or on every width for a whole
+   sentence) or the field's `mat-label`, never both, so the field has one name. The field fills the
+   row below its label. Without a `mat-label` Material shows no required marker: a required field
+   under this rule carries it in its `<label>` (all fields under it are optional so far). */
+.pa-labelled-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-xs);
+  min-inline-size: 0;
+}
+
+.pa-labelled-field__label {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+}
+
 /* Dialogs of the Handoff (§2.3, S13-M; panel class `pa-dialog`, opened with `maxWidth: '100vw'`):
    below 600 px full screen — title on top, the content scrolls, the actions stay at the bottom —,
    from 600 px a centred dialog 600 px wide with rounded corners. */

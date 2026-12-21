@@ -283,19 +283,26 @@ describe('ExperienceReportPage (S51, R-CTR-02, R-CTR-03)', () => {
     expect(screen.getAllByText(/^Bitte willigen Sie in die Veröffentlichung ein\./)).toHaveLength(2);
   });
 
-  it('INV:API-02 puts the server\'s field errors at their fields; an assessment\'s error is a line without a link', async () => {
+  it('INV:API-02 INV:A11Y-01 puts the server\'s field errors at their fields in German, never its English sentences (#587); an assessment\'s error is a line without a link', async () => {
     const { fixture } = await openPage();
     await fillRequired(fixture);
-    contribute.mockRejectedValue(
-      problem(400, 'validation', { errors: { narrative: ['Zu lang.'], 'assessments[0].value': ['Diese Stufe ist nicht erlaubt.'] } }),
-    );
+    // The server's sentences as SPEC §8.23's endpoint answers them (protocol S9-03 §2)
+    const english = {
+      narrative: ['At most 5000 characters.'],
+      'consent.textVersion': ["The consent must name the version of the consent text shown now ('2026-2'). Load the form again."],
+      'assessments[0].value': ['The criterion does not allow this value for the stated app types.'],
+    };
+    contribute.mockRejectedValue(problem(400, 'validation', { errors: english }));
 
     await click(submitButton(), fixture);
 
-    expect(screen.getByRole('link', { name: 'Ihre Erfahrung: Zu lang.' })).toBeTruthy();
-    const summary = screen.getByRole('heading', { level: 2, name: /2 Angaben müssen noch korrigiert werden/ }).closest('pa-notice') as HTMLElement;
-    expect(within(summary).getByText('Diese Stufe ist nicht erlaubt.').closest('a')).toBeNull();
+    const current = 'Das Formular lässt sich nur mit der Maus absenden.'.length;
+    expect(screen.getByRole('link', { name: `Ihre Erfahrung: Bitte kürzen Sie den Text auf höchstens 5000 Zeichen. Derzeit sind es ${current}.` })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Der Text der Einwilligung wurde inzwischen geändert\./ })).toBeTruthy();
+    const summary = screen.getByRole('heading', { level: 2, name: /3 Angaben müssen noch korrigiert werden/ }).closest('pa-notice') as HTMLElement;
+    expect(within(summary).getByText('Eine Angabe wurde nicht angenommen. Bitte prüfen Sie Ihre Eingaben.').closest('a')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Ihre Erfahrung' }).getAttribute('aria-invalid')).toBe('true');
+    for (const sentence of Object.values(english).flat()) expect(document.body.textContent).not.toContain(sentence);
   });
 
   it('INV:API-05 shows the rate limit with its minutes in the error notice, focused', async () => {

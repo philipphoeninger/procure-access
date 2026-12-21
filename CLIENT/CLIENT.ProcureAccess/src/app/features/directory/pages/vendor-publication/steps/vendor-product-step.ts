@@ -16,6 +16,7 @@ import { MatRadioModule } from '@angular/material/radio';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { debounceTime } from 'rxjs';
 
+import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { FilterOptionCheckbox } from '@app/features/configurator/components/filter-option/filter-option';
 import { APP_TYPE_HINT_KEYS, FilterOptionsLayers, UseCaseOption } from '@app/features/configurator/models/filter-options';
@@ -23,6 +24,7 @@ import { CatalogApiService } from '@app/features/configurator/services/api/catal
 import { exclusionReasonLines, ReasonLine } from '@app/features/configurator/state/selection-rules';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
+import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { IDENTITY_MATCH_NAME_MIN_LENGTH } from '../../../models/directory';
 import { VENDOR_PRODUCT_LIMITS } from '../../../models/vendor-publication';
@@ -95,6 +97,7 @@ export class VendorProductStep implements OnInit {
   private readonly directory = inject(DirectoryApiService);
   private readonly catalog = inject(CatalogApiService);
   private readonly translate = inject(TranslateService);
+  private readonly announcer = inject(A11yAnnouncerService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private destroyed = false;
@@ -296,7 +299,7 @@ export class VendorProductStep implements OnInit {
   /**
    * Reads the exclusions of the chosen use cases: one filter-options answer per use case (S10
    * takes one), merged; without a use case one answer without it. Ticked app types that are now
-   * excluded are unticked (owner decision S8-19 7 (a)).
+   * excluded are unticked (owner decision S8-19 7 (a)) and that is announced (`vendor.step1.appTypes.reset`, O-S9-2).
    */
   private readExclusions(): Promise<void> {
     const draft = this.draft();
@@ -312,7 +315,12 @@ export class VendorProductStep implements OnInit {
       }
       if (this.destroyed || number !== this.exclusionReadNumber) return;
       draft.options.set(options);
-      draft.appTypes.set(availableIds(draft.appTypes(), options.appTypes));
+      const ticked = draft.appTypes();
+      const kept = availableIds(ticked, options.appTypes);
+      draft.appTypes.set(kept);
+      // The reason line under the unticked type is not read out: say that it changed (TD-115)
+      const unticked = ticked.length - kept.length;
+      if (unticked > 0) void this.announcer.announce(pluralKey(this.translate, 'vendor.step1.appTypes.reset', unticked), { count: unticked });
     })();
     this.exclusionRead = read;
     void read.finally(() => {

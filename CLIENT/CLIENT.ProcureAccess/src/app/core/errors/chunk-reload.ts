@@ -6,7 +6,8 @@ import { DOCUMENT, Location } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { NavigationError, RedirectCommand, Router } from '@angular/router';
 
-import { ConnectionStatus, SERVER_ERROR_PATH } from './system-errors';
+import { PageTitleStrategy } from '../a11y/page-title.strategy';
+import { ConnectionStatus, SERVER_ERROR_PATH, SERVER_ERROR_TITLE_KEY } from './system-errors';
 
 /**
  * What the browser engines say when the dynamic `import()` of a route chunk fails because the file
@@ -89,7 +90,7 @@ export class DocumentReload {
  * The router's navigation error handler (`withNavigationErrorHandler`, #296): a lazy route chunk
  * that cannot be loaded — typically in a tab opened before a deployment — reloads the target once;
  * if the chunk fails again after that reload, S80 „Etwas ist schiefgelaufen“ shows in place (URL
- * kept). Offline nothing happens: the offline notice stays and the user tries again. The in-memory
+ * kept), with title, focus and announcement also when S80 already shows (#585). Offline nothing happens: the offline notice stays and the user tries again. The in-memory
  * draft of S10/S11 is lost on the reload, as on every reload (owner decision O-S6-5). Every other
  * navigation error keeps the router's default (logged, navigation cancelled).
  */
@@ -103,6 +104,9 @@ export function handleChunkLoadError(error: NavigationError): RedirectCommand | 
       return;
     case 'errorPage': {
       const router = inject(Router);
+      // While S80 already shows, the router drops the redirect as the same address: the focus would
+      // stay where it was and nothing would be announced, so the page changes in place (#585, as #467)
+      if (router.url === `/${SERVER_ERROR_PATH}`) inject(PageTitleStrategy).changePageInPlace(SERVER_ERROR_TITLE_KEY);
       return new RedirectCommand(router.createUrlTree(['/', SERVER_ERROR_PATH]), { skipLocationChange: true });
     }
     default:

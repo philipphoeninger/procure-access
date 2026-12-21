@@ -442,15 +442,29 @@ describe('PublishPage (S35, R-PUB-01 – R-PUB-06)', () => {
       expect(document.activeElement?.contains(text)).toBe(true);
     });
 
-    it('INV:API-02 a field error at „productIdentity“ lands in step 1', async () => {
+    it('INV:API-02 INV:A11Y-01 a field error at „productIdentity“ lands in step 1 with the German text of the choice, never the server\'s sentence (#587)', async () => {
       const { fixture } = await openPage(view(), { draft: { step: 3, product: 'prod-1', profileId: 'cp-1', confirmed: true } });
-      publish.mockRejectedValueOnce(problem(400, 'validation', { productIdentity: ['Das Produkt gibt es nicht.'] }));
+      // The server's sentence as SPEC §8.19's endpoint answers it (protocol S9-03 §2)
+      const english = 'Name a product of the directory or ask for a new one.';
+      publish.mockRejectedValueOnce(problem(400, 'validation', { productIdentity: [english] }));
 
       await click(screen.getByRole('button', { name: 'Eintrag veröffentlichen' }), fixture);
 
       expect(heading2().textContent?.trim()).toBe('Produkt zuordnen');
-      expect(screen.getByText('Das Produkt gibt es nicht.')).toBeTruthy();
+      expect(screen.getByText('Bitte wählen Sie eine Option.')).toBeTruthy();
+      expect(document.body.textContent).not.toContain(english);
       expect(document.activeElement).toBe(screen.getByRole('radio', { name: /^BewerberPro Anbieter/ }));
+    });
+
+    it('INV:A11Y-01 a field error the user cannot correct (the request id) shows `errors.server.body`, never the server\'s sentence (#587)', async () => {
+      const { fixture } = await openPage(view(), { draft: { step: 3, product: 'prod-1', profileId: 'cp-1', confirmed: true } });
+      const english = 'The id of the form instance is required.';
+      publish.mockRejectedValueOnce(problem(400, 'validation', { clientRequestId: [english] }));
+
+      await click(screen.getByRole('button', { name: 'Eintrag veröffentlichen' }), fixture);
+
+      expect(screen.getByText(/^Das ist ein Fehler bei uns\./)).toBeTruthy();
+      expect(document.body.textContent).not.toContain(english);
     });
 
     it('INV:SIG-10 a „test-status-unknown“ reads the candidate again and shows the blocked page', async () => {

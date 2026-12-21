@@ -9,6 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { Notice } from '@app/shared/components/notice/notice';
 import { LoginForm } from '../../components/login-form/login-form';
@@ -52,8 +53,7 @@ export class LoginPage {
    * navigation runs, or right after it when the shell's outlet did not exist yet (a deep link that
    * `authGuard` redirects during the first navigation), then it is the last successful one.
    */
-  private readonly navigationState = (this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation())?.extras
-    .state as LoginNavigationState | undefined;
+  private readonly navigationState = openingNavigationState<LoginNavigationState>(this.router);
 
   /** S11 „Liste speichern“ opened S01 (`auth.login.reasonSave`). */
   protected readonly reasonSave = this.navigationState?.loginReason === 'save';
