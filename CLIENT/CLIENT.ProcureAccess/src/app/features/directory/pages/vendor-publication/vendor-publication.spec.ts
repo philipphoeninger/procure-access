@@ -313,12 +313,13 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Produkt' })).toBeTruthy();
   });
 
-  it('INV:CFG-02 a chosen use case excludes app types with their reason and unticks a ticked one; its chip has a named remove button', async () => {
+  it('INV:CFG-02 INV:A11Y-01 a chosen use case excludes app types with their reason, unticks a ticked one and says so; its chip has a named remove button', async () => {
     const options = (useCase?: string) => (useCase === 'hr' ? excluded(filterOptions(), 'appTypes', 'document', HR) : filterOptions());
     const { fixture } = await openPage(form(), { options });
 
     await click(screen.getByRole('checkbox', { name: 'Document' }), fixture);
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Document' }).checked).toBe(true);
+    expect(announce).not.toHaveBeenCalledWith(expect.stringMatching(/^vendor\.step1\.appTypes\.reset/), expect.anything());
 
     const useCases = screen.getByRole('combobox', { name: 'Für welche Verwendungszwecke ist das Produkt gedacht? (optional)' });
     fireEvent.focusIn(useCases);
@@ -330,6 +331,8 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     expect(document_.checked).toBe(false);
     expect(document_.getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText('Passt nicht zum Verwendungszweck HR')).toBeTruthy();
+    // The reason line is not read out: the unticking is announced (TD-115, U266)
+    expect(announce).toHaveBeenCalledExactlyOnceWith('vendor.step1.appTypes.reset.one', { count: 1 });
     // With a chip in the field (#580: J7 checks this state)
     await expectNoAxeViolations();
 

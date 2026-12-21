@@ -33,6 +33,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { problemFieldErrors, problemTypeName } from '@app/core/errors/problem-details';
+import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
@@ -254,7 +255,7 @@ export class PublishPage {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     const view = this.view();
     const candidateId = view.kind === 'publish' ? view.candidate.id : '';
-    const resume = (this.router.currentNavigation()?.extras.state as PublishNavigationState | undefined)?.resumePublish === true;
+    const resume = openingNavigationState<PublishNavigationState>(this.router)?.resumePublish === true;
     this.draft = (resume ? this.drafts.resume(candidateId) : null) ?? this.drafts.start(candidateId);
     if (resume && this.draft.step === PRODUCT_STEP) this.draft = { ...this.draft, step: CONTENT_STEP };
     this.product.set(this.draft.product);

@@ -25,6 +25,7 @@ import { skip } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { ConflictDialog } from '@app/shared/components/conflict-dialog/conflict-dialog';
@@ -473,7 +474,7 @@ export class SavedListPage {
       this.editor.start(view.list.id, view.list.etag, view.criteria.criteria, view.decisions);
     }
     this.view.set(view);
-    const state = fromRoute ? (this.router.currentNavigation()?.extras.state as SavedListNavigationState | undefined) : undefined;
+    const state = fromRoute ? openingNavigationState<SavedListNavigationState>(this.router) : undefined;
     const arrival = view.kind === 'list' ? (state?.savedListArrival ?? null) : null;
     this.arrival.set(arrival);
     if (arrival !== null) void this.announceArrival(arrival);
