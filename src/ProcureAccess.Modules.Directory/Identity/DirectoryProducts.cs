@@ -18,4 +18,8 @@ internal sealed class DirectoryProducts(ProductIdentityResolver resolver) : IDir
         await resolver.ResolveAsync(softwareProductId, cancellationToken) is { } product
             ? new DirectoryProduct(product.Id, product.Name, product.VendorName, product.WebsiteUrl)
             : null;
+
+    public Task<IReadOnlyDictionary<Guid, Guid>> TargetsOfAsync(
+        IReadOnlyCollection<Guid> softwareProductIds, CancellationToken cancellationToken) =>
+        resolver.TargetsOfAsync(softwareProductIds, cancellationToken);
 }

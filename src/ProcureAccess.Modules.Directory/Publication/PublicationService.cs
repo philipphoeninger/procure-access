@@ -22,7 +22,10 @@ namespace ProcureAccess.Modules.Directory.Publication;
 /// a moderator restricted, so a new publication cannot step around a moderation decision. Such an
 /// entry gets a new version, under the profile it was published with only (C55); a withdrawn
 /// entry is never republished, the next publication creates a new one.</para>
-/// <para><b>Product.</b> A republication keeps the product of its entry (an identity field). A
+/// <para><b>Product.</b> A republication keeps the product of its entry (an identity field),
+/// also when that product was merged since: the version is stored with the duplicate's entry,
+/// every read folds it into the target (<see cref="MergedProducts"/>), and the answer names the
+/// target (S9-04, #590). A
 /// new entry takes the chosen product through <see cref="ProductIdentityResolver.ResolveAsync"/>
 /// — a merged one means its target — or a new identity from
 /// <see cref="ProductIdentityResolver.Create"/>, which the factory saves with the entry.</para>
@@ -129,11 +132,14 @@ internal sealed class PublicationService(
         }
 
         // Also for a replay: what the request stored then, not what this attempt would have chosen.
+        // The product is the one the directory shows the entry under: the target of a duplicate
+        // merged since the entry was created (S9-04, #590).
         var stored = await (from version in db.PublishedEntryVersions.AsNoTracking()
                             where version.Id == result.PublishedEntryVersionId
-                            join published in db.PublishedEntries.AsNoTracking() on version.PublishedEntryId equals published.Id
-                            select new { version.PublishedAt, published.SoftwareProductId }).SingleAsync(cancellationToken);
-        return new WorkspacePublicationResult(result, stored.SoftwareProductId, stored.PublishedAt);
+                            join published in MergedProducts.Fold(db, db.PublishedEntries.AsNoTracking())
+                                on version.PublishedEntryId equals published.Entry.Id
+                            select new { version.PublishedAt, published.ProductId }).SingleAsync(cancellationToken);
+        return new WorkspacePublicationResult(result, stored.ProductId, stored.PublishedAt);
     }
 
     private static WorkspacePublicationResult Rejected(PublicationRule rule, string path) =>

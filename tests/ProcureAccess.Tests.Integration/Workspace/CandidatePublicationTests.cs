@@ -379,6 +379,129 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         (await PublishedAsync(afterwards)).VersionNumber.ShouldBe(2);
     }
 
+    /// <summary>
+    /// #590, owner decision O-S9-3 (b): the product of a published candidate is merged, then the
+    /// candidate is published again. The version joins the same entry, which keeps its product
+    /// (an identity field); the answer, the candidate's views and the directory name the target;
+    /// the candidate's stored link is not rewritten and counts no version.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Republish_AfterTheProductOfTheEntryWasMerged_AddsTheVersionToTheSameEntryAndNamesTheTarget))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Republish_AfterTheProductOfTheEntryWasMerged_AddsTheVersionToTheSameEntryAndNamesTheTarget()
+    {
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        using var client = CreateClient(TestUsers.OwnerA);
+        using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
+        var published = await PublishedAsync(first);
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Zeiterfassung Pro");
+        await StoreAsync(target);
+        await MergeAsync(published.SoftwareProductId, target.Id);
+        var tag = await client.TagOfAsync($"/api/v1/candidates/{candidate.Id}", Cancellation);
+        Clock.Advance(TimeSpan.FromMinutes(5));
+
+        using var response = await PublishAsync(client, candidate.Id, ProfileOfOwner);
+
+        var republished = await PublishedAsync(response);
+        republished.ShouldSatisfyAllConditions(
+            r => r.EntryId.ShouldBe(published.EntryId),
+            r => r.SoftwareProductId.ShouldBe(target.Id),
+            r => r.VersionNumber.ShouldBe(2));
+        await using (var directory = Directory())
+        {
+            (await directory.PublishedEntries.SingleAsync(Cancellation)).SoftwareProductId.ShouldBe(published.SoftwareProductId);
+            (await directory.PublishedEntryVersions.CountAsync(Cancellation)).ShouldBe(2);
+            (await directory.SoftwareProducts.CountAsync(Cancellation)).ShouldBe(2);
+        }
+
+        (await CandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(published.SoftwareProductId);
+        (await client.TagOfAsync($"/api/v1/candidates/{candidate.Id}", Cancellation)).ShouldBe(tag);
+
+        // S34 and S32 name the target, and the target's page shows the entry with its new version.
+        var view = await ViewAsync(client, candidate.Id);
+        view["directoryProduct"]!["id"]!.GetValue<Guid>().ShouldBe(target.Id);
+        view["publication"]!["softwareProductId"]!.GetValue<Guid>().ShouldBe(target.Id);
+        view["publication"]!["versionNumber"]!.GetValue<int>().ShouldBe(2);
+        (await ProjectViewAsync(client, candidate))["publication"]!["softwareProductId"]!.GetValue<Guid>().ShouldBe(target.Id);
+        using var anonymous = CreateClient();
+        var entries = (await anonymous.GetFromJsonAsync<JsonObject>($"/api/v1/directory/products/{target.Id}/entries", Cancellation)).ShouldNotBeNull();
+        var shown = entries["entries"]!.AsArray().ShouldHaveSingleItem()!;
+        shown["id"]!.GetValue<Guid>().ShouldBe(published.EntryId);
+        shown["version"]!.GetValue<int>().ShouldBe(2);
+    }
+
+    /// <summary>
+    /// #590 with the merge between the two publications while another request holds the entry (the
+    /// row lock of S8-10): the republication is refused at once and adds nothing; once the entry is
+    /// free, the same publication adds its version and names the target.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 INV:PUB-15 " + nameof(Republish_ProductMergedWhileAnotherRequestHoldsTheEntry_Returns409ThenNamesTheTarget))]
+    [Trait("Invariant", "PUB-07")]
+    [Trait("Invariant", "PUB-15")]
+    public async Task Republish_ProductMergedWhileAnotherRequestHoldsTheEntry_Returns409ThenNamesTheTarget()
+    {
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        using var client = CreateClient(TestUsers.OwnerA);
+        using var first = await PublishAsync(client, candidate.Id, ProfileOfOwner, createNew: true);
+        var published = await PublishedAsync(first);
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Zeiterfassung Pro");
+        await StoreAsync(target);
+
+        await using (var connection = new NpgsqlConnection(Api.ConnectionString))
+        {
+            await connection.OpenAsync(Cancellation);
+            await using var other = await connection.BeginTransactionAsync(Cancellation);
+            await using (var hold = new NpgsqlCommand(
+                             $"""SELECT 1 FROM directory."PublishedEntries" WHERE "Id" = '{published.EntryId}' FOR UPDATE""", connection, other))
+            {
+                await hold.ExecuteScalarAsync(Cancellation);
+            }
+
+            // The merge touches no entry, so the held row does not stop it.
+            await MergeAsync(published.SoftwareProductId, target.Id);
+            using var busy = await PublishAsync(client, candidate.Id, ProfileOfOwner);
+
+            await ProblemAsync(busy, HttpStatusCode.Conflict, ProblemTypes.Conflict);
+            await other.RollbackAsync(Cancellation);
+        }
+
+        await using (var directory = Directory())
+        {
+            (await directory.PublishedEntryVersions.CountAsync(Cancellation)).ShouldBe(1);
+        }
+
+        using var afterwards = await PublishAsync(client, candidate.Id, ProfileOfOwner);
+        (await PublishedAsync(afterwards)).ShouldSatisfyAllConditions(
+            r => r.EntryId.ShouldBe(published.EntryId),
+            r => r.SoftwareProductId.ShouldBe(target.Id),
+            r => r.VersionNumber.ShouldBe(2));
+        (await CandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(published.SoftwareProductId);
+    }
+
+    /// <summary>
+    /// #562 in Flow B: a candidate linked („Merken“) before its product was merged publishes
+    /// under the target, and its stored link stays the duplicate's.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Publish_CandidateLinkedBeforeItsProductWasMerged_PublishesUnderTheTargetAndKeepsTheStoredLink))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Publish_CandidateLinkedBeforeItsProductWasMerged_PublishesUnderTheTargetAndKeepsTheStoredLink()
+    {
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Office");
+        SoftwareProduct duplicate = ASoftwareProduct().Named("Beispiel Ofice");
+        await StoreAsync(target, duplicate);
+        var (candidate, _) = await CandidateWithListAsync(WebSelection, TestStatus.NotTested);
+        using var client = CreateClient(TestUsers.OwnerA);
+        (await client.PatchCurrentAsync($"/api/v1/candidates/{candidate.Id}", new { softwareProductId = duplicate.Id }, Cancellation))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        await MergeAsync(duplicate.Id, target.Id);
+
+        using var response = await PublishAsync(client, candidate.Id, ProfileOfOwner);
+
+        (await PublishedAsync(response)).SoftwareProductId.ShouldBe(target.Id);
+        await using var directory = Directory();
+        (await directory.PublishedEntries.SingleAsync(Cancellation)).SoftwareProductId.ShouldBe(target.Id);
+        (await CandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(duplicate.Id);
+    }
+
     [Fact(DisplayName = "INV:PUB-07 " + nameof(Publish_ChosenProduct_LinksItAndAMergedOneMeansItsTarget))]
     [Trait("Invariant", "PUB-07")]
     public async Task Publish_ChosenProduct_LinksItAndAMergedOneMeansItsTarget()
@@ -919,6 +1042,10 @@ public sealed class CandidatePublicationTests(ApiFixture api) : IntegrationTest(
         await using var workspace = Workspace();
         return await workspace.CandidateProducts.AsNoTracking().SingleAsync(c => c.Id == id, Cancellation);
     }
+
+    /// <summary>A PlatformAdmin's merge of a stored product into another (SPEC §8.31): the duplicate then means the target.</summary>
+    private Task MergeAsync(Guid duplicateId, Guid targetId) =>
+        ProductMerges.MergeAsync(Api.ConnectionString, duplicateId, targetId, Cancellation);
 
     private DirectoryDbContext Directory() =>
         new(new DbContextOptionsBuilder<DirectoryDbContext>().UseNpgsql(Api.ConnectionString).Options);

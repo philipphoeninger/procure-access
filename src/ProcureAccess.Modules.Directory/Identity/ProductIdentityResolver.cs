@@ -97,6 +97,27 @@ internal sealed class ProductIdentityResolver(DirectoryDbContext db, ProductIden
     }
 
     /// <summary>
+    /// The id of the product each of <paramref name="productIds"/> means — its own or its merge
+    /// target's —, by the id asked for; an unknown id is missing. One query and nothing tracked,
+    /// for a caller that compares ids (S9-04). One step is the whole way: the merge action stores
+    /// no chain (<see cref="MergedProducts"/>).
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, Guid>> TargetsOfAsync(
+        IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(productIds);
+        if (productIds.Count == 0)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        var ids = productIds.Distinct().ToList();
+        return await db.SoftwareProducts.AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.MergedIntoId ?? p.Id, cancellationToken);
+    }
+
+    /// <summary>
     /// A new identity, added to the context and <b>not saved</b>: the factory stores it in the same
     /// save as the entry it is created for, so no product exists that nobody wrote about
     /// (ADR-005). After a factory result other than <c>Published</c> the caller saves nothing.
