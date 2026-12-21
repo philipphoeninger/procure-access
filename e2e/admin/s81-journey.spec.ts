@@ -160,8 +160,8 @@ test.describe('S81 journey with the seeded PlatformAdmin (R-ADM-02, R-CTR-04, TE
     await page.context().clearCookies();
     await signInThroughApi(page, requester, PASSWORD);
     await page.goto(`/produkte/${productIdA}/erfahrungsbericht`);
+    // A full page load leaves the focus on the document; only a route change moves it to the H1
     await expect(heading(page)).toHaveText(`Erfahrungsbericht zu ${productA}`);
-    await expect(heading(page)).toBeFocused();
     const profile = main(page).getByRole('radio', { name: new RegExp(`^${escaped(profileName)}`) });
     await tabTo(page, profile);
     await page.keyboard.press('Space');
