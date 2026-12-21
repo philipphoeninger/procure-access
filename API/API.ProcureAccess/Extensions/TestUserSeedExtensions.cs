@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Organizations;
 
 namespace API.ProcureAccess.Extensions;
@@ -21,7 +22,10 @@ namespace API.ProcureAccess.Extensions;
 /// organisation <see cref="OrganizationName"/> with them as Owner, Editor and Reader; E2E tests only
 /// read it, a test that changes an organisation builds its own. Since S6-10 the IdentityAccess
 /// module creates the users and the organisation (<c>IdentityAccessModule.SeedTestUsersAsync</c>);
-/// this class decides whether it runs and names the test data.
+/// this class decides whether it runs and names the test data. Since S9-08 (owner decision O-S9-5)
+/// it also creates <see cref="PlatformAdminEmail"/> with the role <c>PlatformAdmin</c> and
+/// <see cref="ModeratorEmail"/> with the role <c>Moderator</c>, but only in <c>E2E</c>: in
+/// <c>Development</c> (the restore rehearsal sets the password too) no seeded user holds a role.
 /// </summary>
 public static class TestUserSeedExtensions
 {
@@ -62,6 +66,25 @@ public static class TestUserSeedExtensions
         (OrganizationReaderEmail, true),
     ];
 
+    /// <summary>
+    /// E2E user with the platform role <c>PlatformAdmin</c> (S81; S9-08, owner decision O-S9-5), seeded
+    /// in <c>E2E</c> only. Shared by the tests: never change it or its role.
+    /// </summary>
+    public const string PlatformAdminEmail = "e2e-platform-admin@example.invalid";
+
+    /// <summary>
+    /// E2E user with the platform role <c>Moderator</c> (M7; S9-08, owner decision O-S9-5), seeded in
+    /// <c>E2E</c> only. A user of its own, because a PlatformAdmin does not moderate (SPEC SD29).
+    /// </summary>
+    public const string ModeratorEmail = "e2e-moderator@example.invalid";
+
+    /// <summary>The E2E users of a platform role, each with its role; their addresses are confirmed.</summary>
+    public static IReadOnlyList<(string Email, string Role)> PlatformRoleUsers { get; } =
+    [
+        (PlatformAdminEmail, PlatformRoles.PlatformAdmin),
+        (ModeratorEmail, PlatformRoles.Moderator),
+    ];
+
     /// <summary>The members of <see cref="OrganizationName"/> by address.</summary>
     public static IReadOnlyList<(string Email, OrganizationRole Role)> OrganizationMembers { get; } =
     [
@@ -73,6 +96,13 @@ public static class TestUserSeedExtensions
     /// <summary>True only in <c>Development</c> and <c>E2E</c>, like the test catalog release.</summary>
     public static bool IsTestUserSeedAllowed(IHostEnvironment environment) =>
         TestCatalogSeedExtensions.IsTestCatalogSeedAllowed(environment);
+
+    /// <summary>
+    /// True only in <c>E2E</c>: a user with a platform role and a known test password must
+    /// not exist on a stack a person uses, so <c>Development</c> gets none (owner decision O-S9-5).
+    /// </summary>
+    public static bool IsPlatformRoleUserSeedAllowed(IHostEnvironment environment) =>
+        environment.IsEnvironment(TestCatalogSeedExtensions.E2EEnvironmentName);
 
     public static async Task SeedTestUsersIfAllowedAsync(this WebApplication app)
     {
@@ -93,5 +123,11 @@ public static class TestUserSeedExtensions
         await IdentityAccessModule.SeedTestUsersAsync(
             app.Services, Users, password, OrganizationId, OrganizationName, OrganizationMembers);
         app.Logger.LogInformation("E2E test users and the E2E organisation are seeded");
+
+        if (IsPlatformRoleUserSeedAllowed(app.Environment))
+        {
+            await IdentityAccessModule.SeedTestPlatformRoleUsersAsync(app.Services, PlatformRoleUsers, password);
+            app.Logger.LogInformation("E2E test users with a platform role are seeded");
+        }
     }
 }
