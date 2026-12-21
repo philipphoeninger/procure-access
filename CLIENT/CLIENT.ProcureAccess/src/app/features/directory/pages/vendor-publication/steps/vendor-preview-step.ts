@@ -7,6 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { problemDetails, problemFieldErrors, problemTypeName } from '@app/core/errors/problem-details';
+import { serverFieldMessage } from '@app/core/errors/server-field-messages';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { VENDOR_PROFILE_KINDS } from '@app/features/identity/models/contributor-profile';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
@@ -44,7 +45,8 @@ type SendFailure = { kind: 'unconfirmed' } | { kind: 'notice'; text: TextKey };
  *   assessments K1 reads `signals.fulfillment.none` (PUB-14). The card is not `linked`: no link
  *   to the entry or its criteria, as a product or an entry that does not exist yet has no id. Read
  *   again whenever the step opens or the profile changes.
- * - A refused preview shows its lines in the step's error summary (the server's messages; the user
+ * - A refused preview shows its lines in the step's error summary (German texts of the server's
+ *   field errors, `serverFieldMessage`, #587; the user
  *   goes back with „Zurück“), so a wrong field shows before a consent is confirmed.
  * - **Send** ({@link send}): the statement with the consent of step 4 and one `clientRequestId`
  *   per page (PUB-06) — `POST`, or `PUT …/{entryId}` in the update mode. A refusal shows here: the
@@ -165,11 +167,11 @@ export class VendorPreviewStep {
   private refused(error: unknown): void {
     switch (problemTypeName(error)) {
       case 'validation':
-        // A field of steps 1 – 3 the client let through: the server's message, the user goes back
+        // A field of steps 1 – 3 the client let through: a line in German without a link, the user goes back (#587)
         this.summary.set(
-          Object.values(problemFieldErrors(error))
-            .filter((messages) => messages.length > 0)
-            .map((messages) => ({ message: { key: 'errors.field.server', params: { message: messages.join(' ') } } })),
+          Object.entries(problemFieldErrors(error))
+            .filter(([, messages]) => messages.length > 0)
+            .map(([path, messages]) => ({ message: serverFieldMessage(path, messages) })),
         );
         return;
       case 'selection-excluded':

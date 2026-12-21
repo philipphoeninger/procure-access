@@ -4,10 +4,16 @@
 
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
-import { Component, Injectable } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, withNavigationErrorHandler } from '@angular/router';
+import { provideRouter, Router, RouterOutlet, TitleStrategy, withNavigationErrorHandler } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { screen } from '@testing-library/angular';
+import { firstValueFrom } from 'rxjs';
 
+import { provideTestTranslations } from '@app/testing/provide-test-translations';
+import { A11yAnnouncerService } from '../a11y/a11y-announcer.service';
+import { PAGE_TITLE_KEY, PageTitleStrategy } from '../a11y/page-title.strategy';
 import {
   CHUNK_RELOAD_STATE_KEY,
   chunkFailureAction,
@@ -15,7 +21,7 @@ import {
   handleChunkLoadError,
   isChunkLoadError,
 } from './chunk-reload';
-import { ConnectionStatus } from './system-errors';
+import { ConnectionStatus, SERVER_ERROR_PATH } from './system-errors';
 
 @Component({ template: '' })
 class Blank {}
@@ -174,5 +180,79 @@ describe('DocumentReload', () => {
     TestBed.inject(Location).replaceState('/', '', { navigationId: 1 });
 
     expect(TestBed.inject(DocumentReload).reloadedFor()).toBeNull();
+  });
+});
+
+/** S80 as the shell shows it: the H1 in `main#main`. */
+@Component({ template: '<h1>Etwas ist schiefgelaufen</h1>', changeDetection: ChangeDetectionStrategy.OnPush })
+class ServerErrorPage {}
+
+@Component({ template: '<h1>Startseite</h1>', changeDetection: ChangeDetectionStrategy.OnPush })
+class StartPage {}
+
+@Component({
+  imports: [RouterOutlet],
+  template: '<a href="/lazy">Kriterien</a><main id="main" tabindex="-1"><router-outlet /></main>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Shell {}
+
+// #585 with the real router and PageTitleStrategy: the chunk of the page the user asks for fails
+// again in the reloaded entry while S80 already shows in place (as #467 for the error interceptor).
+describe('a failed chunk while S80 shows (#585, R-SHL-04)', () => {
+  let announced: string[];
+
+  beforeEach(async () => {
+    announced = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideTestTranslations(),
+        provideLocationMocks(),
+        provideRouter(
+          [
+            { path: '', component: StartPage, data: { [PAGE_TITLE_KEY]: 'pageTitle.home' } },
+            { path: 'lazy', loadComponent: () => Promise.reject(new TypeError(CHROMIUM)) },
+            { path: SERVER_ERROR_PATH, component: ServerErrorPage, data: { [PAGE_TITLE_KEY]: 'pageTitle.server' } },
+          ],
+          withNavigationErrorHandler(handleChunkLoadError),
+        ),
+        { provide: TitleStrategy, useExisting: PageTitleStrategy },
+        { provide: DocumentReload, useClass: TestDocumentReload },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslateService).use('de'));
+    vi.spyOn(TestBed.inject(A11yAnnouncerService), 'announcePageTitle').mockImplementation((title) => {
+      announced.push(title);
+      return Promise.resolve();
+    });
+  });
+
+  afterEach(() => (document.activeElement as HTMLElement | null)?.blur());
+
+  /** Activates the link: the focus is on it, and the chunk of its page fails in the reloaded entry. */
+  async function openLazyAndFail(fixture: { whenStable(): Promise<unknown> }): Promise<void> {
+    TestBed.inject(Location).replaceState('/lazy', '', { navigationId: 1, [CHUNK_RELOAD_STATE_KEY]: '/lazy' });
+    screen.getByRole('link', { name: 'Kriterien' }).focus();
+    await TestBed.inject(Router).navigateByUrl('/lazy').catch(() => false);
+    await fixture.whenStable();
+    await nextTask();
+  }
+
+  it('INV:A11Y-03 moves the focus to the H1 of S80 again and announces its title', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    await TestBed.inject(Router).navigateByUrl('/');
+    await fixture.whenStable();
+
+    await openLazyAndFail(fixture);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Etwas ist schiefgelaufen' }));
+    expect(announced).toEqual(['Etwas ist schiefgelaufen – ProcureAccess']);
+
+    await openLazyAndFail(fixture);
+
+    expect((TestBed.inject(DocumentReload) as TestDocumentReload).reloads).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe(`/${SERVER_ERROR_PATH}`);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Etwas ist schiefgelaufen' }));
+    expect(document.title).toBe('Etwas ist schiefgelaufen – ProcureAccess');
+    expect(announced).toEqual(['Etwas ist schiefgelaufen – ProcureAccess', 'Etwas ist schiefgelaufen – ProcureAccess']);
   });
 });

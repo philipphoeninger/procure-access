@@ -34,6 +34,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ConflictDialog } from '@app/shared/components/conflict-dialog/conflict-dialog';
@@ -233,7 +234,7 @@ export class CriteriaSelect {
    * steps, so it emits no step change: the route change focuses the H1 and announces the title.
    */
   protected readonly firstStep = openingStep(
-    (this.router.currentNavigation()?.extras.state as ConfiguratorNavigationState | undefined)?.configuratorStep,
+    openingNavigationState<ConfiguratorNavigationState>(this.router)?.configuratorStep,
     this.store.configurator.draft(),
   );
 

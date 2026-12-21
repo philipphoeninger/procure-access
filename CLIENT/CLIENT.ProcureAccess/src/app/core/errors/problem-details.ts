@@ -5,7 +5,7 @@
 import { HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl } from '@angular/forms';
 
-import { ErrorSummaryItem } from './error-summary-item';
+import { ErrorSummaryItem, TextKey } from './error-summary-item';
 
 /** RFC 9457 Problem Details as the API sends them (SPEC §7.1, §8.6; ARCHITECTURE §7.1). */
 export interface ProblemDetails {
@@ -97,21 +97,26 @@ export interface ServerErrorField {
  * control and marks it touched, so Material shows the `mat-error`, links it with `aria-describedby`
  * and sets `aria-invalid`; the error goes away when the user edits the field. Any other path
  * becomes a summary line without a link (Handoff §6.4). Not a validation problem → no lines.
+ * `messageOf` gives the German text of a path (`serverFieldMessage` of `server-field-messages.ts`, #587); the control then
+ * holds that `TextKey` as its `server` error. Without it, the forms that do not map their paths yet
+ * show the server's sentence through `errors.field.server`.
  */
 export function applyServerErrors(
   error: unknown,
   resolveField: (path: string) => ServerErrorField | undefined,
+  messageOf?: (path: string, messages: readonly string[], field: ServerErrorField | undefined) => TextKey,
 ): ErrorSummaryItem[] {
   const errors = problemTypeName(error) === 'validation' ? problemDetails(error)?.errors : undefined;
   return Object.entries(errors ?? {})
     .filter(([, messages]) => messages.length > 0)
     .map(([path, messages]) => {
-      const message = { key: 'errors.field.server', params: { message: messages.join(' ') } };
       const field = resolveField(path);
+      const message = messageOf?.(path, messages, field) ?? { key: 'errors.field.server', params: { message: messages.join(' ') } };
       if (!field) {
         return { message };
       }
-      field.control.setErrors({ ...field.control.errors, server: message.params.message });
+      // With `messageOf` the control holds the text (a TextKey), else the server's sentence
+      field.control.setErrors({ ...field.control.errors, server: messageOf ? message : messages.join(' ') });
       field.control.markAsTouched();
       return { message, field: { id: field.id, labelKey: field.labelKey } };
     });

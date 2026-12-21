@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { fireEvent } from '@testing-library/dom';
@@ -25,19 +25,38 @@ const stored: ContributorProfile = { id: 'p-1', displayName: 'Lese Lupe', kind: 
 })
 class Host {}
 
+/** A parent that renders its outlet only after the navigation has ended, as S34 renders S34a's (TD-115). */
+@Component({
+  imports: [RouterOutlet],
+  template: '@if (shown()) {<router-outlet />}',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class LateParent {
+  protected readonly shown = signal(false);
+  constructor() {
+    afterNextRender(() => setTimeout(() => this.shown.set(true)));
+  }
+}
+
 describe('ContributorProfilePage (S50, R-CTR-01)', () => {
   let create: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
   let setPageTitleState: ReturnType<typeof vi.fn>;
+  /** What the page waits for before its announcement: the title of the page it opens is announced. */
+  let titleAnnounced: Promise<void>;
 
-  /** Opens S50 through a navigation, as the app does; `returnUrl` travels in its state. */
-  async function openPage(returnUrl?: unknown) {
+  /** Opens S50 through a navigation, as the app does; `returnUrl` travels in its state. `late`: below {@link LateParent}. */
+  async function openPage(returnUrl?: unknown, { late = false } = {}) {
     create = vi.fn().mockResolvedValue(stored);
     announce = vi.fn().mockResolvedValue(undefined);
     setPageTitleState = vi.fn();
+    titleAnnounced = Promise.resolve();
+    const afterTitleAnnouncement = vi.fn(() => titleAnnounced);
     const rendered = await render(Host, {
       routes: [
-        { path: 'beitragen/profil', component: ContributorProfilePage },
+        late
+          ? { path: 'beitragen', component: LateParent, children: [{ path: 'profil', component: ContributorProfilePage }] }
+          : { path: 'beitragen/profil', component: ContributorProfilePage },
         { path: 'beitragen', children: [] },
         { path: 'produkte/:id', children: [] },
       ],
@@ -45,7 +64,7 @@ describe('ContributorProfilePage (S50, R-CTR-01)', () => {
         provideTestTranslations(),
         { provide: ContributorProfileApiService, useValue: { create } },
         { provide: A11yAnnouncerService, useValue: { announce } },
-        { provide: PageTitleStrategy, useValue: { setPageTitleState } },
+        { provide: PageTitleStrategy, useValue: { setPageTitleState, afterTitleAnnouncement } },
         { provide: ProcureAccessStore, useValue: { session: () => ({ id: 'u1', email: 'ada@example.test' }), resendConfirmation: vi.fn() } },
       ],
     });
@@ -96,6 +115,29 @@ describe('ContributorProfilePage (S50, R-CTR-01)', () => {
 
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/beitragen');
     expect(announce).toHaveBeenCalledExactlyOnceWith('contribute.profile.created', { name: 'Lese Lupe' });
+  });
+
+  it('INV:A11Y-03 announces the new profile only after the title of the page it opens (TD-115)', async () => {
+    const { fixture } = await openPage();
+    let resolve!: () => void;
+    titleAnnounced = new Promise<void>((done) => (resolve = done));
+
+    await createProfile(fixture);
+    expect(announce).not.toHaveBeenCalled();
+
+    resolve();
+    await settle(fixture);
+    expect(announce).toHaveBeenCalledExactlyOnceWith('contribute.profile.created', { name: 'Lese Lupe' });
+  });
+
+  it('keeps the return address of its navigation when a parent renders it after the navigation ended (TD-115)', async () => {
+    const { fixture } = await openPage('/produkte/42', { late: true });
+    await settle(fixture);
+    const navigate = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigateByUrl');
+
+    await createProfile(fixture);
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/produkte/42');
   });
 
   it('opens the page its caller named in the router state', async () => {

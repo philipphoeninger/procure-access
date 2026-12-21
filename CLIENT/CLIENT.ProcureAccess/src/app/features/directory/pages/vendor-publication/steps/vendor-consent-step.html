@@ -16,19 +16,28 @@ SPDX-License-Identifier: MIT
   </pa-notice>
 }
 
-<!-- Figma step 4: 2 × 2 from 600 px, one column below -->
+<!-- Figma step 4: 2 × 2 from 600 px, one column below. „Wie wurde zugestimmt? (optional)“ is too
+     long to float at 320 px: below 600 px it stands above its field (#586, Handoff §2.2 „Forms“) -->
 <div class="pa-vendor-step__pair">
   @for (field of fields; track field) {
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-label>{{ labels[field] | translate }}</mat-label>
-      <input matInput type="text" autocomplete="off" [id]="fieldId(field)" [name]="field" [required]="field !== 'evidenceNote'"
-        [formControl]="d[field]" [errorStateMatcher]="errorState" />
-      @if (shownMessage(field); as message) {
-        <mat-error>{{ message.key | translate: message.params }}</mat-error>
-      } @else if (field === 'consentedAt') {
-        <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
+    @let above = field === 'evidenceNote' && !wideLayout();
+    <div class="pa-labelled-field">
+      @if (above) {
+        <label class="pa-labelled-field__label" [for]="fieldId(field)">{{ labels[field] | translate }}</label>
       }
-    </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        @if (!above) {
+          <mat-label>{{ labels[field] | translate }}</mat-label>
+        }
+        <input matInput type="text" autocomplete="off" [id]="fieldId(field)" [name]="field" [required]="field !== 'evidenceNote'"
+          [formControl]="d[field]" [errorStateMatcher]="errorState" />
+        @if (shownMessage(field); as message) {
+          <mat-error>{{ message.key | translate: message.params }}</mat-error>
+        } @else if (field === 'consentedAt') {
+          <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
+        }
+      </mat-form-field>
+    </div>
   }
 </div>
 

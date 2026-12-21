@@ -33,6 +33,8 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { problemFieldErrors, problemTypeName } from '@app/core/errors/problem-details';
+import { serverFieldMessage } from '@app/core/errors/server-field-messages';
+import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
@@ -254,7 +256,7 @@ export class PublishPage {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     const view = this.view();
     const candidateId = view.kind === 'publish' ? view.candidate.id : '';
-    const resume = (this.router.currentNavigation()?.extras.state as PublishNavigationState | undefined)?.resumePublish === true;
+    const resume = openingNavigationState<PublishNavigationState>(this.router)?.resumePublish === true;
     this.draft = (resume ? this.drafts.resume(candidateId) : null) ?? this.drafts.start(candidateId);
     if (resume && this.draft.step === PRODUCT_STEP) this.draft = { ...this.draft, step: CONTENT_STEP };
     this.product.set(this.draft.product);
@@ -501,14 +503,18 @@ export class PublishPage {
     }
   }
 
-  /** `productIdentity` → step 1, `contributorProfileId` → step 3, anything else into the notice of step 4. */
+  /**
+   * `productIdentity` → step 1, `contributorProfileId` → step 3, each with the text of its own
+   * check; anything else into the notice of step 4 — the request id or a path only a defect of the
+   * client sends, so `errors.server.body`. Never the server's sentence (#587).
+   */
   private showFieldErrors(fields: Readonly<Record<string, string[]>>): void {
-    const message = (messages: string[]): TextKey => ({ key: 'errors.field.server', params: { message: messages.join(' ') } });
+    const choice: TextKey = { key: 'errors.field.requiredChoice' };
     const product = fields['productIdentity'];
     const profile = fields['contributorProfileId'];
-    if (profile) this.profileError.set(message(profile));
+    if (profile) this.profileError.set(serverFieldMessage('contributorProfileId', profile, { other: choice }));
     if (product && this.withProductStep()) {
-      this.productError.set(message(product));
+      this.productError.set(serverFieldMessage('productIdentity', product, { other: choice }));
       this.goToStep(PRODUCT_STEP, () => this.focusProductGroup());
       return;
     }
@@ -516,8 +522,7 @@ export class PublishPage {
       this.goToStep(PROFILE_STEP, () => this.focusProfile());
       return;
     }
-    const others = Object.values(fields).flat();
-    this.fail({ kind: 'notice', text: others.length > 0 ? message(others) : { key: 'errors.server.body' } });
+    this.fail({ kind: 'notice', text: { key: 'errors.server.body' } });
   }
 
   private fail(failure: SubmitFailure, focus: () => void = () => this.failureNotice()?.nativeElement.focus()): void {

@@ -36,8 +36,10 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { problemDetails, problemFieldErrors, problemTypeName } from '@app/core/errors/problem-details';
+import { openingNavigationState } from '@app/core/routing/navigation-state';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
+import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
@@ -141,6 +143,8 @@ export class CandidateEvidence {
   protected readonly procedures = TEST_PROCEDURES;
   protected readonly fields = EVIDENCE_FIELDS;
   protected readonly labels = EVIDENCE_LABELS;
+  /** From 600 px a long label floats in its field; below it stands above (#586). */
+  protected readonly wideLayout = injectWideLayout();
   /** `common.date.hint`'s example: today, as the user would type it. */
   protected readonly dateExample = formatGermanDate(todayIsoDate());
 
@@ -196,9 +200,8 @@ export class CandidateEvidence {
       untracked(() => this.fill(candidate));
     });
     // „Zum Prüfnachweis“ of S35 (R-PUB-02): the focus goes to the chosen option of the test status, not the H1.
-    // S34's outlet is created when S34 renders, after the navigation from S35: then it is the last successful one (S8-15b).
-    const router = inject(Router);
-    const state = (router.currentNavigation() ?? router.lastSuccessfulNavigation())?.extras.state as CandidateNavigationState | undefined;
+    // S34's outlet is created when S34 renders, after the navigation from S35 (S8-15b).
+    const state = openingNavigationState<CandidateNavigationState>(inject(Router));
     if (state?.focusTestStatus) {
       this.pageTitle.focusOnOpen(() => this.document.getElementById(`${this.statusId(this.status.value)}-input`));
     }

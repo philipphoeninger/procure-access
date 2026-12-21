@@ -12,7 +12,10 @@ CLIENT/CLIENT.ProcureAccess/        Angular SPA (feature pages lazy-loaded in sr
                                     src/app/features/settings/ = the user's settings: state/with-settings.ts, services/api/preferences-api.service.ts, models/user-preferences.ts (S5-25b); pages/settings/ = S60 with settings.routing.ts, settings-load.ts (S5-26)
                                     src/app/pages/home/ = start page S04, pages/error/ = error pages S80, layout/loading-bar/,
                                     src/app/core/errors/system-errors.ts = offline state and path of the 5xx page (S2-17)
-                                    src/app/core/errors/chunk-reload.ts = the router's navigation error handler: one guarded reload for a lost lazy chunk, then S80 (S6-27)
+                                    src/app/core/errors/chunk-reload.ts = the router's navigation error handler: one guarded reload for a lost lazy chunk, then S80 (S6-27), in place when S80 already shows (S9-03)
+                                    src/app/core/errors/server-field-messages.ts = serverFieldMessage: the German TextKey of a server field error by path and recognised rule (S9-03, #587)
+                                    src/app/core/routing/navigation-state.ts = openingNavigationState: the router state of the navigation that opened a page, also for a page a parent renders late (S9-03, TD-115)
+                                    src/styles/main.scss .pa-labelled-field / .pa-labelled-field__label = a long label above its field (Handoff §2.2 „Forms“, S9-03, #586)
                                     src/app/core/contact/ = channel of „Kriterium vorschlagen“ (S3-21)
                                     src/app/core/time/server-time-zone.ts = ServerTimeZone, the 🔧 App:TimeZone from GET /api/v1/settings; src/app/core/guards/server-time-zone.guard.ts = serverTimeZoneGuard on the routes that show a date of the server (S8-07)
                                     src/app/core/files/file-saver.ts = download of a received file (S4-21b)

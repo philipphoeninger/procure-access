@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -9,6 +10,7 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { fireEvent } from '@testing-library/dom';
 import { render, screen, within } from '@testing-library/angular';
+import { of } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
@@ -52,7 +54,8 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
   let focusPageHeading: ReturnType<typeof vi.fn>;
   let load: CandidateLoad;
 
-  async function openTab(view: CandidateView = candidateView(), role: OrganizationRole = 'editor') {
+  /** Opens the tab; `wide`: from 600 px (the layout of `injectWideLayout`), else below. */
+  async function openTab(view: CandidateView = candidateView(), role: OrganizationRole = 'editor', wide = false) {
     const shown = view.kind === 'candidate' ? view.candidate : null;
     api = {
       get: vi.fn().mockResolvedValue(shown),
@@ -71,6 +74,7 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
       providers: [
         provideTestTranslations(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: wide }), isMatched: () => wide } },
         { provide: CandidateLoad, useValue: load },
         { provide: CandidatesApiService, useValue: api },
         { provide: A11yAnnouncerService, useValue: { announce } },
@@ -146,6 +150,20 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
     await expectNoAxeViolations(container);
   });
 
+  it('INV:A11Y-09 from 600 px the version and the link float in their fields again, with one label each; the note stays above (#586)', async () => {
+    const { fixture } = await openTab(candidateView(), 'editor', true);
+    await choose(fixture, 'Ja');
+
+    for (const name of ['Geprüfte Version (optional)', 'Link zum Prüfbericht (optional)']) {
+      const field = screen.getByRole('textbox', { name });
+      const labels = [...document.querySelectorAll(`label[for="${field.id}"]`)];
+      expect(labels).toHaveLength(1);
+      expect(labels[0].closest('mat-form-field')).not.toBeNull();
+    }
+    const note = screen.getByRole('textbox', { name: 'Ihre Notiz zur Qualifikation der prüfenden Stelle (optional)' });
+    expect(document.querySelector(`label[for="${note.id}"]`)!.closest('mat-form-field')).toBeNull();
+  });
+
   it('INV:WSP-01 choosing „Ja“ shows one card with its fields in fixed order after the group; an empty card is not sent (D4 (b))', async () => {
     const { container, fixture } = await openTab();
     await choose(fixture, 'Ja');
@@ -154,7 +172,7 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Prüfnachweis 1' })).toBeTruthy();
     expect(screen.queryByText(/^Angaben zu Art, Stelle und Datum der Prüfung/)).toBeNull();
     const card = screen.getByRole('heading', { level: 3 }).parentElement!;
-    expect([...card.querySelectorAll('mat-label, label.pa-evidence__label')].map((label) => label.textContent?.trim())).toEqual([
+    expect([...card.querySelectorAll('mat-label, label.pa-labelled-field__label')].map((label) => label.textContent?.trim())).toEqual([
       'Art der Prüfung',
       'Wer hat geprüft?',
       'Datum der Prüfung',
@@ -162,11 +180,14 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
       'Link zum Prüfbericht (optional)',
       'Ihre Notiz zur Qualifikation der prüfenden Stelle (optional)',
     ]);
-    // Too long to float at 320 px: the label stands above its field and still names it (D7 (a))
-    const note = screen.getByRole('textbox', { name: 'Ihre Notiz zur Qualifikation der prüfenden Stelle (optional)' });
-    const noteLabel = card.querySelector('label.pa-evidence__label')!;
-    expect(noteLabel.closest('mat-form-field')).toBeNull();
-    expect(noteLabel.getAttribute('for')).toBe(note.id);
+    // Too long to float at 320 px: the label stands above its field and still names it (D7 (a));
+    // below 600 px also the version and the link (#586), each with one label only
+    for (const name of ['Geprüfte Version (optional)', 'Link zum Prüfbericht (optional)', 'Ihre Notiz zur Qualifikation der prüfenden Stelle (optional)']) {
+      const field = screen.getByRole('textbox', { name });
+      const labels = [...card.querySelectorAll(`label[for="${field.id}"]`)];
+      expect(labels.map((label) => label.textContent?.trim())).toEqual([name]);
+      expect(labels[0].closest('mat-form-field')).toBeNull();
+    }
     expect(screen.getByText(/^Nur für Ihre Organisation: Diese Angaben werden nie veröffentlicht/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Prüfnachweis 1 entfernen' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Weiteren Prüfnachweis hinzufügen' })).toBeTruthy();

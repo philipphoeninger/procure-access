@@ -213,7 +213,9 @@
       "maxLength": "Bitte kürzen Sie den Text auf höchstens {{max}} Zeichen. Derzeit sind es {{current}}.",
       "date": "Bitte geben Sie ein Datum im Format TT.MM.JJJJ ein.",
       "dateFuture": "Das Datum liegt in der Zukunft. Bitte prüfen Sie es.",
-      "minLength": "Bitte geben Sie mindestens {{min}} Zeichen ein. Derzeit sind es {{current}}."
+      "minLength": "Bitte geben Sie mindestens {{min}} Zeichen ein. Derzeit sind es {{current}}.",
+      "rejected": "Diese Angabe wurde nicht angenommen. Bitte prüfen Sie sie.",
+      "rejected.other": "Eine Angabe wurde nicht angenommen. Bitte prüfen Sie Ihre Eingaben."
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -1296,7 +1298,8 @@
       "error": {
         "title": "Bericht nicht veröffentlicht"
       },
-      "noProfile": "Um einen Bericht zu veröffentlichen, legen Sie zuerst ein Beitragsprofil an. Das dauert eine Minute."
+      "noProfile": "Um einen Bericht zu veröffentlichen, legen Sie zuerst ein Beitragsprofil an. Das dauert eine Minute.",
+      "consent.outdated": "Der Text der Einwilligung wurde inzwischen geändert. Bitte laden Sie die Seite neu und willigen Sie erneut ein."
     },
     "profile": {
       "title": "Beitragsprofil anlegen",
@@ -1445,7 +1448,9 @@
       "appTypes.error": "Bitte wählen Sie mindestens einen Anwendungstyp.",
       "context": {
         "hint": "Beides erscheint am Eintrag mit dem Zusatz „vom Anbieter angegeben“. Beschaffende Stellen finden Ihr Produkt dann über die Filter im Produktverzeichnis."
-      }
+      },
+      "appTypes.reset": "{{count}} Anwendungstypen passen nicht zum gewählten Verwendungszweck und wurden abgewählt.",
+      "appTypes.reset.one": "Ein Anwendungstyp passt nicht zum gewählten Verwendungszweck und wurde abgewählt."
     },
     "step2": {
       "name": "Prüfung",

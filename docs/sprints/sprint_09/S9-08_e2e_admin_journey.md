@@ -35,7 +35,7 @@
 | `docker-compose.e2e.yml` | Comment of `TestUsers__Password` names the role users (no new variable) |
 | `docs/TESTING_v171.md` (new; `TESTING_v169.md` deleted) | V682 – V685; §4 TEN-06, A11Y-02; §6.3 „Platform roles“; V666's deferral ends (V683) |
 | `docs/TECHNICAL.md` | §5.2: the seeded role users exist on the E2E stack only; what to do if a deployment lists one |
-| `docs/codebase/quality.md` §2.184, `README.md` §3 and the area row, `summary.md`, `layout.md` (`e2e/admin/`) | The state as built |
+| `docs/codebase/quality.md` §2.185 (§2.184 went to S9-03, merged first), `README.md` §3 and the area row, `summary.md`, `layout.md` (`e2e/admin/`) | The state as built |
 
 ## 3. Self-review
 
@@ -81,7 +81,7 @@ Findings, sorted (CLAUDE §6.8):
 | # | Point | Proposal |
 |---|---|---|
 | P1 | The journey has not run yet: CI is its first run on all five browser projects (the local stack was held) | Fix in this pull request whatever CI shows |
-| P2 | S81 lists the 50 oldest open requests. A failed run leaves up to three open requests; a long-lived local stack that collects more than about 50 pushes the journey's own out of the list | Nothing for CI (a fresh stack per run). Locally `npm run stack:down` empties it; stated in §2.184 |
+| P2 | S81 lists the 50 oldest open requests. A failed run leaves up to three open requests; a long-lived local stack that collects more than about 50 pushes the journey's own out of the list | Nothing for CI (a fresh stack per run). Locally `npm run stack:down` empties it; stated in §2.185 |
 | P3 | Mail counts per requester are absolute (R3) | Only if registration ever sends a second mail: a helper that counts the mails before a step |
 | P4 | Issue #577 point 3: `reflow/admin.spec.ts` could sign in the real admin instead of routing the probe | Not taken: the routed list stays, a shared stack has no stable requests; the real role is now covered by the journey |
 | P5 | `MODERATOR` has no user yet in `e2e/` | S9-15 and S9-17 use it without a seeder change (O-S9-5) |

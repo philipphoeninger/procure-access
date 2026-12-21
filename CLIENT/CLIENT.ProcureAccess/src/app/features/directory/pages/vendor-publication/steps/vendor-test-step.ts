@@ -18,6 +18,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
 import { EVIDENCE_LIMITS, TEST_PROCEDURES } from '@app/features/workspace/models/candidates';
 import { EvidenceCard, EvidenceField, KindChoice } from '@app/features/workspace/pages/candidate-detail/evidence/evidence-card';
+import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
@@ -89,6 +90,8 @@ export class VendorTestStep implements OnInit {
   ];
   protected readonly procedures = TEST_PROCEDURES;
   protected readonly labels = LABELS;
+  /** From 600 px a long label floats in its field; below it stands above (#586). */
+  protected readonly wideLayout = injectWideLayout();
   protected readonly dateExample = formatGermanDate(todayIsoDate());
   protected readonly summary = signal<ErrorSummaryItem[]>([]);
   protected readonly testedError = signal<TextKey | null>(null);
