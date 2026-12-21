@@ -59,7 +59,7 @@ Findings, sorted (CLAUDE §6.8):
 
 | Check | Result |
 |---|---|
-| E2E (all five browser projects) | **Not run locally** — another session held the local E2E stack (owner's instruction). First run in CI on the pull request |
+| E2E (all five browser projects) | **Not run locally** — another session held the local E2E stack (owner's instruction). **CI run 50803491941:** the journey failed on all five projects at one line — after the full `page.goto` of S51 it expected the H1 focused, but only a route change moves the focus there (a full load leaves it on the document); everything before it (seeder, S52, accept with its e-mail, reject with its e-mail, the second accept) had passed, the other 218 tests green. Assertion removed (64533bd4). **CI run 50808952485: every stage green, the journey on all five browser projects** |
 | `npx playwright test admin/s81-journey.spec.ts --list` | 5 tests (one per browser project) |
 | `npm run typecheck`, `npm run lint` (e2e, scripts) | green |
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
@@ -80,7 +80,7 @@ Findings, sorted (CLAUDE §6.8):
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | The journey has not run yet: CI is its first run on all five browser projects (the local stack was held) | Fix in this pull request whatever CI shows |
+| P1 | The journey ran only in CI (the local stack was held); its first run found a wrong assertion of the test (4.) | Fixed; green on all five projects since 64533bd4 |
 | P2 | S81 lists the 50 oldest open requests. A failed run leaves up to three open requests; a long-lived local stack that collects more than about 50 pushes the journey's own out of the list | Nothing for CI (a fresh stack per run). Locally `npm run stack:down` empties it; stated in §2.185 |
 | P3 | Mail counts per requester are absolute (R3) | Only if registration ever sends a second mail: a helper that counts the mails before a step |
 | P4 | Issue #577 point 3: `reflow/admin.spec.ts` could sign in the real admin instead of routing the probe | Not taken: the routed list stays, a shared stack has no stable requests; the real role is now covered by the journey |
