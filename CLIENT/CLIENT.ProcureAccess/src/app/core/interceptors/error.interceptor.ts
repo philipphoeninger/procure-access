@@ -20,6 +20,7 @@ import {
   withProblemBody,
 } from '../errors/problem-details';
 import { ConnectionStatus, SERVER_ERROR_PATH, SERVER_ERROR_TITLE_KEY } from '../errors/system-errors';
+import { SESSION_CHANGED_PROBLEM } from '../session/session-marker';
 
 /**
  * The general notice for an error whose problem type has no text of its own yet (UX copy §6.3: „Bis
@@ -40,6 +41,7 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  * A request for a file (`responseType: 'blob'`) gets its error body as a `Blob`; a JSON body is read
  * first, so its problem type counts like any other (S4-21b). A request marked
  * `CALLER_SHOWS_FAILURES` gets neither snackbar nor server page: its caller shows the failure.
+ * A 409 `session-changed` gets no snackbar here: `OtherSessionWatch` shows its notice (S9-06).
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const translate = inject(TranslateService);
@@ -86,6 +88,12 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       const problemType = problemTypeName(error);
+
+      // The tab's session is no longer the browser's (S9-06, #543): `OtherSessionWatch` asks the
+      // probe and shows the notice that fits — another account, or the same one signed in again.
+      if (problemType === SESSION_CHANGED_PROBLEM) {
+        return throwError(() => error);
+      }
 
       // The form shows these at its fields and in its error summary (API-02).
       if (problemType === 'validation' && req.context.get(FORM_SHOWS_FIELD_ERRORS)) {

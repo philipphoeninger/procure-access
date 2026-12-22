@@ -92,6 +92,7 @@ public static class DirectoryModule
         services.AddScoped<ProductMergeAdministration>();
 
         // Flow E: the test result of a vendor or an auditor, without an organisation or a project (PUB-04, PUB-08; S8-17).
+        services.AddSingleton(VendorPublicationSettings.From(configuration));
         services.AddScoped<VendorPublicationService>();
 
         // What the Workspace may know about the entries of its candidates (R-PUB-09, WSP-04; S8-10b).

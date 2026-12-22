@@ -36,6 +36,7 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
     private const string PasswordResetPath = "/api/v1/auth/password-reset";
     private const string LoginPath = "/api/v1/auth/login";
     private const string OrganizationsPath = "/api/v1/organizations";
+    private const string ContributorProfilesPath = "/api/v1/contributor-profiles";
 
     /// <summary>Address of the client's nginx in the Docker network: a trusted proxy.</summary>
     private const string Nginx = "172.18.0.3";
@@ -82,6 +83,8 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
                 ["RateLimits:ExperienceReport:Window"] = WindowSetting,
                 ["RateLimits:ProductIdentityRequest:PermitLimit"] = $"{PermitLimit}",
                 ["RateLimits:ProductIdentityRequest:Window"] = WindowSetting,
+                ["RateLimits:ContributorProfileCreation:PermitLimit"] = $"{PermitLimit}",
+                ["RateLimits:ContributorProfileCreation:Window"] = WindowSetting,
                 // The second window of the report: smaller than the first, so it is the one that refuses.
                 ["RateLimits:ExperienceReportDaily:PermitLimit"] = "1",
                 ["RateLimits:ExperienceReportDaily:Window"] = "1.00:00:00",
@@ -288,6 +291,33 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
 
         using var limited = await PostAsUserAsync(client, OrganizationsPath, TestUsers.OwnerA.Name, sharedAddress);
         using var otherUser = await PostAsUserAsync(client, OrganizationsPath, TestUsers.OwnerB.Name, sharedAddress);
+
+        var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
+        problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
+        problem.Json!.Value.GetProperty("retryAfterMinutes").GetInt32().ShouldBe(10);
+        otherUser.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact(DisplayName = "INV:API-05 " + nameof(CreateContributorProfile_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree))]
+    [Trait("Invariant", "API-05")]
+    public async Task CreateContributorProfile_OneMoreThanTheLimitForOneUser_Returns429AndLeavesOtherUsersFree()
+    {
+        // The endpoint needs a confirmed address, and authorization runs before the limiter (SPEC §7.3
+        // „Contributor profile creation“; S9-06, #526).
+        await Api.ResetDatabaseAsync();
+        await StoreAsync(TestAccounts.Of(TestUsers.OwnerA, confirmed: true), TestAccounts.Of(TestUsers.OwnerB, confirmed: true));
+        using var client = Host.CreateDefaultClient(BaseAddress);
+        const string sharedAddress = "203.0.113.170";
+
+        // Refused requests count too: these carry no antiforgery token and answer 400.
+        for (var i = 0; i < PermitLimit; i++)
+        {
+            using var allowed = await PostAsUserAsync(client, ContributorProfilesPath, TestUsers.OwnerA.Name, sharedAddress);
+            allowed.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests, $"request {i + 1}");
+        }
+
+        using var limited = await PostAsUserAsync(client, ContributorProfilesPath, TestUsers.OwnerA.Name, sharedAddress);
+        using var otherUser = await PostAsUserAsync(client, ContributorProfilesPath, TestUsers.OwnerB.Name, sharedAddress);
 
         var problem = await ProblemResponse.ReadAsync(limited, Cancellation);
         problem.Deviations(HttpStatusCode.TooManyRequests, TypeUri(ProblemTypes.RateLimit), requireErrors: false).ShouldBeEmpty();
@@ -555,6 +585,9 @@ public sealed class RateLimitTests(ApiFixture api) : IntegrationTest(api), IAsyn
         // S8-13b.
         configuration["RateLimits:ProductIdentityRequest:PermitLimit"].ShouldBe("5");
         configuration["RateLimits:ProductIdentityRequest:Window"].ShouldBe("1.00:00:00");
+        // S9-06, owner decision O-S9-4 (#526).
+        configuration["RateLimits:ContributorProfileCreation:PermitLimit"].ShouldBe("5");
+        configuration["RateLimits:ContributorProfileCreation:Window"].ShouldBe("1.00:00:00");
 
         configuration["ForwardedHeaders:ForwardLimit"].ShouldBe("2");
         configuration["Health:ReadyConcurrentChecks"].ShouldBe("2");

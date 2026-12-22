@@ -5,6 +5,7 @@
 using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Catalog.Contracts;
 using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Domain;
 using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
@@ -398,6 +399,15 @@ internal sealed class VendorPublicationService(
                 switch (resolved.Outcome)
                 {
                     case CatalogSelectionOutcome.Resolved:
+                        // SPEC §7.2 (S9-06, TD-122): never more assessments than the release has
+                        // criteria; refused as a whole, before the factory checks entry by entry.
+                        if (input.Assessments.Count > resolved.Release!.CriterionCount)
+                        {
+                            errors[VendorPublicationBodyReader.AssessmentsField] =
+                                [AssessmentLimit.Message(release, resolved.Release.CriterionCount, input.Assessments.Count)];
+                            return CatalogAnswer.Refused(errors, unknown: true);
+                        }
+
                         if (scope is null)
                         {
                             productPartKeys = [.. resolved.Selection!.ProductParts.Select(p => p.Key)];

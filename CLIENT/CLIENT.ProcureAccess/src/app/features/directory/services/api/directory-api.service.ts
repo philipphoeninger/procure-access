@@ -13,7 +13,7 @@ import { ContributionCriteria, ContributionRequest, ContributionResult } from '.
 import { MyContribution, MyContributions } from '../../models/my-contributions';
 import { DirectoryProduct, EntryDetail, EntryPreview, ProductEntries, ProductIdentity } from '../../models/product-page';
 import { ProductRequest, ProductRequestResult } from '../../models/product-request';
-import { VendorPreviewRequest, VendorPublicationRequest, VendorPublicationResult } from '../../models/vendor-publication';
+import { VendorPreviewRequest, VendorPublicationRequest, VendorPublicationResult, VendorPublicationSettings } from '../../models/vendor-publication';
 
 /**
  * Problem types of an experience report that S51 shows itself (SPEC §8.23, UX copy §6.3 U233): the
@@ -235,6 +235,15 @@ export class DirectoryApiService {
         context: new HttpContext().set(CALLER_SHOWS_FAILURES, true),
       }),
     );
+  }
+
+  /**
+   * `GET /api/v1/directory/vendor-publications/settings` (SPEC §8.26; S9-06, TD-122): how many test
+   * evidences one publication may carry, so S55 offers no further one at the limit. A failure keeps
+   * the system states of the error interceptor.
+   */
+  vendorPublicationSettings(): Promise<VendorPublicationSettings> {
+    return firstValueFrom(this.http.get<VendorPublicationSettings>(`${this.apiUrl}/v1/directory/vendor-publications/settings`));
   }
 
   /**

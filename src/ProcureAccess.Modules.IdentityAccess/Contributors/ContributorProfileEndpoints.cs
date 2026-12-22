@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Routing;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.IdentityAccess.Domain;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
+using ProcureAccess.Modules.Platform.Contracts.RateLimiting;
 
 namespace ProcureAccess.Modules.IdentityAccess.Contributors;
 
@@ -21,7 +22,11 @@ namespace ProcureAccess.Modules.IdentityAccess.Contributors;
 /// <para>Both endpoints need a sign-in (401) and <b>no organisation</b> (PUB-04): nothing here
 /// reads a membership. Creating also needs a confirmed address
 /// (<see cref="IdentityAccessPolicies.ConfirmedEmail"/>, SEC-10) and is validated against
-/// antiforgery like every state-changing endpoint (SEC-02).</para>
+/// antiforgery like every state-changing endpoint (SEC-02). It is limited to 5 requests per day
+/// per user 🔧 (<see cref="RateLimitPolicies.ContributorProfileCreation"/>, SPEC §7.3; S9-06,
+/// #526): a display name is unique and permanent, so no account may reserve many. The limit counts
+/// every request that passed authorization, also one refused for its name, as the limit on
+/// creating organisations does.</para>
 /// <para><b>Never a user (PRV-04).</b> The answers name profiles — id, display name, kind,
 /// creation time — and nothing of the account. The id is given to the profile's own user only, who
 /// sends it back when publishing; the directory never shows it. A user may hold several profiles;
@@ -56,6 +61,7 @@ internal static class ContributorProfileEndpoints
 
         profiles.MapPost("", CreateAsync)
                 .RequireAuthorization(IdentityAccessPolicies.ConfirmedEmail)
+                .RequireRateLimiting(RateLimitPolicies.ContributorProfileCreation)
                 .WithName("PostContributorProfile")
                 .WithSummary("Creates a contributor profile of the signed-in user")
                 .WithDescription(
@@ -63,11 +69,13 @@ internal static class ContributorProfileEndpoints
                     "runs of white space as one space, NFC). 400 validation at 'displayName' (required, at most 60 " +
                     "characters in normal form, no control characters) or 'kind' (individual, institution, vendor, auditor); 400 antiforgery; " +
                     "401; 403 email-unconfirmed; 409 display-name-taken when a profile of that name exists, " +
-                    "compared without case.")
+                    "compared without case; 429 rate-limit with retryAfterMinutes after 5 requests per day per user " +
+                    "(configurable).")
                 .Accepts<CreateContributorProfileBody>("application/json")
                 .Produces<ContributorProfileResponse>(StatusCodes.Status201Created)
                 .ProducesValidationProblem()
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         return routes;
     }

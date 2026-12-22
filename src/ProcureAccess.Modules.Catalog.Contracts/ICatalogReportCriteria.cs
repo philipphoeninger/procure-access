@@ -32,7 +32,15 @@ public interface ICatalogReportCriteria
 }
 
 /// <summary>The active release, by its version, and the criteria it offers a report.</summary>
-public sealed record CatalogReportCriteria(string ReleaseVersion, IReadOnlyList<CatalogReportCriterion> Criteria);
+/// <param name="ReleaseVersion">The version of the active release.</param>
+/// <param name="Criteria">The criteria offered for the stated app types, in list order.</param>
+/// <param name="ReleaseCriterionCount">
+/// Every criterion of the release, procedure criteria included, as
+/// <see cref="CatalogReleaseSummary.CriterionCount"/>: the most assessments one body may carry
+/// (SPEC §7.2).
+/// </param>
+public sealed record CatalogReportCriteria(
+    string ReleaseVersion, IReadOnlyList<CatalogReportCriterion> Criteria, int ReleaseCriterionCount);
 
 /// <summary>A requirement criterion a report may assess, with what a list of it shows (S51, K6).</summary>
 /// <param name="RevisionId">The criterion revision of the release, which an assessment names.</param>

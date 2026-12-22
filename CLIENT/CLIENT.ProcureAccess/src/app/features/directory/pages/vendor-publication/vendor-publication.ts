@@ -142,6 +142,7 @@ export class VendorPublicationPage {
   constructor() {
     if (this.view.kind === 'form') {
       this.draft.options.set(this.view.options);
+      this.draft.maxEvidences.set(this.view.maxTestEvidences);
       if (this.view.update !== null) prefillDraft(this.draft, this.view.update);
     }
 

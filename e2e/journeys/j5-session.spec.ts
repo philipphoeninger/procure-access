@@ -31,6 +31,9 @@ const RESTORED = 'Sie sind wieder angemeldet. Ihre Eingaben sind erhalten.';
 const OTHER_ACCOUNT = 'Sie wurden in einem anderen Tab mit einem anderen Konto angemeldet. Die Seite wurde neu geladen.';
 /** The notice why the page changed (`shell.session.otherAccount`, #487): visible until closed, announced by the snackbar. */
 const otherAccountNotice = (page: Page) => page.locator('mat-snack-bar-container').filter({ hasText: OTHER_ACCOUNT });
+const SESSION_CHANGED = 'Sie haben sich in einem anderen Tab neu angemeldet. Die Aktion wurde nicht ausgeführt. Bitte versuchen Sie es erneut.';
+/** The notice of a refused write (`shell.session.changed`, #543): visible until closed, announced by the snackbar. */
+const sessionChangedNotice = (page: Page) => page.locator('mat-snack-bar-container').filter({ hasText: SESSION_CHANGED });
 
 /**
  * Records every text of the live announcer from now on: after the sign-in in the overlay the
@@ -257,6 +260,66 @@ test.describe('J5 session (R-AUTH-06, R-AUTH-07)', () => {
     await expect(otherAccountNotice(page).locator('[aria-live]')).toContainText(OTHER_ACCOUNT);
     await expect(warning(page)).toHaveCount(0);
     await expect(overlay(page)).toHaveCount(0);
+  });
+
+  // #543 (S9-06, O-S9-4): the first request of the tab after the other sign-in is a write. It names
+  // the session the tab saw, so the server refuses it before it changes anything: the choice of the
+  // previous user's page is not stored under the new account.
+  test('INV:SEC-07 a save of the previous user\'s page is refused after another account signed in in another tab, and nothing is stored', async ({ page }, testInfo) => {
+    const other = `j5-other-${testInfo.project.name}-${testInfo.workerIndex}-${Date.now()}@example.invalid`;
+    await registerAccount(page.request, other, PASSWORD);
+    const { address } = await signedInOnSettings(page, testInfo);
+    await openSettings(page);
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${address}`);
+
+    const otherTab = await page.context().newPage();
+    await otherTab.setViewportSize(WIDE);
+    await signInThroughApi(otherTab, other, PASSWORD);
+    await otherTab.goto('/');
+    await expect(accountMenuButton(otherTab)).toHaveAccessibleName(`Konto, angemeldet als ${other}`);
+
+    // The first tab saves a setting: the request would run as the other account.
+    const refused = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().includes('/api/v1/account/preferences'));
+    await dark(page).check();
+    expect((await refused).status()).toBe(409);
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${other}`);
+    await expect(otherAccountNotice(page)).toBeVisible();
+    await expect(sessionChangedNotice(page)).toHaveCount(0);
+
+    // The other account's settings are as they were.
+    await openSettings(otherTab);
+    await expect(dark(otherTab)).not.toBeChecked();
+  });
+
+  test('INV:SEC-07 a save is refused once after the same account signed in again in another tab; the page stays, a notice says so, and the second try is stored', async ({ page }, testInfo) => {
+    const { address } = await signedInOnSettings(page, testInfo);
+    await openSettings(page);
+
+    const otherTab = await page.context().newPage();
+    await otherTab.setViewportSize(WIDE);
+    await signInThroughApi(otherTab, address, PASSWORD);
+    await otherTab.goto('/');
+    await expect(accountMenuButton(otherTab)).toHaveAccessibleName(`Konto, angemeldet als ${address}`);
+
+    const refused = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().includes('/api/v1/account/preferences'));
+    await dark(page).check();
+    expect((await refused).status()).toBe(409);
+
+    // The page and the account stay; the notice is visible until closed and announced by the snackbar.
+    await expect(sessionChangedNotice(page)).toBeVisible();
+    await expect(sessionChangedNotice(page).locator('[aria-live]')).toContainText(SESSION_CHANGED);
+    await expect(page).toHaveURL(/\/einstellungen$/);
+    await expect(accountMenuButton(page)).toHaveAccessibleName(`Konto, angemeldet als ${address}`);
+    await expect(otherAccountNotice(page)).toHaveCount(0);
+
+    // The tab holds the new session's marker now: the next choice is stored.
+    await page.getByRole('radio', { name: 'Hell' }).check();
+    await expect(announcement(page)).toHaveText('Einstellungen gespeichert.');
+    await openSettings(otherTab);
+    await expect(otherTab.getByRole('radio', { name: 'Hell' })).toBeChecked();
   });
 
   test('INV:SEC-03 „Schließen“ in the overlay leaves the user signed out on the same page', async ({ page }, testInfo) => {

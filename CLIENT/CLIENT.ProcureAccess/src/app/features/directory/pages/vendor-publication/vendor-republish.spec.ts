@@ -108,6 +108,7 @@ describe('vendor-republish (S55 update mode, R-VEN-07)', () => {
           getCriteria: vi.fn().mockResolvedValue(SCOPE),
         } as unknown as CatalogApiService,
         directory: {
+          vendorPublicationSettings: vi.fn().mockResolvedValue({ maxTestEvidences: 20 }),
           entry,
           product: vi.fn().mockResolvedValue({ id: 'p-1', name: 'BewerberPro', vendor: 'Beispiel Software GmbH', websiteUrl: 'https://bewerberpro.example' }),
         } as unknown as DirectoryApiService,

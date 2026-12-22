@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, input, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, OnInit, signal, viewChild } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
@@ -60,6 +60,8 @@ const LIMITS: Readonly<Partial<Record<CardField, number>>> = {
  *   optional. No private note. Each procedure once (`candidate.evidence.list.duplicate`).
  * - „Weiteren Prüfnachweis hinzufügen“ adds a card and moves the focus to its „Art der Prüfung“;
  *   „Prüfnachweis n entfernen“ shows while there is more than one card, so „Ja“ always keeps one.
+ *   At the server's 🔧 limit of evidences (SPEC §7.2, 20) the add button is not offered until a
+ *   card is removed (UX copy U271; S9-06, TD-122).
  * - Leaving „Ja“ with typed evidences asks first with S34a's dialog; „Abbrechen“ keeps „Ja“.
  *
  * Every card is checked on „Weiter“ ({@link check}); a blank card is not skipped as in S34a,
@@ -88,6 +90,11 @@ export class VendorTestStep implements OnInit {
     { value: 'yes', key: 'common.yes' },
     { value: 'no', key: 'common.no' },
   ];
+  /** Whether another evidence may be added: not at the server's limit (SPEC §7.2). */
+  protected readonly canAdd = computed(() => {
+    const max = this.draft().maxEvidences();
+    return max === null || this.draft().cards().length < max;
+  });
   protected readonly procedures = TEST_PROCEDURES;
   protected readonly labels = LABELS;
   /** From 600 px a long label floats in its field; below it stands above (#586). */
@@ -192,6 +199,7 @@ export class VendorTestStep implements OnInit {
   }
 
   protected add(): void {
+    if (!this.canAdd()) return;
     const draft = this.draft();
     const card = draft.newCard();
     draft.cards.set([...draft.cards(), card]);

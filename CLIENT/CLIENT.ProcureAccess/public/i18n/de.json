@@ -86,7 +86,8 @@
         "body": "Ihre Sitzung ist aus Sicherheitsgründen abgelaufen. Bitte melden Sie sich erneut an. Ihre Eingaben auf dieser Seite bleiben erhalten."
       },
       "restored": "Sie sind wieder angemeldet. Ihre Eingaben sind erhalten.",
-      "otherAccount": "Sie wurden in einem anderen Tab mit einem anderen Konto angemeldet. Die Seite wurde neu geladen."
+      "otherAccount": "Sie wurden in einem anderen Tab mit einem anderen Konto angemeldet. Die Seite wurde neu geladen.",
+      "changed": "Sie haben sich in einem anderen Tab neu angemeldet. Die Aktion wurde nicht ausgeführt. Bitte versuchen Sie es erneut."
     }
   },
   "common": {

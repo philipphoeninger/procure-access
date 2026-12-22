@@ -24,6 +24,9 @@ public class VendorPublicationBodyReaderTests
     private static readonly DateOnly Today = new(2026, 12, 9);
     private static readonly AppTimeZone Berlin = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin"));
 
+    /// <summary>The limit on the evidences of a body in these tests; the default is 20 🔧.</summary>
+    private const int MaxEvidences = 4;
+
     [Fact]
     public void Read_CompleteBody_TrimsTextsAndKeepsWhatWasSent()
     {
@@ -296,8 +299,24 @@ public class VendorPublicationBodyReaderTests
             .Message.ShouldContain(rule.ToString());
     }
 
+    // SPEC §7.2 (S9-06, TD-122): the 🔧 limit on the evidences of one body.
+    [Fact]
+    public void Read_MoreEvidencesThanTheSetting_ReportsTheListOnceAndNoEntry()
+    {
+        VendorPublicationBody With(int evidences) => Body() with
+        {
+            WasTested = true,
+            // No tester: each entry would be an error of its own.
+            TestEvidences = [.. Enumerable.Range(0, evidences).Select(_ => new VendorTestEvidenceBody("own", null, null, " ", Today, null, null))],
+        };
+
+        Read(With(MaxEvidences + 1)).Errors.Keys.ShouldBe(["testEvidences"]);
+        Read(With(MaxEvidences + 1)).Errors["testEvidences"].ShouldBe([$"At most {MaxEvidences} test evidences; the request lists {MaxEvidences + 1}."]);
+        Read(With(MaxEvidences)).Errors.Keys.ShouldBe([.. Enumerable.Range(0, MaxEvidences).Select(i => $"testEvidences[{i}].testedBy")], ignoreOrder: true);
+    }
+
     private static VendorPublicationReading Read(VendorPublicationBody body, bool republishing = false) =>
-        VendorPublicationBodyReader.Read(body, republishing, Today, Berlin);
+        VendorPublicationBodyReader.Read(body, republishing, Today, Berlin, new VendorPublicationSettings(MaxEvidences));
 
     /// <summary>The smallest body: the stored product, Web, not tested, no assessments, a complete consent of a week ago.</summary>
     private static VendorPublicationBody Body() => new(

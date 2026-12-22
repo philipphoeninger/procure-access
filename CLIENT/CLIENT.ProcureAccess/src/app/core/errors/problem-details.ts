@@ -44,6 +44,8 @@ export const PROBLEM_TYPE_KEYS: Readonly<Record<string, string>> = {
   'test-status-unknown': 'publish.blocked.testStatus',
   'no-criteria-list': 'publish.blocked.noCriteria',
   'profile-mismatch': 'publish.error.profileMismatch',
+  // Shown by `OtherSessionWatch` after it asked the probe, never by the error interceptor (S9-06, #543)
+  'session-changed': 'shell.session.changed',
 };
 
 /**

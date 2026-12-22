@@ -148,6 +148,88 @@ describe('authInterceptor (expiry headers, 401 → login overlay and retry, ARCH
     });
   });
 
+  describe('the marker a request names, and the refused write (S9-06, #543)', () => {
+    const base = 'https://procureaccess.de/problems/';
+    const sessionChanged = (marker: string) => ({
+      status: 409,
+      statusText: 'Conflict',
+      headers: { 'X-Session-Marker': marker },
+    });
+
+    it('Request_ToTheApi_NamesTheMarkerTheTabHoldsAndNoneBeforeTheFirstAnswer INV:SEC-07', async () => {
+      const first = firstValueFrom(http.get('/api/v1/account'));
+      const before = backend.expectOne('/api/v1/account');
+      expect(before.request.headers.has('X-Session-Marker')).toBe(false);
+      before.flush({}, { headers: { 'X-Session-Marker': 'first' } });
+      await first;
+
+      const write = firstValueFrom(http.put('/api/v1/account/preferences', {}));
+      const named = backend.expectOne('/api/v1/account/preferences');
+      expect(named.request.headers.get('X-Session-Marker')).toBe('first');
+      named.flush({});
+      await write;
+    });
+
+    it('names no marker to another address than the API (the texts of the web server)', async () => {
+      TestBed.inject(SessionMarker).receive('first');
+
+      const texts = firstValueFrom(http.get('./i18n/de.json'));
+      const request = backend.expectOne('./i18n/de.json');
+      expect(request.request.headers.has('X-Session-Marker')).toBe(false);
+      request.flush({});
+      await texts;
+    });
+
+    it('Write_RefusedAsSessionChanged_IsCountedAndNeverSentAgain INV:SEC-07', async () => {
+      const marker = TestBed.inject(SessionMarker);
+      marker.receive('first');
+
+      const write = firstValueFrom(http.post('/api/v1/configurations', { name: 'kept' }));
+      backend.expectOne('/api/v1/configurations').flush({ type: `${base}session-changed` }, sessionChanged('second'));
+
+      await expect(write).rejects.toMatchObject({ status: 409 });
+      expect(marker.refused()).toBe(1);
+      // The answer named the session of the browser: the watch asks the probe, and a second try names it.
+      expect(marker.changed()).toBe(1);
+      expect(marker.current()).toBe('second');
+      expect(requestSignIn).not.toHaveBeenCalled();
+      backend.expectNone('/api/v1/configurations');
+    });
+
+    it('counts no refusal for a request the user did not ask for, and none for another 409', async () => {
+      const marker = TestBed.inject(SessionMarker);
+      marker.receive('first');
+
+      const background = firstValueFrom(
+        http.post('/api/v1/configurator/criteria-list-shown', null, { context: new HttpContext().set(BACKGROUND_REQUEST, true) }),
+      );
+      backend.expectOne('/api/v1/configurator/criteria-list-shown').flush({ type: `${base}session-changed` }, sessionChanged('first'));
+      await background.catch(() => undefined);
+      const conflict = firstValueFrom(http.patch('/api/v1/projects/x', {}));
+      backend.expectOne('/api/v1/projects/x').flush({ type: `${base}conflict` }, { status: 409, statusText: 'Conflict' });
+      await conflict.catch(() => undefined);
+
+      expect(marker.refused()).toBe(0);
+    });
+
+    it('Request_RetriedAfterASignIn_NamesTheMarkerOfTheNewSession INV:SEC-07', async () => {
+      const marker = TestBed.inject(SessionMarker);
+      marker.receive('first');
+      requestSignIn.mockResolvedValue(true);
+
+      const request = firstValueFrom(http.post('/api/v1/configurations', {}));
+      backend.expectOne('/api/v1/configurations').flush('', unauthorized);
+      // The sign-in of the overlay forgets the marker and takes the one of its own session.
+      marker.forget();
+      marker.receive('second');
+      const retry = await expectRetry('/api/v1/configurations');
+
+      expect(retry.request.headers.get('X-Session-Marker')).toBe('second');
+      retry.flush({});
+      await request;
+    });
+  });
+
   describe('expiry headers (job 2, SEC-07)', () => {
     const renewed = {
       'X-Session-Expires-At': '2026-11-17T10:50:00Z',

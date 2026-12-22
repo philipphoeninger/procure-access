@@ -25,7 +25,7 @@ internal sealed class CatalogReportCriteriaReader(CatalogReader reader) : ICatal
         }
 
         var values = await reader.GetFilterValuesAsync(cancellationToken);
-        return new CatalogReportCriteria(release.Version, Resolve(values, release, appTypeKeys));
+        return new CatalogReportCriteria(release.Version, Resolve(values, release, appTypeKeys), release.Criteria.Count);
     }
 
     /// <summary>Pure: the criteria of <paramref name="release"/> for a report that states <paramref name="appTypeKeys"/>.</summary>

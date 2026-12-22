@@ -19,7 +19,7 @@ import { loadVendorUpdate, VendorUpdate } from './vendor-republish';
  * or the S80 page in place.
  */
 export type VendorPublicationView =
-  | { kind: 'form'; options: FilterOptionsLayers; hasVendorProfile: boolean; update: VendorUpdate | null }
+  | { kind: 'form'; options: FilterOptionsLayers; hasVendorProfile: boolean; maxTestEvidences: number; update: VendorUpdate | null }
   | { kind: 'notFound' }
   | { kind: 'server' };
 
@@ -37,15 +37,19 @@ export interface VendorPublicationApis {
 }
 
 /**
- * Reads the user's contributor profiles and the filter options of the active release side by side
- * (SPEC §8.18, §8.1) and, for `entryId`, the entry to update (R-VEN-07). Without an active release
+ * Reads the user's contributor profiles, the filter options of the active release and the limit on
+ * the test evidences side by side (SPEC §8.18, §8.1, §8.26) and, for `entryId`, the entry to update (R-VEN-07). Without an active release
  * the publication is refused (SPEC §8.26: 404), so the page is „not found“, as for an entry that
  * is unknown, withdrawn, no test result of the vendor side or not the user's; any other failure is
  * the server's.
  */
 export async function loadVendorPublication(apis: VendorPublicationApis, entryId: string | null = null): Promise<VendorPublicationView> {
   try {
-    const [mine, options] = await Promise.all([apis.profiles.mine(), apis.catalog.getFilterOptions({ appTypeIds: [], productPartIds: [] })]);
+    const [mine, options, settings] = await Promise.all([
+      apis.profiles.mine(),
+      apis.catalog.getFilterOptions({ appTypeIds: [], productPartIds: [] }),
+      apis.directory.vendorPublicationSettings(),
+    ]);
     let update: VendorUpdate | null = null;
     if (entryId !== null) {
       update = await loadVendorUpdate(apis.directory, apis.catalog, entryId, mine, options.layers);
@@ -55,6 +59,7 @@ export async function loadVendorPublication(apis: VendorPublicationApis, entryId
       kind: 'form',
       options: options.layers,
       hasVendorProfile: mine.some((profile) => VENDOR_PROFILE_KINDS.includes(profile.kind)),
+      maxTestEvidences: settings.maxTestEvidences,
       update,
     };
   } catch (error: unknown) {
