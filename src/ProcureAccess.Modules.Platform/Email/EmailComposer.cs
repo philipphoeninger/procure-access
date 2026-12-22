@@ -125,6 +125,14 @@ internal sealed partial class EmailComposer(EmailTexts texts)
                     "email.productRequest.rejected",
                     Values(("product", rejected.ProductName.Trim()), ("reason", rejected.Reason.Trim())),
                     null);
+            case ModerationNewCaseEmail newCase:
+                return (
+                    "email.moderation.newCase",
+                    Values(
+                        ("kind", texts[KindKey(newCase.Kind)]),
+                        ("product", newCase.ProductName.Trim()),
+                        ("link", LinkText(newCase.Link))),
+                    LinkText(newCase.Link));
             default:
                 throw new ArgumentException($"Unknown message type {message.MessageType}.", nameof(message));
         }
@@ -136,6 +144,14 @@ internal sealed partial class EmailComposer(EmailTexts texts)
         InvitationRole.Editor => "org.members.role.editor",
         InvitationRole.Reader => "org.members.role.reader",
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown invitation role."),
+    };
+
+    private static string KindKey(ReportedItemKind kind) => kind switch
+    {
+        ReportedItemKind.ProjectEntry => "contribute.mine.kind.projectEntry",
+        ReportedItemKind.TestResult => "contribute.mine.kind.testResult",
+        ReportedItemKind.ExperienceReport => "contribute.mine.kind.experienceReport",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown kind of item."),
     };
 
     private static Dictionary<string, string> Values(params (string Name, string Value)[] values)

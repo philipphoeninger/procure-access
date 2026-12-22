@@ -43,7 +43,11 @@ internal static class IdentityRegistration
                 // The platform's administration (S8-22a, TEN-06): the role alone, held by the owner in operation (SPEC SD22).
                 .AddPolicy(IdentityAccessPolicies.PlatformAdmin, policy => policy
                     .RequireAuthenticatedUser()
-                    .RequireRole(PlatformRoles.PlatformAdmin));
+                    .RequireRole(PlatformRoles.PlatformAdmin))
+                // The moderation (S9-12, TEN-06; SPEC R-MOD-06): the role Moderator alone — PlatformAdmin does not include it.
+                .AddPolicy(IdentityAccessPolicies.ModerationReview, policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireRole(PlatformRoles.Moderator));
         services.AddScoped<IAuthorizationHandler, ConfirmedEmailHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ConfirmedEmailResultHandler>();
 

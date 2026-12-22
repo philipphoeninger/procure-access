@@ -134,6 +134,20 @@ public static class ProblemTypes
     /// </summary>
     public const string CandidateDuplicate = "candidate-duplicate";
 
+    /// <summary>
+    /// 409: a report of an item published under one of the caller's own contributor profiles
+    /// (SPEC §8.6, §8.33, R-MOD-03; S9-12); with the counter-statements (S9-16) also a statement
+    /// under the profile its entry was published under. The dialog S90 shows
+    /// <c>moderation.report.own</c> itself, so the client has no general text for it.
+    /// </summary>
+    public const string OwnContent = "own-content";
+
+    /// <summary>
+    /// 409: the caller has an open report of the item already (SPEC §8.6, §8.33, R-MOD-03; S9-12).
+    /// The dialog S90 shows <c>moderation.report.exists</c> itself.
+    /// </summary>
+    public const string ReportExists = "report-exists";
+
     /// <summary>Every name above.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -142,5 +156,6 @@ public static class ProblemTypes
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
         DisplayNameTaken, RequestConflict, ConsentRequired, ProfileKind, CandidateDuplicate,
+        OwnContent, ReportExists,
     ];
 }

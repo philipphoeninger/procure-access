@@ -12,6 +12,7 @@ using Npgsql;
 using ProcureAccess.Modules.Catalog.Persistence;
 using ProcureAccess.Modules.Configurator.Persistence;
 using ProcureAccess.Modules.Directory.Persistence;
+using ProcureAccess.Modules.Moderation.Persistence;
 using ProcureAccess.Modules.Workspace.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Persistence;
 using ProcureAccess.Modules.IdentityAccess.Persistence.Configurations;
@@ -144,6 +145,11 @@ public sealed class ApiFixture : IAsyncLifetime
             await context.Database.MigrateAsync();
         }
 
+        await using (var context = CreateModerationDbContext())
+        {
+            await context.Database.MigrateAsync();
+        }
+
         await using (var connection = await OpenConnectionAsync())
         {
             _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
@@ -158,6 +164,7 @@ public sealed class ApiFixture : IAsyncLifetime
                     new Table(ConfiguratorDbContext.Schema, ConfiguratorDbContext.HistoryTable),
                     new Table(WorkspaceDbContext.Schema, WorkspaceDbContext.HistoryTable),
                     new Table(DirectoryDbContext.Schema, DirectoryDbContext.HistoryTable),
+                    new Table(ModerationDbContext.Schema, ModerationDbContext.HistoryTable),
                     .. CatalogFilterValueTables,
                     DataProtectionKeysTable,
                     .. LegacyRoleTables,
@@ -188,7 +195,8 @@ public sealed class ApiFixture : IAsyncLifetime
     /// SQL, so the EF configuration is exercised (TESTING §6.1): the module contexts
     /// (<see cref="PlatformDbContext"/>, <see cref="CatalogDbContext"/>,
     /// <see cref="IdentityAccessDbContext"/>, <see cref="ConfiguratorDbContext"/>,
-    /// <see cref="WorkspaceDbContext"/>, <see cref="DirectoryDbContext"/>) for their entities, the
+    /// <see cref="WorkspaceDbContext"/>, <see cref="DirectoryDbContext"/>,
+    /// <see cref="ModerationDbContext"/>) for their entities, the
     /// legacy <see cref="ApplicationDBContext"/> for all others.
     /// </summary>
     public async Task StoreAsync(params object[] entities)
@@ -203,6 +211,7 @@ public sealed class ApiFixture : IAsyncLifetime
             scope.ServiceProvider.GetRequiredService<ConfiguratorDbContext>(),
             scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>(),
             scope.ServiceProvider.GetRequiredService<DirectoryDbContext>(),
+            scope.ServiceProvider.GetRequiredService<ModerationDbContext>(),
         ];
         foreach (var entity in entities)
         {
@@ -276,6 +285,11 @@ public sealed class ApiFixture : IAsyncLifetime
 
     private DirectoryDbContext CreateDirectoryDbContext() =>
         new(new DbContextOptionsBuilder<DirectoryDbContext>()
+                .UseNpgsql(_database.GetConnectionString())
+                .Options);
+
+    private ModerationDbContext CreateModerationDbContext() =>
+        new(new DbContextOptionsBuilder<ModerationDbContext>()
                 .UseNpgsql(_database.GetConnectionString())
                 .Options);
 

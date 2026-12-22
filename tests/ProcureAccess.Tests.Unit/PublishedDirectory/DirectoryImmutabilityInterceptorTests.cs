@@ -260,6 +260,50 @@ public class DirectoryImmutabilityInterceptorTests
         Should.Throw<PublishedVersionChangeException>(() => alone.SaveChanges()).Message.ShouldContain("never deleted");
     }
 
+    /// <summary>
+    /// MOD-01 at the save (S9-12; S8-11 P3): whatever path set the state, a save is refused when the
+    /// stored state and the new one are no transition of SPEC FA-18 — so nothing brings a withdrawn
+    /// entry back, and no entry is restricted without a review.
+    /// </summary>
+    [Theory(DisplayName = "INV:MOD-01 " + nameof(StoredEntry_StateChangedOutsideTheTransitions_IsRefused))]
+    [Trait("Invariant", "MOD-01")]
+    [InlineData(EntryState.Withdrawn, EntryState.Published)]
+    [InlineData(EntryState.Withdrawn, EntryState.Restricted)]
+    [InlineData(EntryState.Published, EntryState.Restricted)]
+    [InlineData(EntryState.Flagged, EntryState.Published)]
+    [InlineData(EntryState.Restricted, EntryState.Flagged)]
+    internal void StoredEntry_StateChangedOutsideTheTransitions_IsRefused(EntryState stored, EntryState changedTo)
+    {
+        using var db = NewContext();
+        var published = APublishedEntry().Build();
+        var state = typeof(PublishedEntry).GetProperty(nameof(PublishedEntry.State))!;
+        state.SetValue(published.Entry, stored);
+        db.AttachRange(published.Rows);
+
+        // Past the entity's own methods, as a later code path could.
+        state.SetValue(published.Entry, changedTo);
+
+        Should.Throw<PublishedVersionChangeException>(() => db.SaveChanges()).Message.ShouldContain($"from {stored} to {changedTo}");
+    }
+
+    [Fact(DisplayName = "INV:MOD-01 " + nameof(StoredEntry_MovedByItsTransitions_IsSaved))]
+    [Trait("Invariant", "MOD-01")]
+    public void StoredEntry_MovedByItsTransitions_IsSaved()
+    {
+        using var db = NewContext();
+        var published = Stored(db, AnExperienceReport());
+
+        // The save ends before the database here, so each step is accepted as stored by hand.
+        foreach (var move in new Action[] { published.Entry.Flag, published.Entry.BeginReview, published.Entry.Restrict, published.Entry.Restore })
+        {
+            move();
+            Should.NotThrow(() => db.SaveChanges());
+            db.ChangeTracker.AcceptAllChanges();
+        }
+
+        published.Entry.State.ShouldBe(EntryState.Published);
+    }
+
     /// <summary>The model and the interceptor of the application, on a connection that is never opened.</summary>
     private static DirectoryDbContext NewContext() =>
         new(new DbContextOptionsBuilder<DirectoryDbContext>()

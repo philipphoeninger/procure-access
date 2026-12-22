@@ -1,6 +1,6 @@
 # ProcureAccess — Feature Specification
 
-> **Status:** v3.2 (2026-12-21; v3.1 and v3.0 of 2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
+> **Status:** v3.3 (2026-12-22; v3.2 of 2026-12-21, v3.1 and v3.0 of 2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
 > **Combines** (the inputs of v1; the current versions are in the line „Current versions“ below):
 > - `prd_procureaccess_werteit_v5.md` — product scope, personas, P0/P1/P2 (authoritative for *what* and *why*)
 > - `ARCHITECTURE_v10.md` — modules, flows A–E, domain model, API (authoritative for *how it is built*)
@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v3.2):** `ARCHITECTURE_v150.md`, `TESTING_v172.md`, `ux_copy_procureaccess_v66.md`, `design_handoff_procureaccess_v1.md` (1.70), `figma_code_mapping_procureaccess_v1.md` (1.50), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
+> **Current versions of the related documents (v3.3):** `ARCHITECTURE_v151.md`, `TESTING_v173.md`, `ux_copy_procureaccess_v66.md`, `design_handoff_procureaccess_v1.md` (1.70), `figma_code_mapping_procureaccess_v1.md` (1.50), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -40,6 +40,16 @@ The spec is versioned like the other documents: a new file per version, the two 
 The change tables of v2.1 – v2.110 are **not** carried over (owner decision O-S9-8 I1 (a), SD36): they are in `SPEC_v2.md`, which stays as the second-newest version, and afterwards in the git history (`git log --oneline -- docs/SPEC_v2.md`).
 
 A new version is due when the bundled legal review returns results (O-4), when a migration step forces a deviation from an acceptance criterion, or when the owner changes a decision. Clarifications that do not change behaviour are recorded as „v3.x“ in a change table of this file, as v2.x was.
+
+#### Changes in v3.3 (2026-12-22)
+
+Source: sprint 09 task S9-12 (`docs/sprints/sprint_09/S9-12_moderation_reports_server.md`), owner decisions D1 (a) and D2 of 2026-12-22 on its plan. The contracts of §8.33 and of the queue in §8.34 as built; no requirement changes and no member renamed.
+
+| # | Change | Driver |
+|---|---|---|
+| v3.3-1 | §8.33: built for the report of an **entry** (the report of a counter-statement with S9-16). A report that meets a publication or a withdrawal of the same entry at work waits for it and then succeeds — no 409 for a busy entry. „The same transaction“ spans the Moderation and the Directory context through the Directory's designated API (`ARCH` ADR-014 rule 7) | S9-12; owner D1 (a), D2 |
+| v3.3-2 | §8.34: `GET /api/v1/moderation/cases` built with the open cases of entries. Until the decisions exist (S9-13a), `restricted` is empty and `restrictedTotal` 0; `firstReportAt` is `null` for a case nobody reported (R-MOD-15) and such a case is listed after the reported ones | S9-12 |
+| v3.3-3 | §14.3: TESTING and ARCHITECTURE took over their step-7 wording as far as S9-12 builds it (`TESTING_v173.md` V690 – V699, `ARCHITECTURE_v151.md` C239) | S9-12 |
 
 #### Changes in v3.2 (2026-12-21)
 
@@ -1527,6 +1537,7 @@ R-MOD-01 – R-MOD-05 (`ARCH §5.6`, §7.2). A contract of step 7: the building 
 - **Stored (MOD-06).** The item, for an entry the version named (400 at `version` for one the entry does not have), the reporter, the reason, the description, the time. The first open report of a `Published` entry makes it `Flagged` in the same transaction (MOD-01); a further report changes no state.
 - **Refused.** 409 `own-content` for an item of one of the caller's own contributor profiles. 409 `report-exists` while the caller has an open report of the item. 400 `validation` at `reason` or `description`; an unknown member is refused. 400 `antiforgery`; 429 `rate-limit` with `retryAfterMinutes` (API-05).
 - **Nothing is answered about the item:** not whether others reported it, not its state. No public answer changes (R-MOD-04).
+- *v3.3 (S9-12, as built for an entry):* the report and the state change are one transaction across the two modules, through the Directory's designated API (ARC-04; `ARCH` ADR-014 rule 7). A report that meets a publication or a withdrawal of the same entry at work **waits** for it — there is no 409 for a busy entry —, and answers 404 when the entry is hidden afterwards.
 - **Afterwards** the moderator's address gets `email.moderation.newCase.*` when this is the item's first open report (R-MOD-05); the answer does not wait for a failed send to be retried more than once and is 201 either way.
 
 ### 8.34 Moderation: cases and decisions (v3.0)
@@ -1573,6 +1584,7 @@ R-MOD-06 – R-MOD-09, R-MOD-13 – R-MOD-15, R-CST-08. For the role `Moderator`
 { "state": "restricted", "authorNotified": true, "reportersNotified": true }
 ```
 
+- *v3.3 (S9-12, as built):* the queue lists the cases of entries; `restricted` is empty and `restrictedTotal` is 0 until the decisions exist (S9-13a). `firstReportAt` is `null` for a case nobody reported (R-MOD-15); such a case is listed after the reported ones.
 - **Actions.** For an entry `beginReview` (from `published` or `flagged`; no `reason`), `keep`, `restrict`, `withdraw` (from `underReview`), `reinstate`, `withdraw` (from `restricted`). For a statement with an open report `keepStatement` and `removeStatement`. `reason` is required for every action but `beginReview`: 1 – 2 000 characters, made one paragraph as §8.29. 400 `validation` at `action` or `reason`.
 - **One transaction (MOD-01, MOD-02).** The state changes through the Directory's designated API (ARC-04), one row is appended to the log with the moderator's account, the version the directory shows, the action, the reason and the time, and every open report of the item is closed — `kept` after `keep`/`keepStatement`, `hidden` after `restrict`, `withdraw` or `removeStatement`. Nothing else changes: no content, no version, no product. A moderator's `withdraw` of an experience report does **not** purge its text (R-MOD-14 ⚖️).
 - **409 `conflict`** with `editorDisplayName: null` when the item is not in a state the action starts from — decided meanwhile, or withdrawn by its author. 404 `not-found` for an unknown item.
@@ -1847,8 +1859,8 @@ What the other documents take over from this version. *v3.1:* the owner approved
 
 | Document | Change |
 |---|---|
-| TESTING | **MOD-01** names the transitions of FA-18 „States“ — the reinstatement, the review a moderator begins without a report, the withdrawal from every state, and that nothing leaves `Withdrawn`. **MOD-02** names every action that appends to the log (begin review, leave visible, restrict, withdraw, reinstate, leave or remove a statement) and the closing of the reports. **MOD-05**, **TEN-07**: a counter-statement only on an entry of „Unabhängige Angaben“, never under the entry's own profile, one per profile and entry. **SEC-04**, **SEC-05**: the three file types with the signature check, the separate origin, the upload bound to its account. **API-05**: the three policies of §7.3. **EXP-05**: the file store. Journey **J6** in the order of SD30. Proposals for new invariants: a reported entry is unchanged in every public answer (R-MOD-04); a restricted entry is in no public answer and its file answers 404 (R-MOD-11, R-REP-07); no moderation answer names a reporter (R-MOD-08). No invariant changes its status with this document |
-| ARCHITECTURE | §5.5: `ConformanceReport` with the format list, the name of another format and the upload; the uploaded file as an entity of its own. §5.6: `CounterStatement` with a state, the moment it ended and the removal; `ContentReport` with its outcome; `ModerationAction` for an entry **or** a statement and with the further actions. §7.2: the endpoints of §8.33 – §8.38. §7.3: `documentation.conformanceReport` instead of the flat names; `statements`. §4.3: how the Directory's reads get the counter-statements of the Moderation module without referencing it. §9.1: the policy `moderation:review` without `PlatformAdmin`; the record of role changes. §9.2: the three policies; the upload rules as decided. §10: the second host name and the file store in the backup. §16.5: O-40 – O-45 |
+| TESTING | **MOD-01** names the transitions of FA-18 „States“ — the reinstatement, the review a moderator begins without a report, the withdrawal from every state, and that nothing leaves `Withdrawn`. **MOD-02** names every action that appends to the log (begin review, leave visible, restrict, withdraw, reinstate, leave or remove a statement) and the closing of the reports. **MOD-05**, **TEN-07**: a counter-statement only on an entry of „Unabhängige Angaben“, never under the entry's own profile, one per profile and entry. **SEC-04**, **SEC-05**: the three file types with the signature check, the separate origin, the upload bound to its account. **API-05**: the three policies of §7.3. **EXP-05**: the file store. Journey **J6** in the order of SD30. Proposals for new invariants: a reported entry is unchanged in every public answer (R-MOD-04); a restricted entry is in no public answer and its file answers 404 (R-MOD-11, R-REP-07); no moderation answer names a reporter (R-MOD-08). No invariant changes its status with this document *v3.3: MOD-01, ARC-04, the new MOD-07 and the report parts of MOD-04, MOD-06, API-05 and TEN-06 are written (`TESTING_v173.md`, S9-12); the rest with the tasks that flip them* |
+| ARCHITECTURE | §5.5: `ConformanceReport` with the format list, the name of another format and the upload; the uploaded file as an entity of its own. §5.6: `CounterStatement` with a state, the moment it ended and the removal; `ContentReport` with its outcome; `ModerationAction` for an entry **or** a statement and with the further actions. §7.2: the endpoints of §8.33 – §8.38. §7.3: `documentation.conformanceReport` instead of the flat names; `statements`. §4.3: how the Directory's reads get the counter-statements of the Moderation module without referencing it. §9.1: the policy `moderation:review` without `PlatformAdmin`; the record of role changes. §9.2: the three policies; the upload rules as decided. §10: the second host name and the file store in the backup. §16.5: O-40 – O-45 *v3.3: §4.3 and §5.5 (the states, the designated API), §5.6 `ContentReport`, §7.2 for the report and the queue, §9.1 the policy of `moderation:review` and ADR-014 rule 7 are written (`ARCHITECTURE_v151.md` C239, S9-12); the rest with the tasks that build it* |
 | UX copy | *Done (v66, U256 – U265).* The next version with the keys of S90, S91, S82 – S84, S54, the additions to S53, S55 step 2, K2, S32, S40, the e-mails and the page titles — exactly as the owner approved them; the ⚖️ keys with the marker (SD38); „Stellungnahme“ in the glossary; S90 in the screen inventory and its open point O10 |
 | Handoff | *Done (1.70), with the frames of S9-30 and the two shared components §3.5, §3.6.* §5.3: S90, S91, S82, S83, S84, S54 and the file field, from existing patterns; §4.2 K2 and §4.10 `pa-contribution-item` with the step-7 parts |
 | Figma mapping | *Done (1.50).* Rows for the frames of S9-30 (S83, its decision dialog, the two components, the further frames of S41, S42 and S55 step 2); the screens without a frame are named with their planned paths |

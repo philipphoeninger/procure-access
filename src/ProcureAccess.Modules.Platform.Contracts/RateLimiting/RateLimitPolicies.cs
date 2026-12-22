@@ -106,4 +106,11 @@ public static class RateLimitPolicies
     /// (SPEC §7.3 „Product-identity request“; S8-13b).
     /// </summary>
     public const string ProductIdentityRequest = "ProductIdentityRequest";
+
+    /// <summary>
+    /// <c>POST /api/v1/directory/entries/{id}/reports</c>: per signed-in user, 10 per day 🔧
+    /// (SPEC §7.3 „Content report“; R-MOD-03; S9-12). The report of a counter-statement (S9-16)
+    /// carries the same policy: both count together.
+    /// </summary>
+    public const string ContentReport = "ContentReport";
 }

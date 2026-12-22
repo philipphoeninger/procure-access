@@ -49,7 +49,7 @@ public static class ApiServiceRegistration
                 .AddExportModule(configuration)
                 .AddDirectoryModule(configuration)
                 .AddWorkspaceModule(configuration)
-                .AddModerationModule();
+                .AddModerationModule(configuration);
 
         // The movable clock of the E2E stack, only in Development and E2E when the stack switches it on
         // (S5-30; TESTING §3.3); after the modules, so it replaces Platform's TimeProvider
