@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-06 (1.5 points) · **Issues:** #526, #543 (TECH_DEBT_v8 §3.2 #526, #543, TD-122; §6 O-34, O-36, O-39; protocols S8-12 P1, S8-05 R2 and R6, S8-13 P6 and R5, S8-17 R7)
 > **Requirements / invariants:** R-CTR-01, R-AUTH-07, R-CTR-03, R-VEN-03, R-VEN-04; **SEC-07** stays `active` and gains the write of a changed session; **API-05** gains the policy of the profile creation; SEC-01 – SEC-03 and the other session cases untouched and green; TESTING v174 (V700 – V704), ARCHITECTURE v153 (C241), SPEC v3.4, UX copy v69 (U271 – U273)
-> **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request open, not merged.
+> **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request #622 open, not merged.
 > **Scope:** exactly the row of S9-06: a rate limit on creating contributor profiles; the refusal of a write that names another session than its cookie's, on the server and in the client; limits on the assessments and test evidences of one body in Flows D and E, on the server and in S55. **No EF migration**, no new dependency or project, one new UI string.
 > **Owner decisions (2026-12-22, in the plan):** **O-S9-4** — as proposed, all three: O-36 (a) 5 profiles per day per user 🔧; O-34 (a) the marker request header and 409 `session-changed`; O-39 at most the number of criteria of the release. **S9-06 2** — when the same account signed in again in another tab: a new key and no replay (`shell.session.changed` „Sie haben sich in einem anderen Tab neu angemeldet. Die Aktion wurde nicht ausgeführt. Bitte versuchen Sie es erneut.“). **S9-06 3** — test evidences of a vendor publication: 20 🔧, served to the client, the button „Weiteren Prüfnachweis hinzufügen“ hidden at the limit, no new text.
 
@@ -96,7 +96,7 @@ Not checked: that each new case fails without the change (no run with the change
 | `reuse lint-file` on the new files (Docker; a worktree cannot run the full `reuse lint`, CI does) | compliant |
 | E2E (Playwright, axe) | Local stack without image builds (PostgreSQL 17 on tmpfs, Mailpit, the API of the branch in `E2E`, `ng serve`; the root disk had 1.4 GB free): the whole suite on Chromium, 222 passed; `journeys/j5-session.spec.ts` and `identity/` with their reflow specs on Chromium, Firefox and mobile Chrome, 123 passed. Run before the merge of `main`; the merged state runs in CI. WebKit and mobile Safari run in CI only. The same-account case carries no axe run: the helper cannot switch the appearance of a page whose user chose one |
 | Figma | no frame: the notice is the snackbar of #487 (Handoff §5.3), S55 step 2 only loses a button at the limit |
-| CI on the pull request | see the pull request; recorded here after the run |
+| CI on the pull request (#622) | run 51108731840 on b6954d27 (the state after the second merge of `main`): stages 1 – 8 and CodeQL green, E2E + a11y on all five browser projects; the commit after it changes only this row and the status line |
 
 ## 5. Open points
 
