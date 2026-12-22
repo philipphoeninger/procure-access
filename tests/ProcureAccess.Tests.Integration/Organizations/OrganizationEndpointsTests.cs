@@ -105,6 +105,7 @@ public sealed class OrganizationEndpointsTests(ApiFixture api) : IntegrationTest
     [InlineData(null, "company", "name")]
     [InlineData("   ", "company", "name")]
     [InlineData("121", "company", "name")]
+    [InlineData("Ver\u0000ein", "company", "name")] // #528: Platform's rule for U+0000, never a 500
     [InlineData("Verein", null, "type")]
     [InlineData("Verein", "Company", "type")]
     [InlineData("Verein", "unknown", "type")]

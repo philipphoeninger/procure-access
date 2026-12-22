@@ -122,6 +122,7 @@ public sealed class ConfigurationEndpointsTests(ApiFixture api) : IntegrationTes
     [InlineData(null, "name")]
     [InlineData("   ", "name")]
     [InlineData("121", "name")]
+    [InlineData("Liste\u0000", "name")] // #528: Platform's rule for U+0000, never a 500
     public async Task Save_InvalidName_Returns400AtNameAndStoresNothing(string? name, string expectedKey)
     {
         using var client = CreateClient(TestUsers.EditorA);
