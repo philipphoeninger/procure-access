@@ -84,7 +84,8 @@ export function optionsKeyOf(selection: DirectoryOptionsSelection): string {
  *   root store's `clearUserData`).
  * - `searchDirectory` sends a search and **cancels the one still running** (R-DIR-01): its request
  *   is unsubscribed, so an older answer can never replace a newer one. It resolves with the answer,
- *   or with `null` when a newer search replaced it or it failed. The results of the previous search
+ *   or with `null` when a newer search replaced it or it failed; `fresh` (signed in) reads past the
+ *   browser cache (TD-117). The results of the previous search
  *   stay on screen while the next one loads (no skeleton, Handoff §6).
  * - `loadDirectoryOptions` reads the filter options of the active release with the exclusions
  *   under the given use case and app types (`GET /api/v1/catalog/filter-options`), once per
@@ -119,7 +120,7 @@ export const withDirectory = () =>
           patchDirectory({ comparison: null });
         },
 
-        searchDirectory(query: DirectoryQuery): Promise<DirectorySearchResponse | null> {
+        searchDirectory(query: DirectoryQuery, fresh = false): Promise<DirectorySearchResponse | null> {
           running?.cancel();
           patchDirectory({ query, status: 'loading' });
           store.incrementLoadingCount();
@@ -139,7 +140,7 @@ export const withDirectory = () =>
               },
             };
             running = search;
-            subscription = api.search(query).subscribe({
+            subscription = api.search(query, fresh).subscribe({
               next: (answer) => {
                 if (running === search) running = undefined;
                 patchDirectory({ query, status: 'loaded', result: answer });
