@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: MIT
 
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { fireEvent } from '@testing-library/dom';
 import { screen, within } from '@testing-library/angular';
-import { signalStore } from '@ngrx/signals';
+import { signalStore, withProps } from '@ngrx/signals';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
@@ -28,7 +29,9 @@ import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { withDirectory } from '../../state/with-directory';
 import { ProductSearch } from './product-search';
 
-const DirectoryTestStore = signalStore(withLoading(), withDirectory());
+/** Whether the tab is signed in: S40 then reads past the browser cache (TD-117). */
+const signedIn = signal(false);
+const DirectoryTestStore = signalStore(withLoading(), withDirectory(), withProps(() => ({ signedIn })));
 
 /** The catalog of the tests: „Schulverwaltung“ excludes mobile apps, websites exclude the App-Test. */
 function optionsFor(selection: CatalogSelection): FilterOptionsResponse {
@@ -91,12 +94,13 @@ function answerFor(query: DirectoryQuery, total = 25): DirectorySearchResponse {
 
 describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
   let harness: RouterTestingHarness;
-  let search: ReturnType<typeof vi.fn<(query: DirectoryQuery) => Observable<DirectorySearchResponse>>>;
+  let search: ReturnType<typeof vi.fn<(query: DirectoryQuery, fresh?: boolean) => Observable<DirectorySearchResponse>>>;
   let getFilterOptions: ReturnType<typeof vi.fn<(selection: CatalogSelection) => Promise<FilterOptionsResponse>>>;
   let announce: ReturnType<typeof vi.fn<A11yAnnouncerService['announce']>>;
 
-  async function openPage(url = '/produkte', { wide = true, total = 25, noRelease = false } = {}) {
+  async function openPage(url = '/produkte', { wide = true, total = 25, noRelease = false, signedInTab = false } = {}) {
     search = vi.fn((query: DirectoryQuery) => of(answerFor(query, total)));
+    signedIn.set(signedInTab);
     getFilterOptions = vi.fn((selection: CatalogSelection) => Promise.resolve(optionsFor(selection)));
     if (noRelease) getFilterOptions.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
     announce = vi.fn().mockResolvedValue(undefined);
@@ -108,7 +112,7 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
         provideLayout(wide),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProcureAccessStore, useClass: DirectoryTestStore },
-        { provide: DirectoryApiService, useValue: { search: (query: DirectoryQuery) => search(query) } },
+        { provide: DirectoryApiService, useValue: { search: (query: DirectoryQuery, fresh?: boolean) => search(query, fresh) } },
         { provide: CatalogApiService, useValue: { getFilterOptions: (selection: CatalogSelection) => getFilterOptions(selection) } },
         { provide: A11yAnnouncerService, useValue: { announce } },
       ],
@@ -142,13 +146,19 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
     await settle();
   }
 
+  it('reads past the browser cache while signed in, so an hour-old anonymous answer cannot show (TD-117)', async () => {
+    await openPage('/produkte', { signedInTab: true });
+
+    expect(search).toHaveBeenCalledWith(EMPTY_DIRECTORY_QUERY, true);
+  });
+
   it('lists the first 20 of 25 products with the count, the order notice and the paginator, and announces the count', async () => {
     await openPage();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Produktverzeichnis' })).toBeTruthy();
     expect(screen.getByText(/ProcureAccess selbst bewertet keine Produkte/)).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Produkt oder Anbieter suchen' })).toBeTruthy();
-    expect(search).toHaveBeenCalledWith(EMPTY_DIRECTORY_QUERY);
+    expect(search).toHaveBeenCalledWith(EMPTY_DIRECTORY_QUERY, false);
     expect(screen.getByText('25 Produkte gefunden.')).toBeTruthy();
     expect(screen.getByText(/Die Reihenfolge richtet sich nur nach Name/)).toBeTruthy();
     expect(screen.queryByText(/Gezeigt werden Produkte mit mindestens einem Eintrag/)).toBeNull();

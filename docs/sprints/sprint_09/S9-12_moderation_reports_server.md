@@ -1,7 +1,7 @@
 # S9-12 — Moderation server 1: reports and the entry state machine
 
 > **Sprint:** 09 · **Task:** S9-12 (4 points; M7.1) · **Issues:** none (TECH_DEBT_v8 §5 step-7 row: the policy of `moderation:review`, `EntryVisibility` with MOD-01, the interceptor and a later state change — S8-11 P3)
-> **Requirements / invariants:** R-MOD-03 – R-MOD-07 (R-P1-01, report part); **MOD-01**, **ARC-04** and the new **MOD-07** flip to `active`; MOD-06 and MOD-04 (report parts), API-05 (the report policy), TEN-06 (the moderation route), OPS-03 (the new context); PUB-13, PRV-* and SIG-* stay green; TESTING v173 (V690 – V699), ARCHITECTURE v151 (C239), SPEC v3.3
+> **Requirements / invariants:** R-MOD-03 – R-MOD-07 (R-P1-01, report part); **MOD-01**, **ARC-04** and the new **MOD-07** flip to `active`; MOD-06 and MOD-04 (report parts), API-05 (the report policy), TEN-06 (the moderation route), OPS-03 (the new context); PUB-13, PRV-* and SIG-* stay green; TESTING v173 (V690 – V699), ARCHITECTURE v152 (C240), SPEC v3.3
 > **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request #619 open, not merged.
 > **Scope:** exactly the row of S9-12: the Moderation module's context with `ContentReport`, the report of an **entry**, the state machine of `PublishedEntry` behind one interface in `Directory.Contracts`, the e-mail for a new case, the policy of `moderation:review` and the moderator's queue read. **One EF migration (Moderation: `InitialModeration`; none in Directory).** No new package or project, no client change, no UI string outside the e-mail texts.
 > **Owner decisions (2026-12-22, on the plan):** **D1 (a)** — the report and the entry's state change are one transaction: the Moderation module opens it and the methods of the Directory's interface take it (new rule 7 of ADR-014). **D2** — as proposed: a state transition of the moderation waits for the entry's row lock instead of answering 409. **D3** — one session. Written from S9-11, accepted on 2026-12-21: §10 T1, T4, T9, T11 and MOD-07 of T13; §11 A3, A4, and A8 and A10 as far as built.
@@ -21,6 +21,8 @@
 | F7 | `email.moderation.newCase.*` was in the UX copy and the e-mail texts; its `{{kind}}` reads `contribute.mine.kind.*`, a client area | `contribute.mine.kind` joins `EMAIL_AREAS`; no wording invented |
 | F8 | Three integration test classes set `Restricted` on a published entry directly through the change tracker | They now walk the transitions (review, then restriction): the interceptor refuses the shortcut, as intended |
 | F9 | An experience report has no entry detail (`GET …/entries/{id}` is for test results, SPEC §8.16) | The MOD-07 comparison reads a report through its product's answers |
+
+**Merge of `main` (2026-12-22, after S9-05 / #620 was merged first).** S9-05 had taken `ARCHITECTURE_v151.md` with C239 and codebase §2.187. This task's architecture changes are therefore **`ARCHITECTURE_v152.md`, C240** (v151 is main's, v150 deleted as third-newest) and its codebase section is **§2.188**; `TESTING_v173.md` and SPEC v3.3 name v152. S9-05 wrote no TESTING version, so V690 – V699 stand. No code conflict: `DirectorySearchTests.cs` merged by itself. The merged state was not built or tested locally (memory); CI on the pull request is its check.
 
 ## 2. Changes
 

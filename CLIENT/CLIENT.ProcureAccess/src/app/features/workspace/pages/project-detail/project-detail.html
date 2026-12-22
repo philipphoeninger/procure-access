@@ -126,7 +126,7 @@ SPDX-License-Identifier: MIT
         @for (product of products(); track product.id) {
           <li class="pa-project__product">
             <!-- The name is the only link to S34 (UX copy U60) -->
-            <h3 class="pa-project__product-name">
+            <h3 class="pa-project__product-name" [id]="productNameId(product)">
               <a [routerLink]="candidatePath(project.id, product.id)">{{ product.name }}</a>
             </h3>
             @if (product.vendor) {
@@ -164,8 +164,19 @@ SPDX-License-Identifier: MIT
               }
               <div>
                 <dt>{{ 'projects.detail.row.publication' | translate }}</dt>
-                <!-- Publishing comes with step 6 -->
-                <dd>{{ 'projects.detail.row.publication.none' | translate }}</dd>
+                @if (product.publication; as publication) {
+                  <!-- The day, then the link to S41 on its own line, described by the product's name (U60, #588) -->
+                  <dd>
+                    <span class="pa-project__line">{{
+                      'projects.detail.row.publication.since' | translate: { date: serverDay(publication.firstPublishedAt) }
+                    }}</span>
+                    <a class="pa-project__line" [routerLink]="productPath(publication.softwareProductId)" [attr.aria-describedby]="productNameId(product)">{{
+                      'projects.detail.lookup' | translate
+                    }}</a>
+                  </dd>
+                } @else {
+                  <dd>{{ 'projects.detail.row.publication.none' | translate }}</dd>
+                }
               </div>
             </dl>
           </li>

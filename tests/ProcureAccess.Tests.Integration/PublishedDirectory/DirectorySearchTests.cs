@@ -377,6 +377,7 @@ public sealed class DirectorySearchTests(ApiFixture api) : IntegrationTest(api),
     [InlineData("pageSize=0", "pageSize")]
     [InlineData("sort=name&sort=recent", "sort")]
     [InlineData("useCase=hr&useCase=payroll", "useCase")]
+    [InlineData("q=Beispiel%00Office", "q")] // #528: PostgreSQL stores no U+0000, so never a 500
     public async Task UnreadableParameter_Returns400WithItsField(string query, string errorKey)
     {
         using var client = CreateClient();

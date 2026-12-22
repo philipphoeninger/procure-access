@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Platform.Contracts.Errors;
 
 namespace ProcureAccess.Modules.Directory.Search;
 
@@ -78,6 +79,11 @@ internal sealed record DirectorySearchRequest(
         if (text is { Length: > SearchMaxLength })
         {
             errors[SearchParameter] = [$"The search text may have at most {SearchMaxLength} characters."];
+        }
+        else if (RequestText.HasNul(text))
+        {
+            // The query string passes no JSON reader: Platform's one rule, asked here (#528).
+            errors[SearchParameter] = [RequestText.NulMessage];
         }
         else if (!string.IsNullOrEmpty(text))
         {

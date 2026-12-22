@@ -248,6 +248,29 @@ public sealed class ExportEndpointTests(ApiFixture api) : IntegrationTest(api), 
             ["format", "selection.appTypeIds[1]", "criteria[0].overrideWeight", "criteria[0].note"], ignoreOrder: true);
     }
 
+    /// <summary>#528: a U+0000 in a note is Platform's binding error at its field, not a 500 of the file writer.</summary>
+    [Fact(DisplayName = "INV:EXP-07 " + nameof(Export_NulCharacterInANote_Returns400AtTheNote))]
+    [Trait("Invariant", "EXP-07")]
+    public async Task Export_NulCharacterInANote_Returns400AtTheNote()
+    {
+        await ImportBothAndActivateAsync(Api.Factory.Services, Clock, MiniCatalog.T1Version, Cancellation);
+        using var client = CreateClient();
+        var criteria = await CriteriaAsync(client, MiniCatalog.T1Version, WebSelection, Cancellation);
+        var body = Body("xlsx", MiniCatalog.T1Version, WebSelection, criteria, (key, entry) =>
+        {
+            if (key == Keys.PriorityAllLevels)
+            {
+                entry["note"] = "Mit\u0000Anbieter klären";
+            }
+        });
+
+        using var response = await PostAsync(client, body);
+
+        var problem = await ProblemResponse.ReadAsync(response, Cancellation);
+        problem.Deviations(HttpStatusCode.BadRequest, TypeUri(ProblemTypes.Validation), requireErrors: true).ShouldBeEmpty();
+        problem.ErrorKeys.ShouldBe(["criteria[0].note"]);
+    }
+
     [Fact(DisplayName = "INV:EXP-07 " + nameof(Export_ReleaseNoLongerActive_Returns400ReleaseMismatch))]
     [Trait("Invariant", "EXP-07")]
     public async Task Export_ReleaseNoLongerActive_Returns400ReleaseMismatch()

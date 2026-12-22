@@ -56,14 +56,14 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
   let setPageTitleState: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
   let api: { get: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> };
-  let directory: { withdraw: ReturnType<typeof vi.fn> };
+  let directory: { withdraw: ReturnType<typeof vi.fn>; product: ReturnType<typeof vi.fn> };
   let load: CandidateLoad;
 
-  async function openTab(view: CandidateView = candidateView(), role: OrganizationRole = 'editor') {
+  async function openTab(view: CandidateView = candidateView(), role: OrganizationRole = 'editor', product = vi.fn().mockRejectedValue(new Error('not asked'))) {
     setPageTitleState = vi.fn();
     announce = vi.fn().mockResolvedValue(undefined);
     api = { get: vi.fn(), remove: vi.fn().mockResolvedValue(undefined) };
-    directory = { withdraw: vi.fn().mockResolvedValue(undefined) };
+    directory = { withdraw: vi.fn().mockResolvedValue(undefined), product };
     load = new CandidateLoad();
     load.view.set(view);
     const rendered = await render(CandidateOverview, {
@@ -77,7 +77,14 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
         { provide: DirectoryApiService, useValue: directory },
         { provide: A11yAnnouncerService, useValue: { announce } },
         { provide: PageTitleStrategy, useValue: { setPageTitleState } },
-        { provide: ProcureAccessStore, useValue: { organizations: signal([{ id: 'org-1', name: 'Personalamt', type: 'publicBody', role }]) } },
+        {
+          provide: ProcureAccessStore,
+          useValue: {
+            organizations: signal([{ id: 'org-1', name: 'Personalamt', type: 'publicBody', role }]),
+            incrementLoadingCount: vi.fn(),
+            decrementLoadingCount: vi.fn(),
+          },
+        },
       ],
     });
     await rendered.fixture.whenStable();
@@ -330,10 +337,57 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
       expect(screen.queryByRole('button', { name: 'Produkt aus dem Projekt entfernen' })).toBeNull();
     });
   });
+  describe('„Im Produktverzeichnis“ of a linked candidate (R-CAN-04, #588)', () => {
+    const linked = withCandidate({ directoryProduct: { id: 'prod-1', name: 'Beispiel Office' } });
+    const header = (vendorEntryCount: number, independentEntryCount: number, reportCount: number) =>
+      vi.fn().mockResolvedValue({ id: 'prod-1', name: 'Beispiel Office', vendorEntryCount, independentEntryCount, reportCount });
+
+    it("links to S41 with the count of the product's visible entries, read past the browser cache", async () => {
+      const product = header(1, 1, 1);
+      const { container } = await openTab(linked, 'editor', product);
+
+      const link = screen.getByRole('link', { name: 'Verknüpft: Beispiel Office – 3 veröffentlichte Einträge ansehen' });
+      expect(link.getAttribute('href')).toBe('/produkte/prod-1');
+      expect(product).toHaveBeenCalledExactlyOnceWith('prod-1', true);
+      // The last fact of „Produktangaben“, as in the frame
+      expect(facts(container, 'Produktangaben').at(-1)).toEqual(['Im Produktverzeichnis', 'Verknüpft: Beispiel Office – 3 veröffentlichte Einträge ansehen']);
+      await expectNoAxeViolations();
+    });
+
+    it('says one entry in the singular', async () => {
+      await openTab(linked, 'editor', header(0, 0, 1));
+
+      expect(screen.getByRole('link', { name: 'Verknüpft: Beispiel Office – 1 veröffentlichten Eintrag ansehen' })).toBeTruthy();
+    });
+
+    for (const [status, cause] of [
+      [404, 'the product has no visible entry'],
+      [0, 'the read failed'],
+    ] as const) {
+      it(`links without a count when ${cause} (${status}, U87)`, async () => {
+        await openTab(linked, 'editor', vi.fn().mockRejectedValue(new HttpErrorResponse({ status })));
+
+        expect(screen.getByRole('link', { name: 'Verknüpft: Beispiel Office – im Produktverzeichnis ansehen' })).toBeTruthy();
+      });
+    }
+
+    it('says „Nicht verknüpft“ without a link and asks the directory nothing', async () => {
+      const product = header(1, 0, 0);
+      const { container } = await openTab(withCandidate({ directoryProduct: null }), 'editor', product);
+
+      expect(facts(container, 'Produktangaben')).toContainEqual(['Im Produktverzeichnis', 'Nicht verknüpft']);
+      expect(product).not.toHaveBeenCalled();
+    });
+  });
+
   describe('„Veröffentlichung“ with an entry (R-CAN-04, R-PUB-07 – R-PUB-09)', () => {
     const card = () => screen.getByRole('heading', { level: 2, name: 'Veröffentlichung' }).closest('section')!;
+    // The first publication links the candidate to the entry's product (SPEC §8.32)
     const withPublication = (publication: CandidatePublication, project = TEST_PROJECT) =>
-      candidateView({ project, candidate: { ...TEST_CANDIDATE, testStatus: 'tested', publication } });
+      candidateView({
+        project,
+        candidate: { ...TEST_CANDIDATE, testStatus: 'tested', publication, directoryProduct: { id: 'prod-1', name: 'Beispiel Office' } },
+      });
 
     it("names the day in the server's time zone and the profile, and offers the withdrawal; „Eintrag aktualisieren“ is in the title row", async () => {
       const { container } = await openTab(withPublication(PUBLICATION));
@@ -348,8 +402,8 @@ describe('CandidateOverview (S34 Überblick, R-CAN-04)', () => {
       expect(card().textContent).not.toContain('Noch nicht im Produktverzeichnis veröffentlicht.');
       expect(card().textContent).not.toContain('Wenn Sie veröffentlichen');
       expect(card().textContent).not.toContain('Sie haben seit der Veröffentlichung');
-      // Linked to a product of the directory: „Nicht verknüpft“ would be wrong; the row comes with S8-21 (S8-15 D5 (a))
-      expect(facts(container, 'Produktangaben').map(([term]) => term)).not.toContain('Im Produktverzeichnis');
+      // Linked by its publication: the row names the product, never „Nicht verknüpft“ (#588)
+      expect(facts(container, 'Produktangaben')).toContainEqual(['Im Produktverzeichnis', 'Verknüpft: Beispiel Office – im Produktverzeichnis ansehen']);
       await expectNoAxeViolations();
     });
 
