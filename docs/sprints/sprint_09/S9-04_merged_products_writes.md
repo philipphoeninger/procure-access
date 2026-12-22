@@ -66,13 +66,13 @@ Every new case fails without the change (checked by taking the change of the fou
 | `reuse lint-file` on the four new files (Docker; a worktree cannot run the full `reuse lint`, CI does) | compliant |
 | Client (`ng test`, lint) | not run: no client file changed |
 | E2E (Playwright, axe) | **not run locally** — another session held the E2E stack; left to CI |
-| CI on the pull request | see the pull request |
+| CI on the pull request (#612) | run on 1d02b518: stages 1 – 8 and CodeQL green, E2E + a11y on all five browser projects; the commit after it changes only this protocol (the issue number of P1 and this row) |
 
 ## 5. Open points
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | A merge can leave a project with two candidates that mean one product: A linked to the duplicate and B linked to the target, both before the merge. Both stay usable, each publishes its own entry, both name the target; nothing tells the user | Proposed issue (tech-debt, after the pilot shows whether merges meet such projects): a note on S32, or nothing. Not a defect of this task |
+| P1 | A merge can leave a project with two candidates that mean one product: A linked to the duplicate and B linked to the target, both before the merge. Both stay usable, each publishes its own entry, both name the target; nothing tells the user | **#618** (tech-debt, no milestone; decide after the pilot shows whether merges meet such projects): a note on S32, or nothing. Not a defect of this task |
 | P2 | The headers of `design_handoff_procureaccess_v1.md` and `figma_code_mapping_procureaccess_v1.md` still name `ARCHITECTURE_v149.md`; TESTING's inputs still name `SPEC_v2.md` | The next task that writes a version of those documents, or S9-23 |
 | P3 | TECH_DEBT_v8 lists #562 and TD-125 as open; a new TECH_DEBT version comes after the sprint | S9-23 closes both rows |
 | P4 | A merge cannot be undone (S8-22b P4). With resolve on use, an undo by hand (`TECHNICAL.md` §5.3) needs no repair of candidate links or entries: nothing was rewritten | Note only |
