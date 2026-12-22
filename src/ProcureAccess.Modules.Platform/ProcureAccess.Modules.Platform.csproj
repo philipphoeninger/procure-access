@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
 
   <!-- E-mail over SMTP (S5-11, ARCHITECTURE C71); moved from SERVICES, version unchanged. -->
   <ItemGroup>
-    <PackageReference Include="MailKit" Version="5.1.0" />
+    <PackageReference Include="MailKit" Version="5.1.1" />
   </ItemGroup>
 
   <!-- The e-mail texts from the UX copy, written by scripts/check-i18n.mjs (S5-11). -->
