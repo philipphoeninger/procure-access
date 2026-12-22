@@ -36,7 +36,9 @@ namespace ProcureAccess.Modules.Directory.VendorPublications;
 /// <b>Republication.</b> A new version of the same entry under the row lock every change of an
 /// entry takes (<see cref="EntryRowLock"/>), so it never meets a withdrawal half way. The factory
 /// refuses another profile and a withdrawn entry (PUB-15, MOD-06); the consent is part of the
-/// request like every other field and is never read from an earlier version (PUB-05).
+/// request like every other field and is never read from an earlier version (PUB-05). The entry
+/// keeps its product, also one merged since (an identity field): the answer and the preview name
+/// the merge target, under which every read shows the entry (S9-04, #590).
 /// </para>
 /// </remarks>
 internal sealed class VendorPublicationService(
@@ -74,15 +76,17 @@ internal sealed class VendorPublicationService(
         {
             case PublicationOutcome.Published:
             case PublicationOutcome.Replayed:
-                // Also for a replay: what the request stored then.
+                // Also for a replay: what the request stored then. The product is the one the
+                // directory shows the entry under: the target of a merged duplicate (S9-04, #590).
                 var stored = await (from version in db.PublishedEntryVersions.AsNoTracking()
                                     where version.Id == result.PublishedEntryVersionId
-                                    join entry in db.PublishedEntries.AsNoTracking() on version.PublishedEntryId equals entry.Id
-                                    select new { version.PublishedAt, entry.SoftwareProductId }).SingleAsync(cancellationToken);
+                                    join entry in MergedProducts.Fold(db, db.PublishedEntries.AsNoTracking())
+                                        on version.PublishedEntryId equals entry.Entry.Id
+                                    select new { version.PublishedAt, entry.ProductId }).SingleAsync(cancellationToken);
                 return new VendorPublicationResult(
                     VendorPublicationOutcome.Done,
                     new VendorPublicationResponse(
-                        stored.SoftwareProductId, result.PublishedEntryId!.Value, result.VersionNumber!.Value, stored.PublishedAt));
+                        stored.ProductId, result.PublishedEntryId!.Value, result.VersionNumber!.Value, stored.PublishedAt));
             case PublicationOutcome.RequestConflict:
                 return new VendorPublicationResult(VendorPublicationOutcome.RequestConflict);
             case PublicationOutcome.Rejected:
@@ -167,10 +171,17 @@ internal sealed class VendorPublicationService(
 
         var (entry, version) = factory.Preview(product, republished, versionNumber, request);
         var card = await productPage.PreviewEntryAsync(entry, version, cancellationToken);
+
+        // The version is built for the product of its entry; the preview names the product the
+        // directory shows it under — the target of a duplicate merged since (S9-04, #590).
+        var shown = republished is null
+            ? product
+            : await resolver.ResolveAsync(product.Id, cancellationToken)
+                ?? throw new InvalidOperationException($"The product of entry {republished.Id} is not stored.");
         return new VendorPublicationPreviewResult(
             VendorPublicationOutcome.Done,
             new VendorPublicationPreviewResponse(
-                new ProductReference(productIsNew ? Guid.Empty : product.Id, product.Name, product.VendorName),
+                new ProductReference(productIsNew ? Guid.Empty : shown.Id, shown.Name, shown.VendorName),
                 republished is null ? card with { Id = Guid.Empty } : card));
     }
 

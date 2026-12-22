@@ -218,6 +218,42 @@ public sealed class VendorPublicationPreviewTests(ApiFixture api) : IntegrationT
         entries["entries"]!.AsArray().ShouldHaveSingleItem()!.ToJsonString().ShouldBe(card.ToJsonString());
     }
 
+    /// <summary>
+    /// #590: the preview of a republication names the product the directory shows the entry
+    /// under — the target of a product merged since the entry was published —, as the publication
+    /// answers it; the card is the one the target's page shows afterwards.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(PreviewRepublication_EntryOfAProductMergedSince_NamesTheTarget))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task PreviewRepublication_EntryOfAProductMergedSince_NamesTheTarget()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        using var first = await client.PostAsJsonAsync(Path, Publication(Body()), Cancellation);
+        var entryId = (await OkAsync(first))["entryId"]!.GetValue<Guid>();
+        var target = ASoftwareProduct().Named("Beispiel Office Neu").ByVendor("Neu GmbH").Build();
+        await StoreAsync(target);
+        await ProductMerges.MergeAsync(Api.ConnectionString, _product.Id, target.Id, Cancellation);
+        var body = Body();
+        body.Remove("productIdentity");
+        var before = await DirectoryRowsAsync();
+
+        using var response = await client.PostAsJsonAsync($"{Path}/{entryId}/preview", body, Cancellation);
+
+        var preview = await OkAsync(response);
+        preview["product"]!.ToJsonString().ShouldBe(
+            new JsonObject { ["id"] = target.Id, ["name"] = "Beispiel Office Neu", ["vendor"] = "Neu GmbH" }.ToJsonString());
+        var card = preview["entry"]!.AsObject();
+        card["id"]!.GetValue<Guid>().ShouldBe(entryId);
+        card["version"]!.GetValue<int>().ShouldBe(2);
+        (await DirectoryRowsAsync()).ShouldBe(before, "a preview stores nothing");
+
+        using var republication = await client.PutAsJsonAsync($"{Path}/{entryId}", Publication(body), Cancellation);
+        (await OkAsync(republication))["softwareProductId"]!.GetValue<Guid>().ShouldBe(target.Id);
+        using var anonymous = CreateClient();
+        var entries = await ReadAsync(anonymous, $"{ProductsPath}/{target.Id}/entries");
+        entries["entries"]!.AsArray().ShouldHaveSingleItem()!.ToJsonString().ShouldBe(card.ToJsonString());
+    }
+
     [Fact(DisplayName = "INV:PUB-15 INV:MOD-06 " + nameof(PreviewRepublication_EntryTheCallerCannotUpdate_IsRefusedAsThePublicationWouldBe))]
     [Trait("Invariant", "PUB-15")]
     [Trait("Invariant", "MOD-06")]

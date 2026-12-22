@@ -848,6 +848,91 @@ public sealed class VendorPublicationTests(ApiFixture api) : IntegrationTest(api
         earlier.RootElement.GetProperty("entry").GetProperty("wasTested").GetBoolean().ShouldBeFalse();
     }
 
+    /// <summary>
+    /// #590: the product of an entry is merged, then the entry is published again. The version
+    /// joins the same entry, which keeps its product (an identity field); the answer names the
+    /// target, and the target's page shows the entry with its new version.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Republish_AfterTheProductOfTheEntryWasMerged_AddsTheVersionToTheSameEntryAndNamesTheTarget))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Republish_AfterTheProductOfTheEntryWasMerged_AddsTheVersionToTheSameEntryAndNamesTheTarget()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        using var first = await client.PostAsJsonAsync(Path, Body(), Cancellation);
+        var entryId = (await PublishedAsync(first)).GetProperty("entryId").GetGuid();
+        var target = ASoftwareProduct().Named("Beispiel Office Neu").Build();
+        await StoreAsync(target);
+        await MergeAsync(_product.Id, target.Id);
+
+        using var response = await client.PutAsJsonAsync($"{Path}/{entryId}", Body(), Cancellation);
+
+        var published = await PublishedAsync(response);
+        published.GetProperty("entryId").GetGuid().ShouldBe(entryId);
+        published.GetProperty("versionNumber").GetInt32().ShouldBe(2);
+        published.GetProperty("softwareProductId").GetGuid().ShouldBe(target.Id);
+        await using (var directory = Directory())
+        {
+            (await directory.PublishedEntries.AsNoTracking().SingleAsync(Cancellation)).SoftwareProductId.ShouldBe(_product.Id);
+            (await directory.PublishedEntryVersions.CountAsync(Cancellation)).ShouldBe(2);
+        }
+
+        using var anonymous = CreateClient();
+        using var entries = await ReadAsync(anonymous, $"{ProductsPath}/{target.Id}/entries");
+        var shown = entries.RootElement.GetProperty("entries").EnumerateArray().ShouldHaveSingleItem();
+        shown.GetProperty("id").GetGuid().ShouldBe(entryId);
+        shown.GetProperty("version").GetInt32().ShouldBe(2);
+    }
+
+    /// <summary>
+    /// #590 with the merge between the two publications while another request holds the entry (the
+    /// row lock of S8-11): the republication is refused at once and adds nothing; once the entry is
+    /// free, the same request adds its version and names the target.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 INV:PUB-15 " + nameof(Republish_ProductMergedWhileAnotherRequestHoldsTheEntry_Returns409ThenNamesTheTarget))]
+    [Trait("Invariant", "PUB-07")]
+    [Trait("Invariant", "PUB-15")]
+    public async Task Republish_ProductMergedWhileAnotherRequestHoldsTheEntry_Returns409ThenNamesTheTarget()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        using var first = await client.PostAsJsonAsync(Path, Body(), Cancellation);
+        var entryId = (await PublishedAsync(first)).GetProperty("entryId").GetGuid();
+        var target = ASoftwareProduct().Named("Beispiel Office Neu").Build();
+        await StoreAsync(target);
+        var body = Body();
+
+        await using (var connection = new NpgsqlConnection(Api.ConnectionString))
+        {
+            await connection.OpenAsync(Cancellation);
+            await using var other = await connection.BeginTransactionAsync(Cancellation);
+            await using (var hold = new NpgsqlCommand(
+                             $"""SELECT 1 FROM directory."PublishedEntries" WHERE "Id" = '{entryId}' FOR UPDATE""", connection, other))
+            {
+                await hold.ExecuteScalarAsync(Cancellation);
+            }
+
+            // The merge touches no entry, so the held row does not stop it.
+            await MergeAsync(_product.Id, target.Id);
+            using var busy = await client.PutAsJsonAsync($"{Path}/{entryId}", body, Cancellation);
+
+            await ProblemAsync(busy, HttpStatusCode.Conflict, ProblemTypes.Conflict);
+            await other.RollbackAsync(Cancellation);
+        }
+
+        await using (var directory = Directory())
+        {
+            (await directory.PublishedEntryVersions.CountAsync(Cancellation)).ShouldBe(1);
+        }
+
+        using var response = await client.PutAsJsonAsync($"{Path}/{entryId}", body, Cancellation);
+        var published = await PublishedAsync(response);
+        published.GetProperty("versionNumber").GetInt32().ShouldBe(2);
+        published.GetProperty("softwareProductId").GetGuid().ShouldBe(target.Id);
+
+        // The same request again is a replay and names the target too.
+        using var replay = await client.PutAsJsonAsync($"{Path}/{entryId}", body, Cancellation);
+        (await PublishedAsync(replay)).GetProperty("softwareProductId").GetGuid().ShouldBe(target.Id);
+    }
+
     /// <summary>The consent is never carried over: a republication without one is refused like a first publication without one.</summary>
     [Fact(DisplayName = "INV:PUB-05 INV:PUB-08 " + nameof(Republish_WithoutAConsent_Returns400AndAddsNoVersion))]
     [Trait("Invariant", "PUB-05")]
@@ -1241,6 +1326,10 @@ public sealed class VendorPublicationTests(ApiFixture api) : IntegrationTest(api
         (await directory.PublishedAssessments.CountAsync(Cancellation)).ShouldBe(0);
         (await directory.SoftwareProducts.AsNoTracking().Select(p => p.Id).ToListAsync(Cancellation)).ShouldBe([_product.Id]);
     }
+
+    /// <summary>A PlatformAdmin's merge of a stored product into another (SPEC §8.31): the duplicate then means the target.</summary>
+    private Task MergeAsync(Guid duplicateId, Guid targetId) =>
+        ProductMerges.MergeAsync(Api.ConnectionString, duplicateId, targetId, Cancellation);
 
     private DirectoryDbContext Directory() =>
         new(new DbContextOptionsBuilder<DirectoryDbContext>().UseNpgsql(Api.ConnectionString).Options);

@@ -24,7 +24,9 @@ namespace ProcureAccess.Modules.Workspace.Publication;
 /// counts use, so what the user sees assessed is what is published (PUB-12, CAT-15, CAT-17).</para>
 /// <para><b>Product (R-PUB-03).</b> A linked candidate keeps its product; otherwise the body
 /// chooses a product of the directory or a new one, made from the candidate's name, vendor and
-/// website. After the publication the candidate keeps the product id.</para>
+/// website. After its first publication the candidate keeps the product id; a link it has is
+/// never rewritten, also when its product was merged since — the answer then names the merge
+/// target (owner decision O-S9-3 (b), S9-04).</para>
 /// <para><b>One at a time per candidate.</b> The row locks of the candidate and of its project
 /// (<see cref="WorkspaceRowLock"/>, in this order) are held from before the candidate is read
 /// until the commit: no assessment is saved between the read and the publication, and two first
@@ -96,7 +98,9 @@ internal sealed class CandidatePublicationService(WorkspaceDbContext db, Assessm
         switch (publication.Outcome)
         {
             case PublicationOutcome.Published or PublicationOutcome.Replayed:
-                if (candidate.LinkSoftwareProduct(result.SoftwareProductId!.Value))
+                // Only a candidate without a link gets one: a stored link is resolved where it is
+                // used and never rewritten, also when its product was merged since (O-S9-3 (b)).
+                if (candidate.SoftwareProductId is null && candidate.LinkSoftwareProduct(result.SoftwareProductId!.Value))
                 {
                     candidate.MarkEdited(userId);
                     await db.SaveChangesAsync(cancellationToken);
@@ -105,7 +109,7 @@ internal sealed class CandidatePublicationService(WorkspaceDbContext db, Assessm
                 return new CandidatePublicationResult(
                     CandidatePublicationOutcome.Done,
                     new PublicationResponse(
-                        result.SoftwareProductId.Value,
+                        result.SoftwareProductId!.Value,
                         publication.PublishedEntryId!.Value,
                         publication.VersionNumber!.Value,
                         result.PublishedAt!.Value));

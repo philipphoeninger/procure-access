@@ -148,7 +148,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | Every task | The required status checks on `main` (TD-118); a staging that runs `main` (TD-119) | **Owner, before wave 1.** Proposal: restore the rule with every stage check. "Branches must be up to date" is the owner's choice: with it, every open pull request must be updated after each merge (the cost named on 2026-12-10); without it, two green pull requests can break `main` together — then the rule of TECH_DEBT_v8 §9.4 applies: fix or revert the same day, never merge around a red `main` |
 | S9-01 | TD-118 done; no other lock-file branch | ready after the owner's step |
 | S9-03, S9-05 | O-S9-2 (design choice and keys); S9-05 after S9-03 | decision open |
-| S9-04 | O-S9-3; before S9-12 | decision open |
+| S9-04 | O-S9-3; before S9-12 | decision taken (2026-12-21); pull request open |
 | S9-06 | O-S9-4 | decision open |
 | S9-07 | no open branch on `e2e/shell/reflow.spec.ts` | ready at the sprint start |
 | S9-08 | O-S9-5 | done (#607) |
@@ -185,7 +185,7 @@ Each has a proposal; "as proposed" is a valid answer. Claude Code never takes th
 |---|---|---|---|
 | O-S9-1 | **Taken: yes** — the owner started S9-11. **Build M7 in this sprint, before the G-R gate** (the roadmap's order was G-R → M7) | S9-11 and all of part 2 | Yes: G-R waits only for outside input; reporting and moderation belong to a public directory's first day; the P1 scope was always meant to follow at once |
 | O-S9-2 | Accessibility choices and keys: #586 labels above the field below 600 px (TD-112); the key `vendor.step1.appTypes.reset` (TD-115); #587 how German field messages reach the summaries; the key for S32's published state (#588); the keys of #579 | S9-03, S9-05 | #586 yes, as a shared form-field rule; #587 (a) the client maps the server's field codes to keys; the keys as the tasks propose them, by the rule of #482 for #579 |
-| O-S9-3 | **O-35 / #562:** merged products and stored candidate links | S9-04 | (b) resolve on use |
+| O-S9-3 | **Taken (2026-12-21): (b) resolve on use** — a stored link is never rewritten; with it S9-04 2 (a): a republished entry of a merged duplicate keeps its product and the answers name the target, and S9-04 3 (a): a publication links only a candidate without a link (`S9-04_merged_products_writes.md`). **No migration.** **O-35 / #562:** merged products and stored candidate links | S9-04 | (b) resolve on use |
 | O-S9-4 | **O-36 / #526** profile limit; **O-34 / #543** the request of a changed session; **O-39 / TD-122** limit of assessments per body | S9-06 | (a) 5 profiles per day 🔧; (a) marker request header and 409 `session-changed`; at most the number of criteria of the release |
 | O-S9-5 | **Taken (2026-12-21): yes, both, in `E2E` only** — `e2e-platform-admin@example.invalid` (`PlatformAdmin`) and `e2e-moderator@example.invalid` (`Moderator`), seeded by S9-08 (#607; `S9-08_e2e_admin_journey.md`), so S9-15a and S9-17 need no seeder change. #577: a seeded `PlatformAdmin` on the E2E stack — and a seeded `Moderator` for M7 | S9-08 | Yes, both, in `E2E` only |
 | O-S9-6 | *(was O-S8-7)* Production: #481 the placeholder sender default; TD-105 base images by digest; `PRODUCTION_URL` as a repository variable | S9-10 | `noreply@procureaccess.invalid` as default, the real sender only through the deployment; digests with the tag in a comment, checked by `check-base-images.mjs`; yes |

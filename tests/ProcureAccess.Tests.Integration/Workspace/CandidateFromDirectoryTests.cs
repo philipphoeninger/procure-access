@@ -282,6 +282,127 @@ public sealed class CandidateFromDirectoryTests(ApiFixture api) : IntegrationTes
         (await StoredCandidateAsync(candidate.Id)).SoftwareProductId.ShouldBeNull();
     }
 
+    /// <summary>
+    /// #562, owner decision O-S9-3 (b): a link stored before its product was merged keeps the
+    /// duplicate's id and still counts for the target — the product is in the project once, by
+    /// whichever of the two ids the request names it.
+    /// </summary>
+    [Theory(DisplayName = "INV:PUB-07 " + nameof(Add_ProductOfALinkStoredBeforeItsMerge_Returns409CandidateDuplicateAndRewritesNothing))]
+    [Trait("Invariant", "PUB-07")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Add_ProductOfALinkStoredBeforeItsMerge_Returns409CandidateDuplicateAndRewritesNothing(bool byTheDuplicate)
+    {
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Office");
+        SoftwareProduct duplicate = ASoftwareProduct().Named("Beispiel Ofice");
+        await StoreAsync(target, duplicate);
+        var (project, candidate) = await StoreCandidateAsync(duplicate.Id);
+        await MergeAsync(duplicate.Id, target.Id);
+        using var client = CreateClient(TestUsers.EditorA);
+
+        using var response = await client.PostAsJsonAsync(
+            CandidatesPath(project.Id), new { softwareProductId = byTheDuplicate ? duplicate.Id : target.Id }, Cancellation);
+
+        await ShouldBeDuplicateAsync(response);
+        (await CandidatesOfAsync(project.Id)).ShouldBe(1);
+        (await StoredCandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(duplicate.Id);
+
+        // Another project of the organisation does not have the product.
+        var other = await StoreProjectAsync();
+        (await client.PostAsJsonAsync(CandidatesPath(other.Id), new { softwareProductId = target.Id }, Cancellation))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    /// <summary>
+    /// #562 with the merge between a request's first read of the product and its check: the
+    /// request waits for the project's row, the product of the project's candidate is merged into
+    /// the one the request names, and the check — made under the lock, with the directory as it is
+    /// then — refuses the request.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Add_WhileTheProjectIsHeldAndItsLinkedProductIsMergedIntoTheNamedOne_WaitsAndReturns409))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Add_WhileTheProjectIsHeldAndItsLinkedProductIsMergedIntoTheNamedOne_WaitsAndReturns409()
+    {
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Office");
+        SoftwareProduct duplicate = ASoftwareProduct().Named("Beispiel Ofice");
+        await StoreAsync(target, duplicate);
+        var (project, candidate) = await StoreCandidateAsync(duplicate.Id);
+        using var client = CreateClient(TestUsers.EditorA);
+
+        await using var holder = Workspace();
+        await using (var transaction = await holder.Database.BeginTransactionAsync(Cancellation))
+        {
+            await holder.Database.ExecuteSqlAsync(
+                $"""SELECT 1 FROM workspace."ProcurementProjects" WHERE "Id" = {project.Id} FOR UPDATE""", Cancellation);
+
+            var request = client.PostAsJsonAsync(CandidatesPath(project.Id), new { softwareProductId = target.Id }, Cancellation);
+            await Task.Delay(TimeSpan.FromSeconds(1), Cancellation);
+            request.IsCompleted.ShouldBeFalse("The request must wait for the project's row.");
+            await MergeAsync(duplicate.Id, target.Id);
+            await transaction.CommitAsync(Cancellation);
+
+            using var response = await request;
+            await ShouldBeDuplicateAsync(response);
+        }
+
+        (await CandidatesOfAsync(project.Id)).ShouldBe(1);
+        (await StoredCandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(duplicate.Id);
+    }
+
+    /// <summary>
+    /// #562: a candidate linked before the merge is linked to the target already — naming the
+    /// target changes nothing (no 400, no version, the stored id stays), and every read names the
+    /// target.
+    /// </summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Link_CandidateLinkedBeforeTheMergeToTheTarget_ChangesNothingAndKeepsTheStoredId))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Link_CandidateLinkedBeforeTheMergeToTheTarget_ChangesNothingAndKeepsTheStoredId()
+    {
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Office");
+        SoftwareProduct duplicate = ASoftwareProduct().Named("Beispiel Ofice");
+        SoftwareProduct other = ASoftwareProduct().Named("Anderes Office");
+        await StoreAsync(target, duplicate, other);
+        var (_, candidate) = await StoreCandidateAsync(duplicate.Id);
+        await MergeAsync(duplicate.Id, target.Id);
+        using var client = CreateClient(TestUsers.EditorA);
+        var before = await client.TagOfAsync(CandidatePath(candidate.Id), Cancellation);
+
+        using var response = await client.PatchCurrentAsync(CandidatePath(candidate.Id), new { softwareProductId = target.Id }, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Cancellation));
+        response.Headers.ETag.ShouldNotBeNull().ToString().ShouldBe(before);
+        var changed = (await response.Content.ReadFromJsonAsync<CandidateResponse>(Cancellation)).ShouldNotBeNull();
+        changed.DirectoryProduct.ShouldBe(new CandidateDirectoryProductResponse(target.Id, "Beispiel Office"));
+        (await ReadAsync(client, candidate.Id)).DirectoryProduct.ShouldBe(new CandidateDirectoryProductResponse(target.Id, "Beispiel Office"));
+        (await StoredCandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(duplicate.Id);
+
+        // Another product is still another product.
+        using var another = await client.PatchCurrentAsync(CandidatePath(candidate.Id), new { softwareProductId = other.Id }, Cancellation);
+        await ShouldBeValidationProblemAsync(another, "softwareProductId");
+        (await StoredCandidateAsync(candidate.Id)).SoftwareProductId.ShouldBe(duplicate.Id);
+    }
+
+    /// <summary>#562: the link of S33 is refused for the target of a product another candidate of the project was linked to before the merge.</summary>
+    [Fact(DisplayName = "INV:PUB-07 " + nameof(Link_TargetOfAProductAnotherCandidateWasLinkedToBeforeTheMerge_Returns409CandidateDuplicate))]
+    [Trait("Invariant", "PUB-07")]
+    public async Task Link_TargetOfAProductAnotherCandidateWasLinkedToBeforeTheMerge_Returns409CandidateDuplicate()
+    {
+        SoftwareProduct target = ASoftwareProduct().Named("Beispiel Office");
+        SoftwareProduct duplicate = ASoftwareProduct().Named("Beispiel Ofice");
+        await StoreAsync(target, duplicate);
+        var (project, linked) = await StoreCandidateAsync(duplicate.Id);
+        await MergeAsync(duplicate.Id, target.Id);
+        using var client = CreateClient(TestUsers.EditorA);
+        using var created = await client.PostAsJsonAsync(CandidatesPath(project.Id), new { name = "Noch eines" }, Cancellation);
+        var unlinked = (await created.Content.ReadFromJsonAsync<CandidateResponse>(Cancellation)).ShouldNotBeNull();
+
+        using var response = await client.PatchCurrentAsync(CandidatePath(unlinked.Id), new { softwareProductId = target.Id }, Cancellation);
+
+        await ShouldBeDuplicateAsync(response);
+        (await StoredCandidateAsync(unlinked.Id)).SoftwareProductId.ShouldBeNull();
+        (await StoredCandidateAsync(linked.Id)).SoftwareProductId.ShouldBe(duplicate.Id);
+    }
+
     [Fact]
     public async Task Link_UnknownProductOrStaleTag_IsRefusedAndLinksNothing()
     {
@@ -342,6 +463,10 @@ public sealed class CandidateFromDirectoryTests(ApiFixture api) : IntegrationTes
         await using var db = Workspace();
         return await db.CandidateProducts.CountAsync(c => c.ProcurementProjectId == projectId, Cancellation);
     }
+
+    /// <summary>A PlatformAdmin's merge of a stored product into another (SPEC §8.31): the duplicate then means the target.</summary>
+    private Task MergeAsync(Guid duplicateId, Guid targetId) =>
+        ProductMerges.MergeAsync(Api.ConnectionString, duplicateId, targetId, Cancellation);
 
     private WorkspaceDbContext Workspace() => new(
         new DbContextOptionsBuilder<WorkspaceDbContext>().UseNpgsql(Api.ConnectionString).Options,

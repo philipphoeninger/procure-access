@@ -45,6 +45,9 @@ namespace ProcureAccess.Modules.Workspace.Candidates;
 /// when linking) from the check until the commit, so two requests cannot both pass it (owner
 /// decision S8-21 3 (a): no unique index, because Flow B stores its link after the directory has
 /// committed). A link is set once: a linked candidate keeps its product.</para>
+/// <para><b>A link stored before a merge</b> (owner decision O-S9-3 (b), S9-04; #562) keeps the id
+/// of the duplicate and is resolved wherever it is used — in what a read names, in the
+/// once-per-project check and in the comparison of a link — and never rewritten.</para>
 /// </remarks>
 internal sealed class CandidateService(
     WorkspaceDbContext db,
@@ -215,17 +218,24 @@ internal sealed class CandidateService(
         var linked = false;
         if (product is not null)
         {
-            if (candidate.SoftwareProductId is { } stored && stored != product.Id)
+            if (candidate.SoftwareProductId is { } stored)
             {
-                return CandidateResult<CandidateResponse>.Of(CandidateOutcome.AlreadyLinked);
+                // Linked already: to this product — also through a duplicate merged into it since,
+                // whose stored id stays (O-S9-3 (b)) — or to another one.
+                if (!await MeanTheSameProductAsync(stored, product.Id, cancellationToken))
+                {
+                    return CandidateResult<CandidateResponse>.Of(CandidateOutcome.AlreadyLinked);
+                }
             }
-
-            if (await IsInProjectAsync(project.Id, product.Id, exceptCandidateId: candidate.Id, cancellationToken))
+            else
             {
-                return CandidateResult<CandidateResponse>.Of(CandidateOutcome.DuplicateProduct);
-            }
+                if (await IsInProjectAsync(project.Id, product.Id, exceptCandidateId: candidate.Id, cancellationToken))
+                {
+                    return CandidateResult<CandidateResponse>.Of(CandidateOutcome.DuplicateProduct);
+                }
 
-            linked = candidate.LinkSoftwareProduct(product.Id);
+                linked = candidate.LinkSoftwareProduct(product.Id);
+            }
         }
 
         var now = clock.GetUtcNow();
@@ -463,13 +473,39 @@ internal sealed class CandidateService(
 
     /// <summary>
     /// Whether a candidate of the project other than <paramref name="exceptCandidateId"/> is linked
-    /// to <paramref name="softwareProductId"/>; asked under the project's row lock.
+    /// to the product <paramref name="softwareProductId"/> means; asked under the project's row
+    /// lock. A link stored before its product was merged counts for the target (#562): both
+    /// sides are resolved here, as the directory is now, and nothing stored changes.
     /// </summary>
-    private Task<bool> IsInProjectAsync(
-        Guid projectId, Guid softwareProductId, Guid? exceptCandidateId, CancellationToken cancellationToken) =>
-        db.CandidateProducts.AnyAsync(
-            c => c.ProcurementProjectId == projectId && c.SoftwareProductId == softwareProductId && c.Id != exceptCandidateId,
-            cancellationToken);
+    private async Task<bool> IsInProjectAsync(
+        Guid projectId, Guid softwareProductId, Guid? exceptCandidateId, CancellationToken cancellationToken)
+    {
+        var linked = await db.CandidateProducts
+                             .Where(c => c.ProcurementProjectId == projectId && c.SoftwareProductId != null && c.Id != exceptCandidateId)
+                             .Select(c => c.SoftwareProductId!.Value)
+                             .Distinct()
+                             .ToListAsync(cancellationToken);
+        if (linked.Count == 0)
+        {
+            return false;
+        }
+
+        var targets = await directoryProducts.TargetsOfAsync([.. linked, softwareProductId], cancellationToken);
+        var product = targets.GetValueOrDefault(softwareProductId, softwareProductId);
+        return linked.Any(id => targets.GetValueOrDefault(id, id) == product);
+    }
+
+    /// <summary>Whether two product ids mean one product of the directory: the same id, or one merged into the other's product.</summary>
+    private async Task<bool> MeanTheSameProductAsync(Guid first, Guid second, CancellationToken cancellationToken)
+    {
+        if (first == second)
+        {
+            return true;
+        }
+
+        var targets = await directoryProducts.TargetsOfAsync([first, second], cancellationToken);
+        return targets.GetValueOrDefault(first, first) == targets.GetValueOrDefault(second, second);
+    }
 
     /// <summary>A change's optional text: <c>null</c> keeps <paramref name="current"/>, <c>""</c> clears it.</summary>
     private static string? Merged(string? named, string? current) => named is null ? current : Cleared(named);

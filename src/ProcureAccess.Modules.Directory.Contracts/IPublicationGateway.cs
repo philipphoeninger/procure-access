@@ -56,8 +56,9 @@ public sealed record NewProductIdentity(string Name, string? VendorName, string?
 /// <summary>What became of a publication from a workspace.</summary>
 /// <param name="Publication">The outcome with the entry, the version and the broken rules.</param>
 /// <param name="SoftwareProductId">
-/// The product of the entry, for <see cref="PublicationOutcome.Published"/> and
-/// <see cref="PublicationOutcome.Replayed"/>: the candidate keeps it as its link.
+/// The product the directory shows the entry under, for <see cref="PublicationOutcome.Published"/>
+/// and <see cref="PublicationOutcome.Replayed"/> — for an entry of a merged duplicate the merge
+/// target (S9-04): a candidate without a link keeps it as its link.
 /// </param>
 /// <param name="PublishedAt">When the version was stored, for the same two outcomes.</param>
 public sealed record WorkspacePublicationResult(
