@@ -4,11 +4,14 @@
 
 import { serverDayFormat, serverTimeFormat } from '@app/shared/date/server-day';
 
-import { LabelledList, SavedListLabelFormat, savedListLabels } from './saved-list-labels';
+import { LabelledList, PROJECT_COPY_KEYS, SavedListLabelFormat, savedListLabels } from './saved-list-labels';
 
 const TEXTS: Record<string, string> = {
   'criteria.saved.option': '{{name}} (geändert am {{date}})',
   'criteria.saved.option.time': '{{name}} (geändert am {{date}}, {{time}} Uhr)',
+  'directory.product.compare.projectCopy': 'Kriterienliste des Projekts „{{project}}“',
+  'directory.product.compare.projectCopy.changed': 'Kriterienliste des Projekts „{{project}}“ (geändert am {{date}})',
+  'directory.product.compare.projectCopy.changed.time': 'Kriterienliste des Projekts „{{project}}“ (geändert am {{date}}, {{time}} Uhr)',
 };
 
 const FORMAT: SavedListLabelFormat = {
@@ -56,5 +59,25 @@ describe('savedListLabels (owner decision O-S8-6, #482, UX copy U255)', () => {
     expect(labels.get('b')).toBe('Bürosoftware (geändert am 12.06.2026, 17:40 Uhr)');
     expect(labels.get('c')).toBe('Bürosoftware (geändert am 01.06.2026)');
     expect(new Set(labels.values()).size).toBe(3);
+  });
+
+  it('tells the copies of same-named projects apart by the same rule, with the project texts (#579, U270)', () => {
+    const labels = savedListLabels(
+      [
+        list('a', 'Intranet', '2026-11-12T08:00:00Z'),
+        list('b', 'INTRANET', '2026-11-20T08:00:00Z'),
+        list('c', 'Intranet', '2026-11-20T13:05:00Z'),
+        list('d', 'Portal', '2026-11-20T13:05:00Z'),
+      ],
+      FORMAT,
+      PROJECT_COPY_KEYS,
+    );
+
+    expect([...labels]).toEqual([
+      ['a', 'Kriterienliste des Projekts „Intranet“ (geändert am 12.11.2026)'],
+      ['b', 'Kriterienliste des Projekts „INTRANET“ (geändert am 20.11.2026, 09:00 Uhr)'],
+      ['c', 'Kriterienliste des Projekts „Intranet“ (geändert am 20.11.2026, 14:05 Uhr)'],
+      ['d', 'Kriterienliste des Projekts „Portal“'],
+    ]);
   });
 });
