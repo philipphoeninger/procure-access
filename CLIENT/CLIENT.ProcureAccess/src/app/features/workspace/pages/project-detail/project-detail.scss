@@ -126,6 +126,12 @@ pa-notice p {
   }
 }
 
+// „Im Produktverzeichnis seit …“ and its link one below the other (Figma 2148:3877)
+.pa-project__line {
+  display: block;
+  inline-size: fit-content;
+}
+
 // The products: dividers below 600 px (no nested outlined cards, S32-M), outlined boxes from 600 px
 .pa-project__products {
   display: flex;
