@@ -8,6 +8,7 @@ using System.Text;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Modules.Platform.Contracts.Time;
 
 namespace ProcureAccess.Modules.Directory.VendorPublications;
@@ -407,7 +408,7 @@ internal static class VendorPublicationBodyReader
         return trimmed;
     }
 
-    /// <summary>The note of an assessment: may have several lines, but no U+0000.</summary>
+    /// <summary>The note of an assessment: may have several lines, but no U+0000 (Platform's rule, #528; the JSON reader refuses it first).</summary>
     private static string? Note(string? value, string field, Dictionary<string, string[]> errors)
     {
         var trimmed = value?.Trim();
@@ -420,9 +421,9 @@ internal static class VendorPublicationBodyReader
         {
             errors[field] = [$"At most {PublishedAssessment.EvidenceNoteMaxLength} characters."];
         }
-        else if (trimmed.Contains('\0', StringComparison.Ordinal))
+        else if (RequestText.HasNul(trimmed))
         {
-            errors[field] = ["No control characters."];
+            errors[field] = [RequestText.NulMessage];
         }
 
         return trimmed;

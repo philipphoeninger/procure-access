@@ -25,6 +25,9 @@ function criterion(revisionId: number, extra: Partial<Criterion> = {}): Criterio
   });
 }
 
+/** Today as the server counts it, after every date of these tests. */
+const TODAY = () => '2026-12-22';
+
 describe('S55 rules (R-VEN-02 – R-VEN-04)', () => {
   it('merges the answers of several use cases: an option is excluded by every use case that excludes it, once each', () => {
     const byHr = excluded(filterOptions(), 'appTypes', 'document', HR);
@@ -92,7 +95,7 @@ describe('S55 rules (R-VEN-02 – R-VEN-04)', () => {
 
   describe('the statement of steps 1 – 3 (SPEC §8.26)', () => {
     function filledDraft(): VendorDraft {
-      const draft = new VendorDraft();
+      const draft = new VendorDraft(TODAY);
       draft.name.setValue('  BewerberPro ');
       draft.vendor.setValue(' Beispiel GmbH ');
       draft.website.setValue('');
@@ -163,7 +166,7 @@ describe('S55 rules (R-VEN-02 – R-VEN-04)', () => {
     });
 
     it('requires the vendor of a new product only', () => {
-      const draft = new VendorDraft();
+      const draft = new VendorDraft(TODAY);
       draft.vendor.updateValueAndValidity();
       expect(draft.vendor.hasError('required')).toBe(true);
 

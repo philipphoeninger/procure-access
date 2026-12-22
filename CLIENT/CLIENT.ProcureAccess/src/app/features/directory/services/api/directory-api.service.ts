@@ -61,10 +61,13 @@ export const VENDOR_PREVIEW_PROBLEMS: readonly string[] = [
 export const VENDOR_PUBLICATION_PROBLEMS: readonly string[] = [...VENDOR_PREVIEW_PROBLEMS, 'conflict', 'request-conflict', 'rate-limit'];
 
 /**
- * How a read of the product page meets the browser cache. A public answer may be kept for five
- * minutes (🔧 `Directory:Entries:CacheAge`); `fresh` asks the server again (`no-cache`, answered with
- * 304 when nothing changed), so a signed-in reader sees what they published or withdrew at once —
- * also when the tab read the page signed out just before (S8-16a).
+ * How a public read of the directory meets the browser cache. A public answer may be kept — the
+ * search of S40 for an hour, the product page S41 and the entry S42 for five minutes (🔧
+ * `Directory:Entries:CacheAge`) —, and the browser keys its cache by the
+ * address, not by the cookie. `fresh` asks the server again (`no-cache`, answered with 304 when
+ * nothing changed), so a signed-in reader sees what they published, reported or withdrew at once —
+ * also when the tab read the same address signed out just before (S8-16a, C232; S40 and S42 since
+ * S9-05, TD-117).
  */
 function cacheOf(fresh: boolean): RequestCache | undefined {
   return fresh ? 'no-cache' : undefined;
@@ -83,9 +86,9 @@ export class DirectoryApiService {
   private readonly apiUrl = inject(API_URL);
   private readonly http = inject(HttpClient);
 
-  /** `GET /api/v1/directory/products` with the parameters of the query that are set. */
-  search(query: DirectoryQuery): Observable<DirectorySearchResponse> {
-    return this.http.get<DirectorySearchResponse>(`${this.apiUrl}/v1/directory/products`, { params: searchParams(query) });
+  /** `GET /api/v1/directory/products` with the parameters of the query that are set; `fresh`: past the browser cache ({@link cacheOf}). */
+  search(query: DirectoryQuery, fresh = false): Observable<DirectorySearchResponse> {
+    return this.http.get<DirectorySearchResponse>(`${this.apiUrl}/v1/directory/products`, { params: searchParams(query), cache: cacheOf(fresh) });
   }
 
   /**
@@ -137,9 +140,16 @@ export class DirectoryApiService {
    * unknown or hidden entry, an experience report, a version the entry does not have and — in the
    * comparison — a list the user cannot read. `callerShowsFailures` for the read of the page, which
    * shows a failure in place; a later read (the public view after another organisation was chosen)
-   * leaves it to the error interceptor.
+   * leaves it to the error interceptor. `fresh`: past the browser cache ({@link cacheOf}); the
+   * comparison is never stored anyway.
    */
-  entry(entryId: string, version: number | null = null, configurationId: string | null = null, callerShowsFailures = true): Promise<EntryDetail> {
+  entry(
+    entryId: string,
+    version: number | null = null,
+    configurationId: string | null = null,
+    callerShowsFailures = true,
+    fresh = false,
+  ): Promise<EntryDetail> {
     let params = new HttpParams();
     if (version !== null) params = params.set('version', String(version));
     if (configurationId !== null) params = params.set('configurationId', configurationId);
@@ -147,6 +157,7 @@ export class DirectoryApiService {
       this.http.get<EntryDetail>(`${this.apiUrl}/v1/directory/entries/${encodeURIComponent(entryId)}`, {
         params,
         context: new HttpContext().set(CALLER_SHOWS_FAILURES, callerShowsFailures),
+        cache: cacheOf(fresh),
       }),
     );
   }

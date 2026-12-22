@@ -407,7 +407,8 @@ export class ProductSearch {
     }
     this.show(query);
 
-    const answer = await this.store.searchDirectory(query);
+    // Signed in past the browser cache: an hour-old anonymous answer would hide the reader's own entry (TD-117)
+    const answer = await this.store.searchDirectory(query, this.store.signedIn());
     if (answer === null || follow !== this.follows || this.destroyed) return;
     if (answer.items.length === 0 && answer.total > 0 && query.page > 1) {
       // A page beyond the last one (fewer results since the link was made): the last page

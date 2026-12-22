@@ -151,7 +151,7 @@ export class EntryDetailPage {
     const version = detail.isCurrentVersion ? null : detail.entry.version;
     this.store.incrementLoadingCount();
     try {
-      const answer = await this.directoryApi.entry(detail.entry.id, version, null, false);
+      const answer = await this.directoryApi.entry(detail.entry.id, version, null, false, this.store.signedIn());
       if (this.detail() === detail) this.view.set({ kind: 'entry', detail: answer });
     } catch {
       // The error interceptor shows the failure; the page stays as it was (as S41's compare select).

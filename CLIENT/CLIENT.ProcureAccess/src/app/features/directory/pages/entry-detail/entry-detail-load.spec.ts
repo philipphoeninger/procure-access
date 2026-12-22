@@ -31,7 +31,22 @@ describe('loadEntryDetail (S42 resolver)', () => {
     const view = await loadEntryDetail({ entry } as unknown as DirectoryApiService, 'e-1', 2, null, vi.fn());
 
     expect(view).toEqual({ kind: 'entry', detail });
-    expect(entry).toHaveBeenCalledWith('e-1', 2);
+    expect(entry).toHaveBeenCalledWith('e-1', 2, null, true, false);
+  });
+
+  it('reads the public view past the browser cache when signed in, also after a failed comparison (TD-117)', async () => {
+    const entry = vi.fn((_: string, __: number | null, list?: string | null) =>
+      list ? firstValueFrom(throwError(() => new HttpErrorResponse({ status: 404 }))) : Promise.resolve(detail),
+    );
+
+    await loadEntryDetail({ entry } as unknown as DirectoryApiService, 'e-1', null, null, vi.fn(), true);
+    await loadEntryDetail({ entry } as unknown as DirectoryApiService, 'e-1', null, 'list-1', vi.fn(), true);
+
+    expect(entry.mock.calls).toEqual([
+      ['e-1', null, null, true, true],
+      ['e-1', null, 'list-1'],
+      ['e-1', null, null, true, true],
+    ]);
   });
 
   it('is „not found“ for 404 and 400, the server’s failure for anything else', async () => {

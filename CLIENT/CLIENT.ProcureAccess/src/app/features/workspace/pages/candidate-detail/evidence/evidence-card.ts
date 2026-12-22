@@ -4,7 +4,7 @@
 
 import { AbstractControl, FormControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-import { formatGermanDate, parseGermanDate, todayIsoDate } from '@app/shared/date/german-date';
+import { formatGermanDate, parseGermanDate } from '@app/shared/date/german-date';
 
 import { EVIDENCE_LIMITS, TEST_PROCEDURES, TestEvidence, TestEvidenceRequest } from '../../../models/candidates';
 
@@ -65,12 +65,18 @@ function httpsAddress(control: AbstractControl<string>): ValidationErrors | null
   }
 }
 
-/** „TT.MM.JJJJ“, a day that exists and not after today (the server checks Europe/Berlin). */
-function testDate(control: AbstractControl<string>): ValidationErrors | null {
-  if (control.value.trim().length === 0) return { required: true };
-  const day = parseGermanDate(control.value);
-  if (day === null) return { date: true };
-  return day > todayIsoDate() ? { dateFuture: true } : null;
+/**
+ * „TT.MM.JJJJ“, a day that exists and not after `today` — the server's day (`injectServerToday`,
+ * 🔧 `App:TimeZone`), so the client and the server agree near midnight (TD-116). The test date of
+ * S34a and S55 and the consent day of S55.
+ */
+export function pastDay(today: () => string): ValidatorFn {
+  return (control: AbstractControl<string>) => {
+    if (control.value.trim().length === 0) return { required: true };
+    const day = parseGermanDate(control.value);
+    if (day === null) return { date: true };
+    return day > today() ? { dateFuture: true } : null;
+  };
 }
 
 /**
@@ -89,16 +95,19 @@ export class EvidenceCard {
     ],
   });
   readonly testedBy = new FormControl('', { nonNullable: true, validators: [required, maxLength(EVIDENCE_LIMITS.testedBy)] });
-  readonly testDate = new FormControl('', { nonNullable: true, validators: [testDate] });
+  readonly testDate: FormControl<string>;
   readonly testedVersion = new FormControl('', { nonNullable: true, validators: [maxLength(EVIDENCE_LIMITS.testedVersion)] });
   readonly evidenceUrl = new FormControl('', { nonNullable: true, validators: [httpsAddress, maxLength(EVIDENCE_LIMITS.evidenceUrl)] });
   readonly qualificationNote = new FormControl('', { nonNullable: true, validators: [maxLength(EVIDENCE_LIMITS.qualificationNote)] });
 
   constructor(
     readonly key: string,
+    /** Today as the server counts it (`injectServerToday`): the test date may not be later. */
+    today: () => string,
     /** The evidence as the server last answered it; null until a new card is saved. */
     public saved: TestEvidence | null = null,
   ) {
+    this.testDate = new FormControl('', { nonNullable: true, validators: [pastDay(today)] });
     if (saved !== null) this.fill(saved);
   }
 

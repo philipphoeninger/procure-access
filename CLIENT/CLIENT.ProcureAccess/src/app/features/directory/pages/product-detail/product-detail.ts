@@ -17,7 +17,7 @@ import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
-import { SavedListLabelFormat, savedListLabels } from '@app/features/configurator/models/saved-list-labels';
+import { PROJECT_COPY_KEYS, SavedListLabelFormat, savedListLabels } from '@app/features/configurator/models/saved-list-labels';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { ProjectSummary } from '@app/features/workspace/models/projects';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
@@ -37,7 +37,7 @@ import { ReportPublishedState } from '../../models/experience-report';
 import { ProductEntries } from '../../models/product-page';
 import { DirectoryApiService } from '../../services/api/directory-api.service';
 import { ProductPageLoad, ProductPageView } from './product-page-load';
-import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, ProductSort, sortStatements } from './product-page-rules';
+import { CompareOption, compareOptions, DEFAULT_PRODUCT_SORT, offeredProjectCopies, PRODUCT_SORTS, ProductSort, sortStatements } from './product-page-rules';
 
 /** The general notice of the error interceptor, when the projects cannot be read. */
 const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
@@ -54,7 +54,9 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  * - Compare select (R-ENT-04) only signed in with an organisation: „Keine“, the organisation's saved
  *   lists, then the copies of its running projects (`directory.product.compare.projectCopy`; owner
  *   decision S7-28 2 (a)(i)); saved lists that share a name show the day of their last change, or day
- *   and time, after it (`criteria.saved.option`, owner decision O-S8-6, #482). A choice reads the
+ *   and time, after it (`criteria.saved.option`, owner decision O-S8-6, #482), and so do the copies
+ *   of running projects that share a name, with the project's last change
+ *   (`directory.product.compare.projectCopy.changed`, `.changed.time`; #579, S9-05). A choice reads the
  *   entries with `configurationId`, cancels a read still running, keeps the focus on the select and
  *   announces `directory.product.compare.updated` or `.off`; a failed read keeps the previous choice
  *   and entries (the error interceptor shows the failure). Anonymous: `directory.product.compare.login`;
@@ -139,7 +141,7 @@ export class ProductDetailPage {
 
   /** The lists the compare select offers after „Keine“ (R-ENT-04). */
   protected readonly options = signal<readonly CompareOption[]>([]);
-  /** The text of each saved list among {@link options} by id: the name, with the change when names collide (O-S8-6). */
+  /** The text of each option by list id: the name, with the change when names collide — saved lists (O-S8-6) and project copies (#579). */
   private listLabels = new Map<string, string>();
   private readonly labelFormat: SavedListLabelFormat = {
     day: injectServerDay(),
@@ -271,9 +273,7 @@ export class ProductDetailPage {
   }
 
   protected optionLabel(option: CompareOption): string {
-    return option.kind === 'projectCopy'
-      ? (this.translate.instant('directory.product.compare.projectCopy', { project: option.name }) as string)
-      : (this.listLabels.get(option.configurationId) ?? option.name);
+    return this.listLabels.get(option.configurationId) ?? option.name;
   }
 
   /**
@@ -369,7 +369,10 @@ export class ProductDetailPage {
       const [lists, projects] = await Promise.all([this.configuratorApi.list(organizationId), this.projectsApi.list(organizationId)]);
       // The organisation may have changed meanwhile
       if (this.store.activeOrganization()?.id !== organizationId) return;
-      this.listLabels = savedListLabels(lists, this.labelFormat);
+      this.listLabels = new Map([
+        ...savedListLabels(lists, this.labelFormat),
+        ...savedListLabels(offeredProjectCopies(projects), this.labelFormat, PROJECT_COPY_KEYS),
+      ]);
       this.options.set(compareOptions(lists, projects, this.collator));
     } catch {
       // The error interceptor shows the failure; the select offers „Keine“ only.

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { LabelledList } from '@app/features/configurator/models/saved-list-labels';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { ProjectSummary } from '@app/features/workspace/models/projects';
 
@@ -57,9 +58,19 @@ export function compareOptions(
 ): CompareOption[] {
   const byName = (a: CompareOption, b: CompareOption) => collator.compare(a.name, b.name);
   const saved = lists.map((list): CompareOption => ({ configurationId: list.id, kind: 'list', name: list.name })).sort(byName);
-  const copies = projects
-    .filter((project) => project.status === 'open' && project.criteriaListId !== null)
-    .map((project): CompareOption => ({ configurationId: project.criteriaListId!, kind: 'projectCopy', name: project.name }))
+  const copies = offeredProjectCopies(projects)
+    .map((copy): CompareOption => ({ configurationId: copy.id, kind: 'projectCopy', name: copy.name }))
     .sort(byName);
   return [...saved, ...copies];
+}
+
+/**
+ * The project copies the compare select offers — running projects with a list —, each by the id
+ * of its list with the project's name and last change: what `savedListLabels` with
+ * `PROJECT_COPY_KEYS` tells apart when names collide (#579, U270).
+ */
+export function offeredProjectCopies(projects: readonly ProjectSummary[]): LabelledList[] {
+  return projects
+    .filter((project) => project.status === 'open' && project.criteriaListId !== null)
+    .map((project) => ({ id: project.criteriaListId!, name: project.name, modifiedAt: project.modifiedAt }));
 }

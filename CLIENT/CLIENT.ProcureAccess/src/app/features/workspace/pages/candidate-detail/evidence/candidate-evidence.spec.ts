@@ -19,6 +19,8 @@ import { OrganizationRole } from '@app/features/organization/models/organization
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
+import { restoreBrowserTimeZone, useBrowserTimeZone } from '@app/testing/browser-time-zone';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 
 import { Candidate, TestEvidence } from '../../../models/candidates';
 import { CandidatesApiService } from '../../../services/api/candidates-api.service';
@@ -73,6 +75,7 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
       routes: [{ path: '**', children: [] }],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: wide }), isMatched: () => wide } },
         { provide: CandidateLoad, useValue: load },
@@ -279,6 +282,44 @@ describe('CandidateEvidence (S34a, R-CAN-05)', () => {
 
     expect(screen.getByRole('link', { name: 'Prüfnachweis 1 – Datum der Prüfung: Das Datum liegt in der Zukunft. Bitte prüfen Sie es.' })).toBeTruthy();
     expect(api.changeTestStatus).not.toHaveBeenCalled();
+  });
+
+  describe("against the server's day (TD-116)", () => {
+    // 23:30 UTC on 22 December is 23 December in Berlin, the server's 🔧 App:TimeZone; the browser in UTC says the 22nd
+    beforeEach(() => {
+      useBrowserTimeZone('UTC');
+      vi.useFakeTimers({ now: new Date('2026-12-22T23:30:00Z'), toFake: ['Date'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      restoreBrowserTimeZone();
+    });
+
+    it('shows `common.date.hint` with that day on an empty new card, until the field is in error', async () => {
+      const { fixture } = await openTab();
+      await choose(fixture, 'Ja');
+
+      expect(screen.getByText('Format: TT.MM.JJJJ, zum Beispiel 23.12.2026')).toBeTruthy();
+      await chooseKind(fixture, 'BIT inklusiv App-Test');
+      type('Wer hat geprüft?', 'Prüfstelle');
+      await save(fixture);
+      expect(screen.queryByText(/^Format: TT\.MM\.JJJJ/)).toBeNull();
+      expect(screen.getByRole('link', { name: 'Prüfnachweis 1 – Datum der Prüfung: Bitte geben Sie Datum der Prüfung an.' })).toBeTruthy();
+    });
+
+    it("accepts the server's today and refuses the day after it", async () => {
+      const { fixture } = await openTab();
+      await choose(fixture, 'Ja');
+      await chooseKind(fixture, 'BIT inklusiv App-Test');
+      type('Wer hat geprüft?', 'Prüfstelle');
+      type('Datum der Prüfung', '24.12.2026');
+      await save(fixture);
+      expect(screen.getByRole('link', { name: 'Prüfnachweis 1 – Datum der Prüfung: Das Datum liegt in der Zukunft. Bitte prüfen Sie es.' })).toBeTruthy();
+
+      type('Datum der Prüfung', '23.12.2026');
+      await save(fixture);
+      expect(api.addEvidence).toHaveBeenCalledWith('c-1', expect.objectContaining({ testDate: '2026-12-23' }));
+    });
   });
 
   it('INV:WSP-01 a second card with the same procedure shows `candidate.evidence.list.duplicate` before sending', async () => {
@@ -584,6 +625,7 @@ describe('CandidateEvidence opened by „Zum Prüfnachweis“ of S35 (R-PUB-02)'
         : [{ path: 'pruefnachweis', component: CandidateEvidence }],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: CandidateLoad, useValue: load },
         { provide: CandidatesApiService, useValue: {} },

@@ -19,6 +19,7 @@ import { VENDOR_PROFILE_KINDS } from '@app/features/identity/models/contributor-
 import { ProfileChooser } from '@app/features/identity/components/profile-chooser/profile-chooser';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { Stepper } from '@app/shared/components/stepper/stepper';
+import { injectServerToday } from '@app/shared/date/server-day';
 
 import { entryPath } from '../../models/directory';
 import { MY_CONTRIBUTIONS_PATH } from '../../models/my-contributions';
@@ -115,7 +116,7 @@ export class VendorPublicationPage {
   private readonly injector = inject(Injector);
 
   protected readonly view = inject(VendorPublicationLoad).view;
-  protected readonly draft = new VendorDraft();
+  protected readonly draft = new VendorDraft(injectServerToday());
   protected readonly vendorKinds = VENDOR_PROFILE_KINDS;
   protected readonly stepNameKeys = STEP_NAME_KEYS;
   protected readonly cancelLink = `/${MY_CONTRIBUTIONS_PATH}`;

@@ -1,7 +1,7 @@
 # S9-06 — The public write paths protected
 
 > **Sprint:** 09 · **Task:** S9-06 (1.5 points) · **Issues:** #526, #543 (TECH_DEBT_v8 §3.2 #526, #543, TD-122; §6 O-34, O-36, O-39; protocols S8-12 P1, S8-05 R2 and R6, S8-13 P6 and R5, S8-17 R7)
-> **Requirements / invariants:** R-CTR-01, R-AUTH-07, R-CTR-03, R-VEN-03, R-VEN-04; **SEC-07** stays `active` and gains the write of a changed session; **API-05** gains the policy of the profile creation; SEC-01 – SEC-03 and the other session cases untouched and green; TESTING v173 (V690 – V694), ARCHITECTURE v151 (C239), SPEC v3.3, UX copy v68 (U269 – U271)
+> **Requirements / invariants:** R-CTR-01, R-AUTH-07, R-CTR-03, R-VEN-03, R-VEN-04; **SEC-07** stays `active` and gains the write of a changed session; **API-05** gains the policy of the profile creation; SEC-01 – SEC-03 and the other session cases untouched and green; TESTING v173 (V690 – V694), ARCHITECTURE v152 (C240), SPEC v3.3, UX copy v69 (U271 – U273)
 > **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request open, not merged.
 > **Scope:** exactly the row of S9-06: a rate limit on creating contributor profiles; the refusal of a write that names another session than its cookie's, on the server and in the client; limits on the assessments and test evidences of one body in Flows D and E, on the server and in S55. **No EF migration**, no new dependency or project, one new UI string.
 > **Owner decisions (2026-12-22, in the plan):** **O-S9-4** — as proposed, all three: O-36 (a) 5 profiles per day per user 🔧; O-34 (a) the marker request header and 409 `session-changed`; O-39 at most the number of criteria of the release. **S9-06 2** — when the same account signed in again in another tab: a new key and no replay (`shell.session.changed` „Sie haben sich in einem anderen Tab neu angemeldet. Die Aktion wurde nicht ausgeführt. Bitte versuchen Sie es erneut.“). **S9-06 3** — test evidences of a vendor publication: 20 🔧, served to the client, the button „Weiteren Prüfnachweis hinzufügen“ hidden at the limit, no new text.
@@ -18,14 +18,14 @@ The plan: (1) a per-user policy on `POST /api/v1/contributor-profiles`, shown by
 
 ## 1. Starting point
 
-`main` at e349121e (S9-04 merged). The task had the local E2E stack in its wave.
+`main` at e349121e (S9-04 merged). The task had the local E2E stack in its wave. Before the push `main` had gained S9-05 (021ac42b), which took ARCHITECTURE v151, UX copy v68 and §2.187: merged, and this task's versions renumbered to v152 (C240), v69 (U271 – U273) and §2.188.
 
 | # | Finding | Consequence |
 |---|---|---|
 | F1 | The prompt's line for O-S9-4 was a placeholder and SPRINT_09 said „decision open“ | Asked with the plan; taken on 2026-12-22 |
 | F2 | `POST /api/v1/contributor-profiles` had no rate limit; S50's form had no case for a 429 | The policy `ContributorProfileCreation`; the form shows `errors.rateLimit` as S20 does |
 | F3 | The server wrote `X-Session-Marker` on answers (S8-05); the client never sent it and nothing compared it. All tabs share the cookie and the antiforgery cookie, so neither stops the write of a stale tab | The request header and `SessionMarkerMiddleware` |
-| F4 | UX copy v67 had no key for `session-changed`, and the notice of #487 („… mit einem anderen Konto angemeldet …“) is wrong when the same account signed in again | Asked: decision S9-06 2, UX copy v68 U269 |
+| F4 | UX copy v67 had no key for `session-changed`, and the notice of #487 („… mit einem anderen Konto angemeldet …“) is wrong when the same account signed in again | Asked: decision S9-06 2, UX copy v69 U271 |
 | F5 | O-39 names only assessments. Evidences of the kinds „other“ and „own“ in Flow E are bounded by nothing but the request size, and S55 step 2 adds cards without end | Asked: decision S9-06 3 |
 | F6 | There are 50 state-changing `/api/v1` endpoints in five modules and no legacy write controller | One middleware instead of a list (§2.1) |
 | F7 | The error interceptor shows the general text for an unmapped problem type | It shows nothing for `session-changed`; the session watch decides after the probe |
@@ -62,9 +62,9 @@ Every state-changing request passes `SessionMarkerMiddleware`, so the list is wh
 | `CLIENT/…/features/directory/…` (`models/vendor-publication.ts`, `services/api/directory-api.service.ts`, `pages/vendor-publication/vendor-publication-load.ts`, `vendor-draft.ts`, `vendor-publication.ts`, `steps/vendor-test-step.ts|html`) | S55 reads the limit and offers no further evidence at it |
 | `CLIENT/…/public/i18n/de.json` | `shell.session.changed` (by `check-i18n.mjs --write`) |
 | Tests | `IdentityAccess/SessionMarkerTests.cs` (new, 11 cases), `Api/RateLimitTests.cs`, `PublishedDirectory/VendorPublicationTests.cs`, `ContributionEndpointTests.cs`, unit `VendorPublicationBodyReaderTests.cs`; client specs of the two interceptors, the marker, the watch, the profile form and S55; `e2e/journeys/j5-session.spec.ts` (two two-tab cases) |
-| Documents | `docs/ux_copy_procureaccess_v68.md` (new; v66 deleted), `docs/ARCHITECTURE_v151.md` (new; v149 deleted), `docs/TESTING_v173.md` (new; v171 deleted), `docs/SPEC_v3.md` v3.3, `docs/TECHNICAL.md` (the setting), `docs/codebase/session.md` §2.187 with `README.md`, `summary.md`, `layout.md`, the Handoff's header, `SPRINT_09.md`, `TASK_PROMPTS.md` |
+| Documents | `docs/ux_copy_procureaccess_v69.md` (new; v67 deleted), `docs/ARCHITECTURE_v152.md` (new; v150 deleted), `docs/TESTING_v173.md` (new; v171 deleted), `docs/SPEC_v3.md` v3.3, `docs/TECHNICAL.md` (the setting), `docs/codebase/session.md` §2.188 with `README.md`, `summary.md`, `layout.md`, the Handoff's header, `SPRINT_09.md`, `TASK_PROMPTS.md` |
 
-`CLAUDE.md` is unchanged: the rules it would need (a middleware after the session check, no second exemption) are in `docs/codebase/session.md` §2.187, and the file has no room (S9-23 owns it).
+`CLAUDE.md` is unchanged: the rules it would need (a middleware after the session check, no second exemption) are in `docs/codebase/session.md` §2.188, and the file has no room (S9-23 owns it).
 
 ## 3. Self-review
 
@@ -89,12 +89,12 @@ Not checked: that each new case fails without the change (no run with the change
 |---|---|
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
 | `dotnet format ProcureAccess.sln --verify-no-changes` | clean |
-| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration on PostgreSQL 17) | 3415 passed, 0 failed (8 min 22 s on an idle machine). A first run, beside two other sessions' suites at a load of about 100, had 1 failure of 3414 whose name the output cut off; it did not come back |
-| Client: `npm run lint`, `npx ng test` | lint clean; 1735 tests in 158 files passed |
+| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration on PostgreSQL 17) | After the merge of `main` (S9-05): 3427 passed, 0 failed; before it 3415 passed, 0 failed (8 min 22 s on an idle machine). A first run, beside two other sessions' suites at a load of about 100, had 1 failure of 3414 whose name the output cut off; it did not come back |
+| Client: `npm run lint`, `npx ng test` | lint clean; 1751 tests in 158 files passed after the merge of `main` (1735 before it) |
 | `e2e/`: `npm run typecheck`, `npm run lint` | clean |
 | `node scripts/check-invariants.mjs`, `check-figma-links.mjs`, `check-i18n.mjs`, `check-icons.mjs`, `check-base-images.mjs`, `check-api-notices.mjs` | passed |
 | `reuse lint-file` on the new files (Docker; a worktree cannot run the full `reuse lint`, CI does) | compliant |
-| E2E (Playwright, axe) | Local stack without image builds (PostgreSQL 17 on tmpfs, Mailpit, the API of the branch in `E2E`, `ng serve`; the root disk had 1.4 GB free): the whole suite on Chromium, 222 passed; `journeys/j5-session.spec.ts` and `identity/` with their reflow specs on Chromium, Firefox and mobile Chrome, 123 passed. WebKit and mobile Safari run in CI only. The same-account case carries no axe run: the helper cannot switch the appearance of a page whose user chose one |
+| E2E (Playwright, axe) | Local stack without image builds (PostgreSQL 17 on tmpfs, Mailpit, the API of the branch in `E2E`, `ng serve`; the root disk had 1.4 GB free): the whole suite on Chromium, 222 passed; `journeys/j5-session.spec.ts` and `identity/` with their reflow specs on Chromium, Firefox and mobile Chrome, 123 passed. Run before the merge of `main`; the merged state runs in CI. WebKit and mobile Safari run in CI only. The same-account case carries no axe run: the helper cannot switch the appearance of a page whose user chose one |
 | Figma | no frame: the notice is the snackbar of #487 (Handoff §5.3), S55 step 2 only loses a button at the limit |
 | CI on the pull request | see the pull request; recorded here after the run |
 

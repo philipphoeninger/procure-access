@@ -51,6 +51,27 @@ module.exports = defineConfig(
     },
     processor: angular.processInlineTemplates,
   },
+  {
+    // Live announcements only through A11yAnnouncerService (CLAUDE §9; #591, S9-05): it is the one
+    // file that may hold CDK's LiveAnnouncer. The only `no-restricted-imports` block — a second one
+    // for the same files would replace this one.
+    files: ['**/*.ts'],
+    ignores: ['src/app/core/a11y/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@angular/cdk/a11y',
+              importNames: ['LiveAnnouncer'],
+              message: 'Announce through A11yAnnouncerService (src/app/core/a11y/), never LiveAnnouncer directly (CLAUDE §9).',
+            },
+          ],
+        },
+      ],
+    },
+  },
   ...Object.entries(LEGACY_EXCEPTIONS).map(([file, rules]) => ({
     files: [file],
     rules: Object.fromEntries(rules.map((rule) => [rule, 'off'])),

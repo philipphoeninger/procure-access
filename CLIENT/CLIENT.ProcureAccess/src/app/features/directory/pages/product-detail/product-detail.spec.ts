@@ -17,6 +17,7 @@ import { ConfiguratorApiService } from '@app/features/configurator/services/api/
 import { OrganizationRole } from '@app/features/organization/models/organization';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { ProjectSummary } from '@app/features/workspace/models/projects';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
 import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
@@ -74,7 +75,11 @@ describe('ProductDetailPage (S41)', () => {
       role = 'editor',
       added,
       lists = [{ id: 'list-1', name: 'HR-Software 2027', releaseVersion: '2026.2', createdAt: '', modifiedAt: '', etag: '"1"' }],
-    }: { role?: OrganizationRole; added?: unknown; lists?: SavedListSummary[] } = {},
+      projects = [
+        { id: 'pr-1', name: 'Neues Bewerbungsportal', status: 'open', productCount: 1, modifiedAt: '', criteriaListId: 'copy-1' },
+        { id: 'pr-2', name: 'Altes Projekt', status: 'archived', productCount: 1, modifiedAt: '', criteriaListId: 'copy-2' },
+      ],
+    }: { role?: OrganizationRole; added?: unknown; lists?: SavedListSummary[]; projects?: ProjectSummary[] } = {},
   ) {
     openDialog = vi.fn().mockReturnValue({ afterClosed: () => of(added) });
     showError = vi.fn();
@@ -86,10 +91,7 @@ describe('ProductDetailPage (S41)', () => {
     signedIn = signal(session !== 'anonymous');
     activeOrganization = signal(session === 'organization' ? { id: 'org-1', role } : null);
     listLists = vi.fn().mockResolvedValue(lists);
-    listProjects = vi.fn().mockResolvedValue([
-      { id: 'pr-1', name: 'Neues Bewerbungsportal', status: 'open', productCount: 1, modifiedAt: '', criteriaListId: 'copy-1' },
-      { id: 'pr-2', name: 'Altes Projekt', status: 'archived', productCount: 1, modifiedAt: '', criteriaListId: 'copy-2' },
-    ]);
+    listProjects = vi.fn().mockResolvedValue(projects);
     const load = new ProductPageLoad();
     load.view = view;
     const rendered = await render(ProductDetailPage, {
@@ -327,6 +329,44 @@ describe('ProductDetailPage (S41)', () => {
     await fixture.whenStable();
 
     expect(entriesCalls.at(-1)?.configurationId).toBe('list-2');
+  });
+
+  it('tells the copies of two running projects of one name apart by their last change, the time on the same day (#579, U270)', async () => {
+    const project = (id: string, name: string, modifiedAt: string, status: ProjectSummary['status'] = 'open'): ProjectSummary => ({
+      id,
+      name,
+      status,
+      productCount: 1,
+      modifiedAt,
+      criteriaListId: `copy-${id}`,
+    });
+    const projects = [
+      project('a', 'Intranet', '2026-11-12T08:00:00Z'),
+      project('b', 'Intranet', '2026-11-20T08:00:00Z'),
+      project('c', 'Intranet', '2026-11-20T13:05:00Z'),
+      // Not offered, so it makes no collision: archived
+      project('d', 'Portal', '2026-11-01T08:00:00Z', 'archived'),
+      project('e', 'Portal', '2026-11-02T08:00:00Z'),
+    ];
+    const { fixture } = await openPage(page(), 'organization', undefined, { projects });
+
+    screen.getByRole('combobox', { name: 'Mit welcher Kriterienliste vergleichen?' }).click();
+    await fixture.whenStable();
+    const options = screen.getAllByRole('option').map((option) => option.textContent?.trim());
+    // Day and time in Berlin, the server's 🔧 App:TimeZone; each option has its own accessible name
+    expect(options).toEqual([
+      'Keine – Angaben so anzeigen, wie sie veröffentlicht wurden',
+      'HR-Software 2027',
+      'Kriterienliste des Projekts „Intranet“ (geändert am 12.11.2026)',
+      'Kriterienliste des Projekts „Intranet“ (geändert am 20.11.2026, 09:00 Uhr)',
+      'Kriterienliste des Projekts „Intranet“ (geändert am 20.11.2026, 14:05 Uhr)',
+      'Kriterienliste des Projekts „Portal“',
+    ]);
+    expect(new Set(options).size).toBe(options.length);
+    screen.getByRole('option', { name: 'Kriterienliste des Projekts „Intranet“ (geändert am 20.11.2026, 14:05 Uhr)' }).click();
+    await fixture.whenStable();
+
+    expect(entriesCalls.at(-1)?.configurationId).toBe('copy-c');
   });
 
   it('compares with the chosen list when its answer arrives after the page was created, keeps the focus and announces it (#82 Z3/R5)', async () => {

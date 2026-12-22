@@ -90,6 +90,7 @@ public sealed class ProjectEndpointsTests(ApiFixture api) : IntegrationTest(api)
     [InlineData(null)]
     [InlineData("   ")]
     [InlineData("121")]
+    [InlineData("Projekt\u0000")] // #528: Platform's rule for U+0000, never a 500
     public async Task Create_MissingEmptyOrTooLongName_Returns400AtNameAndStoresNothing(string? name)
     {
         using var client = CreateClient(TestUsers.EditorA);

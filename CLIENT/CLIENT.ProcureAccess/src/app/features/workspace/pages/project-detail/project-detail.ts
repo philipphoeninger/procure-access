@@ -23,7 +23,9 @@ import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
 import { Notice } from '@app/shared/components/notice/notice';
 import { ASSESSMENT_VALUES } from '@app/shared/components/rating-legend/rating-legend';
+import { injectServerDay } from '@app/shared/date/server-day';
 import { pluralKey, TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
+import { productPath } from '@app/features/directory/models/directory';
 
 import { candidatePath, newCandidatePath, testStatusKey } from '../../models/candidates';
 import { Project, ProjectCandidate, ProjectEvidenceType, projectCriteriaListPath, PROJECTS_PATH, statusKey } from '../../models/projects';
@@ -70,7 +72,10 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  *   and a `<dl>` „Auf Barrierefreiheit geprüft“, „Einschätzung“, „Abgleich“ and „Veröffentlichung“.
  *   „Abgleich“ is a list of all seven counts in the fixed order of the scale, label first, zeros
  *   included, no total (SIG-08, SIG-13). Nothing sorts or filters by the counts (D3). Progress and
- *   counts are left out while the project has no list. No product: `projects.detail.empty`.
+ *   counts are left out while the project has no list. „Veröffentlichung“ of a product with an
+ *   entry: `projects.detail.row.publication.since` with the server's day of its first publication,
+ *   below it the link `projects.detail.lookup` to S41, described by the product's name (U60; #588,
+ *   S9-05); otherwise `.none`. No product: `projects.detail.empty`.
  * - „Neue Fassung laden“ of the conflict dialog S37 over „Projekt bearbeiten“ (R-CAN-11, S6-21)
  *   reads the project again in place, with the loading bar, and moves the focus to the H1.
  * - Archived: read-only (R-PRJ-05) — no menu, no „Kriterienliste anpassen“; „Projekt bearbeiten“
@@ -103,6 +108,8 @@ export class ProjectDetailPage {
   private readonly configuratorApi = inject(ConfiguratorApiService);
   private readonly catalogApi = inject(CatalogApiService);
   private readonly snackbar = inject(SnackbarService);
+  /** The server's day of a date-time; the route waits for `serverTimeZoneGuard` (S8-07). */
+  protected readonly serverDay = injectServerDay();
 
   protected readonly view = signal<ProjectView>(this.load.view);
   /** The criteria S11 of the copy took into the list on the way here; 0 shows nothing. */
@@ -168,6 +175,12 @@ export class ProjectDetailPage {
   protected criteriaListPath = projectCriteriaListPath;
   protected newCandidatePath = newCandidatePath;
   protected candidatePath = candidatePath;
+  protected productPath = productPath;
+
+  /** The id of a product's H3, which describes its link „Im Produktverzeichnis ansehen“ (U60). */
+  protected productNameId(candidate: ProjectCandidate): string {
+    return `pa-project-product-${candidate.id}`;
+  }
 
   /** „BIT inklusiv Software-Test, BIK BITV-Test (Web)“ of `projects.detail.row.tested.evidences` (UX copy U60). */
   protected evidenceTypes(candidate: ProjectCandidate): string {

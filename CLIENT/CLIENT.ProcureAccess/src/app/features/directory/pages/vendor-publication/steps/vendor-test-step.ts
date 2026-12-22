@@ -21,7 +21,7 @@ import { EvidenceCard, EvidenceField, KindChoice } from '@app/features/workspace
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
-import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
+import { formatGermanDate } from '@app/shared/date/german-date';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 
 import { TestedChoice, VendorDraft } from '../vendor-draft';
@@ -99,7 +99,8 @@ export class VendorTestStep implements OnInit {
   protected readonly labels = LABELS;
   /** From 600 px a long label floats in its field; below it stands above (#586). */
   protected readonly wideLayout = injectWideLayout();
-  protected readonly dateExample = formatGermanDate(todayIsoDate());
+  /** `common.date.hint`'s example: the server's today, the latest day the field accepts (TD-116). */
+  protected readonly dateExample = computed(() => formatGermanDate(this.draft().today()));
   protected readonly summary = signal<ErrorSummaryItem[]>([]);
   protected readonly testedError = signal<TextKey | null>(null);
   /** The status the cards follow: „Nein“ only once the removal of typed evidences is confirmed. */

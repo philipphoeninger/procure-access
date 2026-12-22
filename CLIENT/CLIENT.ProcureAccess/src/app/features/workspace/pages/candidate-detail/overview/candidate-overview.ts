@@ -3,22 +3,25 @@
 // SPDX-License-Identifier: MIT
 
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { distinctUntilChanged, from, of, switchMap } from 'rxjs';
 
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { problemTypeName } from '@app/core/errors/problem-details';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { WithdrawDialog } from '@app/features/directory/dialogs/withdraw-dialog/withdraw-dialog';
+import { productPath } from '@app/features/directory/models/directory';
+import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { Notice } from '@app/shared/components/notice/notice';
 import { RatingLegend } from '@app/shared/components/rating-legend/rating-legend';
 import { FulfillmentBreakdown } from '@app/shared/components/signals/fulfillment-breakdown/fulfillment-breakdown';
 import { injectServerDay } from '@app/shared/date/server-day';
-import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
+import { pluralKey, TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
 
 import { Candidate, candidatePath, editCandidatePath, TestEvidence, testStatusKey } from '../../../models/candidates';
 import { Project, projectPath } from '../../../models/projects';
@@ -46,6 +49,9 @@ interface PublishedCard {
   canWithdraw: boolean;
 }
 
+/** The row „Im Produktverzeichnis“: the linked product with the count of its visible entries, or none. */
+type DirectoryRow = { kind: 'none' } | { kind: 'linked'; productId: string; name: string; count: number };
+
 /**
  * S34 Überblick, the default tab of `/projekte/:id/produkte/:pid` (R-CAN-04; Handoff §5.1, Figma 360
  * `2134:3184`, desktop `2097:2627`): facts and the ways to the other tabs, no verdict.
@@ -53,8 +59,10 @@ interface PublishedCard {
  * Four cards, each a `<section>` without an accessible name under its H2 (owner decision S6-16 D5 (a)):
  * - „Produktangaben“: `<dl>` with the name, vendor, website (a link), summary — an optional fact
  *   that is empty is left out —, the app types of the project's copy („Noch keine
- *   Kriterienliste“ without one) and „Im Produktverzeichnis“ („Nicht verknüpft“ until „Merken“ in
- *   M6); „Bearbeiten“ → S33.
+ *   Kriterienliste“ without one) and „Im Produktverzeichnis“: for a linked candidate — by „Merken“,
+ *   S33's name hint or its first publication — the link to S41 with the product's name and the
+ *   count of its visible entries (`candidate.overview.directory.linked`, `.one`, `.zero`; #588,
+ *   S9-05), shown once the count is read; otherwise „Nicht verknüpft“; „Bearbeiten“ → S33.
  * - „Stand der Bewertung“: Prüfnachweis (the test status, with evidences „Ja – n Prüfnachweise: …“
  *   as on S32) and „Zum Prüfnachweis“; Einschätzung nach Kriterien with the progress line, K1 in
  *   the workspace scope with seven rows, the rating legend and „Zur Einschätzung“. Without a list
@@ -68,9 +76,7 @@ interface PublishedCard {
  *   for every Editor and Owner — also of an archived project, a withdrawal changes nothing in it
  *   — and for the profile's user (TEN-10). After the withdrawal
  *   the card shows the candidate unpublished at once (`publication` is null then, SPEC §8.20),
- *   `publish.withdraw.done` is announced and the card's heading takes the focus. The line „Im
- *   Produktverzeichnis“ of „Produktangaben“ is left out while the candidate has an entry: its
- *   product comes with S8-21 (S8-15 D5 (a)).
+ *   `publish.withdraw.done` is announced and the card's heading takes the focus.
  * - „Nur für Ihre Organisation“ on surface-container-low: `candidate.form.privateSection.text`, the
  *   contacts and internal notes; „Bearbeiten“ → S33. Never part of a publication (PRV-02).
  *
@@ -97,7 +103,7 @@ interface PublishedCard {
  */
 @Component({
   selector: 'pa-candidate-overview',
-  imports: [FulfillmentBreakdown, MatButtonModule, Notice, RatingLegend, RouterLink, TranslatePipe],
+  imports: [FulfillmentBreakdown, MatButtonModule, Notice, RatingLegend, RouterLink, TranslatePipe, TranslatePluralPipe],
   templateUrl: './candidate-overview.html',
   styleUrl: './candidate-overview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,6 +118,7 @@ export class CandidateOverview {
   private readonly announcer = inject(A11yAnnouncerService);
   private readonly injector = inject(Injector);
   private readonly serverDay = injectServerDay();
+  private readonly directoryApi = inject(DirectoryApiService);
   private readonly publicationTitle = viewChild<ElementRef<HTMLElement>>('publicationTitle');
 
   /** A removal is on its way: a second click does nothing. */
@@ -156,6 +163,31 @@ export class CandidateOverview {
       canWithdraw: this.isEditor() || publication.ownProfile,
     };
   });
+
+  /**
+   * The count of visible entries of the linked product, read from S41's header (`GET
+   * /directory/products/{id}`, past the browser cache; owner decision S9-05 2 (a)): the candidate's
+   * answer names the product only (SPEC §8.32). Vendor entries, independent entries and experience
+   * reports — everything S41 shows. A product without a visible entry has no page (404), and a
+   * failed read says nothing either: both show the link without a count (`.zero`, U87).
+   */
+  private readonly linkedEntries = toSignal(
+    toObservable(computed(() => this.overview()?.candidate.directoryProduct?.id ?? null)).pipe(
+      distinctUntilChanged(),
+      switchMap((productId) => (productId === null ? of(null) : from(this.countEntries(productId)))),
+    ),
+    { initialValue: null },
+  );
+
+  /** The row „Im Produktverzeichnis“ (R-CAN-04, #588); null while the count of a linked product is read. */
+  protected readonly directoryRow = computed<DirectoryRow | null>(() => {
+    const product = this.overview()?.candidate.directoryProduct;
+    if (product == null) return { kind: 'none' };
+    const entries = this.linkedEntries();
+    return entries?.productId === product.id ? { kind: 'linked', productId: product.id, name: product.name, count: entries.count } : null;
+  });
+
+  protected productPath = productPath;
 
   /** Changes when the texts arrive (a direct load may open the page first), so {@link testedStatus} follows. */
   private readonly language = toSignal(this.translate.onLangChange, { initialValue: null });
@@ -226,6 +258,19 @@ export class CandidateOverview {
     );
     afterNextRender(() => this.publicationTitle()?.nativeElement.focus(), { injector: this.injector });
     void this.announcer.announce('publish.withdraw.done');
+  }
+
+  /** See {@link linkedEntries}; with the loading bar. */
+  private async countEntries(productId: string): Promise<{ productId: string; count: number }> {
+    this.store.incrementLoadingCount();
+    try {
+      const product = await this.directoryApi.product(productId, true);
+      return { productId, count: product.vendorEntryCount + product.independentEntryCount + product.reportCount };
+    } catch {
+      return { productId, count: 0 };
+    } finally {
+      this.store.decrementLoadingCount();
+    }
   }
 
   /** After a refused removal: what is stored now, with its tag. A failed read keeps what is shown. */
