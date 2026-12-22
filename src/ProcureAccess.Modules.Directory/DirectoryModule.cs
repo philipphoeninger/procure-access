@@ -14,6 +14,7 @@ using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Contribution;
 using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Identity;
+using ProcureAccess.Modules.Directory.Moderation;
 using ProcureAccess.Modules.Directory.MyContributions;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
@@ -98,6 +99,8 @@ public static class DirectoryModule
         services.AddScoped<ICandidateEntries, CandidateEntries>();
         // The withdrawal of an entry of any kind, with the content purge of a report (MOD-04, PRV-10; S8-11).
         services.AddScoped<EntryWithdrawal>();
+        // The designated API of the moderation: reads and state transitions of an entry, nothing else (ARC-04, MOD-01; S9-12).
+        services.AddScoped<IEntryModeration, EntryModeration>();
         // „Meine Beiträge“ S53 (S8-18a): the caller's contributions across its profiles.
         services.AddScoped<MyContributionList>();
 

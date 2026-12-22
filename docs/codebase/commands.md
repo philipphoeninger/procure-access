@@ -41,6 +41,9 @@ curl -i -c jar -b jar -H "X-XSRF-TOKEN: $(grep XSRF-TOKEN jar | awk '{print $7}'
 # 🔧 Organizations:Invitations:Lifetime (14.00:00:00) and :CleanupInterval (01:00:00) in appsettings.json
 curl -i -c jar -b jar -H "X-XSRF-TOKEN: $(grep XSRF-TOKEN jar | awk '{print $7}')" -H 'Content-Type: application/json' -d '{"displayName":"Lese Lupe","kind":"individual"}' http://localhost:5000/api/v1/contributor-profiles   # 201 { id, displayName, kind, createdAt }; 409 display-name-taken for the same name in another case, with other spaces or another Unicode composition; 403 email-unconfirmed (S8-12)
 curl -i -c jar -b jar http://localhost:5000/api/v1/contributor-profiles   # 200: the signed-in user's own profiles, oldest first; needs no organisation
+# Report an entry (S9-12; signed in with a confirmed address, not the entry's own profile): 201 without a body; 409 own-content / report-exists; 404 for a hidden or unknown entry
+curl -i -c jar -b jar -H "X-XSRF-TOKEN: $(grep XSRF-TOKEN jar | awk '{print $7}')" -H 'Content-Type: application/json' -d '{"reason":"falseClaim","description":"<text>"}' http://localhost:5000/api/v1/directory/entries/<entryId>/reports
+curl -i -c jar -b jar http://localhost:5000/api/v1/moderation/cases   # the queue: 200 only with the role Moderator (roles grant <email> Moderator), 403 otherwise — also for a PlatformAdmin
 # Rate limits (S4-21a): 30 per 10 minutes per client IP on the export and on criteria-list-shown (🔧 RateLimits:<policy>:PermitLimit / :Window); the 31st answers 429 rate-limit with retryAfterMinutes; registration 5 per hour per client IP, confirmation resend 5 per hour per signed-in user (S5-12a); password reset 5 per hour per client IP and 3 per hour per address (S5-13a); invitations 5 per hour per signed-in user (S5-17a); sign-in 30 per 10 minutes per client IP and 10 per hour per address, organisation creation 5 per day per signed-in user (S6-26)
 # Anonymous export (S4-19): the body lists every criterion of the selection once by revisionId (take them from the criteria answer); active release only; CSV (S4-20a) and XLSX (S4-20b)
 curl -i -X POST http://localhost:5000/api/v1/exports -H 'Content-Type: application/json' -d '{"format":"csv","selection":{"releaseVersion":"T.1","appTypeIds":["web"],"productPartIds":["base"],"testTypeIds":[]},"criteria":[{"criterionRevisionId":<id>,"isIncluded":true}]}'
@@ -61,6 +64,7 @@ dotnet ef migrations has-pending-model-changes --project ../../src/ProcureAccess
 # IdentityAccess (S3-24): the same with --project ../../src/ProcureAccess.Modules.IdentityAccess --context IdentityAccessDbContext --output-dir Persistence/Migrations
 # Configurator (S5-19): the same with --project ../../src/ProcureAccess.Modules.Configurator --context ConfiguratorDbContext --output-dir Persistence/Migrations
 # Workspace (S6-11): the same with --project ../../src/ProcureAccess.Modules.Workspace --context WorkspaceDbContext --output-dir Persistence/Migrations
+# Moderation (S9-12): the same with --project ../../src/ProcureAccess.Modules.Moderation --context ModerationDbContext --output-dir Persistence/Migrations
 
 # Key-ring certificate (S4-26): required outside Development and E2E, the API does not start without it. Commands in .env.example;
 # set the base64 value as DATA_PROTECTION_CERTIFICATE (compose) or DataProtection__Certificate. Keep the PFX apart from the database backups.

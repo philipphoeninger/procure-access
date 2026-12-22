@@ -53,6 +53,7 @@ export const EMAIL_AREAS = [
   'org.members.role.owner',
   'org.members.role.editor',
   'org.members.role.reader',
+  'contribute.mine.kind',
 ];
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');

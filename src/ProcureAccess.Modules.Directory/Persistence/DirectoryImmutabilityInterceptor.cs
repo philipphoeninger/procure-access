@@ -33,7 +33,8 @@ namespace ProcureAccess.Modules.Directory.Persistence;
 /// <para><b>The entry's identity (S7-22).</b> A stored <see cref="PublishedEntry"/> keeps what the
 /// factory gave it — product, channel, origin, contributor profile and the first publication
 /// (<see cref="EntryIdentityFields"/>) — and is never deleted: withdrawal changes its state. Its
-/// state, its current version and its source candidate change by design.
+/// state, its current version and its source candidate change by design; a change of the state
+/// is refused unless it is a transition of MOD-01 (<see cref="PublishedEntry.Allows"/>; S9-12).
 /// <see cref="SoftwareProduct"/> is not guarded here; its foreign key restricts, so the database
 /// refuses to delete a product that has entries.</para>
 /// </remarks>
@@ -149,6 +150,15 @@ internal sealed class DirectoryImmutabilityInterceptor : SaveChangesInterceptor
             {
                 throw new PublishedVersionChangeException(
                     $"A stored entry keeps its product, channel, origin, profile and first publication ({string.Join(", ", changed)}).");
+            }
+
+            // MOD-01 at the save (S8-11 P3): whatever path changed the state, the stored state and
+            // the new one are a transition the entity allows — so nothing leaves Withdrawn.
+            var state = entry.Property(e => e.State);
+            if (state.IsModified && !PublishedEntry.Allows(state.OriginalValue, state.CurrentValue))
+            {
+                throw new PublishedVersionChangeException(
+                    $"An entry cannot go from {state.OriginalValue} to {state.CurrentValue} (MOD-01).");
             }
         }
     }

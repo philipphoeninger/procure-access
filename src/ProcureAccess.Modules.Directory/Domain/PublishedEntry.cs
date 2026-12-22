@@ -44,7 +44,7 @@ internal sealed class PublishedEntry
     /// <summary>The pseudonym the entry was published under (IdentityAccess; no foreign key).</summary>
     public Guid ContributorProfileId { get; private set; }
 
-    /// <summary>Republication keeps the state (C55); withdrawal changes it, never a version.</summary>
+    /// <summary>Republication keeps the state (C55); only the transitions of <see cref="Allows"/> change it (MOD-01), never a version.</summary>
     public EntryState State { get; private set; }
 
     /// <summary>
@@ -139,6 +139,41 @@ internal sealed class PublishedEntry
     }
 
     /// <summary>
+    /// The only transitions of <see cref="State"/> (MOD-01; SPEC FA-18 „States“): the first open
+    /// report flags a published entry; a moderator begins the review of a flagged or a published
+    /// one and decides from there or from a restriction; a withdrawal is possible from every other
+    /// state. Nothing leaves <see cref="EntryState.Withdrawn"/> (ARCHITECTURE C55).
+    /// </summary>
+    private static readonly IReadOnlySet<(EntryState From, EntryState To)> AllowedTransitions = new HashSet<(EntryState, EntryState)>
+    {
+        (EntryState.Published, EntryState.Flagged),
+        (EntryState.Flagged, EntryState.UnderReview),
+        (EntryState.Published, EntryState.UnderReview),
+        (EntryState.UnderReview, EntryState.Published),
+        (EntryState.UnderReview, EntryState.Restricted),
+        (EntryState.Restricted, EntryState.Published),
+        (EntryState.Published, EntryState.Withdrawn),
+        (EntryState.Flagged, EntryState.Withdrawn),
+        (EntryState.UnderReview, EntryState.Withdrawn),
+        (EntryState.Restricted, EntryState.Withdrawn),
+    };
+
+    /// <summary>Whether an entry may go from <paramref name="from"/> to <paramref name="to"/> (MOD-01).</summary>
+    public static bool Allows(EntryState from, EntryState to) => AllowedTransitions.Contains((from, to));
+
+    /// <summary>The first open report of a published entry (SPEC R-MOD-03). Throws from any other state.</summary>
+    public void Flag() => MoveTo(EntryState.Flagged);
+
+    /// <summary>A moderator begins the review of a flagged entry, or of a published one nobody reported (SPEC R-MOD-15).</summary>
+    public void BeginReview() => MoveTo(EntryState.UnderReview);
+
+    /// <summary>A moderator leaves an entry under review visible, or reinstates a restricted one.</summary>
+    public void Restore() => MoveTo(EntryState.Published);
+
+    /// <summary>A moderator restricts an entry under review: hidden from the public, kept for its author.</summary>
+    public void Restrict() => MoveTo(EntryState.Restricted);
+
+    /// <summary>
     /// Withdraws the entry (ARCHITECTURE §5.5; SPEC R-PUB-08, R-CTR-06): from every other state —
     /// also a restricted one, whose moderation record stays — to <see cref="EntryState.Withdrawn"/>.
     /// Nothing leads back: a withdrawn entry is never republished (MOD-06), the next publication
@@ -147,13 +182,18 @@ internal sealed class PublishedEntry
     /// </summary>
     public void Withdraw(DateTimeOffset withdrawnAt)
     {
-        if (State == EntryState.Withdrawn)
+        MoveTo(EntryState.Withdrawn);
+        WithdrawnAt = withdrawnAt;
+    }
+
+    private void MoveTo(EntryState to)
+    {
+        if (!Allows(State, to))
         {
-            throw new InvalidOperationException("The entry is withdrawn already.");
+            throw new InvalidOperationException($"An entry cannot go from {State} to {to}.");
         }
 
-        State = EntryState.Withdrawn;
-        WithdrawnAt = withdrawnAt;
+        State = to;
     }
 
     /// <summary>Drops the reference to the candidate product, when the Workspace removes it (ARCHITECTURE Y8).</summary>
