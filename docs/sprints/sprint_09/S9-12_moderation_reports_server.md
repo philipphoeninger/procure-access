@@ -121,7 +121,7 @@ Checklist of CLAUDE §6.7 and the skill `engineering:code-review`; sorted per CL
 | `reuse lint` | `reuse lint-file` (Docker) on the 26 new files: compliant; the full `reuse lint` runs in CI |
 | Client (`ng test`, lint) | not run: no client file changed |
 | E2E (Playwright, axe) | **not run locally** — no screen changed, other sessions on the machine; left to CI |
-| CI on the pull request (#619) | see the pull request; this row is completed after the first run |
+| CI on the pull request (#619) | run on 7d75d385: stages 1 – 8 and CodeQL green — the full integration suite (with the three changed helpers), `check-api-notices`, the full `reuse lint`, E2E + a11y on all five browser projects. The commits after it change only this protocol and `SPRINT_09.md` |
 
 ## 5. Open points
 
