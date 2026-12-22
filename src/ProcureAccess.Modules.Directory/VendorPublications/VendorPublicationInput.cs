@@ -75,10 +75,13 @@ internal static class VendorPublicationBodyReader
     /// <param name="republishing"><c>true</c> for the <c>PUT</c>: <c>productIdentity</c> is not read.</param>
     /// <param name="today">The current day of 🔧 <c>App:TimeZone</c>.</param>
     /// <param name="timeZone">Turns the day of the consent into the moment that is stored: the start of that day.</param>
-    public static VendorPublicationReading Read(VendorPublicationBody body, bool republishing, DateOnly today, AppTimeZone timeZone)
+    /// <param name="settings">The 🔧 limit on the test evidences of one body (SPEC §7.2).</param>
+    public static VendorPublicationReading Read(
+        VendorPublicationBody body, bool republishing, DateOnly today, AppTimeZone timeZone, VendorPublicationSettings settings)
     {
         ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(timeZone);
+        ArgumentNullException.ThrowIfNull(settings);
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
 
         if (body.ContributorProfileId is null || body.ContributorProfileId == Guid.Empty)
@@ -104,7 +107,7 @@ internal static class VendorPublicationBodyReader
             errors[WasTestedField] = ["Whether the product was tested for accessibility is required."];
         }
 
-        var evidences = Evidences(body, today, errors);
+        var evidences = Evidences(body, today, settings.MaxTestEvidences, errors);
         var assessments = Assessments(body.Assessments, errors);
 
         var productParts = body.Scope?.ProductPartIds ?? [];
@@ -237,10 +240,18 @@ internal static class VendorPublicationBodyReader
         return (null, name is null || vendor is null ? null : new NewProductIdentity(name, vendor, website));
     }
 
-    private static List<PublicationTestEvidence> Evidences(VendorPublicationBody body, DateOnly today, Dictionary<string, string[]> errors)
+    private static List<PublicationTestEvidence> Evidences(
+        VendorPublicationBody body, DateOnly today, int maxEvidences, Dictionary<string, string[]> errors)
     {
         var sent = body.TestEvidences ?? [];
         var evidences = new List<PublicationTestEvidence>();
+        if (sent.Count > maxEvidences)
+        {
+            // SPEC §7.2 (S9-06, TD-122): refused as a whole, without a look at the single evidences.
+            errors[EvidencesField] = [$"At most {maxEvidences} test evidences; the request lists {sent.Count}."];
+            return evidences;
+        }
+
         if (body.WasTested == true && sent.Count == 0)
         {
             errors[EvidencesField] = ["A tested product needs at least one test evidence."];

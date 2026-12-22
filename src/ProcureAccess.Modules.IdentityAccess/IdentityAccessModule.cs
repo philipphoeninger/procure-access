@@ -170,6 +170,17 @@ public static class IdentityAccessModule
     }
 
     /// <summary>
+    /// Refuses a state-changing request that names another session than its cookie's with 409
+    /// <c>session-changed</c> (<see cref="SessionMarkerMiddleware"/>; SEC-07, #543). Add it directly
+    /// after authentication, before anything reads who the user is.
+    /// </summary>
+    public static IApplicationBuilder UseIdentityAccessSessionMarker(this IApplicationBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return app.UseMiddleware<SessionMarkerMiddleware>();
+    }
+
+    /// <summary>
     /// Validates the antiforgery token of every state-changing request
     /// (<see cref="AntiforgeryValidationMiddleware"/>; SEC-02). Add it after authorization and the
     /// rate limiter, before the endpoints run.

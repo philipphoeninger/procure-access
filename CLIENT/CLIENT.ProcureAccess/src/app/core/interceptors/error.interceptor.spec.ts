@@ -90,6 +90,15 @@ describe('errorInterceptor', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+  it('shows no snackbar for a write refused as session-changed: the session watch shows its notice (S9-06, #543)', async () => {
+    const request = firstValueFrom(http.post('/api/configurations', {}));
+    backend.expectOne('/api/configurations').flush({ type: `${base}session-changed` }, { status: 409, statusText: 'Conflict' });
+    await expect(request).rejects.toMatchObject({ status: 409 });
+
+    expect(snackbar.showError).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
   it('shows no snackbar for a problem type the caller handles itself', async () => {
     const request = firstValueFrom(
       http.get('/api/x', { context: new HttpContext().set(CALLER_HANDLES_PROBLEMS, ['not-found']) }),

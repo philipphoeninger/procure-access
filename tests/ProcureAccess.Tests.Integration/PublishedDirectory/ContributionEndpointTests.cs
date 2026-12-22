@@ -812,6 +812,30 @@ public sealed class ContributionEndpointTests(ApiFixture api) : IntegrationTest(
 
     // ---- Helpers ---------------------------------------------------------------------------------
 
+    // SPEC §7.2 (S9-06, TD-122): never more assessments than the release has criteria.
+    [Fact]
+    public async Task Contribute_MoreAssessmentsThanTheReleaseHasCriteria_Returns400AtAssessmentsAndStoresNothing()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        // `_revisions` names every criterion of the release, so its count is the limit.
+        JsonObject BodyWith(int assessments)
+        {
+            var body = Body();
+            body["assessments"] = new JsonArray([.. Enumerable.Range(0, assessments).Select(_ => (JsonNode)Assessment(Keys.DefaultOnly, "fulfilled"))]);
+            return body;
+        }
+
+        using var tooMany = await client.PostAsJsonAsync(ContributionsPath(_product.Id), BodyWith(_revisions.Count + 1), Cancellation);
+        // At the limit the list is read entry by entry: here every entry after the first repeats its criterion.
+        using var atTheLimit = await client.PostAsJsonAsync(ContributionsPath(_product.Id), BodyWith(_revisions.Count), Cancellation);
+
+        await ShouldBeValidationProblemAsync(tooMany, "assessments");
+        var entries = ErrorKeys(await ProblemAsync(atTheLimit, HttpStatusCode.BadRequest, ProblemTypes.Validation));
+        entries.ShouldNotContain("assessments");
+        entries.ShouldNotBeEmpty();
+        await ShouldHaveStoredNothingAsync();
+    }
+
     private async Task StoreAccountsProfilesAndProductAsync()
     {
         var now = Clock.GetUtcNow();

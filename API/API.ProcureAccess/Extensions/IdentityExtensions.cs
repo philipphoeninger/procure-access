@@ -41,6 +41,9 @@ public static class IdentityExtensions
     public static WebApplication AddIdentityAuthMiddlewares(this WebApplication app)
     {
         app.UseAuthentication();
+        // A write of a tab whose session is no longer the browser's is refused here, before
+        // anything reads who the user is (S9-06, #543; ARCHITECTURE §9.1).
+        app.UseIdentityAccessSessionMarker();
         // The memberships of the signed-in user, loaded once per request between authentication
         // and authorization (S5-15, ARCHITECTURE §5.4): the organisation query filters and the
         // role requirements both read them.

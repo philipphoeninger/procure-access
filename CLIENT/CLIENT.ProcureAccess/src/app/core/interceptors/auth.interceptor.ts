@@ -7,20 +7,21 @@ import {
   HttpErrorResponse,
   HttpHeaders,
   HttpInterceptorFn,
+  HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, tap, throwError } from 'rxjs';
 
 import { API_URL } from '@app/app.config';
-import { BACKGROUND_REQUEST } from '@app/core/errors/problem-details';
+import { BACKGROUND_REQUEST, problemTypeName } from '@app/core/errors/problem-details';
 import { LoginOverlayService } from '@app/core/session/login-overlay.service';
 import {
   SESSION_ABSOLUTE_EXPIRES_AT_HEADER,
   SESSION_EXPIRES_AT_HEADER,
   SessionLimits,
 } from '@app/core/session/session-limits';
-import { SESSION_MARKER_HEADER, SessionMarker } from '@app/core/session/session-marker';
+import { SESSION_CHANGED_PROBLEM, SESSION_MARKER_HEADER, SessionMarker } from '@app/core/session/session-marker';
 
 /** Set on a request that was already retried after a sign-in: a second 401 is not retried (no loop). */
 export const RETRIED_AFTER_SIGN_IN = new HttpContextToken<boolean>(() => false);
@@ -35,7 +36,11 @@ export const RETRIED_AFTER_SIGN_IN = new HttpContextToken<boolean>(() => false);
  * with the session.
  *
  * Session marker (C225, #484): the same answers name their session in `X-Session-Marker`; it goes
- * into {@link SessionMarker}, which tells when the browser's session became another one.
+ * into {@link SessionMarker}, which tells when the browser's session became another one. Every
+ * request to the API names the marker the tab holds in the same header (S9-06, #543): the server
+ * refuses a write of another session than the cookie's with 409 `session-changed` before it changes
+ * anything. That request is never sent again here; a refused write the user asked for is counted
+ * (`SessionMarker.writeRefused`), and `OtherSessionWatch` asks the probe and says what happened.
  *
  * 401: one from any endpoint opens the login overlay without navigation, holds the failed request
  * and sends it again once after a successful sign-in; the user's page, input and draft stay. The
@@ -55,6 +60,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const sessionMarker = inject(SessionMarker);
   const apiUrl = inject(API_URL);
   const isProbe = req.url === `${apiUrl}/v1/auth/session`;
+  const isApiRequest = req.url === apiUrl || req.url.startsWith(`${apiUrl}/`);
+
+  // Read when the request leaves, not once: the retry after a sign-in names the new session.
+  const named = (request: HttpRequest<unknown>): HttpRequest<unknown> => {
+    const held = sessionMarker.current();
+    return isApiRequest && held !== null ? request.clone({ setHeaders: { [SESSION_MARKER_HEADER]: held } }) : request;
+  };
 
   const readLimits = (headers: HttpHeaders): void => {
     const expiresAt = headers.get(SESSION_EXPIRES_AT_HEADER);
@@ -67,7 +79,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }
   };
 
-  return next(req).pipe(
+  return next(named(req)).pipe(
     tap({
       next: (event) => {
         if (event instanceof HttpResponse) {
@@ -77,6 +89,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       error: (error: unknown) => {
         if (error instanceof HttpErrorResponse) {
           readLimits(error.headers);
+          if (error.status === 409 && problemTypeName(error) === SESSION_CHANGED_PROBLEM && !req.context.get(BACKGROUND_REQUEST)) {
+            sessionMarker.writeRefused();
+          }
         }
       },
     }),
@@ -95,7 +110,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             return throwError(() => error);
           }
           req.context.set(RETRIED_AFTER_SIGN_IN, true);
-          return next(req);
+          return next(named(req));
         }),
       );
     }),

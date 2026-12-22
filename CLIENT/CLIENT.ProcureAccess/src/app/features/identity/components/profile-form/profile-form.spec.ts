@@ -181,6 +181,21 @@ describe('ProfileForm (S50, R-CTR-01)', () => {
     await expectNoAxeViolations();
   });
 
+  it('shows the wait of a 429 in the error summary and keeps the input (SPEC §7.3; S9-06, #526)', async () => {
+    const { fixture } = await openForm({
+      rejectWith: new HttpErrorResponse({ status: 429, error: { type: `${base}rate-limit`, retryAfterMinutes: 1440 } }),
+    });
+
+    fillName('Lese Lupe');
+    screen.getByRole('radio', { name: 'Als Einzelperson' }).click();
+    await submit(fixture);
+
+    expect(screen.getByText(/Bitte warten Sie 1440 Minuten und versuchen Sie es dann erneut\./)).toBeTruthy();
+    expect(errorsShown).toHaveBeenLastCalledWith(true);
+    expect(nameField().value).toBe('Lese Lupe');
+    expect(created).not.toHaveBeenCalled();
+  });
+
   it('binds the field errors of a validation problem to the fields (API-02)', async () => {
     const { fixture } = await openForm({
       rejectWith: new HttpErrorResponse({

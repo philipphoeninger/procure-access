@@ -25,8 +25,9 @@ import { MatRadioModule } from '@angular/material/radio';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ErrorSummaryItem, TextKey } from '@app/core/errors/error-summary-item';
-import { applyServerErrors, problemTypeName, ServerErrorField } from '@app/core/errors/problem-details';
+import { applyServerErrors, problemDetails, problemTypeName, ServerErrorField } from '@app/core/errors/problem-details';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
+import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
 import { ConfirmRequiredNotice } from '../confirm-required-notice/confirm-required-notice';
 import {
   ContributorProfile,
@@ -218,6 +219,12 @@ export class ProfileForm {
       case 'antiforgery':
         this.showErrors([{ message: { key: 'errors.antiforgery' } }]);
         return;
+      case 'rate-limit': {
+        // 5 profiles per day per user 🔧 (SPEC §7.3; S9-06, #526): the minutes of the whole day.
+        const minutes = problemDetails(error)?.retryAfterMinutes ?? 1;
+        this.showErrors([{ message: { key: pluralKey(this.translate, 'errors.rateLimit', minutes), params: { minutes } } }]);
+        return;
+      }
       case 'display-name-taken':
         // Gone with the next edit of the field, like a server field error.
         this.name.setErrors({ ...this.name.errors, taken: true });

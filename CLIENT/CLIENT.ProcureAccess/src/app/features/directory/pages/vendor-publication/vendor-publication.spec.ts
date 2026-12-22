@@ -46,8 +46,8 @@ class Outlet {}
 
 const HR = { layer: 'useCase' as const, id: 'hr', name: 'HR' };
 
-function form(options: FilterOptionsLayers = filterOptions(), hasVendorProfile = true): VendorPublicationView {
-  return { kind: 'form', options, hasVendorProfile, update: null };
+function form(options: FilterOptionsLayers = filterOptions(), hasVendorProfile = true, maxTestEvidences = 20): VendorPublicationView {
+  return { kind: 'form', options, hasVendorProfile, maxTestEvidences, update: null };
 }
 
 const NO_ID = '00000000-0000-0000-0000-000000000000';
@@ -382,6 +382,19 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Prüfung' })).toBeTruthy();
   });
 
+  it('offers no further evidence at the limit of the server and offers it again after a removal (SPEC §7.2, U271)', async () => {
+    const { fixture } = await openPage(form(filterOptions(), true, 2));
+    await completeStep1(fixture);
+    await click(screen.getByRole('radio', { name: 'Ja' }), fixture);
+
+    await click(screen.getByRole('button', { name: 'Weiteren Prüfnachweis hinzufügen' }), fixture);
+    expect(screen.getAllByRole('combobox', { name: 'Art der Prüfung' })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Weiteren Prüfnachweis hinzufügen' })).toBeNull();
+
+    await click(screen.getByRole('button', { name: 'Prüfnachweis 2 entfernen' }), fixture);
+    expect(screen.getByRole('button', { name: 'Weiteren Prüfnachweis hinzufügen' })).toBeTruthy();
+  });
+
   it('adds a card with the focus in its „Art der Prüfung“, marks a second card of one procedure and removes it with the focus on the card before', async () => {
     const { fixture } = await openPage();
     await completeStep1(fixture);
@@ -603,7 +616,7 @@ describe('VendorPublicationPage (S55, R-VEN-01 – R-VEN-07)', () => {
     };
 
     it('INV:PUB-15 INV:PUB-05 prefills everything but the consent, shows the product as text and the profile fixed, and sends a new version of the entry', async () => {
-      const { fixture } = await openPage({ kind: 'form', options: filterOptions(), hasVendorProfile: true, update: UPDATE });
+      const { fixture } = await openPage({ kind: 'form', options: filterOptions(), hasVendorProfile: true, maxTestEvidences: 20, update: UPDATE });
 
       expect(screen.getByRole('heading', { level: 1, name: 'Neues Prüfergebnis für BewerberPro' })).toBeTruthy();
       expect(screen.getByText(/^Ihre bisherigen Angaben sind vorausgefüllt\./)).toBeTruthy();

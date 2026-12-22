@@ -100,6 +100,8 @@ export class VendorDraft {
   // Step 2 „Prüfung“ (R-VEN-03)
   readonly tested = new FormControl<TestedChoice | null>(null);
   readonly cards = signal<readonly EvidenceCard[]>([]);
+  /** The server's 🔧 limit on the evidences of one publication (SPEC §7.2; S9-06); set by the page's load. */
+  readonly maxEvidences = signal<number | null>(null);
   private nextCardKey = 0;
 
   // Step 3 „Kriterien (optional)“ (R-VEN-04)

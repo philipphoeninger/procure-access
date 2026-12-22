@@ -98,3 +98,7 @@ internal sealed record VendorPublicationPreviewResponse(ProductReference Product
 
 /// <summary>What was published: the product, the entry, the number of its new version and its moment. Nothing of the profile or the consent.</summary>
 internal sealed record VendorPublicationResponse(Guid SoftwareProductId, Guid EntryId, int VersionNumber, DateTimeOffset PublishedAt);
+
+/// <summary>The settings the client of S55 takes from the server (SPEC §8.26; S9-06, TD-122).</summary>
+/// <param name="MaxTestEvidences">🔧 <c>Directory:VendorPublication:MaxTestEvidences</c>: the most test evidences of one body (SPEC §7.2).</param>
+internal sealed record VendorPublicationSettingsResponse(int MaxTestEvidences);

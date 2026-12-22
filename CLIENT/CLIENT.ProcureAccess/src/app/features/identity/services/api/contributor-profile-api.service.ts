@@ -11,7 +11,7 @@ import { CALLER_HANDLES_PROBLEMS } from '@app/core/errors/problem-details';
 import { ContributorProfile, CreateContributorProfileRequest } from '../../models/contributor-profile';
 
 /** Problem types of `POST /api/v1/contributor-profiles` that the form of S50 shows itself (SPEC §8.6). */
-export const CREATE_PROFILE_PROBLEMS: readonly string[] = ['validation', 'antiforgery', 'email-unconfirmed', 'display-name-taken'];
+export const CREATE_PROFILE_PROBLEMS: readonly string[] = ['validation', 'antiforgery', 'email-unconfirmed', 'display-name-taken', 'rate-limit'];
 
 /**
  * HTTP calls of the contributor-profile endpoints (SPEC R-CTR-01; S8-12). The answers are never

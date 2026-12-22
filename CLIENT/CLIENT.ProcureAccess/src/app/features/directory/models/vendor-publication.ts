@@ -78,6 +78,14 @@ export interface VendorPublicationRequest extends VendorPreviewRequest {
   consent: VendorConsent;
 }
 
+/**
+ * The settings of the vendor publication the server names (`GET …/vendor-publications/settings`,
+ * SPEC §8.26; S9-06, TD-122): the 🔧 limit on the test evidences of one publication (SPEC §7.2).
+ */
+export interface VendorPublicationSettings {
+  maxTestEvidences: number;
+}
+
 /** The answer of a publication (SPEC §8.26). */
 export interface VendorPublicationResult {
   softwareProductId: string;

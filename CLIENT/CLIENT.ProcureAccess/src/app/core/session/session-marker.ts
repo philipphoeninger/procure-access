@@ -4,8 +4,14 @@
 
 import { Injectable, signal } from '@angular/core';
 
-/** Response header with the marker of the session an answer belongs to (opaque). */
+/**
+ * Header with the marker of a session (opaque): on an answer the session it belongs to, on a
+ * request the session the tab last saw.
+ */
 export const SESSION_MARKER_HEADER = 'X-Session-Marker';
+
+/** Problem type of a write the server refused because the tab's session is no longer the browser's (SPEC §8.6). */
+export const SESSION_CHANGED_PROBLEM = 'session-changed';
 
 /**
  * The marker of the browser's session as the last answer told it (ARCHITECTURE §8.3, §9.1, C225;
@@ -15,6 +21,11 @@ export const SESSION_MARKER_HEADER = 'X-Session-Marker';
  * another user. The marker says nothing about the user: `OtherSessionWatch` asks the probe who the
  * session belongs to. In memory only (R-SET-02).
  *
+ * The tab sends the marker it holds with every request (S9-06, #543, owner decision O-S9-4): the
+ * server refuses a write that names another session than the cookie's with 409 `session-changed`,
+ * before it changes anything, so a page loaded for one user never stores its change under the
+ * account that signed in in another tab since. Such a refusal is counted in {@link refused}.
+ *
  * A service of its own, without imports, like `SessionLimits`: the session interceptor writes it
  * and must not inject the root store.
  */
@@ -22,9 +33,26 @@ export const SESSION_MARKER_HEADER = 'X-Session-Marker';
 export class SessionMarker {
   private held: string | null = null;
   private readonly changes = signal(0);
+  private readonly refusals = signal(0);
 
   /** How often an answer carried another marker than the one held; a watcher reacts to each count. */
   readonly changed = this.changes.asReadonly();
+
+  /**
+   * How often the server refused a write the user asked for as `session-changed`; a watcher reacts
+   * to each count.
+   */
+  readonly refused = this.refusals.asReadonly();
+
+  /** The marker held, which a request names; null before the first answer and after {@link forget}. */
+  current(): string | null {
+    return this.held;
+  }
+
+  /** Counts a write of the user that the server refused as `session-changed`. */
+  writeRefused(): void {
+    this.refusals.update((count) => count + 1);
+  }
 
   /** Takes the marker of an answer. The first one after {@link forget} is only kept. */
   receive(marker: string): void {

@@ -66,6 +66,8 @@ internal static class AuthEndpoints
 
         auth.MapPost(LogoutPath, LogoutAsync)
             .AllowAnonymous()
+            // Ends the session of the browser whichever tab asks, also one that names an earlier session (S9-06).
+            .WithMetadata(new EndsAnySessionMetadata())
             .WithName("PostLogout")
             .WithSummary("Ends the session and deletes the cookie")
             .WithDescription("204 and a new XSRF-TOKEN, also without a session. 400 antiforgery without the token.")

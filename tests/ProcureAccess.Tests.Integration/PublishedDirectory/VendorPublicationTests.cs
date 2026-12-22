@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -720,6 +721,80 @@ public sealed class VendorPublicationTests(ApiFixture api) : IntegrationTest(api
 
         await ShouldBeValidationProblemAsync(response, expected);
         await ShouldHaveStoredNothingAsync();
+    }
+
+    // ---- SPEC §7.2: how much one body may carry (S9-06, TD-122) ---------------------------------------
+
+    [Fact]
+    public async Task Publish_MoreAssessmentsThanTheReleaseHasCriteria_Returns400AtAssessmentsAndStoresNothing()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        // `_revisions` names every criterion of the release, so its count is the limit.
+        JsonObject BodyWith(int assessments)
+        {
+            var body = Body();
+            body["scope"] = new JsonObject { ["productPartIds"] = new JsonArray("base") };
+            body["assessments"] = new JsonArray([.. Enumerable.Range(0, assessments).Select(_ => (JsonNode)Assessment(Keys.DefaultOnly, "fulfilled"))]);
+            return body;
+        }
+
+        using var tooMany = await client.PostAsJsonAsync(Path, BodyWith(_revisions.Count + 1), Cancellation);
+        var previewBody = BodyWith(_revisions.Count + 1);
+        previewBody.Remove("consent");
+        previewBody.Remove("clientRequestId");
+        using var preview = await client.PostAsJsonAsync(Path + "/preview", previewBody, Cancellation);
+        // At the limit the list is read entry by entry: here every entry after the first repeats its criterion.
+        using var atTheLimit = await client.PostAsJsonAsync(Path, BodyWith(_revisions.Count), Cancellation);
+
+        await ShouldBeValidationProblemAsync(tooMany, "assessments");
+        await ShouldBeValidationProblemAsync(preview, "assessments");
+        var entries = ErrorKeys(await ProblemAsync(atTheLimit, HttpStatusCode.BadRequest, ProblemTypes.Validation));
+        entries.ShouldNotContain("assessments");
+        entries.ShouldNotBeEmpty();
+        await ShouldHaveStoredNothingAsync();
+    }
+
+    [Fact]
+    public async Task Publish_MoreEvidencesThanTheSetting_Returns400AtTestEvidencesAndTheLimitItselfIsAccepted()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        var max = Api.Factory.Services.GetRequiredService<IConfiguration>().GetValue<int>("Directory:VendorPublication:MaxTestEvidences");
+        max.ShouldBe(20, "the default of SPEC §7.2");
+        JsonObject BodyWith(int evidences)
+        {
+            var body = Body();
+            body["wasTested"] = true;
+            body["testEvidences"] = new JsonArray([.. Enumerable.Range(0, evidences).Select(_ => (JsonNode)Evidence("own"))]);
+            return body;
+        }
+
+        using var tooMany = await client.PostAsJsonAsync(Path, BodyWith(max + 1), Cancellation);
+        var previewBody = BodyWith(max + 1);
+        previewBody.Remove("consent");
+        previewBody.Remove("clientRequestId");
+        using var preview = await client.PostAsJsonAsync(Path + "/preview", previewBody, Cancellation);
+
+        // One error for the list, none for its entries.
+        await ShouldBeValidationProblemAsync(tooMany, "testEvidences");
+        await ShouldBeValidationProblemAsync(preview, "testEvidences");
+        await ShouldHaveStoredNothingAsync();
+
+        using var atTheLimit = await client.PostAsJsonAsync(Path, BodyWith(max), Cancellation);
+        atTheLimit.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Settings_SignedIn_NameTheLimitOfEvidencesAndAnonymousGets401()
+    {
+        using var client = CreateClient(TestUsers.Member);
+        using var anonymous = Api.Factory.CreateDefaultClient(BaseAddress);
+
+        using var settings = await ReadAsync(client, Path + "/settings");
+        using var refused = await anonymous.GetAsync(Path + "/settings", Cancellation);
+
+        Names(settings.RootElement).ShouldBe(["maxTestEvidences"]);
+        settings.RootElement.GetProperty("maxTestEvidences").GetInt32().ShouldBe(20);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     // ---- PUB-06: once per request id ---------------------------------------------------------------

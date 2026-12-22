@@ -103,6 +103,7 @@ services:
       RateLimits__ExperienceReport__PermitLimit: "10000"
       RateLimits__ExperienceReportDaily__PermitLimit: "10000"
       RateLimits__ProductIdentityRequest__PermitLimit: "10000"
+      RateLimits__ContributorProfileCreation__PermitLimit: "10000"
       RateLimits__ContentReport__PermitLimit: "10000"
     volumes:
       - ./tests/ProcureAccess.Tests.Shared/Fixtures/Releases:/app/catalog/test-releases:ro

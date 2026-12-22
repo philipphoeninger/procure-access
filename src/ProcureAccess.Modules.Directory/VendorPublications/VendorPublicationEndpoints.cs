@@ -59,7 +59,9 @@ internal static class VendorPublicationEndpoints
         "is refused like every unknown member. 400 validation at the fields of the body; 400 selection-excluded; 400 " +
         "antiforgery; 401; 403 email-unconfirmed; 403 profile-kind (the profile is neither a vendor's nor an auditor's); " +
         "404 while no catalog release is active; 409 request-conflict (the clientRequestId was used for another request); " +
-        "422 validation with a field error at scope.productPartIds (assessments without product parts); 429.";
+        "422 validation with a field error at scope.productPartIds (assessments without product parts); 429. At most " +
+        "Directory:VendorPublication:MaxTestEvidences test evidences (400 at testEvidences) and at most as many assessments as the " +
+        "release has criteria (400 at assessments).";
 
     public static void Map(IEndpointRouteBuilder routes)
     {
@@ -100,6 +102,18 @@ internal static class VendorPublicationEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
+        // What S55 needs to know before it offers another evidence (SPEC §7.2; S9-06, TD-122).
+        routes.MapGet(Path + "/settings", Settings)
+            .RequireAuthorization()
+            .WithName("GetVendorPublicationSettings")
+            .WithSummary("Reads the settings of the vendor publication: the most test evidences of one body")
+            .WithDescription(
+                "200 { maxTestEvidences }: Directory:VendorPublication:MaxTestEvidences, the most test evidences one " +
+                "publication may carry; more are refused with 400 validation at testEvidences. Signed-in users only (401), " +
+                "never cached.")
+            .Produces<VendorPublicationSettingsResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         // The preview of step 5 (R-VEN-06; S8-17b). It stores nothing, so it has no rate limit of its
         // own (owner decision S8-17 6 (a)); the gate is that of the publication it previews.
         routes.MapPost(Path + "/preview", PreviewAsync)
@@ -132,6 +146,8 @@ internal static class VendorPublicationEndpoints
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
+    private static VendorPublicationSettingsResponse Settings(VendorPublicationSettings settings) => new(settings.MaxTestEvidences);
+
     private static Task<IResult> PreviewAsync(
         VendorPublicationPreviewBody body,
         ClaimsPrincipal user,
@@ -139,9 +155,10 @@ internal static class VendorPublicationEndpoints
         IContributorProfiles profiles,
         VendorPublicationService publications,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         TimeProvider clock,
         CancellationToken cancellationToken) =>
-        HandlePreviewAsync(null, body, user, callerProfiles, profiles, publications, timeZone, clock, cancellationToken);
+        HandlePreviewAsync(null, body, user, callerProfiles, profiles, publications, timeZone, settings, clock, cancellationToken);
 
     private static Task<IResult> PreviewRepublicationAsync(
         Guid entryId,
@@ -151,9 +168,10 @@ internal static class VendorPublicationEndpoints
         IContributorProfiles profiles,
         VendorPublicationService publications,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         TimeProvider clock,
         CancellationToken cancellationToken) =>
-        HandlePreviewAsync(entryId, body, user, callerProfiles, profiles, publications, timeZone, clock, cancellationToken);
+        HandlePreviewAsync(entryId, body, user, callerProfiles, profiles, publications, timeZone, settings, clock, cancellationToken);
 
     private static async Task<IResult> HandlePreviewAsync(
         Guid? entryId,
@@ -163,6 +181,7 @@ internal static class VendorPublicationEndpoints
         IContributorProfiles profiles,
         VendorPublicationService publications,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -180,7 +199,7 @@ internal static class VendorPublicationEndpoints
             body.Scope,
             body.Assessments,
             new VendorConsentBody("preview", "preview", today, null, true));
-        var (input, refusal) = await ReadAsync(entryId, whole, user, callerProfiles, profiles, timeZone, today, cancellationToken);
+        var (input, refusal) = await ReadAsync(entryId, whole, user, callerProfiles, profiles, timeZone, settings, today, cancellationToken);
         if (input is null)
         {
             return refusal!;
@@ -197,9 +216,10 @@ internal static class VendorPublicationEndpoints
         IContributorProfiles profiles,
         VendorPublicationService publications,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         TimeProvider clock,
         CancellationToken cancellationToken) =>
-        HandleAsync(null, body, user, callerProfiles, profiles, publications, timeZone, clock, cancellationToken);
+        HandleAsync(null, body, user, callerProfiles, profiles, publications, timeZone, settings, clock, cancellationToken);
 
     private static Task<IResult> RepublishAsync(
         Guid entryId,
@@ -209,9 +229,10 @@ internal static class VendorPublicationEndpoints
         IContributorProfiles profiles,
         VendorPublicationService publications,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         TimeProvider clock,
         CancellationToken cancellationToken) =>
-        HandleAsync(entryId, body, user, callerProfiles, profiles, publications, timeZone, clock, cancellationToken);
+        HandleAsync(entryId, body, user, callerProfiles, profiles, publications, timeZone, settings, clock, cancellationToken);
 
     private static async Task<IResult> HandleAsync(
         Guid? entryId,
@@ -221,11 +242,12 @@ internal static class VendorPublicationEndpoints
         IContributorProfiles profiles,
         VendorPublicationService publications,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var (input, refusal) = await ReadAsync(
-            entryId, body, user, callerProfiles, profiles, timeZone, timeZone.DayOf(clock.GetUtcNow()), cancellationToken);
+            entryId, body, user, callerProfiles, profiles, timeZone, settings, timeZone.DayOf(clock.GetUtcNow()), cancellationToken);
         if (input is null)
         {
             return refusal!;
@@ -246,10 +268,11 @@ internal static class VendorPublicationEndpoints
         ICallerContributorProfiles callerProfiles,
         IContributorProfiles profiles,
         AppTimeZone timeZone,
+        VendorPublicationSettings settings,
         DateOnly today,
         CancellationToken cancellationToken)
     {
-        var reading = VendorPublicationBodyReader.Read(body, republishing: entryId is not null, today, timeZone);
+        var reading = VendorPublicationBodyReader.Read(body, republishing: entryId is not null, today, timeZone, settings);
         var errors = new Dictionary<string, string[]>(reading.Errors, StringComparer.Ordinal);
 
         if (body.ContributorProfileId is { } profileId && !errors.ContainsKey(VendorPublicationBodyReader.ProfileField))

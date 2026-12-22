@@ -108,6 +108,13 @@ public static class RateLimitPolicies
     public const string ProductIdentityRequest = "ProductIdentityRequest";
 
     /// <summary>
+    /// <c>POST /api/v1/contributor-profiles</c>: per signed-in user, 5 per day 🔧 (SPEC §7.3
+    /// „Contributor profile creation“; S9-06, owner decision O-S9-4, #526). Display names are unique
+    /// and permanent, so the limit keeps one account from reserving many of them.
+    /// </summary>
+    public const string ContributorProfileCreation = "ContributorProfileCreation";
+
+    /// <summary>
     /// <c>POST /api/v1/directory/entries/{id}/reports</c>: per signed-in user, 10 per day 🔧
     /// (SPEC §7.3 „Content report“; R-MOD-03; S9-12). The report of a counter-statement (S9-16)
     /// carries the same policy: both count together.

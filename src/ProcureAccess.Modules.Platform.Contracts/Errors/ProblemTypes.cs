@@ -135,6 +135,15 @@ public static class ProblemTypes
     public const string CandidateDuplicate = "candidate-duplicate";
 
     /// <summary>
+    /// 409: a state-changing request names another session than the one its cookie belongs to
+    /// (SPEC §8.6, §8.8; ARCHITECTURE §9.1; S9-06, owner decision O-S9-4, #543). Somebody signed in
+    /// again in another tab of the browser since the page was loaded, so the request would run for
+    /// the session of that sign-in — maybe another user's. Nothing was changed; the client asks the
+    /// session probe and never sends the request again by itself.
+    /// </summary>
+    public const string SessionChanged = "session-changed";
+
+    /// <summary>
     /// 409: a report of an item published under one of the caller's own contributor profiles
     /// (SPEC §8.6, §8.33, R-MOD-03; S9-12); with the counter-statements (S9-16) also a statement
     /// under the profile its entry was published under. The dialog S90 shows
@@ -156,6 +165,7 @@ public static class ProblemTypes
         EmailUnconfirmed, NotFound, EmailDelivery, LastOwner, InvitationMismatch, SoleOwner,
         ProjectArchived, TestStatusConflict, ProjectCopy, PreconditionRequired,
         DisplayNameTaken, RequestConflict, ConsentRequired, ProfileKind, CandidateDuplicate,
+        SessionChanged,
         OwnContent, ReportExists,
     ];
 }

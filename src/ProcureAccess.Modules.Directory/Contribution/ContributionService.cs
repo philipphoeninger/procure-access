@@ -57,6 +57,21 @@ internal sealed class ContributionService(
             };
         }
 
+        // SPEC §7.2 (S9-06, TD-122): never more assessments than the release has criteria. Each
+        // criterion is assessed once, so a longer list cannot be in order; it is refused here as a
+        // whole, before the product is looked up and the factory checks it entry by entry.
+        if (input.Assessments.Count > offered.ReleaseCriterionCount)
+        {
+            return new ContributionResult(ContributionOutcome.Invalid)
+            {
+                Errors = new Dictionary<string, string[]>(StringComparer.Ordinal)
+                {
+                    [ContributionBodyReader.AssessmentsField] =
+                        [AssessmentLimit.Message(offered.ReleaseVersion, offered.ReleaseCriterionCount, input.Assessments.Count)],
+                },
+            };
+        }
+
         if (await resolver.ResolveAsync(productId, cancellationToken) is not { } product)
         {
             return new ContributionResult(ContributionOutcome.ProductUnknown);
