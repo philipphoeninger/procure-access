@@ -33,7 +33,7 @@ export function versionParam(value: string | null): number | null | 'invalid' {
  * if the public read succeeds is the list forgotten (it, not the entry, was the cause). An entry
  * without a detail — unknown, hidden, an experience report, a version it does not have (404), a
  * malformed id (404 by the route constraint, 400) — is „not found“, any other failure the
- * server's.
+ * server's. `fresh` (signed in) reads the public view past the browser cache, as S41 does (TD-117).
  */
 export async function loadEntryDetail(
   api: DirectoryApiService,
@@ -41,18 +41,19 @@ export async function loadEntryDetail(
   version: number | null,
   configurationId: string | null,
   forgetComparison: () => void,
+  fresh = false,
 ): Promise<EntryDetailView> {
   if (configurationId !== null) {
     try {
       return { kind: 'entry', detail: await api.entry(entryId, version, configurationId) };
     } catch {
-      const view = await loadEntryDetail(api, entryId, version, null, forgetComparison);
+      const view = await loadEntryDetail(api, entryId, version, null, forgetComparison, fresh);
       if (view.kind === 'entry') forgetComparison();
       return view;
     }
   }
   try {
-    return { kind: 'entry', detail: await api.entry(entryId, version) };
+    return { kind: 'entry', detail: await api.entry(entryId, version, null, true, fresh) };
   } catch (error: unknown) {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
     return status === 404 || status === 400 ? { kind: 'notFound' } : { kind: 'server' };

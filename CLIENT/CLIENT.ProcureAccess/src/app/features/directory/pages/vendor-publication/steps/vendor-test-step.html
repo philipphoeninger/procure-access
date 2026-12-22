@@ -73,7 +73,7 @@ SPDX-License-Identifier: MIT
           @if (shownMessage(card, 'testDate'); as message) {
             <mat-error>{{ message.key | translate: message.params }}</mat-error>
           } @else {
-            <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
+            <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample() } }}</mat-hint>
           }
         </mat-form-field>
 

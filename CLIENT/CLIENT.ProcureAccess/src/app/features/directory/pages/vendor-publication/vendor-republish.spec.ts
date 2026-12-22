@@ -31,6 +31,9 @@ function row(criterionRevisionId: number, value: EntryAssessment['value'], note:
 
 const SCOPE: CriteriaResponse = { release: 'T.1', criteria: [criterion(1, null), criterion(2, 'video'), criterion(3, 'audio')], appTypesWithoutCriteria: [] };
 
+/** Today as the server counts it, after every date of these tests. */
+const TODAY = () => '2026-12-22';
+
 describe('vendor-republish (S55 update mode, R-VEN-07)', () => {
   it('INV:PRV-04 finds the entry\'s profile among the user\'s own by display name and kind, never another kind or account', () => {
     const entry = vendorEntry();
@@ -64,9 +67,9 @@ describe('vendor-republish (S55 update mode, R-VEN-07)', () => {
 
   it('fills a card of step 2 from a published evidence: a procedure by its catalog name, „Andere Prüfung“ with its name, „Eigene Prüfung“', () => {
     const testTypes = filterOptions().testTypes;
-    const procedure = cardOf(new EvidenceCard('a'), { kind: 'procedure', testType: 'Software', testedBy: 'Prüfhaus', testDate: '2026-03-14', testedVersion: '4.2', evidenceUrl: 'https://x.example' }, testTypes);
-    const other = cardOf(new EvidenceCard('b'), { kind: 'other', testType: 'Eigenes Verfahren', testedBy: 'Prüfhaus', testDate: '2026-03-14', testedVersion: null, evidenceUrl: null }, testTypes);
-    const unknown = cardOf(new EvidenceCard('c'), { kind: 'procedure', testType: 'Nicht mehr im Katalog', testedBy: 'Prüfhaus', testDate: '2026-03-14', testedVersion: null, evidenceUrl: null }, testTypes);
+    const procedure = cardOf(new EvidenceCard('a', TODAY), { kind: 'procedure', testType: 'Software', testedBy: 'Prüfhaus', testDate: '2026-03-14', testedVersion: '4.2', evidenceUrl: 'https://x.example' }, testTypes);
+    const other = cardOf(new EvidenceCard('b', TODAY), { kind: 'other', testType: 'Eigenes Verfahren', testedBy: 'Prüfhaus', testDate: '2026-03-14', testedVersion: null, evidenceUrl: null }, testTypes);
+    const unknown = cardOf(new EvidenceCard('c', TODAY), { kind: 'procedure', testType: 'Nicht mehr im Katalog', testedBy: 'Prüfhaus', testDate: '2026-03-14', testedVersion: null, evidenceUrl: null }, testTypes);
 
     expect([procedure.kind.value, procedure.testDate.value, procedure.testedVersion.value, procedure.evidenceUrl.value]).toEqual(['softwareTest', '14.03.2026', '4.2', 'https://x.example']);
     expect([other.kind.value, other.otherName.value]).toEqual(['other', 'Eigenes Verfahren']);
@@ -75,7 +78,7 @@ describe('vendor-republish (S55 update mode, R-VEN-07)', () => {
   });
 
   it('INV:PUB-05 prefills steps 1 – 3, fixes the product and the profile and leaves the consent empty', () => {
-    const draft = new VendorDraft();
+    const draft = new VendorDraft(TODAY);
     const update: VendorUpdate = {
       entryId: 'e-1',
       product: { id: 'p-1', name: 'BewerberPro', vendor: 'Beispiel GmbH', websiteUrl: null },

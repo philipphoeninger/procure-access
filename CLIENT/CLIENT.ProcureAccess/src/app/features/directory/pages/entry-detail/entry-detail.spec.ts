@@ -101,7 +101,7 @@ describe('EntryDetailPage (S42)', () => {
   it('INV:A11Y-01 shows the path, the H1, the full card, the table and the link to the earlier version (Handoff §5.2 S42)', async () => {
     await open('/eintraege/e-1');
 
-    expect(entry).toHaveBeenCalledWith('e-1', null);
+    expect(entry).toHaveBeenCalledWith('e-1', null, null, true, false);
     const path = screen.getByRole('navigation', { name: 'Sie sind hier' });
     expect(within(path).getByRole('link', { name: 'Produkte' }).getAttribute('href')).toBe('/produkte');
     expect(within(path).getByRole('link', { name: 'BewerberPro' }).getAttribute('href')).toBe('/produkte/p-1');
@@ -139,7 +139,7 @@ describe('EntryDetailPage (S42)', () => {
   it('shows an earlier version with the notice and the link to the current one (R-ENT-09, U77)', async () => {
     await open('/eintraege/e-1?fassung=1');
 
-    expect(entry).toHaveBeenCalledWith('e-1', 1);
+    expect(entry).toHaveBeenCalledWith('e-1', 1, null, true, false);
     const notice = screen.getByRole('note');
     expect(notice.textContent).toContain('Sie sehen eine frühere Fassung vom 02.02.2026. Die aktuelle Fassung ist vom 14.05.2026.');
     expect(within(notice).getByRole('link', { name: 'Aktuelle Fassung ansehen' }).getAttribute('href')).toBe('/eintraege/e-1');
@@ -154,7 +154,7 @@ describe('EntryDetailPage (S42)', () => {
     screen.getByRole('link', { name: 'Frühere Fassung vom 02.02.2026 ansehen' }).click();
     await harness.fixture.whenStable();
 
-    expect(entry).toHaveBeenLastCalledWith('e-1', 1);
+    expect(entry).toHaveBeenLastCalledWith('e-1', 1, null, true, false);
     expect(screen.getByRole('note').textContent).toContain('Sie sehen eine frühere Fassung vom 02.02.2026.');
     expect(focusPageHeading).toHaveBeenCalledOnce();
   });
@@ -196,7 +196,7 @@ describe('EntryDetailPage (S42)', () => {
   it('INV:TEN-03 compares with nothing in another organisation than the list’s, and never anonymously', async () => {
     remembered = { organizationId: 'org-2', configurationId: 'list-9' };
     await open('/eintraege/e-1', 'organization');
-    expect(entry).toHaveBeenCalledWith('e-1', null);
+    expect(entry).toHaveBeenCalledWith('e-1', null, null, true, true);
 
     TestBed.resetTestingModule();
     remembered = { organizationId: 'org-1', configurationId: 'list-1' };
@@ -210,7 +210,7 @@ describe('EntryDetailPage (S42)', () => {
     answers({ null: entryDetail() }, true);
     await open('/eintraege/e-1', 'organization');
 
-    expect(entry).toHaveBeenLastCalledWith('e-1', null);
+    expect(entry).toHaveBeenLastCalledWith('e-1', null, null, true, true);
     expect(forgetComparison).toHaveBeenCalledOnce();
     expect(screen.getByRole('region', { name: 'Eingeschätzte Kriterien' })).toBeTruthy();
   });
@@ -233,7 +233,7 @@ describe('EntryDetailPage (S42)', () => {
     await new Promise((resolve) => setTimeout(resolve));
     await harness.fixture.whenStable();
 
-    expect(entry).toHaveBeenLastCalledWith('e-1', 1, null, false);
+    expect(entry).toHaveBeenLastCalledWith('e-1', 1, null, false, true);
     expect(screen.queryByText(/Abgleich mit Ihrer Kriterienliste/)).toBeNull();
   });
 

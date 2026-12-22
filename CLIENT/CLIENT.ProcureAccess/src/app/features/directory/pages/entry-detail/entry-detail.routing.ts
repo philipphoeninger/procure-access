@@ -31,7 +31,15 @@ export const entryDetailResolver: ResolveFn<string> = async (route) => {
   } else {
     store.incrementLoadingCount();
     try {
-      load.view = await loadEntryDetail(api, route.paramMap.get('id') ?? '', version, comparedList(store), () => store.forgetComparison());
+      // Signed in past the browser cache, as S41 (S8-16a, TD-117)
+      load.view = await loadEntryDetail(
+        api,
+        route.paramMap.get('id') ?? '',
+        version,
+        comparedList(store),
+        () => store.forgetComparison(),
+        store.signedIn(),
+      );
     } finally {
       store.decrementLoadingCount();
     }

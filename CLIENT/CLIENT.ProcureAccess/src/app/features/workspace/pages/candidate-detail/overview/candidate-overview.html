@@ -46,11 +46,19 @@ SPDX-License-Identifier: MIT
           }
         </dd>
       </div>
-      @if (overview.candidate.publication == null) {
-        <!-- With an entry the candidate is linked; its row with the product comes with S8-21 (S8-15 D5 (a)) -->
+      <!-- Shown once the count of the linked product's visible entries is known (#588; Figma 2097:2627) -->
+      @if (directoryRow(); as row) {
         <div>
           <dt>{{ 'candidate.overview.directory' | translate }}</dt>
-          <dd>{{ 'candidate.overview.directory.none' | translate }}</dd>
+          @if (row.kind === 'linked') {
+            <dd>
+              <a [routerLink]="productPath(row.productId)">{{
+                'candidate.overview.directory.linked' | translatePlural: row.count : { product: row.name }
+              }}</a>
+            </dd>
+          } @else {
+            <dd>{{ 'candidate.overview.directory.none' | translate }}</dd>
+          }
         </div>
       }
     </dl>

@@ -34,7 +34,7 @@ SPDX-License-Identifier: MIT
         @if (shownMessage(field); as message) {
           <mat-error>{{ message.key | translate: message.params }}</mat-error>
         } @else if (field === 'consentedAt') {
-          <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
+          <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample() } }}</mat-hint>
         }
       </mat-form-field>
     </div>

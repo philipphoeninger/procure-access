@@ -856,7 +856,8 @@
         "progress": "Einschätzung",
         "counts": "Abgleich",
         "publication": "Veröffentlichung",
-        "publication.none": "Nicht veröffentlicht"
+        "publication.none": "Nicht veröffentlicht",
+        "publication.since": "Im Produktverzeichnis seit {{date}}"
       },
       "products": "Produkte in diesem Projekt",
       "addProduct": "Produkt hinzufügen",
@@ -1243,7 +1244,9 @@
         "none": "Keine – Angaben so anzeigen, wie sie veröffentlicht wurden",
         "updated": "Abgleich aktualisiert: {{name}}.",
         "off": "Abgleich ausgeschaltet.",
-        "login": "Melden Sie sich an, um die Einträge mit Ihrer eigenen Kriterienliste abzugleichen."
+        "login": "Melden Sie sich an, um die Einträge mit Ihrer eigenen Kriterienliste abzugleichen.",
+        "projectCopy.changed": "Kriterienliste des Projekts „{{project}}“ (geändert am {{date}})",
+        "projectCopy.changed.time": "Kriterienliste des Projekts „{{project}}“ (geändert am {{date}}, {{time}} Uhr)"
       },
       "noVerdict": "Die Einträge zeigen, was Anbieter, Prüfstellen und Nutzende veröffentlicht haben. Ein Gesamturteil gibt es bewusst nicht: Ob ein Produkt für Sie geeignet ist, hängt von Ihren Kriterien ab.",
       "tabs": {

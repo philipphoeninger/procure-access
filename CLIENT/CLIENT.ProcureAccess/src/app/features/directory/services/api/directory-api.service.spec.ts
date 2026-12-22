@@ -119,6 +119,18 @@ describe('DirectoryApiService', () => {
     expect(backend.expectOne((r) => r.url === '/api/v1/directory/products/p-1/entries').request.cache).toBe('no-cache');
   });
 
+  it('reads the search and an entry past the browser cache when asked (`no-cache`, TD-117)', () => {
+    api.search(EMPTY_DIRECTORY_QUERY).subscribe();
+    expect(backend.expectOne((r) => r.url === '/api/v1/directory/products').request.cache).toBeUndefined();
+    api.search(EMPTY_DIRECTORY_QUERY, true).subscribe();
+    expect(backend.expectOne((r) => r.url === '/api/v1/directory/products').request.cache).toBe('no-cache');
+
+    void api.entry('e-1');
+    expect(backend.expectOne((r) => r.url === '/api/v1/directory/entries/e-1').request.cache).toBeUndefined();
+    void api.entry('e-1', null, null, true, true);
+    expect(backend.expectOne((r) => r.url === '/api/v1/directory/entries/e-1').request.cache).toBe('no-cache');
+  });
+
   it('INV:CAT-15 reads the criteria a report may assess for the stated app types, with [] (SPEC §8.25, R-CTR-03)', () => {
     api.contributionCriteria(['web', 'mobileOpen']).subscribe();
     const request = backend.expectOne((r) => r.url === '/api/v1/directory/contribution-criteria');

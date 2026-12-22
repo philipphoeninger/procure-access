@@ -14,6 +14,7 @@ import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { OrganizationRole } from '@app/features/organization/models/organization';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
@@ -50,6 +51,7 @@ const TALENT_FLOW: ProjectCandidate = {
   testEvidences: [],
   progress: { done: 0, total: 46 },
   fulfillment: { fulfilled: 0, slightRestriction: 0, restriction: 0, barrier: 0, blockade: 0, notApplicable: 0, unknown: 46 },
+  publication: null,
 };
 const PERSONAL_PLUS: ProjectCandidate = {
   id: 'c-2',
@@ -59,6 +61,7 @@ const PERSONAL_PLUS: ProjectCandidate = {
   testEvidences: [],
   progress: { done: 12, total: 46 },
   fulfillment: { fulfilled: 8, slightRestriction: 1, restriction: 2, barrier: 1, blockade: 0, notApplicable: 0, unknown: 34 },
+  publication: null,
 };
 const BEWERBER_PRO: ProjectCandidate = {
   id: 'c-1',
@@ -71,6 +74,7 @@ const BEWERBER_PRO: ProjectCandidate = {
   ],
   progress: { done: 36, total: 46 },
   fulfillment: FULFILLMENT,
+  publication: null,
 };
 
 const LIST = { id: 'copy-1', name: 'HR-Software 2027', releaseVersion: 'T.1' };
@@ -144,6 +148,7 @@ describe('ProjectDetailPage (S32)', () => {
       ],
       providers: [
         provideTestTranslations(),
+        provideServerTimeZone(),
         { provide: ProjectLoad, useValue: load },
         { provide: PageTitleStrategy, useValue: { setPageTitleState, focusPageHeading } },
         { provide: ProjectsApiService, useValue: { get: getProject } },
@@ -413,6 +418,21 @@ describe('ProjectDetailPage (S32)', () => {
       expect(valueOf(plus, 'Auf Barrierefreiheit geprüft').textContent?.trim()).toBe('Nicht bekannt');
       const flow = screen.getByRole('heading', { level: 3, name: 'TalentFlow' }).closest('li') as HTMLElement;
       expect(valueOf(flow, 'Auf Barrierefreiheit geprüft').textContent?.trim()).toBe('Nein');
+    });
+
+    it("shows a published product's day in the server's time zone and links it to S41, described by its name (#588, U269)", async () => {
+      // 22:30 UTC on 1 September is 2 September in Berlin, the server's 🔧 App:TimeZone (Figma 2148:3877)
+      const published = { ...BEWERBER_PRO, publication: { softwareProductId: 'prod-1', firstPublishedAt: '2026-09-01T22:30:00+00:00' } };
+      await openPage(withList({ candidates: [TALENT_FLOW, PERSONAL_PLUS, published] }));
+
+      const pro = screen.getByRole('heading', { level: 3, name: 'BewerberPro' });
+      const item = pro.closest('li') as HTMLElement;
+      expect(within(valueOf(item, 'Veröffentlichung')).getByText('Im Produktverzeichnis seit 02.09.2026')).toBeTruthy();
+      const lookup = within(item).getByRole('link', { name: 'Im Produktverzeichnis ansehen', description: 'BewerberPro' });
+      expect(lookup.getAttribute('href')).toBe('/produkte/prod-1');
+      const flow = screen.getByRole('heading', { level: 3, name: 'TalentFlow' }).closest('li') as HTMLElement;
+      expect(valueOf(flow, 'Veröffentlichung').textContent?.trim()).toBe('Nicht veröffentlicht');
+      await expectNoAxeViolations();
     });
 
     it('names one evidence in the singular, another test by its name and an own test', async () => {

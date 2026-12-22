@@ -85,6 +85,14 @@ export interface ProjectCandidate {
   testEvidences: ProjectEvidenceType[];
   progress: AssessmentProgress | null;
   fulfillment: CandidateFulfillment | null;
+  /** The entry the candidate was published as; null while it has none that is not withdrawn (SPEC §8.20). */
+  publication: ProjectCandidatePublication | null;
+}
+
+/** The published state of a candidate on S32 (S8-10b): where to look it up and since when. */
+export interface ProjectCandidatePublication {
+  softwareProductId: string;
+  firstPublishedAt: string;
 }
 
 /** A project (`GET /api/v1/projects/{id}` and the answers of creating and changing it). The creator is not served (S6-11 4 (a)). */

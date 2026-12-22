@@ -42,6 +42,10 @@ internal static class ProblemDetailsRegistration
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         services.AddExceptionHandler<BadRequestExceptionHandler>();
 
+        // A U+0000 in a request body is such a binding error at its field, never a 500 at the
+        // insert (#528): one rule for every module.
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new NulFreeStringConverter()));
+
         // Controllers: validation errors of a property are keyed by its JSON name ("newEmail"),
         // as the client sends it, not by the C# name ("NewEmail").
         services.Configure<MvcOptions>(options =>

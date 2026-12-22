@@ -26,15 +26,15 @@ const OPTIONS: FilterOptionsResponse = {
 
 describe('withDirectory', () => {
   let store: InstanceType<typeof DirectoryTestStore>;
-  let searches: { query: DirectoryQuery; answer: Subject<DirectorySearchResponse>; cancelled: boolean }[];
+  let searches: { query: DirectoryQuery; fresh: boolean; answer: Subject<DirectorySearchResponse>; cancelled: boolean }[];
   let getFilterOptions: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     searches = [];
     getFilterOptions = vi.fn(() => Promise.resolve(OPTIONS));
     // An Observable that records its cancellation like HttpClient's request does
-    const search = (query: DirectoryQuery) => {
-      const entry = { query, answer: new Subject<DirectorySearchResponse>(), cancelled: false };
+    const search = (query: DirectoryQuery, fresh: boolean) => {
+      const entry = { query, fresh, answer: new Subject<DirectorySearchResponse>(), cancelled: false };
       searches.push(entry);
       return new Observable<DirectorySearchResponse>((subscriber) => {
         let settled = false;
@@ -70,6 +70,13 @@ describe('withDirectory', () => {
     expect(store.directory.result()).toEqual(answer(3));
     expect(store.directory.query()).toEqual(EMPTY_DIRECTORY_QUERY);
     expect(store.isLoading()).toBe(false);
+  });
+
+  it('reads past the browser cache only when asked, for a signed-in reader (TD-117)', () => {
+    void store.searchDirectory(EMPTY_DIRECTORY_QUERY);
+    void store.searchDirectory(EMPTY_DIRECTORY_QUERY, true);
+
+    expect(searches.map((search) => search.fresh)).toEqual([false, true]);
   });
 
   it('cancels the search still running when a newer one starts, so an older answer never shows (R-DIR-01)', async () => {
