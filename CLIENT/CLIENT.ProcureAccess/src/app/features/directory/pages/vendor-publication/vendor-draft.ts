@@ -6,8 +6,8 @@ import { computed, signal } from '@angular/core';
 import { AbstractControl, FormControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 import { FilterOptionsLayers } from '@app/features/configurator/models/filter-options';
-import { EvidenceCard } from '@app/features/workspace/pages/candidate-detail/evidence/evidence-card';
-import { parseGermanDate, todayIsoDate } from '@app/shared/date/german-date';
+import { EvidenceCard, pastDay } from '@app/features/workspace/pages/candidate-detail/evidence/evidence-card';
+import { parseGermanDate } from '@app/shared/date/german-date';
 
 import { ReportAssessments } from '../../components/report-assessments/report-assessment-rules';
 import { ProductIdentityMatch } from '../../models/directory';
@@ -43,14 +43,6 @@ function httpsAddress(control: AbstractControl<string>): ValidationErrors | null
   }
 }
 
-/** „TT.MM.JJJJ“, a day that exists and not after today, as the test date of step 2 (the server checks 🔧 `App:TimeZone`). */
-function pastDay(control: AbstractControl<string>): ValidationErrors | null {
-  if (control.value.trim().length === 0) return { required: true };
-  const day = parseGermanDate(control.value);
-  if (day === null) return { date: true };
-  return day > todayIsoDate() ? { dateFuture: true } : null;
-}
-
 /** The product of the update mode (R-VEN-07): the entry keeps it, so step 1 shows it as text. */
 export interface FixedProduct {
   id: string;
@@ -75,6 +67,13 @@ export type TestedChoice = 'yes' | 'no';
  * a new page (a reload, another visit) starts empty.
  */
 export class VendorDraft {
+  constructor(
+    /** Today as the server counts it (`injectServerToday`): no test date and no consent after it (TD-116). */
+    readonly today: () => string,
+  ) {
+    this.consentedAt = new FormControl('', { nonNullable: true, validators: [pastDay(today)] });
+  }
+
   // Step 1 „Produkt“ (R-VEN-02)
   readonly name = new FormControl('', { nonNullable: true, validators: [required, maxLength(VENDOR_PRODUCT_LIMITS.name)] });
   /** The identity matches of the shared resolver for {@link matchedName} (SPEC §8.22). */
@@ -116,7 +115,8 @@ export class VendorDraft {
   // Step 4 „Zustimmung“ ⚖️ (R-VEN-05): never prefilled, not even in the update mode (PUB-05)
   readonly givenBy = new FormControl('', { nonNullable: true, validators: [required, maxLength(VENDOR_CONSENT_LIMITS.givenBy)] });
   readonly onBehalfOf = new FormControl('', { nonNullable: true, validators: [required, maxLength(VENDOR_CONSENT_LIMITS.onBehalfOf)] });
-  readonly consentedAt = new FormControl('', { nonNullable: true, validators: [pastDay] });
+  /** „TT.MM.JJJJ“, not after the server's today, as the test date of step 2 (TD-116). */
+  readonly consentedAt: FormControl<string>;
   readonly evidenceNote = new FormControl('', { nonNullable: true, validators: [maxLength(VENDOR_CONSENT_LIMITS.evidenceNote)] });
   readonly confirmed = new FormControl(false, { nonNullable: true, validators: [(control: AbstractControl<boolean>) => (control.value ? null : { required: true })] });
 
@@ -133,7 +133,7 @@ export class VendorDraft {
 
   /** A new evidence card; its key stays for the card's life, so its ids do not change. */
   newCard(): EvidenceCard {
-    return new EvidenceCard(`vendor-${this.nextCardKey++}`);
+    return new EvidenceCard(`vendor-${this.nextCardKey++}`, this.today);
   }
 
   /** The product as the publication names it (SPEC §8.26); only valid once step 1 was checked. */

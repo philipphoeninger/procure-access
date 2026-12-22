@@ -16,7 +16,7 @@ import { serverFieldMessage, ServerFieldTexts } from '@app/core/errors/server-fi
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
 import { Notice } from '@app/shared/components/notice/notice';
-import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
+import { formatGermanDate } from '@app/shared/date/german-date';
 
 import { VENDOR_CONSENT_LIMITS } from '../../../models/vendor-publication';
 import { VendorDraft } from '../vendor-draft';
@@ -78,7 +78,8 @@ export class VendorConsentStep {
   protected readonly labels = LABELS;
   /** From 600 px a long label floats in its field; below it stands above (#586). */
   protected readonly wideLayout = injectWideLayout();
-  protected readonly dateExample = formatGermanDate(todayIsoDate());
+  /** `common.date.hint`'s example: the server's today, the latest day the field accepts (TD-116). */
+  protected readonly dateExample = computed(() => formatGermanDate(this.draft().today()));
   protected readonly summary = signal<ErrorSummaryItem[]>([]);
   /** Field errors show after the first „Weiter“ (Handoff §6.4), or once the server named the field. */
   private readonly submitted = signal(false);

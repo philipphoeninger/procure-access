@@ -42,7 +42,8 @@ import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ConfirmDialog } from '@app/shared/components/confirm-dialog/confirm-dialog';
 import { ErrorSummary } from '@app/shared/components/error-summary/error-summary';
-import { formatGermanDate, todayIsoDate } from '@app/shared/date/german-date';
+import { formatGermanDate } from '@app/shared/date/german-date';
+import { injectServerToday } from '@app/shared/date/server-day';
 import { ConflictDialog } from '@app/shared/components/conflict-dialog/conflict-dialog';
 import { ChangedGroup, changesText, EditConflict } from '@app/shared/components/conflict-dialog/edit-conflict';
 import { pluralKey } from '@app/shared/pipes/translate-plural.pipe';
@@ -146,7 +147,9 @@ export class CandidateEvidence {
   /** From 600 px a long label floats in its field; below it stands above (#586). */
   protected readonly wideLayout = injectWideLayout();
   /** `common.date.hint`'s example: today, as the user would type it. */
-  protected readonly dateExample = formatGermanDate(todayIsoDate());
+  /** Today as the server counts it: the latest test date (TD-116). */
+  private readonly serverToday = injectServerToday();
+  protected readonly dateExample = formatGermanDate(this.serverToday());
 
   protected readonly status = new FormControl<TestStatus>('unknown', { nonNullable: true });
   protected readonly cards = signal<EvidenceCard[]>([]);
@@ -270,6 +273,14 @@ export class CandidateEvidence {
       this.matchers.set(card, matcher);
     }
     return matcher;
+  }
+
+  /**
+   * The message the field shows: only in its error state, so a field with a hint keeps the hint
+   * until then — the test date of a new, empty card too (TD-116, as S55's `shownMessage`).
+   */
+  protected shownMessage(card: EvidenceCard, field: EvidenceField): TextKey | null {
+    return this.matcher(card).isErrorState(card.control(field), null) ? this.message(card, field) : null;
   }
 
   /** The message at a field, also its line of the error summary (E12). */
@@ -523,12 +534,12 @@ export class CandidateEvidence {
     this.status.setValue(candidate.testStatus);
     this.previousStatus = candidate.testStatus;
     this.tested.set(candidate.testStatus === 'tested');
-    const cards = candidate.testEvidences.map((evidence) => new EvidenceCard(this.key(), evidence));
+    const cards = candidate.testEvidences.map((evidence) => new EvidenceCard(this.key(), this.serverToday, evidence));
     this.cards.set(candidate.testStatus === 'tested' && cards.length === 0 ? [this.newCard()] : cards);
   }
 
   private newCard(): EvidenceCard {
-    return new EvidenceCard(this.key());
+    return new EvidenceCard(this.key(), this.serverToday);
   }
 
   private key(): string {

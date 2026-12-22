@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
               <mat-label>{{ labels.testDate | translate }}</mat-label>
               <input matInput [id]="fieldId(card, 'testDate')" name="testDate" autocomplete="off" required
                 [formControl]="card.testDate" [errorStateMatcher]="matcher(card)" />
-              @if (message(card, 'testDate'); as message) {
+              @if (shownMessage(card, 'testDate'); as message) {
                 <mat-error>{{ message.key | translate: message.params }}</mat-error>
               } @else {
                 <mat-hint>{{ 'common.date.hint' | translate: { example: dateExample } }}</mat-hint>
@@ -86,7 +86,7 @@ SPDX-License-Identifier: MIT
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="1" [id]="fieldId(card, 'qualificationNote')"
                   name="qualificationNote" [formControl]="card.qualificationNote" [errorStateMatcher]="matcher(card)"></textarea>
-                @if (message(card, 'qualificationNote'); as message) {
+                @if (shownMessage(card, 'qualificationNote'); as message) {
                   <mat-error>{{ message.key | translate: message.params }}</mat-error>
                 } @else {
                   <mat-hint>{{ 'candidate.form.privateSection' | translate }}: {{ 'candidate.form.privateSection.text' | translate }}</mat-hint>

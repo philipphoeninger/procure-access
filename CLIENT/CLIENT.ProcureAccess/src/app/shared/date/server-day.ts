@@ -29,6 +29,27 @@ export function injectServerDay(): (isoDateTime: string) => string {
 }
 
 /**
+ * Today in `timeZone` as `yyyy-MM-dd` — the day the server counts as today (🔧 `App:TimeZone`)
+ * when it checks that a date is not in the future (TD-116, S9-05). Near midnight it may differ
+ * from the browser's day (`todayIsoDate`), which only a browser in another zone would show.
+ */
+export function serverToday(timeZone: string, now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+/**
+ * {@link serverToday} in the server's 🔧 `App:TimeZone`, asked anew at each call (a page may stay
+ * open past midnight). Call in an injection context of a page whose route waits for
+ * `serverTimeZoneGuard` (S34a, S55).
+ */
+export function injectServerToday(): () => string {
+  const zone = inject(ServerTimeZone).zone();
+  return () => serverToday(zone);
+}
+
+/**
  * The time of day of a point in time in `timeZone`, as `language` writes it: „14:05“ in German.
  * Next to the day where the day alone does not tell two things apart (`criteria.saved.option.time`,
  * S8-27, O-S8-6).
