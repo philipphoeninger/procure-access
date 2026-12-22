@@ -5,9 +5,9 @@
 namespace ProcureAccess.Modules.Directory.Domain;
 
 /// <summary>
-/// The state of a published entry (ARCHITECTURE §5.5):
-/// <c>Published → Flagged → UnderReview → (Published | Restricted | Withdrawn)</c>. The transitions
-/// come with the withdrawal (step 6) and the moderation (step 7, MOD-01). Stored by name.
+/// The state of a published entry (ARCHITECTURE §5.5). The transitions are those of SPEC FA-18
+/// „States“ and nothing else (MOD-01): <see cref="PublishedEntry.Allows"/> lists them. Stored by
+/// name. What each state shows to whom: <c>Search.EntryVisibility</c>.
 /// </summary>
 internal enum EntryState
 {

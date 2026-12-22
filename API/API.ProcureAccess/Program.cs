@@ -88,6 +88,7 @@ try
        .MapExportEndpoints()
        .MapWorkspaceEndpoints()
        .MapDirectoryEndpoints()
+       .MapModerationEndpoints()
        .MapIdentityAccessEndpoints();
 
     app.ConfigureSwaggerExplorer();

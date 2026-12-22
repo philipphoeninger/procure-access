@@ -15,12 +15,14 @@ namespace ProcureAccess.Tests.Integration.Tenancy;
 
 /// <summary>
 /// TEN-06, the list of what the platform roles guard (S8-26, owner decision D2 (a)): every route
-/// whose authorisation names a role is listed here with that role. Today these are the
+/// whose authorisation names a role is listed here with that role. These are the
 /// PlatformAdmin's routes below <c>/api/v1/admin</c>, whose answers per role are tested in
-/// <c>ProductRequestAdministrationTests</c> and <c>ProductMergeTests</c>. No route requires
-/// <c>CatalogEditor</c> — the catalog is imported by the command line (SPEC SD20) — and none
-/// <c>Moderator</c> until step 7; the first such route fails this test until it is listed and has
-/// its "every other role is rejected" rows.
+/// <c>ProductRequestAdministrationTests</c> and <c>ProductMergeTests</c>, and since step 7 (S9-12)
+/// the Moderator's routes below <c>/api/v1/moderation</c> (SPEC §8.34), tested in
+/// <c>ModerationCasesEndpointTests</c>: none of them accepts PlatformAdmin alone (R-MOD-06). No
+/// route requires <c>CatalogEditor</c> — the catalog is imported by the command line (SPEC SD20);
+/// a new role-guarded route fails this test until it is listed and has its "every other role is
+/// rejected" rows.
 /// </summary>
 public sealed class PlatformRoleEndpointsTests(ApiFixture api) : IntegrationTest(api)
 {
@@ -30,11 +32,12 @@ public sealed class PlatformRoleEndpointsTests(ApiFixture api) : IntegrationTest
         ["POST /api/v1/admin/product-identity-requests/{id}/accept"] = PlatformRoles.PlatformAdmin,
         ["POST /api/v1/admin/product-identity-requests/{id}/reject"] = PlatformRoles.PlatformAdmin,
         ["POST /api/v1/admin/products/{id}/merge"] = PlatformRoles.PlatformAdmin,
+        ["GET /api/v1/moderation/cases"] = PlatformRoles.Moderator,
     };
 
-    [Fact(DisplayName = "INV:TEN-06 " + nameof(Routes_ThatRequireAPlatformRole_AreExactlyTheListedOnesAndNoneRequiresCatalogEditorOrModerator))]
+    [Fact(DisplayName = "INV:TEN-06 " + nameof(Routes_ThatRequireAPlatformRole_AreExactlyTheListedOnesEachWithOneRoleAndNoneRequiresCatalogEditor))]
     [Trait("Invariant", "TEN-06")]
-    public async Task Routes_ThatRequireAPlatformRole_AreExactlyTheListedOnesAndNoneRequiresCatalogEditorOrModerator()
+    public async Task Routes_ThatRequireAPlatformRole_AreExactlyTheListedOnesEachWithOneRoleAndNoneRequiresCatalogEditor()
     {
         var policies = Api.Factory.Services.GetRequiredService<IAuthorizationPolicyProvider>();
         var endpoints = Api.Factory.Services.GetServices<EndpointDataSource>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToList();
@@ -56,8 +59,9 @@ public sealed class PlatformRoleEndpointsTests(ApiFixture api) : IntegrationTest
                 }
                 else
                 {
-                    // The administration has no route that a role does not guard.
+                    // The administration and the moderation have no route that a role does not guard.
                     route.ShouldNotStartWith("/api/v1/admin", Case.Sensitive);
+                    route.ShouldNotStartWith("/api/v1/moderation", Case.Sensitive);
                 }
             }
         }
@@ -66,7 +70,10 @@ public sealed class PlatformRoleEndpointsTests(ApiFixture api) : IntegrationTest
             RoleGatedRoutes,
             ignoreOrder: true,
             "A route that requires a platform role is listed here and has a test that every other role is rejected (TEN-06).");
-        found.Values.ShouldAllBe(role => role == PlatformRoles.PlatformAdmin);
+        // One role per route — never "PlatformAdmin or Moderator" — and each below its own prefix.
+        found.ShouldAllBe(route => route.Value == (route.Key.Contains(" /api/v1/moderation/", StringComparison.Ordinal)
+            ? PlatformRoles.Moderator
+            : PlatformRoles.PlatformAdmin));
         PlatformRoles.All.ShouldBe([PlatformRoles.PlatformAdmin, PlatformRoles.CatalogEditor, PlatformRoles.Moderator], ignoreOrder: true);
     }
 }

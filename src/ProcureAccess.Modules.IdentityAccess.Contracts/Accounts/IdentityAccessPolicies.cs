@@ -24,4 +24,12 @@ public static class IdentityAccessPolicies
     /// (R-ADM-03). Every other user gets 403, an anonymous request 401.
     /// </summary>
     public const string PlatformAdmin = "PlatformAdmin";
+
+    /// <summary>
+    /// The moderation (<c>moderation:review</c>; SPEC R-MOD-06, SD29, §8.34; TEN-06; S9-12): signed
+    /// in with the role <see cref="PlatformRoles.Moderator"/>, which only the <c>roles</c> command
+    /// grants. A policy of its own: <see cref="PlatformRoles.PlatformAdmin"/> does not include it,
+    /// so an administrator without the role gets 403 like every other user; anonymous 401.
+    /// </summary>
+    public const string ModerationReview = "ModerationReview";
 }

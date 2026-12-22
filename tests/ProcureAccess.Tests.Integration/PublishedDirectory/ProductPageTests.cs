@@ -663,14 +663,27 @@ public sealed partial class ProductPageTests(ApiFixture api) : IntegrationTest(a
         await using var scope = Api.Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
         var entry = await db.PublishedEntries.SingleAsync(e => e.Id == entryId, Cancellation);
-        if (state == EntryState.Withdrawn)
+        // Through the entity's transitions: the interceptor refuses any other change of the state (MOD-01, S9-12).
+        switch (state)
         {
-            // As the withdrawal does it: the state with its date (a CHECK constraint keeps them together, S8-11).
-            entry.Withdraw(Clock.GetUtcNow());
-        }
-        else
-        {
-            db.Entry(entry).Property(e => e.State).CurrentValue = state;
+            case EntryState.Withdrawn:
+                // As the withdrawal does it: the state with its date (a CHECK constraint keeps them together, S8-11).
+                entry.Withdraw(Clock.GetUtcNow());
+                break;
+            case EntryState.Flagged:
+                entry.Flag();
+                break;
+            case EntryState.UnderReview:
+                entry.BeginReview();
+                break;
+            case EntryState.Restricted:
+                // Only from a review, and each step is a save of its own, as in the moderation.
+                entry.BeginReview();
+                await db.SaveChangesAsync(Cancellation);
+                entry.Restrict();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(state), state, "Not a state a test moves a published entry to.");
         }
 
         await db.SaveChangesAsync(Cancellation);

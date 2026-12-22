@@ -66,6 +66,7 @@ internal static class RateLimitingRegistration
         RateLimitPolicies.ProductIdentityRequest,
         RateLimitPolicies.VendorPublication,
         RateLimitPolicies.ContributorProfileCreation,
+        RateLimitPolicies.ContentReport,
     ];
 
     /// <summary>

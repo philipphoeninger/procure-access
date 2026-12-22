@@ -27,10 +27,10 @@ ProcureAccess is a **modular monolith**: one ASP.NET Core API, one Angular singl
 | Part | Where | What to read |
 |---|---|---|
 | API host | `API/API.ProcureAccess/` — `Program.cs`, the command modes (`catalog …`, `roles …`), the seeders of the local stacks, the legacy controllers | `docs/codebase/layout.md` |
-| Modules | `src/ProcureAccess.Modules.<Name>/` and `.Contracts/`: Platform, Catalog, IdentityAccess, Configurator, Workspace, Export, Directory (since S7-21); Moderation is still empty | `ARCHITECTURE §4.3` (responsibilities and allowed references); `docs/codebase/` (what each task built) |
+| Modules | `src/ProcureAccess.Modules.<Name>/` and `.Contracts/`: Platform, Catalog, IdentityAccess, Configurator, Workspace, Export, Directory (since S7-21), Moderation (since S9-12: reports and the moderator's queue) | `ARCHITECTURE §4.3` (responsibilities and allowed references); `docs/codebase/` (what each task built) |
 | Legacy projects | `DAL/`, `SERVICES/`, `API/…/Controllers` | Retired step by step along `ARCHITECTURE §12` |
 | Client | `CLIENT/CLIENT.ProcureAccess/` — Angular, zoneless, NgRx Signals, Angular Material | `ARCHITECTURE §8`; `design_handoff_procureaccess_v1.md` |
-| Database | PostgreSQL 17; one schema per module (`platform`, `logging`, `analytics`, `catalog`, `identity`, `configurator`, `workspace`, `directory`) plus the legacy tables in `public` | `ARCHITECTURE §5` (domain model), `§10.5` (one context and migration history per module, ADR-014) |
+| Database | PostgreSQL 17; one schema per module (`platform`, `logging`, `analytics`, `catalog`, `identity`, `configurator`, `workspace`, `directory`, `moderation`) plus the legacy tables in `public` | `ARCHITECTURE §5` (domain model), `§10.5` (one context and migration history per module, ADR-014) |
 | Tests | `tests/` (.NET: unit, architecture, integration with Testcontainers), the client's Vitest specs, `e2e/` (Playwright with axe) | `TESTING §2`, `§3`; the invariant gate `TESTING §4` |
 | CI | `.github/workflows/ci.yml` (stages 1–8), `codeql.yml` | `TESTING §8.2` |
 
@@ -114,6 +114,7 @@ The API reads `appsettings.json`, then `appsettings.<Environment>.json`, then en
 | `APP_BASE_URL` | `App:BaseUrl` | **yes, outside `Development`** | The address users open: the links in every e-mail (confirmation, reset, invitation) start with it. **Must be the deployment's HTTPS origin.** Default `http://procureaccess.tech:4200` |
 | `EMAIL_FROM` | `Email:From` | **yes, outside `Development`** | Sender of every e-mail; its domain needs SPF and DKIM at the relay (`SPEC §7.6`). Default `noreply@procureaccess.tech` |
 | `EMAIL_DISPLAY_NAME` | `Email:DisplayName` | – | Name shown beside the sender. Default `ProcureAccess` |
+| `MODERATION_NOTIFICATION_ADDRESS` | `Moderation:NotificationAddress` | – (recommended once reporting is open) | 🔧 The mailbox that gets one e-mail when an entry of the directory is reported for the first time (`SPEC` R-MOD-05, O-45; §5.4). Empty by default: no e-mail is sent and the moderators have to open „Meldungen“ themselves. A value that is not exactly one e-mail address stops the API at start |
 | `EXPORT_TOOL_URL` | `Export:ToolUrl` | – | The link to the tool in exported files. Default `https://procureaccess.de` |
 | `PROBLEM_TYPES_BASE_URI` | `ProblemTypes:BaseUri` | – | The start of the `type` of every error answer (`ARCHITECTURE §7.1`): an identifier nobody opens. Keep it the same in every environment. Default `https://procureaccess.de` |
 
@@ -254,6 +255,21 @@ FROM directory."AdministrationLog" ORDER BY "PerformedAt" DESC LIMIT 50;
 `PerformedByUserId` is the account id of the administrator (`identity."Users"."Id"`). The table is part of the nightly dump (§7.1) like every other. Role grants and revokes are not in it: they stay in the application log (§5.2; TECH_DEBT TD-43).
 
 ---
+
+### 5.4 Reports and moderation
+
+Since S9-12 a signed-in user with a confirmed address can report an entry of the directory (`POST /api/v1/directory/entries/{id}/reports`, `SPEC` §8.33; the screens follow in sprint 09). A report is stored in `moderation."ContentReports"` and changes nothing anybody sees: the first open report only sets the entry's state to `Flagged`.
+
+- **Who moderates.** Users with the role `Moderator` (§5.2: `roles grant <email> Moderator`). `PlatformAdmin` does not include it — grant both roles to a person who does both. They read the queue with `GET /api/v1/moderation/cases` (the screen „Meldungen“ follows).
+- **How they learn of a case.** Set `MODERATION_NOTIFICATION_ADDRESS` (§3) to the mailbox of the moderation: it gets one e-mail when an entry gets its first open report — the kind of entry, the product and the link to the case, never the reason, the text or the reporter. Without the address nobody is told; a send that fails is logged as a warning („new moderation case … could not be sent“) and the report is stored all the same.
+- **What is private.** The text of a report and the account of the reporter are in no public answer, no e-mail and no log line. Do not copy rows of `moderation."ContentReports"` into a ticket or a chat.
+- **Limits.** 10 reports per day per user (`RateLimits:ContentReport`, 🔧 `SPEC` §7.3).
+
+```sql
+-- Open reports per entry, the oldest first (no text, no reporter)
+SELECT "PublishedEntryId", count(*) AS open_reports, min("CreatedAt") AS first_report
+FROM moderation."ContentReports" WHERE "State" = 'Open' GROUP BY "PublishedEntryId" ORDER BY first_report;
+```
 
 ## 6. Logs and health
 

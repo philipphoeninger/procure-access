@@ -1,7 +1,7 @@
 # S9-06 — The public write paths protected
 
 > **Sprint:** 09 · **Task:** S9-06 (1.5 points) · **Issues:** #526, #543 (TECH_DEBT_v8 §3.2 #526, #543, TD-122; §6 O-34, O-36, O-39; protocols S8-12 P1, S8-05 R2 and R6, S8-13 P6 and R5, S8-17 R7)
-> **Requirements / invariants:** R-CTR-01, R-AUTH-07, R-CTR-03, R-VEN-03, R-VEN-04; **SEC-07** stays `active` and gains the write of a changed session; **API-05** gains the policy of the profile creation; SEC-01 – SEC-03 and the other session cases untouched and green; TESTING v173 (V690 – V694), ARCHITECTURE v152 (C240), SPEC v3.3, UX copy v69 (U271 – U273)
+> **Requirements / invariants:** R-CTR-01, R-AUTH-07, R-CTR-03, R-VEN-03, R-VEN-04; **SEC-07** stays `active` and gains the write of a changed session; **API-05** gains the policy of the profile creation; SEC-01 – SEC-03 and the other session cases untouched and green; TESTING v174 (V700 – V704), ARCHITECTURE v153 (C241), SPEC v3.4, UX copy v69 (U271 – U273)
 > **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request open, not merged.
 > **Scope:** exactly the row of S9-06: a rate limit on creating contributor profiles; the refusal of a write that names another session than its cookie's, on the server and in the client; limits on the assessments and test evidences of one body in Flows D and E, on the server and in S55. **No EF migration**, no new dependency or project, one new UI string.
 > **Owner decisions (2026-12-22, in the plan):** **O-S9-4** — as proposed, all three: O-36 (a) 5 profiles per day per user 🔧; O-34 (a) the marker request header and 409 `session-changed`; O-39 at most the number of criteria of the release. **S9-06 2** — when the same account signed in again in another tab: a new key and no replay (`shell.session.changed` „Sie haben sich in einem anderen Tab neu angemeldet. Die Aktion wurde nicht ausgeführt. Bitte versuchen Sie es erneut.“). **S9-06 3** — test evidences of a vendor publication: 20 🔧, served to the client, the button „Weiteren Prüfnachweis hinzufügen“ hidden at the limit, no new text.
@@ -18,7 +18,7 @@ The plan: (1) a per-user policy on `POST /api/v1/contributor-profiles`, shown by
 
 ## 1. Starting point
 
-`main` at e349121e (S9-04 merged). The task had the local E2E stack in its wave. Before the push `main` had gained S9-05 (021ac42b), which took ARCHITECTURE v151, UX copy v68 and §2.187: merged, and this task's versions renumbered to v152 (C240), v69 (U271 – U273) and §2.188.
+`main` at e349121e (S9-04 merged). The task had the local E2E stack in its wave. Before the push `main` had gained S9-05 (021ac42b), which took ARCHITECTURE v151, UX copy v68 and §2.187: merged, and this task's versions renumbered. Then `main` gained S9-12 (5ccb3de8), which took ARCHITECTURE v152, TESTING v173, SPEC v3.3 and §2.188: merged again. This task now holds ARCHITECTURE v153 (C241), TESTING v174 (V700 – V704), SPEC v3.4, UX copy v69 (U271 – U273) and §2.189.
 
 | # | Finding | Consequence |
 |---|---|---|
@@ -62,9 +62,9 @@ Every state-changing request passes `SessionMarkerMiddleware`, so the list is wh
 | `CLIENT/…/features/directory/…` (`models/vendor-publication.ts`, `services/api/directory-api.service.ts`, `pages/vendor-publication/vendor-publication-load.ts`, `vendor-draft.ts`, `vendor-publication.ts`, `steps/vendor-test-step.ts|html`) | S55 reads the limit and offers no further evidence at it |
 | `CLIENT/…/public/i18n/de.json` | `shell.session.changed` (by `check-i18n.mjs --write`) |
 | Tests | `IdentityAccess/SessionMarkerTests.cs` (new, 11 cases), `Api/RateLimitTests.cs`, `PublishedDirectory/VendorPublicationTests.cs`, `ContributionEndpointTests.cs`, unit `VendorPublicationBodyReaderTests.cs`; client specs of the two interceptors, the marker, the watch, the profile form and S55; `e2e/journeys/j5-session.spec.ts` (two two-tab cases) |
-| Documents | `docs/ux_copy_procureaccess_v69.md` (new; v67 deleted), `docs/ARCHITECTURE_v152.md` (new; v150 deleted), `docs/TESTING_v173.md` (new; v171 deleted), `docs/SPEC_v3.md` v3.3, `docs/TECHNICAL.md` (the setting), `docs/codebase/session.md` §2.188 with `README.md`, `summary.md`, `layout.md`, the Handoff's header, `SPRINT_09.md`, `TASK_PROMPTS.md` |
+| Documents | `docs/ux_copy_procureaccess_v69.md` (new; v67 deleted), `docs/ARCHITECTURE_v153.md` (new; v151 deleted), `docs/TESTING_v174.md` (new; v172 deleted), `docs/SPEC_v3.md` v3.4, `docs/TECHNICAL.md` (the setting), `docs/codebase/session.md` §2.189 with `README.md`, `summary.md`, `layout.md`, the Handoff's header, `SPRINT_09.md`, `TASK_PROMPTS.md` |
 
-`CLAUDE.md` is unchanged: the rules it would need (a middleware after the session check, no second exemption) are in `docs/codebase/session.md` §2.188, and the file has no room (S9-23 owns it).
+`CLAUDE.md` is unchanged: the rules it would need (a middleware after the session check, no second exemption) are in `docs/codebase/session.md` §2.189, and the file has no room (S9-23 owns it).
 
 ## 3. Self-review
 
@@ -89,8 +89,8 @@ Not checked: that each new case fails without the change (no run with the change
 |---|---|
 | `dotnet build ProcureAccess.sln -warnaserror …` | 0 warnings, 0 errors |
 | `dotnet format ProcureAccess.sln --verify-no-changes` | clean |
-| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration on PostgreSQL 17) | After the merge of `main` (S9-05): 3427 passed, 0 failed; before it 3415 passed, 0 failed (8 min 22 s on an idle machine). A first run, beside two other sessions' suites at a load of about 100, had 1 failure of 3414 whose name the output cut off; it did not come back |
-| Client: `npm run lint`, `npx ng test` | lint clean; 1751 tests in 158 files passed after the merge of `main` (1735 before it) |
+| `dotnet test --solution ProcureAccess.sln` (unit, architecture, integration on PostgreSQL 17) | After the second merge of `main` (S9-12): built without warnings, **not run locally** (owner's instruction, 2026-12-22: CI runs it). After the first merge (S9-05): 3427 passed, 0 failed; before it 3415 passed, 0 failed (8 min 22 s on an idle machine). A first run, beside two other sessions' suites at a load of about 100, had 1 failure of 3414 whose name the output cut off; it did not come back |
+| Client: `npm run lint`, `npx ng test` | lint clean; 1751 tests in 158 files passed after the first merge of `main` (1735 before it); not run again after the second merge, which changed no client file of this task |
 | `e2e/`: `npm run typecheck`, `npm run lint` | clean |
 | `node scripts/check-invariants.mjs`, `check-figma-links.mjs`, `check-i18n.mjs`, `check-icons.mjs`, `check-base-images.mjs`, `check-api-notices.mjs` | passed |
 | `reuse lint-file` on the new files (Docker; a worktree cannot run the full `reuse lint`, CI does) | compliant |

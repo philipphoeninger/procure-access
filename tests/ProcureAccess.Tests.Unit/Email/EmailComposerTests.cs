@@ -183,6 +183,24 @@ public class EmailComposerTests
         email.Html.ShouldContain($"<a href=\"{System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri)}\">");
     }
 
+    /// <summary>R-MOD-05 (S9-12): the kind of item, the product and the link — nothing else.</summary>
+    [Theory]
+    [InlineData(ReportedItemKind.ExperienceReport, "Erfahrungsbericht")]
+    [InlineData(ReportedItemKind.TestResult, "Prüfergebnis")]
+    [InlineData(ReportedItemKind.ProjectEntry, "Eintrag aus einem Beschaffungsprojekt")]
+    public void Compose_ModerationNewCase_NamesTheKindAndTheProductWithTheLinkOnItsOwnLine(ReportedItemKind kind, string label)
+    {
+        var email = Composer.Compose(new ModerationNewCaseEmail("moderation@example.test", kind, " Beispiel Office ", Link));
+
+        email.Subject.ShouldBe("Neue Meldung im Produktverzeichnis");
+        email.Text.ShouldStartWith(
+            "Guten Tag,\n\n" +
+            $"im Produktverzeichnis wurde ein Inhalt gemeldet: {label} zu „Beispiel Office“.\n\n" +
+            "Fall öffnen:\n" +
+            Link.AbsoluteUri + "\n\n");
+        email.Html.ShouldContain($"<a href=\"{System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri)}\">");
+    }
+
     [Fact]
     public void Compose_ProductRequestRejected_GivesTheReasonAndHasNoLink()
     {
@@ -214,6 +232,7 @@ public class EmailComposerTests
         new OrganisationInvitationEmail("ada@example.test", "Stadt Musterhausen", InvitationRole.Reader, Link, 14),
         new ProductRequestAcceptedEmail("ada@example.test", "Beispiel Office", Link),
         new ProductRequestRejectedEmail("ada@example.test", "Beispiel Office", "Kein Softwareprodukt."),
+        new ModerationNewCaseEmail("moderation@example.test", ReportedItemKind.TestResult, "Beispiel Office", Link),
     ];
 
     /// <summary>The German texts with some values replaced.</summary>

@@ -169,3 +169,44 @@ public enum InvitationRole
     /// <summary>„Lesen“</summary>
     Reader,
 }
+
+/// <summary>
+/// <c>email.moderation.newCase.*</c> (UX copy §5.17; SPEC R-MOD-05, SD29; S9-12): an item of the
+/// directory got its first open report. To the address of the moderation
+/// (🔧 <c>Moderation:NotificationAddress</c>), with the kind of item, the product and the link to
+/// the case — no reason, no description and nothing of the reporter.
+/// </summary>
+public sealed class ModerationNewCaseEmail : EmailMessage
+{
+    public ModerationNewCaseEmail(string recipient, ReportedItemKind kind, string productName, Uri link)
+        : base(recipient)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productName);
+        ArgumentNullException.ThrowIfNull(link);
+        if (!Enum.IsDefined(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown kind of item.");
+        }
+
+        Kind = kind;
+        ProductName = productName;
+        Link = link;
+    }
+
+    /// <summary>What was reported (<c>{{kind}}</c>, the label of <c>contribute.mine.kind.*</c>).</summary>
+    public ReportedItemKind Kind { get; }
+
+    /// <summary>The product the item is about (<c>{{product}}</c>).</summary>
+    public string ProductName { get; }
+
+    /// <summary>The link to the case (S83), written out in full.</summary>
+    public Uri Link { get; }
+}
+
+/// <summary>The kinds of item a report can name, as „Meine Beiträge“ names them; a counter-statement joins with S9-16.</summary>
+public enum ReportedItemKind
+{
+    ProjectEntry,
+    TestResult,
+    ExperienceReport,
+}

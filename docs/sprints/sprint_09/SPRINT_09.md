@@ -155,7 +155,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | S9-10 | O-S9-6; S9-01 merged | decision open |
 | S9-11 | O-S9-1, O-S9-8; the owner's time for three rounds; round 3 after S9-30 | done (#601, #603) |
 | S9-30 | S9-11 rounds 1 and 2; the owner in a separate chat | done (#602) |
-| S9-12 | S9-11 merged; S9-04 merged | – |
+| S9-12 | S9-11 merged; S9-04 merged | pull request open (#619, 2026-12-22); decisions D1 (a), D2 on its plan in the protocol |
 | S9-13a | S9-12 | – |
 | S9-13b | S9-13a | – |
 | S9-14 | S9-12; the keys of S9-11. The report of a counter-statement is not in it: it needs S9-16 and comes with S9-17 | – |

@@ -75,5 +75,14 @@
         "body": "Text folgt nach der rechtlichen Prüfung. {{product}} {{reason}} {{contact}}"
       }
     }
+  },
+  "contribute": {
+    "mine": {
+      "kind": {
+        "experienceReport": "Erfahrungsbericht",
+        "testResult": "Prüfergebnis",
+        "projectEntry": "Eintrag aus einem Beschaffungsprojekt"
+      }
+    }
   }
 }

@@ -67,6 +67,9 @@ services:
       App__BaseUrl: ${APP_BASE_URL:-http://procureaccess.tech:4200}
       Email__From: ${EMAIL_FROM:-noreply@procureaccess.tech}
       Email__DisplayName: ${EMAIL_DISPLAY_NAME:-ProcureAccess}
+      # The mailbox that learns of a new moderation case (SPEC R-MOD-05, O-45; S9-12). Empty: no
+      # e-mail is sent and the queue „Meldungen“ is the only signal.
+      Moderation__NotificationAddress: ${MODERATION_NOTIFICATION_ADDRESS:-}
       Export__ToolUrl: ${EXPORT_TOOL_URL:-https://procureaccess.de}
       ProblemTypes__BaseUri: ${PROBLEM_TYPES_BASE_URI:-https://procureaccess.de}
     ports:
