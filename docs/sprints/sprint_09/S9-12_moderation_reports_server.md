@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-12 (4 points; M7.1) · **Issues:** none (TECH_DEBT_v8 §5 step-7 row: the policy of `moderation:review`, `EntryVisibility` with MOD-01, the interceptor and a later state change — S8-11 P3)
 > **Requirements / invariants:** R-MOD-03 – R-MOD-07 (R-P1-01, report part); **MOD-01**, **ARC-04** and the new **MOD-07** flip to `active`; MOD-06 and MOD-04 (report parts), API-05 (the report policy), TEN-06 (the moderation route), OPS-03 (the new context); PUB-13, PRV-* and SIG-* stay green; TESTING v173 (V690 – V699), ARCHITECTURE v151 (C239), SPEC v3.3
-> **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request open, not merged.
+> **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request #619 open, not merged.
 > **Scope:** exactly the row of S9-12: the Moderation module's context with `ContentReport`, the report of an **entry**, the state machine of `PublishedEntry` behind one interface in `Directory.Contracts`, the e-mail for a new case, the policy of `moderation:review` and the moderator's queue read. **One EF migration (Moderation: `InitialModeration`; none in Directory).** No new package or project, no client change, no UI string outside the e-mail texts.
 > **Owner decisions (2026-12-22, on the plan):** **D1 (a)** — the report and the entry's state change are one transaction: the Moderation module opens it and the methods of the Directory's interface take it (new rule 7 of ADR-014). **D2** — as proposed: a state transition of the moderation waits for the entry's row lock instead of answering 409. **D3** — one session. Written from S9-11, accepted on 2026-12-21: §10 T1, T4, T9, T11 and MOD-07 of T13; §11 A3, A4, and A8 and A10 as far as built.
 
@@ -121,7 +121,7 @@ Checklist of CLAUDE §6.7 and the skill `engineering:code-review`; sorted per CL
 | `reuse lint` | `reuse lint-file` (Docker) on the 26 new files: compliant; the full `reuse lint` runs in CI |
 | Client (`ng test`, lint) | not run: no client file changed |
 | E2E (Playwright, axe) | **not run locally** — no screen changed, other sessions on the machine; left to CI |
-| CI on the pull request | see the pull request |
+| CI on the pull request (#619) | see the pull request; this row is completed after the first run |
 
 ## 5. Open points
 
