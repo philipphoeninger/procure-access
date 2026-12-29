@@ -278,9 +278,11 @@ test.describe('J5 session (R-AUTH-06, R-AUTH-07)', () => {
     await otherTab.goto('/');
     await expect(accountMenuButton(otherTab)).toHaveAccessibleName(`Konto, angemeldet als ${other}`);
 
-    // The first tab saves a setting: the request would run as the other account.
+    // The first tab saves a setting: the request would run as the other account. A click, not
+    // check(): the page ends with the answer, and check() then waits for the state of a radio that
+    // is gone (WebKit, pull request #625).
     const refused = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().includes('/api/v1/account/preferences'));
-    await dark(page).check();
+    await dark(page).click();
     expect((await refused).status()).toBe(409);
 
     await expect(page).toHaveURL(/\/$/);

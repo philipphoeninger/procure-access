@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-06 (1.5 points) · **Issues:** #526, #543 (TECH_DEBT_v8 §3.2 #526, #543, TD-122; §6 O-34, O-36, O-39; protocols S8-12 P1, S8-05 R2 and R6, S8-13 P6 and R5, S8-17 R7)
 > **Requirements / invariants:** R-CTR-01, R-AUTH-07, R-CTR-03, R-VEN-03, R-VEN-04; **SEC-07** stays `active` and gains the write of a changed session; **API-05** gains the policy of the profile creation; SEC-01 – SEC-03 and the other session cases untouched and green; TESTING v174 (V700 – V704), ARCHITECTURE v153 (C241), SPEC v3.4, UX copy v69 (U271 – U273)
-> **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request #622 open, not merged.
+> **Status:** done by Claude Code (2026-12-22), plan approved by the owner with the decisions below. Pull request #622, merged by the owner on 2026-12-22.
 > **Scope:** exactly the row of S9-06: a rate limit on creating contributor profiles; the refusal of a write that names another session than its cookie's, on the server and in the client; limits on the assessments and test evidences of one body in Flows D and E, on the server and in S55. **No EF migration**, no new dependency or project, one new UI string.
 > **Owner decisions (2026-12-22, in the plan):** **O-S9-4** — as proposed, all three: O-36 (a) 5 profiles per day per user 🔧; O-34 (a) the marker request header and 409 `session-changed`; O-39 at most the number of criteria of the release. **S9-06 2** — when the same account signed in again in another tab: a new key and no replay (`shell.session.changed` „Sie haben sich in einem anderen Tab neu angemeldet. Die Aktion wurde nicht ausgeführt. Bitte versuchen Sie es erneut.“). **S9-06 3** — test evidences of a vendor publication: 20 🔧, served to the client, the button „Weiteren Prüfnachweis hinzufügen“ hidden at the limit, no new text.
 
@@ -103,7 +103,7 @@ Not checked: that each new case fails without the change (no run with the change
 | # | Point | Proposal |
 |---|---|---|
 | P1 | A tab that holds nobody still takes over another tab's session without a word (#544). New with this task: its first write is refused once and explained with `shell.session.changed`, although the tab shows „Anmelden“ | #544 stays open; the watch could take the session over there |
-| P2 | The profile limit counts refused requests (R5): a user who tries five taken names waits a day | Decide with pilot feedback: count only created profiles through the keyed limiter, as the daily window of the experience report does. Proposed issue, no milestone |
+| P2 | The profile limit counts refused requests (R5): a user who tries five taken names waits a day | Decide with pilot feedback: count only created profiles through the keyed limiter, as the daily window of the experience report does. Issue #624, no milestone |
 | P3 | A read of a changed session still runs as the new user before the tab reacts (issue #543 option (a) named reads too; the row and the decision say „a write“) | Nothing is stored and the page ends with the answer. Leave |
 | P4 | TECH_DEBT_v8 lists #526, #543 and TD-122 as open; SPEC §13, ARCHITECTURE §16.5 are closed here | S9-23 closes the rows in TECH_DEBT_v9 |
 | P5 | The headers of `design_handoff_procureaccess_v1.md` and `figma_code_mapping_procureaccess_v1.md` still name `ARCHITECTURE_v149.md` (S9-04 P2) | S9-23 |
