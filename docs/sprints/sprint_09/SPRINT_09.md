@@ -158,7 +158,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | S9-12 | S9-11 merged; S9-04 merged | done (#619, merged 2026-12-22); decisions D1 (a), D2 on its plan in the protocol; follow-up #621 |
 | S9-13a | S9-12 | – |
 | S9-13b | S9-13a | – |
-| S9-14 | S9-12; the keys of S9-11. The report of a counter-statement is not in it: it needs S9-16 and comes with S9-17 | pull request open; decisions D1 (a), D2 (a) on its plan in the protocol |
+| S9-14 | S9-12; the keys of S9-11. The report of a counter-statement is not in it: it needs S9-16 and comes with S9-17 | done (#631, merged 2026-12-30); decisions D1 (a), D2 (a) on its plan in the protocol; follow-up #634 fixed (#635, merged 2026-12-30) |
 | S9-15a | S9-13a; S9-08 (seeded Moderator); S9-30 | – |
 | S9-15b | S9-13b; S9-15a | – |
 | S9-16 | S9-13b; how a directory read shows statements — decided on 2026-12-21: an interface in `Directory.Contracts` that Moderation implements (S9-11 §11 A7 (a)) | – |
