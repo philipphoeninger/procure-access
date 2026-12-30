@@ -1,7 +1,7 @@
 # S9-13a — Moderation server 2a: decisions and the append-only log
 
 > **Sprint:** 09 · **Task:** S9-13a (M7.1) · **Issues:** none (TECH_DEBT_v8 §5 step-7 row; #621 is touched, not closed)
-> **Requirements / invariants:** R-MOD-08, R-MOD-09, R-MOD-13 – R-MOD-15 (R-P1-01); **MOD-02**, **MOD-03** and the new **MOD-09** flip to `active`; MOD-04 and MOD-06 (the parts of the moderation endpoints and the log), PUB-13, TEN-06 (the Moderator's routes), ARC-04 (a tenth member), SEC-02; TESTING v175 (V705 – V713), ARCHITECTURE v154 (C242), SPEC v3.5
+> **Requirements / invariants:** R-MOD-08, R-MOD-09, R-MOD-13 – R-MOD-15 (R-P1-01); **MOD-02**, **MOD-03** and the new **MOD-09** flip to `active`; MOD-04 and MOD-06 (the parts of the moderation endpoints and the log), PUB-13, TEN-06 (the Moderator's routes), ARC-04 (a tenth member), SEC-02; TESTING v176 (V709 – V717), ARCHITECTURE v154 (C242), SPEC v3.6
 > **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request #632; not merged by Claude Code.
 > **Scope:** exactly the row of S9-13a: the five actions of a moderator on an **entry** with the append-only log and the closing of the open reports, the case read S83 needs, the e-mails of a decision, the restricted list of the queue. **One EF migration (Moderation: `AddModerationActions`; none in Directory or IdentityAccess).** No new package or project, no client change, no UI string outside the e-mail texts, which were in the UX copy.
 > **Owner decisions (2026-12-30, on the plan — „the recommended option for D1 to D4“):** **D1 (a)** — the case gets the entry's card through one new read of `IEntryModeration` that returns it as an opaque object; Moderation never learns what a card holds. **D2 (a)** — the author's address is asked of IdentityAccess by contributor profile (`IAccountContact.FindEmailAddressOfProfileAsync`), which answers only the address. **D3 (a)** — 🔧 `Moderation:ContactAddress`, empty by default and validated as one address; whether the release check requires it stays with S9-22. **D4 (a)** — the author's withdrawal that closes reports as `withdrawnByAuthor`, and its e-mail to the reporters, are built with S9-13b; this task builds only the message type and reads its text. **After the first report (2026-12-30):** `versionPublishedAt` is added to the case (§5 P1 (a)), and the product page as the link of the „reinstated“ e-mail is confirmed (§5 P2). Written from S9-11, accepted on 2026-12-21: §10 T2, T3, the due parts of T4, and MOD-09 of T13; §11 A6 and the due part of A8.
@@ -22,6 +22,8 @@
 | F8 | Nothing lets a restricted entry get a new version yet: a republication of a restricted entry and its kept state are S9-13b | `restrictedNewVersion`, `hasNewVersion` and `versionSinceRestriction` are built and tested on rows a test stores; they show for real from S9-13b on |
 | F9 | The integration host's captured e-mails are shared by all tests of a class and were never cleared; the fake clock gives every row of a test the same instant | `ModerationTest` clears the capture before each test, and `WalkAsync` moves the clock a second before each action |
 
+**Merge of `main` (2026-12-30, after S9-14 / #631 was merged first).** S9-14 had taken `TESTING_v175.md` (V705 – V708), SPEC v3.5 and codebase §2.190 (§2.189 was S9-06's). This task's test changes are therefore **`TESTING_v176.md`, V709 – V717** (v175 is main's, v174 deleted as third-newest), its SPEC notes are **v3.6** and its codebase section is **§2.191**; `ARCHITECTURE_v154.md` (C242) stands — S9-14 wrote no ARCHITECTURE version. No code conflict: S9-14 changed the client, E2E and documents only. The earlier commits and the pull request's first description still name the old numbers.
+
 ## 2. Changes
 
 ### 2.1 Moderation
@@ -41,11 +43,11 @@
 
 ### 2.3 Tests
 
-Unit `Moderation/ModerationActionTests`, `ModerationSettingsTests`, `Email/EmailComposerTests`; architecture `Moderation/ModerationLogTests` (new), `EntryModerationApiTests`; integration `ContentModeration/ModerationDecisionEndpointTests` and `ModerationCaseEndpointTests` (new), `ModerationTest` (helpers), `Persistence/ModerationMigrationTests`, `Tenancy/PlatformRoleEndpointsTests`. What each proves: TESTING V705 – V713.
+Unit `Moderation/ModerationActionTests`, `ModerationSettingsTests`, `Email/EmailComposerTests`; architecture `Moderation/ModerationLogTests` (new), `EntryModerationApiTests`; integration `ContentModeration/ModerationDecisionEndpointTests` and `ModerationCaseEndpointTests` (new), `ModerationTest` (helpers), `Persistence/ModerationMigrationTests`, `Tenancy/PlatformRoleEndpointsTests`. What each proves: TESTING V709 – V717.
 
 ### 2.4 Documents
 
-`TESTING_v175.md` (v173 deleted), `ARCHITECTURE_v154.md` (v152 deleted), `SPEC_v3.md` v3.5 (as-built notes in §7.6, §8.34, §14.3), `TECHNICAL.md` (the setting; what a moderator does, the e-mails, the log), `docs/codebase/moderation.md` §2.189 with its rows in `README.md`, `summary.md`, `layout.md`, `SPRINT_09.md` (the row). `CLAUDE.md` unchanged (only S9-23 changes it in this sprint). No UX copy, Handoff or Figma mapping change.
+`TESTING_v176.md` (v174 deleted), `ARCHITECTURE_v154.md` (v152 deleted), `SPEC_v3.md` v3.6 (as-built notes in §7.6, §8.34, §14.3), `TECHNICAL.md` (the setting; what a moderator does, the e-mails, the log), `docs/codebase/moderation.md` §2.191 with its rows in `README.md`, `summary.md`, `layout.md`, `SPRINT_09.md` (the row). `CLAUDE.md` unchanged (only S9-23 changes it in this sprint). No UX copy, Handoff or Figma mapping change.
 
 ## 3. Self-review
 
@@ -75,7 +77,7 @@ Checklist of CLAUDE §6.7 and the skill `engineering:code-review`; sorted per CL
 | Architecture (`ProcureAccess.Tests.Architecture`) | 94 passed, 0 failed |
 | Integration (`ProcureAccess.Tests.Integration`, PostgreSQL 17) | the whole suite: 2056 passed, 0 failed (10 min 35 s). The schema test of the log in `ModerationMigrationTests` was added afterwards; its class (5) and `ModerationDecisionEndpointTests` (29) were run again and passed |
 | OPS-03 (no pending model changes, migrations apply to an empty database) | through the tests, green for `ModerationDbContext` with the declared trigger |
-| `node scripts/check-invariants.mjs` (reads `TESTING_v175.md`), `check-figma-links.mjs`, `check-i18n.mjs`, `check-icons.mjs`, `check-base-images.mjs`; `node --test scripts/*.test.mjs` | passed (220 self-tests). `check-api-notices.mjs` **not run** locally (it publishes the API; the shipped packages are unchanged) — CI stage 2 |
+| `node scripts/check-invariants.mjs` (reads `TESTING_v176.md`), `check-figma-links.mjs`, `check-i18n.mjs`, `check-icons.mjs`, `check-base-images.mjs`; `node --test scripts/*.test.mjs` | passed (220 self-tests). `check-api-notices.mjs` **not run** locally (it publishes the API; the shipped packages are unchanged) — CI stage 2 |
 | `reuse lint` | `reuse lint-file` (Docker) on the new files: compliant; the full `reuse lint` runs in CI |
 | Client (`ng test`, lint) | not run: no client file changed |
 | E2E (Playwright, axe) | **not run locally** — no screen changed, another session on the machine; left to CI |
@@ -86,9 +88,9 @@ Checklist of CLAUDE §6.7 and the skill `engineering:code-review`; sorted per CL
 
 | # | Point | Where it goes |
 |---|---|---|
-| P1 | **Decided by the owner on 2026-12-30, after the first report: (a) `versionPublishedAt`.** A report's version had a number but no day, while `moderation.case.reports.version` shows the day and a hidden entry's versions are readable nowhere else. Built in this pull request: `versionPublishedAt` beside `version` in `reports[]` and `log[]` (`ModeratedEntryCase.Versions` with `ModeratedVersion { Number, PublishedAt }`; SPEC v3.5-4). Still open: `moderation.case.reports.version.link` leads to S42 with `?fassung=`, which answers 404 for a hidden entry | S9-15a says what the link does for a restricted case |
-| P2 | **Confirmed by the owner on 2026-12-30:** the link of the „reinstated“ e-mail leads to the product page (`/produkte/{id}`); the UX copy names a target only for „restricted“ (S54). SPEC v3.5-5 | – |
-| P3 | **`authorNotified` is `true` when no e-mail is due** (`beginReview`, `keep`), and a reporter whose account is gone is skipped without making `reportersNotified` `false` — SPEC says `false` only for „could not be sent“ and „no author“. Recorded in SPEC v3.5-1 | S9-15b reads the two flags for its notice |
+| P1 | **Decided by the owner on 2026-12-30, after the first report: (a) `versionPublishedAt`.** A report's version had a number but no day, while `moderation.case.reports.version` shows the day and a hidden entry's versions are readable nowhere else. Built in this pull request: `versionPublishedAt` beside `version` in `reports[]` and `log[]` (`ModeratedEntryCase.Versions` with `ModeratedVersion { Number, PublishedAt }`; SPEC v3.6-4). Still open: `moderation.case.reports.version.link` leads to S42 with `?fassung=`, which answers 404 for a hidden entry | S9-15a says what the link does for a restricted case |
+| P2 | **Confirmed by the owner on 2026-12-30:** the link of the „reinstated“ e-mail leads to the product page (`/produkte/{id}`); the UX copy names a target only for „restricted“ (S54). SPEC v3.6-5 | – |
+| P3 | **`authorNotified` is `true` when no e-mail is due** (`beginReview`, `keep`), and a reporter whose account is gone is skipped without making `reportersNotified` `false` — SPEC says `false` only for „could not be sent“ and „no author“. Recorded in SPEC v3.6-1 | S9-15b reads the two flags for its notice |
 | P4 | **Deviation from the plan:** `ModeratedEntry.CurrentVersionPublishedAt` and `EntryTransition.From` are additions to the contract the plan did not list (F2, F7). Both are covered by the architecture test's member list | – |
 | P5 | **S9-13b:** the author's withdrawal and the account deletion close open reports as `WithdrawnByAuthor` and send `ModerationReportClosedEmail` (built and unit-tested here, sent by nobody yet); `ReporterUserId` and `ModeratorUserId` in the account deletion and the data export; the kept `Restricted` state of a republication, which makes `restrictedNewVersion` real (F8); the visibility duties; MOD-08 | S9-13b (its row names them) |
 | P6 | **S9-16:** `KeepStatement`, `RemoveStatement`, a log row that names a statement, the statement routes of §8.34, `statements` and `statement` in the case | S9-16 |

@@ -144,7 +144,8 @@
     },
     "error": {
       "retry": "Bitte versuchen Sie es noch einmal."
-    }
+    },
+    "counter": "{{current}} von {{max}} Zeichen"
   },
   "auth": {
     "confirm": {
@@ -1568,5 +1569,132 @@
       "invalidTarget": "„{{product}}“ lässt sich nicht in dieses Produkt zusammenführen."
     },
     "done": "Erledigt."
+  },
+  "moderation": {
+    "report": {
+      "title": "Eintrag melden",
+      "title.statement": "Stellungnahme melden",
+      "subject": "Sie melden den Eintrag von {{displayName}} zu {{product}} vom {{date}}.",
+      "subject.statement": "Sie melden die Stellungnahme von {{displayName}} zu {{product}} vom {{date}}.",
+      "intro": "Die Moderation von ProcureAccess prüft Ihre Meldung. Wer den Inhalt veröffentlicht hat, erfährt nicht, wer ihn gemeldet hat.",
+      "reason": "Grund der Meldung",
+      "reason.falseClaim": "Eine Tatsache ist falsch dargestellt",
+      "reason.rightsViolation": "Der Inhalt verletzt Rechte, zum Beispiel durch persönliche Daten, eine Beleidigung oder geschützte Inhalte",
+      "reason.missingConsent": "Der Inhalt wurde ohne die nötige Zustimmung veröffentlicht",
+      "reason.wrongProductOrSpam": "Falsches Produkt, doppelter Eintrag oder Werbung",
+      "reason.other": "Anderer Grund",
+      "description": "Beschreibung",
+      "description.hint": "Beschreiben Sie, was nicht stimmt und woran Sie das erkennen. Höchstens {{max}} Zeichen.",
+      "submit": "Meldung senden",
+      "sent.title": "Meldung gesendet",
+      "sent": "Ihre Meldung ist eingegangen. Sie erhalten eine E-Mail, sobald darüber entschieden wurde.",
+      "error": {
+        "title": "Meldung nicht gesendet"
+      },
+      "own": "Das ist Ihr eigener Beitrag. Sie können ihn unter „Beitragen“ zurückziehen.",
+      "exists": "Sie haben diesen Inhalt schon gemeldet. Ihre Meldung wird noch geprüft.",
+      "gone": "Dieser Inhalt ist nicht mehr im Produktverzeichnis.",
+      "rateLimited": "Sie haben heute schon viele Meldungen gesendet. Bitte versuchen Sie es morgen wieder."
+    },
+    "cases": {
+      "title": "Meldungen",
+      "open": {
+        "title": "Offene Fälle"
+      },
+      "empty": "Es gibt keine offenen Fälle.",
+      "item": "{{kind}} zu „{{product}}“ von {{displayName}}",
+      "item.reports": "{{count}} offene Meldungen, die erste vom {{date}}",
+      "item.reports.one": "1 offene Meldung vom {{date}}",
+      "item.reports.zero": "Keine offene Meldung",
+      "more": "Angezeigt werden {{shown}} von {{total}}."
+    },
+    "kind": {
+      "statement": "Stellungnahme"
+    },
+    "state": "Status: {{state}}",
+    "state.published": "Sichtbar",
+    "state.flagged": "Gemeldet",
+    "state.underReview": "In Prüfung",
+    "state.restricted": "Eingeschränkt",
+    "state.restrictedNewVersion": "Eingeschränkt, neue Fassung",
+    "state.withdrawn": "Zurückgezogen",
+    "state.removed": "Entfernt",
+    "restricted": {
+      "title": "Eingeschränkte Einträge",
+      "empty": "Es gibt keine eingeschränkten Einträge.",
+      "item": {
+        "meta": "eingeschränkt am {{date}}"
+      }
+    },
+    "case": {
+      "title": "{{kind}} zu „{{product}}“",
+      "back": "Zurück zu den Meldungen",
+      "content": {
+        "title": "Inhalt"
+      },
+      "newVersion": "Seit der Einschränkung gibt es eine neue Fassung vom {{date}}. Sie ist nicht öffentlich sichtbar.",
+      "reports": {
+        "title": "Meldungen",
+        "empty": "Zu diesem Inhalt gibt es keine Meldung.",
+        "item": "{{reason}} · gemeldet am {{date}}",
+        "version": "zur Fassung vom {{date}}",
+        "version.link": "Diese Fassung ansehen",
+        "closed": "erledigt"
+      },
+      "statements": {
+        "title": "Stellungnahmen zu diesem Eintrag"
+      },
+      "log": {
+        "title": "Bisherige Entscheidungen",
+        "empty": "Bisher wurde nichts entschieden.",
+        "item": "{{action}} am {{date}}",
+        "reason": "Begründung: {{reason}}"
+      },
+      "actions": {
+        "title": "Entscheidung"
+      },
+      "noActions": "Für diesen Inhalt ist keine Entscheidung mehr möglich.",
+      "decided": "Über diesen Fall wurde inzwischen entschieden, oder der Inhalt wurde zurückgezogen. Die Seite zeigt jetzt den aktuellen Stand.",
+      "done": "Entscheidung gespeichert.",
+      "notNotified": "Mindestens eine E-Mail zu dieser Entscheidung konnte nicht gesendet werden. Sie wird nicht wiederholt."
+    },
+    "log": {
+      "beginReview": "Prüfung begonnen",
+      "keep": "Sichtbar gelassen",
+      "restrict": "Eingeschränkt",
+      "withdraw": "Zurückgezogen",
+      "reinstate": "Wieder sichtbar gemacht",
+      "keepStatement": "Stellungnahme stehen gelassen",
+      "removeStatement": "Stellungnahme entfernt"
+    },
+    "action": {
+      "beginReview": "Prüfung beginnen",
+      "keep": "Sichtbar lassen",
+      "restrict": "Einschränken",
+      "withdraw": "Eintrag zurückziehen",
+      "reinstate": "Wieder sichtbar machen",
+      "keepStatement": "Stellungnahme stehen lassen",
+      "removeStatement": "Stellungnahme entfernen"
+    },
+    "decision": {
+      "title": {
+        "keep": "Eintrag sichtbar lassen",
+        "restrict": "Eintrag einschränken",
+        "withdraw": "Eintrag zurückziehen",
+        "reinstate": "Eintrag wieder sichtbar machen",
+        "keepStatement": "Stellungnahme stehen lassen",
+        "removeStatement": "Stellungnahme entfernen"
+      },
+      "reason": "Begründung",
+      "reason.hint.author": "Die Begründung wird gespeichert und per E-Mail an die Person gesendet, die den Inhalt veröffentlicht hat. Öffentlich wird sie nicht angezeigt.",
+      "reason.hint.internal": "Die Begründung wird nur gespeichert.",
+      "note": {
+        "restrict": "Der Eintrag ist danach nicht mehr öffentlich sichtbar. Sie können ihn später wieder sichtbar machen.",
+        "final": "Das lässt sich nicht rückgängig machen."
+      },
+      "error": {
+        "title": "Entscheidung nicht gespeichert"
+      }
+    }
   }
 }

@@ -15,6 +15,8 @@ import { SnackbarService } from '@app/core/services/snackbar.service';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 import { OrganizationRole } from '@app/features/organization/models/organization';
+import { AccountApiService } from '@app/features/identity/services/api/account-api.service';
+import { AuthService } from '@app/features/identity/services/auth.service';
 import { ProjectsApiService } from '@app/features/workspace/services/api/projects-api.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { ProjectSummary } from '@app/features/workspace/models/projects';
@@ -124,6 +126,8 @@ describe('ProductDetailPage (S41)', () => {
         { provide: ConfiguratorApiService, useValue: { list: listLists } },
         { provide: ProjectsApiService, useValue: { list: listProjects } },
         { provide: MatDialog, useValue: { open: openDialog } },
+        { provide: AccountApiService, useValue: { get: vi.fn().mockResolvedValue({ email: 'ada@example.test', emailConfirmed: true }) } },
+        { provide: AuthService, useValue: { showLogin: vi.fn() } },
         { provide: SnackbarService, useValue: { showError } },
         {
           provide: ProcureAccessStore,
@@ -558,6 +562,34 @@ describe('ProductDetailPage (S41)', () => {
 
       expect(showError).toHaveBeenCalled();
       expect(openDialog).not.toHaveBeenCalled();
+    });
+  });
+
+  it('offers „Eintrag melden“ on every experience-report card and nowhere else, also signed out (R-MOD-01)', async () => {
+    const reports = [experienceReport(), experienceReport({ id: 'r-2', contributor: { displayName: 'Lesewelt', kind: 'institution' } })];
+    const { fixture, container } = await openPage(page({ ...ENTRIES, experienceReports: reports }));
+    for (const toggle of screen.getAllByRole('button', { name: 'Details anzeigen' })) toggle.click();
+    await fixture.whenStable();
+
+    const buttons = screen.getAllByRole('button', { name: 'Eintrag melden' });
+    expect(buttons.map((button) => button.closest('pa-report-card') !== null)).toEqual([true, true]);
+    expect(container.querySelectorAll('pa-entry-card pa-report-action, pa-entry-row pa-report-action')).toHaveLength(0);
+    // The publisher line tells the buttons apart
+    const lines = buttons.map((button) => document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
+    expect(lines.some((line) => line.includes('Lesewelt'))).toBe(true);
+    expect(new Set(lines).size).toBe(2);
+    await expectNoAxeViolations();
+  });
+
+  it('opens S90 for the report of the card (R-MOD-02)', async () => {
+    const { fixture } = await openPage(page(), 'noOrganization');
+
+    screen.getByRole('button', { name: 'Eintrag melden' }).click();
+    await fixture.whenStable();
+
+    const { id, version, publishedAt, contributor } = experienceReport();
+    expect(openDialog.mock.calls[0]?.[1]).toMatchObject({
+      data: { kind: 'entry', id, version, publishedAt, displayName: contributor.displayName, product: 'BewerberPro' },
     });
   });
 });

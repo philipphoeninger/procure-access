@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// „Eintrag melden“ (Handoff §5.3 „Step 7: S90“): a text button in a row of its own at the end of
+// the entry; it touches 48 px and stands at the start of the row at every width.
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pa-space-sm);
+}
+
+.pa-report-action__notice {
+  align-self: stretch;
+}

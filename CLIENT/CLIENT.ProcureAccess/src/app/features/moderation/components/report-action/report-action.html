@@ -1,0 +1,15 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<button #action matButton type="button" class="pa-report-action__button" [attr.aria-describedby]="describedBy()" (click)="report()">
+  {{ label() | translate }}
+</button>
+@if (unconfirmed()) {
+  <!-- The gate of an unconfirmed address (SEC-10) instead of S90; focused when it appears -->
+  <div #confirmNotice class="pa-report-action__notice" tabindex="-1">
+    <pa-confirm-required-notice />
+  </div>
+}
