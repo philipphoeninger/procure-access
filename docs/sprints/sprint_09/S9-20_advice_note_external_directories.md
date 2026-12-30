@@ -49,7 +49,7 @@ Checklist of CLAUDE §6.7 (skill `engineering:code-review`) on the diff of `src/
 | # | Finding | Sorting |
 |---|---|---|
 | R1 | S84 lost the focus on closing (D1) | **Fixed**, with a component test and the E2E case |
-| R2 | „Produkt aus dem Verzeichnis übernehmen“ (S8-21b), opened from the same menu, loses the focus the same way on Escape | **Follow-up**, not in the row: P1 |
+| R2 | „Produkt aus dem Verzeichnis übernehmen“ (S8-21b), opened from the same menu, loses the focus the same way on Escape | **Follow-up**, not in the row: P1, issue #633 |
 | R3 | Both links go to addresses the repository sets; https or `mailto:` is checked at the start, Angular sanitises `href`, `noopener noreferrer` passes nothing on; neither the API nor the client requests an address | No finding |
 | R4 | A file such as `appsettings.<Environment>.json` that sets `ExternalDirectories` too would be merged entry by entry with the list, as .NET configuration does | **Won't fix:** the setting lives in one file by decision D1 |
 
@@ -74,6 +74,6 @@ Checklist of CLAUDE §6.7 (skill `engineering:code-review`) on the diff of `src/
 
 | # | Point | Proposal |
 |---|---|---|
-| P1 | „Produkt aus dem Verzeichnis übernehmen“ on S32 leaves the focus on `BODY` after Escape (R2; WCAG 2.4.3). It was so before this task | An issue; the fix is the same one line, `restoreFocus`, with a test. No issue opened yet |
+| P1 | „Produkt aus dem Verzeichnis übernehmen“ on S32 leaves the focus on `BODY` after Escape (R2; WCAG 2.4.3). It was so before this task | Issue #633 (opened 2026-12-30, owner's OK); the fix is the same one line, `restoreFocus`, with a test |
 | P2 | The advice address (SPEC O-44, WERTE.IT) and the directories (O-43, project team) are not named | Hidden until then |
 | P3 | A changed setting reaches an anonymous visitor after up to an hour (cache of `GET /api/v1/settings`) | Leave; named in `TECHNICAL.md` |
