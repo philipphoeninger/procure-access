@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   APP_SETTINGS,
+  checkAdvice,
   checkLegalPage,
   checkPublicAddress,
   checkRelease,
@@ -149,6 +150,27 @@ test('fails on an address that is not absolute https', () => {
   }
 });
 
+// The advice address of WERTE.IT (S9-20, SPEC R-ADV-01): empty is allowed, a placeholder is not.
+
+test('passes an advice address that is empty, missing, an https URL or a mailto: address', () => {
+  for (const value of [undefined, null, '', '  ', 'https://werte-it.de/beratung', 'mailto:beratung@werte-it.de']) {
+    assert.deepEqual(checkAdvice(value), [], String(value));
+  }
+});
+
+test('fails on an advice address with a domain reserved for placeholders', () => {
+  for (const value of ['https://beratung.example.invalid/', 'mailto:beratung@example.invalid', 'https://www.example.org', 'https://a.EXAMPLE.']) {
+    assert.match(checkAdvice(value)[0], /is a placeholder/, value);
+  }
+});
+
+test('fails on an advice address the API does not accept', () => {
+  for (const value of ['http://werte-it.de', 'beratung@werte-it.de', 'mailto:a@b.de?subject=x']) {
+    assert.match(checkAdvice(value)[0], /neither "mailto:<address>" nor an https URL/, value);
+  }
+  assert.match(checkAdvice(42)[0], /expected a string/);
+});
+
 test('reads the default from appsettings.json, and the repository default is refused', () => {
   const value = defaultBaseUrl(ROOT);
   assert.match(checkPublicAddress(value, value)[0], /is the default App:BaseUrl/);
@@ -201,6 +223,14 @@ test('the whole release fails on a missing or default public address alone, nami
   // The default comes from the root's appsettings.json, not from a copy in the script.
   const moved = { [APP_SETTINGS]: JSON.stringify({ App: { BaseUrl: PRODUCTION_ADDRESS } }) };
   assert.match(withRoot(moved, ready)[0][1], /is the default App:BaseUrl/);
+});
+
+test('the whole release fails on a placeholder advice address alone, naming appsettings.json', () => {
+  const settings = (advice) => ({
+    [APP_SETTINGS]: JSON.stringify({ App: { BaseUrl: DEFAULT_ADDRESS }, Contact: { Advice: advice } }),
+  });
+  assert.deepEqual(withRoot(settings('https://beratung.example.invalid'), ready).map(([name]) => name), [APP_SETTINGS]);
+  assert.deepEqual(withRoot(settings(''), ready), []);
 });
 
 test('the script exits with 1 on the repository and names every legal page that is a placeholder', () => {

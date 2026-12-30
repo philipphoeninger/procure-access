@@ -114,6 +114,10 @@ SPDX-License-Identifier: MIT
           <!-- „Merken“: the search of the directory in a dialog (R-CAN-01; owner decision S8-21 2 (a)) -->
           <button mat-menu-item type="button" (click)="addFromDirectory(project)">{{ 'projects.detail.addProduct.fromDirectory' | translate }}</button>
           <a mat-menu-item [routerLink]="newCandidatePath(project.id)">{{ 'projects.detail.addProduct.new' | translate }}</a>
+          <!-- S84, only with a configured directory (R-EXT-03) -->
+          @if (externalDirectories().length > 0) {
+            <button mat-menu-item type="button" (click)="openExternalDirectories()">{{ 'projects.detail.addProduct.external' | translate }}</button>
+          }
         </mat-menu>
       }
     </div>

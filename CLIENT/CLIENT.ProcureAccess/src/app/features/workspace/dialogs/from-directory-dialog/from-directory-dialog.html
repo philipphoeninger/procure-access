@@ -53,6 +53,9 @@ SPDX-License-Identifier: MIT
         }
       </ul>
     }
+    @if (answer.total === 0) {
+      <pa-advice-note textKey="projects.detail.noResults.werteit" />
+    }
     @if (answer.total > pageSize) {
       <mat-paginator
         class="pa-from-directory__paginator"

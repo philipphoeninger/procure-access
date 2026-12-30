@@ -8,7 +8,8 @@
 # nothing and pushes no image. Two jobs, each with its own result, so one run names every reason:
 #   - Release configuration: scripts/check-release-config.mjs refuses a 🔧 placeholder of the client's
 #     release environment (the O-6 suggestion channel on `.invalid`), a legal page that is still a
-#     placeholder, and a public address that is missing, the default of appsettings.json, an
+#     placeholder, a placeholder of the advice address (`Contact:Advice` of appsettings.json, S9-20;
+#     empty passes), and a public address that is missing, the default of appsettings.json, an
 #     example host or not https. Each reason is one error annotation of the run.
 #   - Production images: builds the four images a production host builds from this commit
 #     (`docker compose --profile backup build`: api, client, backup, watch).

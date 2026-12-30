@@ -11,9 +11,11 @@ import { of } from 'rxjs';
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { SnackbarService } from '@app/core/services/snackbar.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
+import { ExternalDirectory } from '@app/core/settings/app-settings';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { OrganizationRole } from '@app/features/organization/models/organization';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideAppSettings } from '@app/testing/provide-app-settings';
 import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
@@ -21,6 +23,7 @@ import { CatalogApiService } from '@app/features/configurator/services/api/catal
 import { ConfiguratorApiService } from '@app/features/configurator/services/api/configurator-api.service';
 
 import { AssignCriteriaListDialog } from '../../dialogs/assign-criteria-list-dialog/assign-criteria-list-dialog';
+import { ExternalDirectoriesDialog } from '../../dialogs/external-directories-dialog/external-directories-dialog';
 import { Project, ProjectCandidate } from '../../models/projects';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { ProjectCriteriaFacts, ProjectLoad, ProjectView } from './project-detail-load';
@@ -126,7 +129,15 @@ describe('ProjectDetailPage (S32)', () => {
       changed,
       stored,
       lists = () => Promise.resolve([]),
-    }: { role?: OrganizationRole; added?: number; changed?: unknown; stored?: Project; lists?: () => Promise<unknown> } = {},
+      externalDirectories = [],
+    }: {
+      role?: OrganizationRole;
+      added?: number;
+      changed?: unknown;
+      stored?: Project;
+      lists?: () => Promise<unknown>;
+      externalDirectories?: ExternalDirectory[];
+    } = {},
   ) {
     setPageTitleState = vi.fn();
     focusPageHeading = vi.fn();
@@ -149,6 +160,7 @@ describe('ProjectDetailPage (S32)', () => {
       providers: [
         provideTestTranslations(),
         provideServerTimeZone(),
+        provideAppSettings({ externalDirectories }),
         { provide: ProjectLoad, useValue: load },
         { provide: PageTitleStrategy, useValue: { setPageTitleState, focusPageHeading } },
         { provide: ProjectsApiService, useValue: { get: getProject } },
@@ -522,6 +534,22 @@ describe('ProjectDetailPage (S32)', () => {
       const items = within(menu).getAllByRole('menuitem');
       expect(items.map((item) => item.textContent?.trim())).toEqual(['Aus dem Produktverzeichnis übernehmen', 'Neu erfassen']);
       expect(items[1].getAttribute('href')).toBe('/projekte/p-1/produkte/neu');
+    });
+
+    it('offers „In anderen Verzeichnissen suchen“ as the third item only with a configured directory, and opens S84 (R-EXT-02, R-EXT-03)', async () => {
+      await openPage(withList(), { externalDirectories: [{ name: 'Verzeichnis A', url: 'https://a.example/', description: null }] });
+
+      screen.getByRole('button', { name: 'Produkt hinzufügen' }).click();
+      const items = within(await screen.findByRole('menu')).getAllByRole('menuitem');
+      expect(items.map((item) => item.textContent?.trim())).toEqual([
+        'Aus dem Produktverzeichnis übernehmen',
+        'Neu erfassen',
+        'In anderen Verzeichnissen suchen',
+      ]);
+      items[2].click();
+
+      expect(openDialog).toHaveBeenCalledWith(ExternalDirectoriesDialog, expect.objectContaining({ restoreFocus: '.pa-project__add' }));
+      expect(document.querySelector('.pa-project__add')).toBe(screen.getByRole('button', { name: 'Produkt hinzufügen', hidden: true }));
     });
 
     describe('„Aus dem Produktverzeichnis übernehmen“ (R-CAN-01, S8-21b)', () => {

@@ -120,7 +120,7 @@ node scripts/check-i18n.mjs               # CI stage 1: the client de.json (AREA
 node scripts/check-i18n.mjs --write       # copy new or changed UX copy texts of those areas into the three files, then check
 node --test scripts/check-i18n.test.mjs   # self-test of the i18n check (CI stage 1)
 node --test scripts/check-invariants.test.mjs   # self-test of the invariant gate (CI stage 1; the gate itself runs in stage 7)
-node scripts/check-release-config.mjs https://<public address>   # before a production release (workflow release-check.yml, TECHNICAL §4.2): fails while a 🔧 placeholder (criteria-suggestion channel, O-6) is set in environment.prod.ts, a legal page is a placeholder, or the address is missing, the default App:BaseUrl, an example host or not https
+node scripts/check-release-config.mjs https://<public address>   # before a production release (workflow release-check.yml, TECHNICAL §4.2): fails while a 🔧 placeholder (criteria-suggestion channel, O-6) is set in environment.prod.ts, a legal page is a placeholder, Contact:Advice of appsettings.json is on a reserved domain (empty passes), or the address is missing, the default App:BaseUrl, an example host or not https
 node --test scripts/check-release-config.test.mjs   # self-test of the release check (CI stage 1)
 node scripts/check-icons.mjs              # CI stage 1: the icon list matches the icons the client uses, and the font subset matches the list and the pinned package
 node --test scripts/check-icons.test.mjs  # self-test of the icon check (CI stage 1)

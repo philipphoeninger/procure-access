@@ -26,6 +26,7 @@ import {
 } from '@app/features/directory/models/directory';
 import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 import { ConfirmRequiredNotice } from '@app/features/identity/components/confirm-required-notice/confirm-required-notice';
+import { AdviceNote } from '@app/shared/components/advice-note/advice-note';
 import { Notice } from '@app/shared/components/notice/notice';
 import { TranslatedPaginatorIntl } from '@app/shared/paginator/translated-paginator-intl';
 import { pluralKey, TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
@@ -54,7 +55,8 @@ interface Search {
  *
  * - The search field `directory.search` (first focus) searches the directory as S40 does: 300 ms
  *   after the last keystroke, Enter at once; an empty field shows nothing. The count line
- *   `directory.results` („Kein Produkt gefunden.“ for none) is shown and announced (throttled).
+ *   `directory.results` („Kein Produkt gefunden.“ for none) is shown and announced (throttled); for
+ *   none `pa-advice-note` follows while the advice address is configured (R-ADV-01, S9-20).
  * - The results of S40's order, 20 per page: each its name, `candidate.vendorLine` and the button
  *   „„{{product}}“ übernehmen“ — facts only, no count of entries (SIG-01). More than one page adds
  *   `mat-paginator` with the labels of S40 (`common.paginator.*`).
@@ -74,6 +76,7 @@ interface Search {
 @Component({
   selector: 'pa-from-directory-dialog',
   imports: [
+    AdviceNote,
     ConfirmRequiredNotice,
     MatButtonModule,
     MatDialogModule,
