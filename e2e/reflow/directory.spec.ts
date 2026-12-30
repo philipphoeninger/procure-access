@@ -3,16 +3,20 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test } from '@playwright/test';
+import { registerConfirmedAccount } from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
 import { EMPTY_SEARCH_TERM, OFFICE_PRODUCT } from '../support/directory';
+import { settled } from '../support/keyboard';
 import { ZOOM_400, expectReflow } from '../support/reflow';
+import { signInThroughApi } from '../support/session';
 import { routeExternalLinks } from '../support/settings';
 
 /**
  * Reflow of the directory (A11Y-09, A11Y-01, A11Y-08; the rule and the helpers in
  * `../support/reflow.ts`): the directory search S40 with its open disclosure, results and paginator
  * since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list
- * per criterion since S7-29; the empty state of S40 with the advice note since S9-20.
+ * per criterion since S7-29; the dialog S90 „Eintrag melden“ with its errors, its counter and its
+ * confirmation since S9-14; the empty state of S40 with the advice note since S9-20.
  */
 test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom', () => {
   test.beforeEach(async ({ page }) => {
@@ -90,5 +94,48 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await section.getByRole('button', { name: 'Was bedeuten die Bewertungsstufen?' }).click();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S42 with the open legend at 320 px');
+  });
+
+  test('S90 „Eintrag melden“ with its errors, its counter and its confirmation needs no horizontal scrolling', async ({ page }, testInfo) => {
+    // An account of its own: it sends a report, one per user and entry
+    const address = `reflow-s90-${testInfo.project.name}-${Date.now()}@example.invalid`;
+    const password = 'e2e-Passwort-lang-genug';
+    await registerConfirmedAccount(page.request, address, password);
+    await signInThroughApi(page, address, password);
+    await page.goto(`/produkte?q=${encodeURIComponent(OFFICE_PRODUCT.name)}`);
+    await page
+      .getByRole('main')
+      .getByRole('listitem')
+      .filter({ hasText: OFFICE_PRODUCT.vendor })
+      .getByRole('link', { name: OFFICE_PRODUCT.name, exact: true })
+      .first()
+      .click();
+    await page.locator('pa-report-card').first().getByRole('button', { name: 'Eintrag melden' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Eintrag melden' });
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused();
+    await expectReflow(page);
+    // Each reason is a line of at least 48 px (Handoff §5.3 „Step 7: S90“)
+    for (const option of await dialog.locator('mat-radio-button').all()) {
+      expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+
+    // The errors with the summary, then a long description with its counter
+    await expect(dialog.locator('mat-form-field.mat-form-field-animations-enabled')).toHaveCount(1);
+    await dialog.getByRole('button', { name: 'Meldung senden' }).click();
+    await expect(dialog.getByRole('link', { name: /Bitte wählen Sie eine Option\./ })).toBeVisible();
+    await settled(dialog);
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S90 with errors at 320 px');
+    await dialog.getByRole('radio', { name: 'Anderer Grund' }).click();
+    await dialog.getByRole('textbox', { name: 'Beschreibung' }).fill('Falsch. '.repeat(240));
+    await expect(dialog.getByText('1919 von 2000 Zeichen')).toBeVisible();
+    await expectReflow(page);
+
+    await dialog.getByRole('button', { name: 'Meldung senden' }).click();
+    const sent = page.getByRole('dialog', { name: 'Meldung gesendet' });
+    await expect(sent.getByRole('heading', { level: 2 })).toBeFocused();
+    await settled(sent);
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S90 sent at 320 px');
   });
 });

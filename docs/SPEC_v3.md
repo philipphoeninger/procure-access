@@ -1,6 +1,6 @@
 # ProcureAccess — Feature Specification
 
-> **Status:** v3.5 (2026-12-30; v3.4 of 2026-12-22, v3.3 of 2026-12-22, v3.2 of 2026-12-21, v3.1 and v3.0 of 2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
+> **Status:** v3.6 (2026-12-30; v3.5 of 2026-12-30, v3.4 and v3.3 of 2026-12-22, v3.2 of 2026-12-21, v3.1 and v3.0 of 2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
 > **Combines** (the inputs of v1; the current versions are in the line „Current versions“ below):
 > - `prd_procureaccess_werteit_v5.md` — product scope, personas, P0/P1/P2 (authoritative for *what* and *why*)
 > - `ARCHITECTURE_v10.md` — modules, flows A–E, domain model, API (authoritative for *how it is built*)
@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v3.5):** `ARCHITECTURE_v154.md`, `TESTING_v175.md`, `ux_copy_procureaccess_v69.md`, `design_handoff_procureaccess_v1.md` (1.70), `figma_code_mapping_procureaccess_v1.md` (1.50), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
+> **Current versions of the related documents (v3.6):** `ARCHITECTURE_v154.md`, `TESTING_v176.md`, `ux_copy_procureaccess_v70.md`, `design_handoff_procureaccess_v1.md` (1.72), `figma_code_mapping_procureaccess_v1.md` (1.51), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -41,15 +41,24 @@ The change tables of v2.1 – v2.110 are **not** carried over (owner decision O-
 
 A new version is due when the bundled legal review returns results (O-4), when a migration step forces a deviation from an acceptance criterion, or when the owner changes a decision. Clarifications that do not change behaviour are recorded as „v3.x“ in a change table of this file, as v2.x was.
 
-#### Changes in v3.5 (2026-12-30)
+#### Changes in v3.6 (2026-12-30)
 
 Source: sprint 09 task S9-20 (`docs/sprints/sprint_09/S9-20_advice_note_external_directories.md`), owner decisions of 2026-12-30: O-S9-10 „not yet“, S9-20 D1 and D2. FA-21 as built; no requirement is withdrawn.
 
 | # | Change | Driver |
 |---|---|---|
-| v3.5-1 | R-EXT-01, §8.39: the **description** of an external directory is optional (`null` in the answer); name and `https://` address stay required | owner, 2026-12-30 (D2) |
-| v3.5-2 | §8.39: both settings live in `appsettings.json`, one value for every deployment, so the release check reads what ships; `mailto:` names one address, without a subject or other parameters | owner, 2026-12-30 (D1); S9-20 |
-| v3.5-3 | §13: O-43 and O-44 stay open („not yet“); both features are built and hidden | owner, 2026-12-30 (O-S9-10) |
+| v3.6-1 | R-EXT-01, §8.39: the **description** of an external directory is optional (`null` in the answer); name and `https://` address stay required | owner, 2026-12-30 (D2) |
+| v3.6-2 | §8.39: both settings live in `appsettings.json`, one value for every deployment, so the release check reads what ships; `mailto:` names one address, without a subject or other parameters | owner, 2026-12-30 (D1); S9-20 |
+| v3.6-3 | §13: O-43 and O-44 stay open („not yet“); both features are built and hidden | owner, 2026-12-30 (O-S9-10) |
+
+#### Changes in v3.5 (2026-12-30)
+
+Source: sprint 09 task S9-14 (`docs/sprints/sprint_09/S9-14_report_dialog.md`), owner decisions D1 (a) and D2 (a) of 2026-12-30 on its plan. S90 for an entry as built; no requirement changes.
+
+| # | Change | Driver |
+|---|---|---|
+| v3.5-1 | R-MOD-01: the address is checked **when the action is chosen** (`GET /api/v1/account`, after the sign-in where one was needed): `auth.confirm.required` with its resend button stands at the action, focused, and S90 does not open. A 403 `email-unconfirmed` on sending shows the same notice in S90, with the input kept | owner, D2 (a) |
+| v3.5-2 | R-MOD-02, §7.2: the counter's text is the shared `common.counter` „{{current}} von {{max}} Zeichen“ (UX copy U274), from 1 800 characters; it counts the trimmed text, as the limit does. S51 and S50 have no counter yet | owner, D1 (a) |
 
 #### Changes in v3.4 (2026-12-22)
 
@@ -641,8 +650,8 @@ Nothing leaves `Withdrawn` (`ARCH` C55); no other transition exists, and each is
 
 | ID | Prio | Requirement | Acceptance criteria |
 |---|---|---|---|
-| R-MOD-01 | P1 | **Where a report starts** (SD27; A2, A3): „Eintrag melden“ on S42 — for the version shown, also an earlier one — and on every experience-report card of S41; „Stellungnahme melden“ at every counter-statement (R-CST-04). Not on a collapsed entry row, not on S40, not at a display name (O-37) | ☐ the action is a text button below the entry's content, shown to everyone, also anonymously ☐ anonymous: S01 opens first and S90 afterwards (as `directory.product.compare.login` leads to S01) ☐ a signed-in user whose address is not confirmed gets `auth.confirm.required` instead of S90 (SEC-10) ☐ nothing on the page says whether an entry was reported before |
-| R-MOD-02 | P1 | **Dialog S90 „Eintrag melden“** (S13 dialog rules): names what is reported (product, publisher's display name, date of the version; for a statement its author's display name and date), one reason as radio buttons, a description, „Meldung senden“ and „Abbrechen“ (`moderation.report.*`) | ☐ reason required: the five values of §8.33 in this order — false factual claim; violates someone's rights; published without the required consent; wrong product, duplicate or advertising; other ⚖️ (whether the list is complete) ☐ description required, ≤ 2 000 (§7.2), counter from 1 800, announced only on blur ☐ a text that says who learns what: the report is checked, the author is not told who reported (`moderation.report.intro`) ☐ validation on submit with the error summary (§7.1) ☐ after 201 the dialog shows `moderation.report.sent` with the heading focused and one button „Schließen“; closing returns the focus to the action ☐ no deadline is promised ⚖️ ☐ 409 `own-content` → `moderation.report.own`; 409 `report-exists` → `moderation.report.exists`; 429 → `moderation.report.rateLimited`; 404 → `moderation.report.gone`; each in the dialog's error notice |
+| R-MOD-01 | P1 | **Where a report starts** (SD27; A2, A3): „Eintrag melden“ on S42 — for the version shown, also an earlier one — and on every experience-report card of S41; „Stellungnahme melden“ at every counter-statement (R-CST-04). Not on a collapsed entry row, not on S40, not at a display name (O-37) | ☐ the action is a text button below the entry's content, shown to everyone, also anonymously ☐ anonymous: S01 opens first and S90 afterwards (as `directory.product.compare.login` leads to S01) ☐ a signed-in user whose address is not confirmed gets `auth.confirm.required` instead of S90 (SEC-10), at the action (v3.5) ☐ nothing on the page says whether an entry was reported before |
+| R-MOD-02 | P1 | **Dialog S90 „Eintrag melden“** (S13 dialog rules): names what is reported (product, publisher's display name, date of the version; for a statement its author's display name and date), one reason as radio buttons, a description, „Meldung senden“ and „Abbrechen“ (`moderation.report.*`) | ☐ reason required: the five values of §8.33 in this order — false factual claim; violates someone's rights; published without the required consent; wrong product, duplicate or advertising; other ⚖️ (whether the list is complete) ☐ description required, ≤ 2 000 (§7.2), counter from 1 800 (`common.counter`, v3.5), announced only on blur ☐ a text that says who learns what: the report is checked, the author is not told who reported (`moderation.report.intro`) ☐ validation on submit with the error summary (§7.1) ☐ after 201 the dialog shows `moderation.report.sent` with the heading focused and one button „Schließen“; closing returns the focus to the action ☐ no deadline is promised ⚖️ ☐ 409 `own-content` → `moderation.report.own`; 409 `report-exists` → `moderation.report.exists`; 429 → `moderation.report.rateLimited`; 404 → `moderation.report.gone`; each in the dialog's error notice |
 | R-MOD-03 | P1 | **What the server does with a report** (§8.33) | MOD-01, MOD-06, ARC-04, API-05, SEC-10 · **Given** a visible entry in `Published` **When** a signed-in user with a confirmed address who is not its author reports it **Then** a `ContentReport` is stored with the entry, the version shown, the reporter, the reason, the description and the time, and the entry is `Flagged` in the same transaction · **Given** an entry that is `Flagged` or `UnderReview` **When** another user reports it **Then** the report is stored and the state does not change · ☐ at most one open report per user and item (409 `report-exists`); after it is closed the user may report the item again ☐ an item of one of the caller's own contributor profiles: 409 `own-content` ☐ a hidden or unknown item: 404, the same answer ☐ 10 reports per day per user 🔧 (§7.3) ☐ the Moderation module changes the entry's state only through the designated API of the Directory (ARC-04) and never its content |
 | R-MOD-04 | P1 | **A report alone changes nothing anybody sees** (SD28; B9, B10) | ☐ no public answer has a field for `Flagged` or `UnderReview`: §8.14 – §8.16 answer a reported entry as before (`DirectoryReadContractTests`) ☐ §8.28 reads `published` for both, and S34's card stays as it is ☐ no e-mail to the author ⚖️ (whether the author must be heard before a restriction: O-4) ☐ counts, filters, comparison and „Merken“ are unchanged |
 | R-MOD-05 | P1 | **The moderator learns of a new case** (SD29; C21) by one e-mail `email.moderation.newCase.*` to 🔧 `Moderation:NotificationAddress` | ☐ sent when an item gets its **first** open report (an entry becomes `Flagged`; a statement gets a report while it has no open one), not for further reports ☐ it names the kind of item, the product and the link to S83 — no reason, no description, nothing of the reporter ☐ an empty setting sends nothing; the queue S82 is then the only signal ☐ a failed send (§7.6) is logged and changes nothing for the reporter: the report is stored and the answer is 201 |
@@ -714,7 +723,7 @@ PRD §9 P1 „Verweis auf WERTE.IT-Beratung“, „Verlinkung externer Produktve
 | ID | Prio | Requirement | Acceptance criteria |
 |---|---|---|---|
 | R-ADV-01 | P1 | **Advice note** (G1, G2): `directory.empty.werteit` below the empty state of S40, and `projects.detail.noResults.werteit` below the empty result of S32's dialog „Produkt aus dem Verzeichnis übernehmen“, each with one link (`.link`) to 🔧 `Contact:Advice` | ☐ the address is an `https://` address or `mailto:`, served by `GET /api/v1/settings` (§8.39) — one client image for every environment ☐ while the setting is empty the note is not shown at all ☐ the release check fails for the placeholder value, as R-SUG-01; an empty value passes ☐ an `https://` link opens in a new tab with `common.newTab` ☐ the note is not shown with results, and not on S32 without products |
-| R-EXT-01 | P1 | **List of external product directories** (G3): 🔧 `ExternalDirectories` — up to 20 entries of name (≤ 120), `https://` address (≤ 2 048) and optional one-line description (≤ 300; v3.5), checked at start-up, served by §8.39 | ☐ an invalid entry stops the start ☐ the API and the client never request these addresses themselves (no third-party request, `CLAUDE.md` §8) |
+| R-EXT-01 | P1 | **List of external product directories** (G3): 🔧 `ExternalDirectories` — up to 20 entries of name (≤ 120), `https://` address (≤ 2 048) and optional one-line description (≤ 300; v3.6), checked at start-up, served by §8.39 | ☐ an invalid entry stops the start ☐ the API and the client never request these addresses themselves (no third-party request, `CLAUDE.md` §8) |
 | R-EXT-02 | P1 | **Dialog S84 „In anderen Verzeichnissen suchen“**: a third item of S32's menu „Produkt hinzufügen“ (`projects.detail.addProduct.external`) opens a dialog (S13 rules) with `projects.detail.external.note` — these directories are not part of ProcureAccess and their statements are not checked — and the list: name as a link, description | ☐ links open in a new tab with `common.newTab` and `rel="noopener noreferrer"`; nothing of the project is passed on ☐ only for Editors and Owners, like the menu ☐ one button „Schließen“ |
 | R-EXT-03 | P1 | **Hidden while empty** | ☐ with an empty list the menu item does not exist ☐ which directories the list names is the project team's decision (O-43) |
 
@@ -1703,10 +1712,10 @@ R-ADV-01, R-EXT-01 – R-EXT-03. `GET /api/v1/settings` (§8.17) gains two membe
 { "timeZone": "Europe/Berlin",
   "adviceUrl": null,                                   // 🔧 Contact:Advice: "https://…" or "mailto:…"; null while empty
   "externalDirectories": [                             // 🔧 ExternalDirectories; empty array while none is configured
-    { "name": "…", "url": "https://…", "description": "…" } ] }   // description: null without one (v3.5)
+    { "name": "…", "url": "https://…", "description": "…" } ] }   // description: null without one (v3.6)
 ```
 
-- Both are checked at start-up: an address that is neither `https://` nor — for the advice — `mailto:`, a missing name, a text over its limit (§7.2) or more than 20 directories stop the start. The release check refuses a placeholder value of `Contact:Advice`; empty is allowed (O-S9-10). *(v3.5)* Both are set in `appsettings.json`, the same for every deployment; `mailto:` is followed by one address and nothing else.
+- Both are checked at start-up: an address that is neither `https://` nor — for the advice — `mailto:`, a missing name, a text over its limit (§7.2) or more than 20 directories stop the start. The release check refuses a placeholder value of `Contact:Advice`; empty is allowed (O-S9-10). *(v3.6)* Both are set in `appsettings.json`, the same for every deployment; `mailto:` is followed by one address and nothing else.
 - The client shows the advice note and the menu item of S84 only with a value. Neither the API nor the client requests one of the addresses.
 
 ---
@@ -1826,8 +1835,8 @@ Legal pages (R-SHL-07), the dark theme release check (R-SET-03, O-S5) and the ac
 | O-40 | A restriction can be left behind: the author withdraws the restricted entry and publishes the same statement as a new entry, which is public until it is reported again (R-MOD-10, §8.21). Accept it, or keep a new entry of the same profile for the same product out of the public reads while an earlier one was restricted | before the pilot opens reporting | Owner | v3.0 (S9-11) |
 | O-41 | Does a moderator see the consent record of a test result of the vendor side on S83 (R-MOD-08; PRV-08 says no today, `ARCH §4.6` keeps the record „for disputes and moderation“)? | Legal review (O-4) | Owner | v3.0 (S9-11, N6) |
 | O-42 | More than one moderator: a deputy, and whether a moderator may then still decide a case about an item of their own (R-MOD-06) | — (only with a second moderator) | Owner | v3.0 (S9-11, C19) |
-| O-43 | Which external product directories the list names (R-EXT-01); the menu item stays hidden until then *(v3.5: built, „not yet“)* | — | Project team | v3.0 (O-S9-10) |
-| O-44 | The address of the WERTE.IT advice (`Contact:Advice`, R-ADV-01); the note stays hidden until then *(v3.5: built, „not yet“)* | — | WERTE.IT | v3.0 (O-S9-10) |
+| O-43 | Which external product directories the list names (R-EXT-01); the menu item stays hidden until then *(v3.6: built, „not yet“)* | — | Project team | v3.0 (O-S9-10) |
+| O-44 | The address of the WERTE.IT advice (`Contact:Advice`, R-ADV-01); the note stays hidden until then *(v3.6: built, „not yet“)* | — | WERTE.IT | v3.0 (O-S9-10) |
 | O-45 | The mailbox that gets „new case“ (`Moderation:NotificationAddress`) and the contact address a decision names (`Moderation:ContactAddress`), and who reads them | production release with step 7 | Owner / WERTE.IT | v3.0 (S9-11) |
 
 Closed by this spec: O-8 (§8.1), O-15 (SD7), H3 (SD11), H6 (SD9), UX-O8 (SD7).

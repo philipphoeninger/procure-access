@@ -1,0 +1,79 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<!-- One heading for the form and the confirmation: it names the dialog and takes the focus after the send -->
+<h2 mat-dialog-title #title tabindex="-1">{{ (sent() ? 'moderation.report.sent.title' : texts.title) | translate }}</h2>
+
+@if (sent()) {
+  <mat-dialog-content class="pa-report-dialog__content">
+    <p class="pa-report-dialog__text">{{ 'moderation.report.sent' | translate }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions class="pa-report-dialog__actions">
+    <button matButton="filled" type="button" (click)="close()">{{ 'common.actions.close' | translate }}</button>
+  </mat-dialog-actions>
+} @else {
+  <form class="pa-report-dialog" novalidate (submit)="submit($event)">
+    <mat-dialog-content class="pa-report-dialog__content">
+      <p class="pa-report-dialog__text">{{ texts.subject | translate: subject }}</p>
+      <p class="pa-report-dialog__text">{{ 'moderation.report.intro' | translate }}</p>
+      <p class="pa-report-dialog__required">{{ 'common.requiredNote' | translate }}</p>
+      @if (summary().length > 0) {
+        <!-- Only with lines: an empty one would add a gap -->
+        <pa-error-summary [items]="summary()" />
+      }
+
+      <fieldset class="pa-report-dialog__reasons">
+        <legend class="pa-report-dialog__legend">{{ 'moderation.report.reason' | translate }}</legend>
+        <mat-radio-group class="pa-report-dialog__options" name="reason" required [formControl]="reason"
+          [attr.aria-describedby]="reasonMessage() ? ids.reasonError : null">
+          @for (option of reasons; track option) {
+            <mat-radio-button [id]="reasonId(option)" [value]="option">{{ 'moderation.report.reason.' + option | translate }}</mat-radio-button>
+          }
+        </mat-radio-group>
+        @if (reasonMessage(); as message) {
+          <p class="pa-report-dialog__error" [id]="ids.reasonError">{{ message.key | translate: message.params }}</p>
+        }
+      </fieldset>
+
+      <!-- The hint is long: the field grows with it -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'moderation.report.description' | translate }}</mat-label>
+        <textarea matInput [id]="ids.description" name="description" rows="4" required [formControl]="description"
+          [errorStateMatcher]="errorState" (blur)="descriptionLeft()"></textarea>
+        <mat-hint>{{ 'moderation.report.description.hint' | translate: { max: maxLength } }}</mat-hint>
+        @if (counter(); as numbers) {
+          <mat-hint align="end">{{ 'common.counter' | translate: numbers }}</mat-hint>
+        }
+        @if (descriptionMessage(); as message) {
+          <mat-error>{{ message.key | translate: message.params }}</mat-error>
+        }
+      </mat-form-field>
+
+      @if (unconfirmed()) {
+        <!-- The gate refused the unconfirmed address (SEC-10); focused when it appears -->
+        <div #confirmNotice tabindex="-1">
+          <pa-confirm-required-notice />
+        </div>
+      }
+      @if (error(); as error) {
+        <pa-notice kind="error" live="assertive" [title]="'moderation.report.error.title' | translate">
+          <p>{{ error | translate }}</p>
+        </pa-notice>
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions class="pa-report-dialog__actions">
+      <button matButton type="button" (click)="close()">{{ 'common.actions.cancel' | translate }}</button>
+      <!-- While sending: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
+      <button matButton="filled" type="submit" [attr.aria-disabled]="busy() ? 'true' : null">
+        @if (busy()) {
+          <mat-progress-spinner class="pa-report-dialog__spinner" mode="indeterminate" diameter="20" aria-hidden="true" />
+        }
+        {{ 'moderation.report.submit' | translate }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+}
