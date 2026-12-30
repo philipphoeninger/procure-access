@@ -110,5 +110,7 @@ test.describe('„Merken“ from S41 and S32', () => {
     await expectNoAxeViolations(page, testInfo, 's32-from-directory-duplicate');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    // The menu item that opened it is gone: the focus is back on the menu button (#633)
+    await expect(main(page).getByRole('button', { name: 'Produkt hinzufügen' })).toBeFocused();
   });
 });
