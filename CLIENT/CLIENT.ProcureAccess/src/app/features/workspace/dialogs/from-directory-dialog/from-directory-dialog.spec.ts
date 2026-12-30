@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { fireEvent } from '@testing-library/dom';
@@ -46,19 +46,29 @@ function answer(items: DirectoryProductSummary[], total = items.length, page = 1
   return { total, page, pageSize: 20, items };
 }
 
-/** S32's menu item, as far as the dialog needs it: opens the dialog and keeps what it closes with. */
+/**
+ * S32's menu button and item, as far as the dialog needs them: the item opens the dialog, takes itself
+ * away as a menu does, and keeps what the dialog closes with.
+ */
 @Component({
-  template: '<button type="button" (click)="open()">open</button>',
+  template: `
+    <button type="button" class="menu-button">Menü</button>
+    @if (menuOpen()) {
+      <button type="button" (click)="open()">open</button>
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Host {
   private readonly dialog = inject(MatDialog);
+  protected readonly menuOpen = signal(true);
   result: FromDirectoryResult | undefined | 'open' = 'open';
 
   open(): void {
-    FromDirectoryDialog.open(this.dialog, TEST_PROJECT)
+    FromDirectoryDialog.open(this.dialog, TEST_PROJECT, '.menu-button')
       .afterClosed()
       .subscribe((result) => (this.result = result));
+    this.menuOpen.set(false);
   }
 }
 
@@ -87,7 +97,9 @@ describe('dialog „Produkt aus dem Verzeichnis übernehmen“ of S32 (R-CAN-01,
       ],
     });
     const fixture = rendered.fixture;
-    screen.getByRole('button', { name: 'open' }).click();
+    const item = screen.getByRole('button', { name: 'open' });
+    item.focus();
+    item.click();
     await settle(fixture);
     return { fixture, host: fixture.componentInstance, dialog: screen.getByRole('dialog') };
   }
@@ -194,6 +206,21 @@ describe('dialog „Produkt aus dem Verzeichnis übernehmen“ of S32 (R-CAN-01,
     expect(addFromDirectory).toHaveBeenCalledWith(TEST_PROJECT.id, 'prod-2');
     expect(host.result).toEqual({ kind: 'added', candidate: { ...TEST_CANDIDATE, id: 'c-new' } });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([
+    ['Escape', (dialog: HTMLElement) => fireEvent.keyDown(dialog, { key: 'Escape', keyCode: 27 })],
+    ['„Abbrechen“', (dialog: HTMLElement) => within(dialog).getByRole('button', { name: 'Abbrechen' }).click()],
+  ])('INV:A11Y-01 closing it with %s returns the focus to the menu button (#633)', async (_, close) => {
+    const { fixture, host, dialog } = await openDialog();
+
+    close(dialog);
+    await settle(fixture);
+
+    // Nothing to act on: undefined after Escape, '' after `mat-dialog-close`
+    expect(host.result).toBeFalsy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menü' }));
   });
 
   it('while sending, every „übernehmen“ is aria-disabled and a second click sends nothing', async () => {

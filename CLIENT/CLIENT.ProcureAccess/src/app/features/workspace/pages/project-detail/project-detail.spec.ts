@@ -539,7 +539,7 @@ describe('ProjectDetailPage (S32)', () => {
       it('opens the dialog for the project and then S34 of the new candidate', async () => {
         const { fixture } = await chooseFromDirectory({ kind: 'added', candidate: { id: 'c-new' } });
 
-        expect(openDialog).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: WITH_LIST, autoFocus: 'input' }));
+        expect(openDialog).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: WITH_LIST, autoFocus: 'input', restoreFocus: '.pa-project__add' }));
         expect(fixture.debugElement.injector.get(Router).url).toBe('/projekte/p-1/produkte/c-new');
       });
 

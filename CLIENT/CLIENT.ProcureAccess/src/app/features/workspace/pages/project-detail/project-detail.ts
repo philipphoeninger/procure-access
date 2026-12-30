@@ -209,7 +209,7 @@ export class ProjectDetailPage {
    * its S34; a project archived meanwhile is read again and the note announced.
    */
   protected addFromDirectory(project: Project): void {
-    FromDirectoryDialog.open(this.dialog, project)
+    FromDirectoryDialog.open(this.dialog, project, '.pa-project__add')
       .afterClosed()
       .subscribe((result) => {
         if (result?.kind === 'added') void this.router.navigateByUrl(candidatePath(project.id, result.candidate.id));

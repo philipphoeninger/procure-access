@@ -92,9 +92,19 @@ interface Search {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FromDirectoryDialog {
-  /** Opens the dialog for `project`; the first focus is the search field. */
-  static open(dialog: MatDialog, project: Project): MatDialogRef<FromDirectoryDialog, FromDirectoryResult> {
-    return dialog.open(FromDirectoryDialog, { data: project, autoFocus: 'input', panelClass: 'pa-dialog', maxWidth: '100vw' });
+  /**
+   * Opens the dialog for `project`; the first focus is the search field. `opener`: the selector of the
+   * element that gets the focus back — the menu button. The menu item itself, focused while the dialog
+   * opens, is gone with the menu by the time the dialog closes (#633).
+   */
+  static open(dialog: MatDialog, project: Project, opener: string): MatDialogRef<FromDirectoryDialog, FromDirectoryResult> {
+    return dialog.open(FromDirectoryDialog, {
+      data: project,
+      autoFocus: 'input',
+      restoreFocus: opener,
+      panelClass: 'pa-dialog',
+      maxWidth: '100vw',
+    });
   }
 
   private readonly project = inject<Project>(MAT_DIALOG_DATA);
