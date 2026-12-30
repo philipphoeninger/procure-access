@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-13a (M7.1) · **Issues:** none (TECH_DEBT_v8 §5 step-7 row; #621 is touched, not closed)
 > **Requirements / invariants:** R-MOD-08, R-MOD-09, R-MOD-13 – R-MOD-15 (R-P1-01); **MOD-02**, **MOD-03** and the new **MOD-09** flip to `active`; MOD-04 and MOD-06 (the parts of the moderation endpoints and the log), PUB-13, TEN-06 (the Moderator's routes), ARC-04 (a tenth member), SEC-02; TESTING v175 (V705 – V713), ARCHITECTURE v154 (C242), SPEC v3.5
-> **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request: see §4.
+> **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request #632; not merged by Claude Code.
 > **Scope:** exactly the row of S9-13a: the five actions of a moderator on an **entry** with the append-only log and the closing of the open reports, the case read S83 needs, the e-mails of a decision, the restricted list of the queue. **One EF migration (Moderation: `AddModerationActions`; none in Directory or IdentityAccess).** No new package or project, no client change, no UI string outside the e-mail texts, which were in the UX copy.
 > **Owner decisions (2026-12-30, on the plan — „the recommended option for D1 to D4“):** **D1 (a)** — the case gets the entry's card through one new read of `IEntryModeration` that returns it as an opaque object; Moderation never learns what a card holds. **D2 (a)** — the author's address is asked of IdentityAccess by contributor profile (`IAccountContact.FindEmailAddressOfProfileAsync`), which answers only the address. **D3 (a)** — 🔧 `Moderation:ContactAddress`, empty by default and validated as one address; whether the release check requires it stays with S9-22. **D4 (a)** — the author's withdrawal that closes reports as `withdrawnByAuthor`, and its e-mail to the reporters, are built with S9-13b; this task builds only the message type and reads its text. Written from S9-11, accepted on 2026-12-21: §10 T2, T3, the due parts of T4, and MOD-09 of T13; §11 A6 and the due part of A8.
 
@@ -79,7 +79,7 @@ Checklist of CLAUDE §6.7 and the skill `engineering:code-review`; sorted per CL
 | `reuse lint` | `reuse lint-file` (Docker) on the new files: compliant; the full `reuse lint` runs in CI |
 | Client (`ng test`, lint) | not run: no client file changed |
 | E2E (Playwright, axe) | **not run locally** — no screen changed, another session on the machine; left to CI |
-| CI on the pull request | CI_PLACEHOLDER |
+| CI on the pull request | #632, run on **ea0430ef** (all code, tests and documents): stages 1 – 8 and CodeQL green — lint and licences (the full `reuse lint`), build with `check-api-notices`, unit (.NET and Angular), architecture, the whole integration suite, E2E + a11y on all five browser projects, the invariant gate. The commit that records this row changes documents only |
 
 ## 5. Open points
 
