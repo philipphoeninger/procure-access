@@ -244,6 +244,16 @@ test.describe('Procurement projects S30, S31, S32', () => {
     await settled(dialog);
     await expectNoAxeViolations(page, testInfo, 's32-edit-dialog');
 
+    // „Abbrechen“ leaves the page as it was (#634)
+    await name.fill('Verworfen');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(edit).toBeFocused();
+    await expect(main(page).getByRole('heading', { level: 1, name: `Projekt ${suffix}` })).toBeVisible();
+    await expect(main(page)).toContainText('Stand: Laufend');
+    await edit.press('Enter');
+    await expect(name).toBeFocused();
+
     const renamed = `Umbenannt ${suffix}`;
     await name.fill(renamed);
     await dialog.getByRole('radio', { name: 'Archiviert' }).check();
