@@ -169,4 +169,15 @@ describe('dialog „Zu welchem Projekt hinzufügen?“ of S41 (R-ENT-11, S8-21b)
     expect(addFromDirectory).toHaveBeenCalledTimes(1);
     expect(submit.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('„Abbrechen“ closes without a result, so the page changes nothing (#634)', async () => {
+    const { fixture, host, dialog } = await openDialog();
+
+    within(dialog).getByRole('button', { name: 'Abbrechen' }).click();
+    await settle(fixture);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(host.result).toBeUndefined();
+    expect(addFromDirectory).not.toHaveBeenCalled();
+  });
 });

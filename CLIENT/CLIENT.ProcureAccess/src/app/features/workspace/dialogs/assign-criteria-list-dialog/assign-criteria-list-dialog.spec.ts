@@ -284,4 +284,15 @@ describe('dialog „Kriterienliste zuordnen / ersetzen“ of S32 (R-PRJ-04)', ()
       expect(host.result).toEqual({ kind: 'reload' });
     });
   });
+
+  it('„Abbrechen“ closes without a result, so the page changes nothing (#634)', async () => {
+    const { fixture, host, dialog } = await openDialog();
+
+    within(dialog).getByRole('button', { name: 'Abbrechen' }).click();
+    await settle(fixture);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(host.result).toBeUndefined();
+    expect(assign).not.toHaveBeenCalled();
+  });
 });

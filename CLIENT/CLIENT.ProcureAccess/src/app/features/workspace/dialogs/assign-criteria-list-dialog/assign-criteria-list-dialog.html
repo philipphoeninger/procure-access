@@ -49,7 +49,8 @@ SPDX-License-Identifier: MIT
   </mat-dialog-content>
 
   <mat-dialog-actions class="pa-assign-list__actions">
-    <button matButton type="button" mat-dialog-close>{{ 'common.actions.cancel' | translate }}</button>
+    <!-- [mat-dialog-close]="undefined": without a value it closes with an empty string, which the page took for a result (#634) -->
+    <button matButton type="button" [mat-dialog-close]="undefined">{{ 'common.actions.cancel' | translate }}</button>
     @if (lists.length > 0) {
       <!-- While sending: spinner before the label, aria-disabled, label kept (Handoff §6.2) -->
       <button matButton="filled" type="submit" [attr.aria-disabled]="busy() ? 'true' : null"

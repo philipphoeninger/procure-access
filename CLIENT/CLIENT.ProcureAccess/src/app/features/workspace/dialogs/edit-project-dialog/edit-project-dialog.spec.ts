@@ -274,4 +274,16 @@ describe('dialog „Projekt bearbeiten“ of S32 (R-PRJ-05)', () => {
     expect(screen.getByRole('dialog', { name: 'Projekt bearbeiten' })).toBeTruthy();
     expect(announce).not.toHaveBeenCalled();
   });
+
+  it('„Abbrechen“ closes without a result, so the page changes nothing (#634)', async () => {
+    const { fixture, host, dialog } = await openDialog();
+    rename(dialog, 'Verworfen');
+
+    within(dialog).getByRole('button', { name: 'Abbrechen' }).click();
+    await settle(fixture);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(host.result).toBeUndefined();
+    expect(change).not.toHaveBeenCalled();
+  });
 });
