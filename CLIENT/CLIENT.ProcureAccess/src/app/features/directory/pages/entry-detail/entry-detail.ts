@@ -11,6 +11,8 @@ import { distinctUntilChanged, merge, skip } from 'rxjs';
 
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { ReportAction } from '@app/features/moderation/components/report-action/report-action';
+import { ReportedEntry } from '@app/features/moderation/models/report';
 import { ErrorPage } from '@app/pages/error/error-page';
 import { Breadcrumb, BreadcrumbItem } from '@app/shared/components/breadcrumb/breadcrumb';
 import { Notice } from '@app/shared/components/notice/notice';
@@ -41,6 +43,7 @@ import { EntryDetailLoad, EntryDetailView } from './entry-detail-load';
  *   without (D2) the section is left out and K1 says `signals.fulfillment.none`.
  * - One link `directory.entry.previousVersion` per other version that is not the current one (the
  *   current one is the notice's link), newest first (PUB-05).
+ * - „Eintrag melden“ at the end, for the version shown (`pa-report-action`, R-MOD-01; S9-14).
  * - Another `?fassung=` keeps the page: the resolver reads that version, the page shows it and puts
  *   the focus on the H1 (the router does not count a query change as a new page). Arriving with
  *   `#einschaetzung-je-kriterium` puts the focus on the H2 of the table instead.
@@ -53,7 +56,7 @@ import { EntryDetailLoad, EntryDetailView } from './entry-detail-load';
  */
 @Component({
   selector: 'pa-entry-detail',
-  imports: [Breadcrumb, EntryAssessments, EntryCard, ErrorPage, Notice, RouterLink, TranslatePipe],
+  imports: [Breadcrumb, EntryAssessments, EntryCard, ErrorPage, Notice, ReportAction, RouterLink, TranslatePipe],
   templateUrl: './entry-detail.html',
   styleUrl: './entry-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,6 +107,14 @@ export class EntryDetailPage {
     const detail = this.detail();
     if (detail === null) return [];
     return detail.versions.filter((version) => !version.isCurrent && version.version !== detail.entry.version);
+  });
+
+  /** What „Eintrag melden“ reports: the version shown, also an earlier one (R-MOD-01). */
+  protected readonly reported = computed<ReportedEntry | null>(() => {
+    const detail = this.detail();
+    if (detail === null) return null;
+    const { id, version, publishedAt, contributor } = detail.entry;
+    return { kind: 'entry', id, version, publishedAt, displayName: contributor.displayName, product: detail.product.name };
   });
 
   constructor() {

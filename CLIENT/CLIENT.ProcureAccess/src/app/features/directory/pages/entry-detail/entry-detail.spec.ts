@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { screen, within } from '@testing-library/angular';
@@ -15,6 +16,8 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { ProcureAccessStore } from '@app/core/state/app.store';
+import { AccountApiService } from '@app/features/identity/services/api/account-api.service';
+import { AuthService } from '@app/features/identity/services/auth.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
 import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
@@ -41,6 +44,9 @@ describe('EntryDetailPage (S42)', () => {
   let signedIn: WritableSignal<boolean>;
   let activeOrganization: WritableSignal<{ id: string } | null>;
   let remembered: { organizationId: string; configurationId: string } | null;
+
+  const accountGet = vi.fn().mockResolvedValue({ email: 'ada@example.test', emailConfirmed: true });
+  const openDialog = vi.fn();
 
   /** Answers per version; with a list the compared variant, unless `failCompared`. */
   function answers(byVersion: Record<string, EntryDetail | number>, failCompared = false) {
@@ -73,6 +79,9 @@ describe('EntryDetailPage (S42)', () => {
         { provide: A11yAnnouncerService, useValue: { announce: vi.fn().mockResolvedValue(undefined) } },
         { provide: PageTitleStrategy, useValue: { setPageTitleState, focusPageHeading } },
         { provide: DirectoryApiService, useValue: { entry } },
+        { provide: MatDialog, useValue: { open: openDialog } },
+        { provide: AccountApiService, useValue: { get: accountGet } },
+        { provide: AuthService, useValue: { showLogin: vi.fn() } },
         {
           provide: ProcureAccessStore,
           useValue: {
@@ -94,6 +103,7 @@ describe('EntryDetailPage (S42)', () => {
   }
 
   beforeEach(() => {
+    openDialog.mockReset();
     remembered = null;
     answers({ null: entryDetail(), 1: VERSION_1 });
   });
@@ -125,6 +135,24 @@ describe('EntryDetailPage (S42)', () => {
     expect(card.textContent).not.toMatch(/%|Gesamtwert|Punkte|Sterne/);
     expect(document.body.textContent).not.toMatch(/Gesamtwert|Punkte|Sterne/);
     await expectNoAxeViolations();
+  });
+
+  it.each([
+    ['the current version', '/eintraege/e-1', { version: 2, publishedAt: entryDetail().entry.publishedAt }],
+    ['an earlier version', '/eintraege/e-1?fassung=1', { version: 1, publishedAt: '2026-02-02T09:00:00+00:00' }],
+  ])('offers „Eintrag melden“ last on the page, for the version shown: %s (R-MOD-01)', async (_case, url, version) => {
+    const { fixture } = await open(url, 'organization');
+
+    const button = screen.getByRole('button', { name: 'Eintrag melden' });
+    const controls = [...document.querySelectorAll('pa-entry-detail a, pa-entry-detail button')];
+    expect(controls.at(-1)).toBe(button);
+    button.click();
+    await fixture.whenStable();
+
+    expect(openDialog).toHaveBeenCalledOnce();
+    expect(openDialog.mock.calls[0]?.[1]).toMatchObject({
+      data: { kind: 'entry', id: entryDetail().entry.id, displayName: 'Prüfhaus Nord', product: 'BewerberPro', ...version },
+    });
   });
 
   it('INV:PUB-14 leaves out „Einschätzung je Kriterium“ for an entry without assessments, K1 saying so (D2)', async () => {
