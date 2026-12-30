@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-20 (3 points; M7.4, M7.5) · **Issues:** none
 > **Requirements / invariants:** R-P1-04, R-P1-05 → R-ADV-01, R-EXT-01 – R-EXT-03, SPEC §8.39; **A11Y-01**, **A11Y-08**, **A11Y-09** stay `active` and gain the note and S84; no invariant flipped; TESTING v175 (V705 – V708), ARCHITECTURE v154 (C242), SPEC v3.5
-> **Status:** done by Claude Code (2026-12-30), after the owner's decisions below. Pull request @@PR@@, not merged by Claude Code.
+> **Status:** done by Claude Code (2026-12-30), after the owner's decisions below. Pull request #630, not merged by Claude Code.
 > **Scope:** exactly the row of S9-20: the advice note below the empty result of S40 and of S32's dialog, S84 „In anderen Verzeichnissen suchen“ from S32's menu, the two settings served by the API, the release check of the advice address. **Both features ship hidden.** No EF migration, no new dependency or project, no new UI string (the five keys came with S9-11).
 > **Owner decisions (2026-12-30):** **O-S9-10** — „not yet“: neither the advice address nor the directories are named; SPEC O-43 and O-44 stay open. **D1** — both settings live in `appsettings.json`, one public value for every deployment, no variable of the host. **D2** — the description of a directory is optional; name and `https://` address are required.
 
@@ -68,7 +68,7 @@ Checklist of CLAUDE §6.7 (skill `engineering:code-review`) on the diff of `src/
 | E2E (Playwright, axe) | **Not run locally:** another session used the local E2E stack (owner's instruction, 2026-12-30). CI runs it |
 | Browser check without the stack | The release build with every API answer mocked, Chromium, 320, 360 and 1 280 px, light and dark: S40 without a result, S84, S32's dialog — axe without violations, no horizontal scrolling, the first focus on the title, S84 returns it to „Produkt hinzufügen“ |
 | Figma | No frame for S84 and the note (Handoff §5.3) |
-| CI on the pull request | @@CI@@ |
+| CI on the pull request (#630) | run 52749040850 on be449797: stages 1 – 8 and CodeQL green, E2E + a11y on all five browser projects; the commit after it changes only this protocol and `SPRINT_09.md` |
 
 ## 5. Open points
 

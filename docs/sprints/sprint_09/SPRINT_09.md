@@ -165,7 +165,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | S9-17 | S9-16, S9-15b; S9-30 | – |
 | S9-18 | S9-16 (the line); O-S9-9; where the file store lives — decided on 2026-12-21: the entity in Directory, the store behind an interface in `Platform.Contracts` (S9-11 §11 A2 (a)); for staging and production a host name for the download origin (owner) | decision open (O-S9-9) |
 | S9-19 | S9-18; S9-30 | – |
-| S9-20 | S9-11; O-S9-10 (may be "not yet") | decision taken (2026-12-30); pull request open |
+| S9-20 | S9-11; O-S9-10 (may be "not yet") | decision taken (2026-12-30); pull request #630 open |
 | S9-21 | S9-13a, S9-15a; the IdentityAccess migration branch free | – |
 | S9-22 | S9-13b, S9-16, S9-18 | – |
 | S9-23 | every P0 task except S9-24 | – |
