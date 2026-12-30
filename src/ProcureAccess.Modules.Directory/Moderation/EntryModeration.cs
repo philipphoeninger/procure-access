@@ -104,8 +104,8 @@ internal sealed class EntryModeration(DirectoryDbContext db, ProductPage product
 
         var versions = await db.PublishedEntryVersions.AsNoTracking()
             .Where(v => v.PublishedEntryId == entryId)
-            .Select(v => new { v.Id, v.VersionNumber })
-            .ToDictionaryAsync(v => v.Id, v => v.VersionNumber, cancellationToken);
+            .Select(v => new { v.Id, v.VersionNumber, v.PublishedAt })
+            .ToDictionaryAsync(v => v.Id, v => new ModeratedVersion(v.VersionNumber, v.PublishedAt), cancellationToken);
         return new ModeratedEntryCase(entry, card, versions);
     }
 

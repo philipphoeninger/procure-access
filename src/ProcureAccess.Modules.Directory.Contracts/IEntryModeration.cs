@@ -105,8 +105,13 @@ public sealed record ModeratedEntry(
 /// into its answer and never reads it; the Directory alone decides what a card holds (no consent
 /// record, no candidate, no profile id; PRV-03, PRV-04, PRV-08).
 /// </param>
-/// <param name="VersionNumbers">The number of every version of the entry by its id: a report and an action name the version shown (MOD-06).</param>
-public sealed record ModeratedEntryCase(ModeratedEntry Entry, object Card, IReadOnlyDictionary<Guid, int> VersionNumbers);
+/// <param name="Versions">Every version of the entry by its id: a report and an action name the version shown (MOD-06).</param>
+public sealed record ModeratedEntryCase(ModeratedEntry Entry, object Card, IReadOnlyDictionary<Guid, ModeratedVersion> Versions);
+
+/// <summary>A version of an entry as a moderator's case names it: no content.</summary>
+/// <param name="Number">Its number.</param>
+/// <param name="PublishedAt">When it was published — the day S83 names the version by.</param>
+public sealed record ModeratedVersion(int Number, DateTimeOffset PublishedAt);
 
 /// <summary>The states of an entry as the Moderation module sees them (SPEC FA-18 „States“).</summary>
 public enum ModeratedEntryState

@@ -43,6 +43,7 @@ public sealed partial class EntryModerationApiTests
         typeof(IEntryModeration),
         typeof(ModeratedEntry),
         typeof(ModeratedEntryCase),
+        typeof(ModeratedVersion),
         typeof(ModeratedEntryState),
         typeof(EntryTransition),
         typeof(EntryTransitionOutcome),
@@ -106,8 +107,11 @@ public sealed partial class EntryModerationApiTests
             {
                 ["Entry"] = typeof(ModeratedEntry),
                 ["Card"] = typeof(object),
-                ["VersionNumbers"] = typeof(IReadOnlyDictionary<Guid, int>),
+                ["Versions"] = typeof(IReadOnlyDictionary<Guid, ModeratedVersion>),
             },
+            ignoreOrder: true);
+        typeof(ModeratedVersion).GetProperties().ToDictionary(p => p.Name, p => p.PropertyType).ShouldBe(
+            new Dictionary<string, Type> { ["Number"] = typeof(int), ["PublishedAt"] = typeof(DateTimeOffset) },
             ignoreOrder: true);
         methods.Where(m => m.ReturnType == typeof(Task<ModeratedEntryCase?>) || m.ReturnType == typeof(Task<ModeratedEntryCase>))
             .Select(m => m.Name).ShouldBe(["ReadCaseAsync"]);

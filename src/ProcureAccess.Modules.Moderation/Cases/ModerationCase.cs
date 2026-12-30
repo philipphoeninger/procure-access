@@ -60,8 +60,18 @@ internal sealed class ModerationCase(ModerationDbContext db, IEntryModeration en
             [],
             null,
             [.. reports.Select(r => new CaseReportResponse(
-                ReasonNames[r.Reason], r.Description, r.CreatedAt, VersionOf(read, r.PublishedEntryVersionId), r.State == ReportState.Open))],
-            [.. log.Select(a => new CaseLogResponse(ActionNames[a.Action], a.CreatedAt, a.ReasonDe, VersionOf(read, a.PublishedEntryVersionId)))],
+                ReasonNames[r.Reason],
+                r.Description,
+                r.CreatedAt,
+                VersionOf(read, r.PublishedEntryVersionId)?.Number,
+                VersionOf(read, r.PublishedEntryVersionId)?.PublishedAt,
+                r.State == ReportState.Open))],
+            [.. log.Select(a => new CaseLogResponse(
+                ActionNames[a.Action],
+                a.CreatedAt,
+                a.ReasonDe,
+                VersionOf(read, a.PublishedEntryVersionId)?.Number,
+                VersionOf(read, a.PublishedEntryVersionId)?.PublishedAt))],
             ActionsFrom(entry.State));
     }
 
@@ -69,9 +79,9 @@ internal sealed class ModerationCase(ModerationDbContext db, IEntryModeration en
 
     private static readonly Dictionary<ModerationActionKind, string> ActionNames = DecisionEndpoint.Actions.ToDictionary(a => a.Value, a => a.Key);
 
-    /// <summary>The number of the version a report or an action names; <c>null</c> when it names none the entry has.</summary>
-    private static int? VersionOf(ModeratedEntryCase read, Guid? versionId) =>
-        versionId is { } id && read.VersionNumbers.TryGetValue(id, out var number) ? number : null;
+    /// <summary>The version a report or an action names; <c>null</c> when it names none the entry has.</summary>
+    private static ModeratedVersion? VersionOf(ModeratedEntryCase read, Guid? versionId) =>
+        versionId is { } id && read.Versions.TryGetValue(id, out var version) ? version : null;
 
     /// <summary>What the state allows now (SPEC §8.34 „Actions“); nothing for a withdrawn entry.</summary>
     internal static IReadOnlyList<string> ActionsFrom(ModeratedEntryState state) =>
@@ -123,12 +133,15 @@ internal sealed record EntryCaseResponse(
 /// <param name="Description">The reporter's own words.</param>
 /// <param name="CreatedAt">When it was sent.</param>
 /// <param name="Version">The number of the version that was shown to the reporter.</param>
+/// <param name="VersionPublishedAt">When that version was published: S83 names a version by its day (owner decision of 2026-12-30).</param>
 /// <param name="Open">Whether it is undecided.</param>
-internal sealed record CaseReportResponse(string Reason, string Description, DateTimeOffset CreatedAt, int? Version, bool Open);
+internal sealed record CaseReportResponse(
+    string Reason, string Description, DateTimeOffset CreatedAt, int? Version, DateTimeOffset? VersionPublishedAt, bool Open);
 
 /// <summary>One row of the log as the case shows it: never the moderator.</summary>
 /// <param name="Action"><c>beginReview</c>, <c>keep</c>, <c>restrict</c>, <c>withdraw</c> or <c>reinstate</c>.</param>
 /// <param name="CreatedAt">When.</param>
 /// <param name="Reason">The moderator's reason; <c>null</c> for <c>beginReview</c>.</param>
 /// <param name="Version">The number of the version the directory showed then.</param>
-internal sealed record CaseLogResponse(string Action, DateTimeOffset CreatedAt, string? Reason, int? Version);
+/// <param name="VersionPublishedAt">When that version was published.</param>
+internal sealed record CaseLogResponse(string Action, DateTimeOffset CreatedAt, string? Reason, int? Version, DateTimeOffset? VersionPublishedAt);

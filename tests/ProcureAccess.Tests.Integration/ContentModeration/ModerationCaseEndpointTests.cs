@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using ProcureAccess.Modules.Directory.Contracts;
+using ProcureAccess.Modules.Directory.Domain;
 using ProcureAccess.Modules.Platform.Contracts.Email;
 using ProcureAccess.Modules.Platform.Contracts.Errors;
 using ProcureAccess.Modules.Platform.Persistence.Configurations;
@@ -39,7 +40,10 @@ public sealed class ModerationCaseEndpointTests(ApiFixture api) : ModerationTest
     public async Task Case_EntryOfEveryKind_HasTheCardOfTheProductPageItsReportsItsLogAndTheAllowedActions(OriginKind origin, string list)
     {
         var published = Of(origin).Build();
+        var first = published.Rows.OfType<PublishedEntryVersion>().Single();
+        Clock.Advance(TimeSpan.FromDays(3));
         var second = Of(origin).BuildNextVersion(published, versionNumber: 2, Clock.GetUtcNow());
+        second.PublishedAt.ShouldNotBe(first.PublishedAt);
         published.Entry.ShowVersion(second);
         await StoreAsync([.. published.Rows, second]);
         (await ReportAsync(TestUsers.EditorA, published.Entry.Id, Body("falseClaim", "Zur ersten Fassung.", version: 1))).ShouldBe(HttpStatusCode.Created);
@@ -78,24 +82,27 @@ public sealed class ModerationCaseEndpointTests(ApiFixture api) : ModerationTest
 
         var reports = root.GetProperty("reports").EnumerateArray().ToList();
         reports.Count.ShouldBe(2);
-        reports[0].EnumerateObject().Select(p => p.Name).ShouldBe(["reason", "description", "createdAt", "version", "open"]);
+        reports[0].EnumerateObject().Select(p => p.Name).ShouldBe(["reason", "description", "createdAt", "version", "versionPublishedAt", "open"]);
         reports[0].ShouldSatisfyAllConditions(
             r => r.GetProperty("reason").GetString().ShouldBe("falseClaim"),
             r => r.GetProperty("description").GetString().ShouldBe("Zur ersten Fassung."),
             r => r.GetProperty("createdAt").GetDateTimeOffset().ShouldBe(firstReportAt),
             r => r.GetProperty("version").GetInt32().ShouldBe(1),
+            r => r.GetProperty("versionPublishedAt").GetDateTimeOffset().ShouldBe(first.PublishedAt),
             r => r.GetProperty("open").GetBoolean().ShouldBeTrue());
         reports[1].ShouldSatisfyAllConditions(
             r => r.GetProperty("reason").GetString().ShouldBe("other"),
-            r => r.GetProperty("version").GetInt32().ShouldBe(2));
+            r => r.GetProperty("version").GetInt32().ShouldBe(2),
+            r => r.GetProperty("versionPublishedAt").GetDateTimeOffset().ShouldBe(second.PublishedAt));
 
         var log = root.GetProperty("log").EnumerateArray().ShouldHaveSingleItem();
-        log.EnumerateObject().Select(p => p.Name).ShouldBe(["action", "createdAt", "reason", "version"]);
+        log.EnumerateObject().Select(p => p.Name).ShouldBe(["action", "createdAt", "reason", "version", "versionPublishedAt"]);
         log.ShouldSatisfyAllConditions(
             a => a.GetProperty("action").GetString().ShouldBe("beginReview"),
             a => a.GetProperty("createdAt").GetDateTimeOffset().ShouldBe(reviewAt),
             a => a.GetProperty("reason").ValueKind.ShouldBe(JsonValueKind.Null),
-            a => a.GetProperty("version").GetInt32().ShouldBe(2));
+            a => a.GetProperty("version").GetInt32().ShouldBe(2),
+            a => a.GetProperty("versionPublishedAt").GetDateTimeOffset().ShouldBe(second.PublishedAt));
     }
 
     /// <summary>R-MOD-15, R-MOD-08: any entry has a case — one nobody reported, a hidden one, a withdrawn one; an unknown id is 404.</summary>
