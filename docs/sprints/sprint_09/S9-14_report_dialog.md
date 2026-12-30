@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-14 (2 points; M7.1) · **Issues:** none
 > **Requirements / invariants:** R-MOD-01, R-MOD-02 (R-P1-01, report part); A11Y-01, A11Y-02, A11Y-08, A11Y-09, API-02, API-05 and SEC-10 gain cases, no invariant changes status; TESTING v175 (V705 – V708), SPEC v3.5, UX copy v70 (U274, U275), Handoff 1.72, Figma mapping 1.51; ARCHITECTURE unchanged (v153)
-> **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request: PR_LINK
+> **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request: #631 (https://github.com/philipphoeninger/procure-access/pull/631)
 > **Scope:** exactly the row of S9-14: the action „Eintrag melden“ on S42 and on the experience-report cards of S41, the dialog S90 for an **entry**, and the report half of journey J6. „Stellungnahme melden“ comes with S9-17. **No endpoint, no EF migration, no new dependency**; one new UI string.
 > **Owner decisions (2026-12-30, on the plan):** **D1 (a)** — the counter's text is a shared key, `common.counter` „{{current}} von {{max}} Zeichen“, built only in S90 for now. **D2 (a)** — the address is checked before the dialog opens: `auth.confirm.required` stands at the action and S90 stays closed; a 403 on sending shows the same notice in S90.
 
@@ -57,7 +57,7 @@ Not checked: that each new test fails without the change.
 | `reuse lint-file` on the new files (the full `reuse lint` runs in CI) | compliant |
 | `dotnet` build and tests | the API was built for the local stack; the .NET tests were not run locally, no .NET file changed. CI runs them |
 | E2E, local (PostgreSQL 17 on tmpfs, Mailpit, the API of the branch in `E2E`, `ng serve`; no image build, the root disk had 1.4 GB free) | `journeys/j6-moderation.spec.ts` and `reflow/directory.spec.ts` on Chromium, Firefox and mobile Chrome: 15 passed. The whole suite on Chromium: 220 passed, 4 failed (`s10-step1`, `start-and-error-pages` twice, `projects`; screens this task does not touch): the page had not rendered in time, on the development server at a load of about 10. The three spec files again, each test twice: 44 passed. The cause was not looked into further. WebKit and mobile Safari run in CI only |
-| CI on the pull request | CI_RUN |
+| CI on the pull request (#631) | run 52749386929 on 085241d7: stages 1 – 8 and CodeQL green, E2E + a11y on all five browser projects; the commit after it changes only this protocol |
 
 ## 5. Open points
 
