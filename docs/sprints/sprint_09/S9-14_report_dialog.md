@@ -2,7 +2,7 @@
 
 > **Sprint:** 09 · **Task:** S9-14 (2 points; M7.1) · **Issues:** none
 > **Requirements / invariants:** R-MOD-01, R-MOD-02 (R-P1-01, report part); A11Y-01, A11Y-02, A11Y-08, A11Y-09, API-02, API-05 and SEC-10 gain cases, no invariant changes status; TESTING v175 (V705 – V708), SPEC v3.5, UX copy v70 (U274, U275), Handoff 1.72, Figma mapping 1.51; ARCHITECTURE unchanged (v153)
-> **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request: #631 (https://github.com/philipphoeninger/procure-access/pull/631)
+> **Status:** done by Claude Code (2026-12-30), plan approved by the owner with the decisions below. Pull request #631, merged by the owner on 2026-12-30 (b7585c79).
 > **Scope:** exactly the row of S9-14: the action „Eintrag melden“ on S42 and on the experience-report cards of S41, the dialog S90 for an **entry**, and the report half of journey J6. „Stellungnahme melden“ comes with S9-17. **No endpoint, no EF migration, no new dependency**; one new UI string.
 > **Owner decisions (2026-12-30, on the plan):** **D1 (a)** — the counter's text is a shared key, `common.counter` „{{current}} von {{max}} Zeichen“, built only in S90 for now. **D2 (a)** — the address is checked before the dialog opens: `auth.confirm.required` stands at the action and S90 stays closed; a 403 on sending shows the same notice in S90.
 
@@ -65,5 +65,5 @@ Not checked: that each new test fails without the change.
 |---|---|---|
 | P1 | Radio groups of other screens (export dialog, settings, profile form …) keep Material's height; whether each line reaches the 48 px of CLAUDE §9 is not checked (R4) | One look at all of them, and one shared rule if they do not |
 | P2 | S50 and S51 have no counter although their limits are long; the text exists now | Adopt `common.counter` when one of them is next changed (D1) |
-| P3 | **An existing defect, found in the log of the E2E run:** „Abbrechen“ in „Zu welchem Projekt hinzufügen?“ (S41, S8-21b) closes with an empty string (`mat-dialog-close` without a value), and `product-detail.ts` only checks for `undefined`: a `TypeError` in the console, no visible effect. The other callers of dialogs with such a button were not checked | A follow-up issue: check the result for truth, one spec case |
+| P3 | **An existing defect, found in the log of the E2E run:** „Abbrechen“ in „Zu welchem Projekt hinzufügen?“ (S41, S8-21b) closes with an empty string (`mat-dialog-close` without a value), and `product-detail.ts` only checks for `undefined`: a `TypeError` in the console, no visible effect. Checked afterwards: the same cause broke S32 after „Abbrechen“ in „Projekt bearbeiten“ (the shown project was lost until a reload) | **Done:** issue #634, fixed with #635 (merged 2026-12-30): „Abbrechen“ in the three dialogs closes without a result |
 | P4 | The final wording of J6 in TESTING §7.3 | S9-17 (S9-11 §10 T12) |
