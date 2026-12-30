@@ -124,7 +124,7 @@ SPDX-License-Identifier: MIT
       <p class="pa-product__reports-note">{{ 'directory.product.reports.note' | translate }}</p>
       <ul class="pa-product__entries">
         @for (report of reports(); track report.id) {
-          <li class="pa-product__entry"><pa-report-card [report]="report" /></li>
+          <li class="pa-product__entry"><pa-report-card [report]="report" [product]="product.name" /></li>
         }
       </ul>
     }
