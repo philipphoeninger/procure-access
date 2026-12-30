@@ -16,7 +16,7 @@ namespace ProcureAccess.Modules.Moderation.Domain;
 /// empty for the report of an entry; the report of a counter-statement (S9-16) fills it and names
 /// no version.</para>
 /// <para><b>States.</b> <c>Open → Closed</c> with an <see cref="Outcome"/>; a closed report never
-/// opens again. The decisions that close a report come with S9-13a.</para>
+/// opens again. A moderator's decision closes the open reports of its item (<see cref="Close"/>).</para>
 /// <para><b>No keys across contexts (ADR-014).</b> The entry and its version are rows of the
 /// Directory, the reporter one of IdentityAccess: ids without a constraint. The account deletion
 /// empties <see cref="ReporterUserId"/> and keeps the report (SPEC R-MOD-16; S9-13b).</para>
@@ -93,6 +93,28 @@ internal sealed class ContentReport
             State = ReportState.Open,
             CreatedAt = createdAt,
         };
+    }
+
+    /// <summary>
+    /// <c>Open → Closed</c> with <paramref name="outcome"/> at <paramref name="at"/>: the decision
+    /// about the item (SPEC FA-18 „States of a report“, R-MOD-09; S9-13a). A closed report never
+    /// opens again and is never closed twice.
+    /// </summary>
+    public void Close(ReportOutcome outcome, DateTimeOffset at)
+    {
+        if (State != ReportState.Open)
+        {
+            throw new InvalidOperationException("Only an open report can be closed.");
+        }
+
+        if (!Enum.IsDefined(outcome))
+        {
+            throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown outcome.");
+        }
+
+        State = ReportState.Closed;
+        Outcome = outcome;
+        ClosedAt = at;
     }
 }
 

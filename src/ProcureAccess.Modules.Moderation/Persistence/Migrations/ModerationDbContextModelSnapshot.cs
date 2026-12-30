@@ -82,6 +82,49 @@ namespace ProcureAccess.Modules.Moderation.Persistence.Migrations
                             t.HasCheckConstraint("CK_ContentReports_VersionOrStatement", "(\"PublishedEntryVersionId\" IS NULL) <> (\"CounterStatementId\" IS NULL)");
                         });
                 });
+
+            modelBuilder.Entity("ProcureAccess.Modules.Moderation.Domain.ModerationAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("CounterStatementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ModeratorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("PublishedEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PublishedEntryVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReasonDe")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublishedEntryId", "CreatedAt");
+
+                    b.ToTable("ModerationActions", "moderation", t =>
+                        {
+                            t.HasTrigger("TR_ModerationActions_AppendOnly");
+
+                            t.HasCheckConstraint("CK_ModerationActions_ReasonUnlessBeginReview", "(\"Action\" = 'BeginReview') = (\"ReasonDe\" IS NULL)");
+                        });
+                });
 #pragma warning restore 612, 618
         }
     }

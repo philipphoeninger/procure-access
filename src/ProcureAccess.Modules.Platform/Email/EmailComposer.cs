@@ -35,7 +35,7 @@ internal sealed partial class EmailComposer(EmailTexts texts)
         var (key, values, link) = Describe(message);
 
         var subject = Fill(texts[$"{key}.subject"], values, out var usedInSubject);
-        var body = Fill(texts[$"{key}.body"], values, out var usedInBody);
+        var body = Fill(texts[BodyKey(key, message)], values, out var usedInBody);
         var unused = values.Keys.Except(usedInSubject).Except(usedInBody).ToList();
         if (unused.Count > 0)
         {
@@ -133,10 +133,50 @@ internal sealed partial class EmailComposer(EmailTexts texts)
                         ("product", newCase.ProductName.Trim()),
                         ("link", LinkText(newCase.Link))),
                     LinkText(newCase.Link));
+            case ModerationEntryRestrictedEmail restricted:
+                return (
+                    "email.moderation.restricted",
+                    Values(
+                        ("product", restricted.ProductName.Trim()),
+                        ("reason", restricted.Reason.Trim()),
+                        ("contact", restricted.Contact.Trim()),
+                        ("link", LinkText(restricted.Link))),
+                    LinkText(restricted.Link));
+            case ModerationEntryWithdrawnEmail withdrawn:
+                // No link: a moderator's withdrawal is final.
+                return (
+                    "email.moderation.withdrawn",
+                    Values(
+                        ("product", withdrawn.ProductName.Trim()),
+                        ("reason", withdrawn.Reason.Trim()),
+                        ("contact", withdrawn.Contact.Trim())),
+                    null);
+            case ModerationEntryReinstatedEmail reinstated:
+                return (
+                    "email.moderation.reinstated",
+                    Values(
+                        ("product", reinstated.ProductName.Trim()),
+                        ("reason", reinstated.Reason.Trim()),
+                        ("link", LinkText(reinstated.Link))),
+                    LinkText(reinstated.Link));
+            case ModerationReportClosedEmail closed:
+                // The outcome and the product, never the moderator's reason (SPEC R-MOD-13).
+                return ("email.moderation.reportClosed", Values(("product", closed.ProductName.Trim())), null);
             default:
                 throw new ArgumentException($"Unknown message type {message.MessageType}.", nameof(message));
         }
     }
+
+    /// <summary>The key of the body: <c>&lt;key&gt;.body</c>, and for a closed report the body of its outcome.</summary>
+    private static string BodyKey(string key, EmailMessage message) => message is ModerationReportClosedEmail closed
+        ? closed.Outcome switch
+        {
+            ReportClosedOutcome.Kept => $"{key}.body.kept",
+            ReportClosedOutcome.Hidden => $"{key}.body.hidden",
+            ReportClosedOutcome.WithdrawnByAuthor => $"{key}.body.withdrawnByAuthor",
+            _ => throw new ArgumentOutOfRangeException(nameof(message), closed.Outcome, "Unknown outcome."),
+        }
+        : $"{key}.body";
 
     private static string RoleKey(InvitationRole role) => role switch
     {

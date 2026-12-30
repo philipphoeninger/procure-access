@@ -19,7 +19,7 @@ namespace ProcureAccess.Tests.Integration.Tenancy;
 /// PlatformAdmin's routes below <c>/api/v1/admin</c>, whose answers per role are tested in
 /// <c>ProductRequestAdministrationTests</c> and <c>ProductMergeTests</c>, and since step 7 (S9-12)
 /// the Moderator's routes below <c>/api/v1/moderation</c> (SPEC §8.34), tested in
-/// <c>ModerationCasesEndpointTests</c>: none of them accepts PlatformAdmin alone (R-MOD-06). No
+/// <c>ModerationCasesEndpointTests</c> and <c>ModerationDecisionEndpointTests</c>: none of them accepts PlatformAdmin alone (R-MOD-06). No
 /// route requires <c>CatalogEditor</c> — the catalog is imported by the command line (SPEC SD20);
 /// a new role-guarded route fails this test until it is listed and has its "every other role is
 /// rejected" rows.
@@ -33,6 +33,8 @@ public sealed class PlatformRoleEndpointsTests(ApiFixture api) : IntegrationTest
         ["POST /api/v1/admin/product-identity-requests/{id}/reject"] = PlatformRoles.PlatformAdmin,
         ["POST /api/v1/admin/products/{id}/merge"] = PlatformRoles.PlatformAdmin,
         ["GET /api/v1/moderation/cases"] = PlatformRoles.Moderator,
+        ["GET /api/v1/moderation/entries/{id}"] = PlatformRoles.Moderator,
+        ["POST /api/v1/moderation/entries/{id}/actions"] = PlatformRoles.Moderator,
     };
 
     [Fact(DisplayName = "INV:TEN-06 " + nameof(Routes_ThatRequireAPlatformRole_AreExactlyTheListedOnesEachWithOneRoleAndNoneRequiresCatalogEditor))]

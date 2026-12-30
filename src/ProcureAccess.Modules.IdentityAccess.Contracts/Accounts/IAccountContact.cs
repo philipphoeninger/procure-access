@@ -23,6 +23,15 @@ public interface IAccountContact
     Task<string?> FindEmailAddressAsync(string userId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The e-mail address of the account the contributor profile <paramref name="profileId"/>
+    /// belongs to; <c>null</c> for an unknown profile and for one without an account (detached by
+    /// the account deletion). Only the address: the caller — the moderation, for the e-mail of a
+    /// decision (SPEC R-MOD-13; S9-13a) — never learns which account stands behind a profile
+    /// (PRV-04).
+    /// </summary>
+    Task<string?> FindEmailAddressOfProfileAsync(Guid profileId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The absolute address of the client's page <paramref name="path"/> (starting with <c>/</c>),
     /// below the 🔧 <c>App:BaseUrl</c> every e-mail link starts with.
     /// </summary>
