@@ -59,7 +59,7 @@
 | O-S9-7 (Prettier) | S9-24 | owner choice |
 | O-S9-8 (moderation and P1 rules) | S9-11 | **taken (2026-12-17): "as proposed for all"**; S9-11 is done |
 | O-S9-9 (upload formats, store, origin) | S9-18 | owner choice (before wave 7) |
-| O-S9-10 (advice link, external directories) | S9-20 | owner choice, "not yet" is possible |
+| O-S9-10 (advice link, external directories) | S9-20 | **taken (2026-12-30): „not yet“** |
 | O-S9-11 (bucket, alert address, #469) | S9-25 | owner choice, when the bucket exists |
 
 O-S6-8 (2026.1 as a G-P criterion) needs no prompt.

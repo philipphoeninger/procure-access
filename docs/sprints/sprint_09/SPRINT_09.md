@@ -165,7 +165,7 @@ A task on arrival takes the next free window B or C. If its input does not arriv
 | S9-17 | S9-16, S9-15b; S9-30 | – |
 | S9-18 | S9-16 (the line); O-S9-9; where the file store lives — decided on 2026-12-21: the entity in Directory, the store behind an interface in `Platform.Contracts` (S9-11 §11 A2 (a)); for staging and production a host name for the download origin (owner) | decision open (O-S9-9) |
 | S9-19 | S9-18; S9-30 | – |
-| S9-20 | S9-11; O-S9-10 (may be "not yet") | decision open |
+| S9-20 | S9-11; O-S9-10 (may be "not yet") | decision taken (2026-12-30); pull request #630 open |
 | S9-21 | S9-13a, S9-15a; the IdentityAccess migration branch free | – |
 | S9-22 | S9-13b, S9-16, S9-18 | – |
 | S9-23 | every P0 task except S9-24 | – |
@@ -192,7 +192,7 @@ Each has a proposal; "as proposed" is a valid answer. Claude Code never takes th
 | O-S9-7 | *(was O-S8-8)* TD-77: enforce Prettier or drop the config | S9-24 | Enforce: one formatting pull request on a quiet `main`, then a stage-1 check |
 | O-S9-8 | **Taken (2026-12-17): „as proposed for all“** — SPEC SD27 – SD38, with N1 – N7 confirmed as written; the proposals of round 3 accepted on 2026-12-21 (`S9-11_spec_v3_step7.md` §5, §9 – §14). **The moderation and P1 rules for `SPEC_v3.md`** — taken in round 1 of S9-11, where every question comes with options | S9-11 | Starting positions: only signed-in users report, with a fixed list of reasons and a rate limit; a reported entry stays visible until a moderator decides; „restricted“ hides the entry from the public and shows it to its author with a notice; the author and the reporter get an e-mail on a decision; the Moderator role is granted by the console like `PlatformAdmin`; one counter-statement per profile and entry, not editable, withdrawable; everything a lawyer must word is marked ⚖️ and stays a placeholder |
 | O-S9-9 | Uploads: formats and size cap; where the files are stored; the download origin per environment; the residual risk of D14 (no content scan) | S9-18 | PDF, ODF and OOXML as SPEC outlines, 10 MB 🔧; a volume on the host that the nightly backup copies; a second host name per environment (for example `files.` in front of the application's host); accepted, as ARCHITECTURE D14 records it |
-| O-S9-10 | The advice link (WERTE.IT) and the list of external product directories | S9-20 | "Not yet" is fine: both are built configurable and stay hidden while empty |
+| O-S9-10 | **Taken (2026-12-30): „not yet“** — both built configurable in `appsettings.json` and hidden (`S9-20_advice_note_external_directories.md`; SPEC O-43, O-44 stay open). The advice link (WERTE.IT) and the list of external product directories | S9-20 | "Not yet" is fine: both are built configurable and stay hidden while empty |
 | O-S9-11 | *(was O-S8-3)* TD-92 part b: the bucket (provider, EU region), the data processing agreement, `ALERT_EMAIL_TO`, a date for the rehearsal; #469 | S9-25 | #469 (b): the outside monitor asks only `/health/live`; `/health/ready` stays for the host |
 | O-S6-8 | "Release 2026.1 active" as a G-P gate criterion (carried) | gate check at the sprint review | Yes |
 

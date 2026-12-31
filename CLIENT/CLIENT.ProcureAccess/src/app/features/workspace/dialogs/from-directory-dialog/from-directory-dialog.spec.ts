@@ -15,6 +15,7 @@ import { ProcureAccessStore } from '@app/core/state/app.store';
 import { DirectoryProductSummary, DirectorySearchResponse } from '@app/features/directory/models/directory';
 import { DirectoryApiService } from '@app/features/directory/services/api/directory-api.service';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideAppSettings } from '@app/testing/provide-app-settings';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 
 import { CandidatesApiService } from '../../services/api/candidates-api.service';
@@ -71,13 +72,14 @@ describe('dialog „Produkt aus dem Verzeichnis übernehmen“ of S32 (R-CAN-01,
   let addFromDirectory: ReturnType<typeof vi.fn>;
   let announce: ReturnType<typeof vi.fn>;
 
-  async function openDialog(searchAnswer: DirectorySearchResponse = answer([OFFICE, PRO])) {
+  async function openDialog(searchAnswer: DirectorySearchResponse = answer([OFFICE, PRO]), adviceUrl: string | null = null) {
     search = vi.fn().mockReturnValue(of(searchAnswer));
     addFromDirectory = vi.fn().mockResolvedValue({ ...TEST_CANDIDATE, id: 'c-new' });
     announce = vi.fn().mockResolvedValue(undefined);
     const rendered = await render(Host, {
       providers: [
         provideTestTranslations(),
+        provideAppSettings({ adviceUrl }),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: DirectoryApiService, useValue: { search } },
         { provide: CandidatesApiService, useValue: { addFromDirectory } },
@@ -133,6 +135,30 @@ describe('dialog „Produkt aus dem Verzeichnis übernehmen“ of S32 (R-CAN-01,
     expect(dialog.textContent).not.toMatch(/Einträge|Eintrag/);
     expect(announce).toHaveBeenCalledWith('directory.results', { count: 2 }, expect.objectContaining({ throttleKey: 'directory.results' }));
     await expectNoAxeViolations();
+  });
+
+  it('INV:A11Y-01 shows the advice note only below an empty result and only while its address is configured (R-ADV-01)', async () => {
+    const { fixture, dialog } = await openDialog(answer([]), 'https://beratung.example/');
+    const note = () => within(dialog).queryByRole('link', { name: 'Zur Beratung des Projekts WERTE.IT (öffnet in neuem Tab)' });
+
+    expect(note()).toBeNull();
+    await searchFor(fixture, 'Quarkwerk');
+    expect(within(dialog).getByText(/^Sie finden keine passenden Produkte\?/)).toBeTruthy();
+    expect(note()?.getAttribute('href')).toBe('https://beratung.example/');
+    await expectNoAxeViolations();
+
+    search.mockReturnValue(of(answer([OFFICE])));
+    await searchFor(fixture, 'Beispiel');
+    expect(note()).toBeNull();
+  });
+
+  it('shows no advice note below an empty result while no address is configured (R-ADV-01)', async () => {
+    const { fixture, dialog } = await openDialog(answer([]));
+
+    await searchFor(fixture, 'Quarkwerk');
+
+    expect(within(dialog).getByText(/^Kein Produkt gefunden/)).toBeTruthy();
+    expect(dialog.textContent).not.toContain('WERTE.IT');
   });
 
   it('searches 300 ms after the last keystroke as S40 does, and an emptied field shows nothing', async () => {

@@ -5,17 +5,18 @@
 import { expect, test } from '@playwright/test';
 import { registerConfirmedAccount } from '../support/accounts';
 import { expectNoAxeViolations } from '../support/axe';
-import { OFFICE_PRODUCT } from '../support/directory';
+import { EMPTY_SEARCH_TERM, OFFICE_PRODUCT } from '../support/directory';
 import { settled } from '../support/keyboard';
 import { ZOOM_400, expectReflow } from '../support/reflow';
 import { signInThroughApi } from '../support/session';
+import { routeExternalLinks } from '../support/settings';
 
 /**
  * Reflow of the directory (A11Y-09, A11Y-01, A11Y-08; the rule and the helpers in
  * `../support/reflow.ts`): the directory search S40 with its open disclosure, results and paginator
  * since S7-26; the product page S41 with an open card since S7-28b; the entry detail S42 with its list
  * per criterion since S7-29; the dialog S90 „Eintrag melden“ with its errors, its counter and its
- * confirmation since S9-14.
+ * confirmation since S9-14; the empty state of S40 with the advice note since S9-20.
  */
 test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom', () => {
   test.beforeEach(async ({ page }) => {
@@ -37,6 +38,22 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expect(page.getByRole('button', { name: 'Nächste Seite' })).toBeVisible();
     await expectReflow(page);
     await expectNoAxeViolations(page, testInfo, 'S40 with results and the paginator at 320 px');
+  });
+
+  test('S40 without a result shows the advice note only while its address is configured, and needs no horizontal scrolling (R-ADV-01)', async ({ page }, testInfo) => {
+    const advice = page.getByRole('link', { name: 'Zur Beratung des Projekts WERTE.IT (öffnet in neuem Tab)' });
+    const suggest = page.getByRole('main').getByRole('link', { name: 'Produkt vorschlagen' });
+    // The stack configures no address: no note
+    await page.goto(`/produkte?q=${EMPTY_SEARCH_TERM}`);
+    await expect(suggest).toBeVisible();
+    await expect(advice).toHaveCount(0);
+
+    await routeExternalLinks(page, { adviceUrl: 'https://beratung.example/kontakt' });
+    await page.goto(`/produkte?q=${EMPTY_SEARCH_TERM}`);
+    await expect(suggest).toBeVisible();
+    await expect(advice).toHaveAttribute('href', 'https://beratung.example/kontakt');
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S40 without a result, with the advice note at 320 px');
   });
 
   test('S41 with an open entry card and the experience reports needs no horizontal scrolling (#170 L3)', async ({ page }, testInfo) => {

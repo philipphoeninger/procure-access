@@ -20,6 +20,7 @@ import { FilterOptionsResponse } from '@app/features/configurator/models/filter-
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { withLoading } from '@app/shared/state/with-loading';
 import { expectNoAxeViolations } from '@app/testing/axe';
+import { provideAppSettings } from '@app/testing/provide-app-settings';
 import { provideServerTimeZone } from '@app/testing/provide-server-time-zone';
 import { provideTestTranslations } from '@app/testing/provide-test-translations';
 import { provideLayout } from '@app/testing/shell-test-doubles';
@@ -98,7 +99,7 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
   let getFilterOptions: ReturnType<typeof vi.fn<(selection: CatalogSelection) => Promise<FilterOptionsResponse>>>;
   let announce: ReturnType<typeof vi.fn<A11yAnnouncerService['announce']>>;
 
-  async function openPage(url = '/produkte', { wide = true, total = 25, noRelease = false, signedInTab = false } = {}) {
+  async function openPage(url = '/produkte', { wide = true, total = 25, noRelease = false, signedInTab = false, adviceUrl = null as string | null } = {}) {
     search = vi.fn((query: DirectoryQuery) => of(answerFor(query, total)));
     signedIn.set(signedInTab);
     getFilterOptions = vi.fn((selection: CatalogSelection) => Promise.resolve(optionsFor(selection)));
@@ -109,6 +110,7 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
         provideRouter([{ path: 'produkte', component: ProductSearch }]),
         provideTestTranslations(),
         provideServerTimeZone(),
+        provideAppSettings({ adviceUrl }),
         provideLayout(wide),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: ProcureAccessStore, useClass: DirectoryTestStore },
@@ -434,6 +436,26 @@ describe('ProductSearch (S40, R-DIR-01 – R-DIR-07)', () => {
     expect(screen.getByRole('link', { name: 'Produkt vorschlagen' }).getAttribute('href')).toBe('/beitragen/produkt-vorschlagen');
     expect(announce).toHaveBeenCalledWith('directory.results.zero', { count: 0 }, { throttleMs: 1000, throttleKey: 'directory.results' });
     await expectNoAxeViolations();
+  });
+
+  it('INV:A11Y-01 shows the advice note below the empty state while its address is configured (R-ADV-01)', async () => {
+    await openPage('/produkte?q=Quarkwerk', { adviceUrl: 'https://beratung.example/' });
+
+    const link = screen.getByRole('link', { name: 'Zur Beratung des Projekts WERTE.IT (öffnet in neuem Tab)' });
+    expect(link.getAttribute('href')).toBe('https://beratung.example/');
+    const suggest = screen.getByRole('link', { name: 'Produkt vorschlagen' });
+    expect(suggest.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expectNoAxeViolations();
+  });
+
+  it('shows no advice note without an address, and none with results (R-ADV-01)', async () => {
+    await openPage('/produkte?q=Quarkwerk');
+    expect(screen.queryByText(/WERTE\.IT/)).toBeNull();
+    TestBed.resetTestingModule();
+
+    await openPage('/produkte', { adviceUrl: 'https://beratung.example/' });
+    expect(cards().length).toBeGreaterThan(0);
+    expect(screen.queryByText(/WERTE\.IT/)).toBeNull();
   });
 
   it('searches again when the URL goes back, so the back button shows the earlier results (R-DIR-03)', async () => {

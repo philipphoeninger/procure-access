@@ -172,6 +172,7 @@ SPDX-License-Identifier: MIT
         <p class="pa-product-search__suggest">
           <a matButton="outlined" [routerLink]="productRequestLink">{{ 'directory.empty.suggest' | translate }}</a>
         </p>
+        <pa-advice-note textKey="directory.empty.werteit" />
       }
 
       @if (answer.total > 0) {

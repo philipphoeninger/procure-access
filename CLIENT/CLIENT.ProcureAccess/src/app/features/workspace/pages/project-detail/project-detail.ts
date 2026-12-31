@@ -15,6 +15,7 @@ import { distinctUntilChanged, skip } from 'rxjs';
 import { A11yAnnouncerService } from '@app/core/a11y/a11y-announcer.service';
 import { PageTitleStrategy } from '@app/core/a11y/page-title.strategy';
 import { SnackbarService } from '@app/core/services/snackbar.service';
+import { AppSettings } from '@app/core/settings/app-settings';
 import { ProcureAccessStore } from '@app/core/state/app.store';
 import { CatalogApiService } from '@app/features/configurator/services/api/catalog-api.service';
 import { SavedListSummary } from '@app/features/configurator/models/saved-lists';
@@ -31,6 +32,7 @@ import { candidatePath, newCandidatePath, testStatusKey } from '../../models/can
 import { Project, ProjectCandidate, ProjectEvidenceType, projectCriteriaListPath, PROJECTS_PATH, statusKey } from '../../models/projects';
 import { AssignCriteriaListDialog, AssignCriteriaListResult } from '../../dialogs/assign-criteria-list-dialog/assign-criteria-list-dialog';
 import { EditProjectDialog, RELOAD_PROJECT } from '../../dialogs/edit-project-dialog/edit-project-dialog';
+import { ExternalDirectoriesDialog } from '../../dialogs/external-directories-dialog/external-directories-dialog';
 import { FromDirectoryDialog } from '../../dialogs/from-directory-dialog/from-directory-dialog';
 import { ProjectsApiService } from '../../services/api/projects-api.service';
 import { isProjectEditor } from '../candidate-detail/candidate-load';
@@ -63,8 +65,9 @@ const GENERAL_ERROR_KEY = 'ERROR.GENERIC';
  *   its list again, moves the focus to the H1 and announces `projects.criteria.assigned` — or, after
  *   the server refused for the lock or an archived project, that notice's text.
  * - Card „Produkte in diesem Projekt“: the menu „Produkt hinzufügen“ (`aria-haspopup="menu"`, the
- *   items „Aus dem Produktverzeichnis übernehmen“ → {@link FromDirectoryDialog} and „Neu erfassen“
- *   → S33) for Editor and Owner of a project that is not archived. A product taken over from the
+ *   items „Aus dem Produktverzeichnis übernehmen“ → {@link FromDirectoryDialog}, „Neu erfassen“
+ *   → S33 and, only while an external directory is configured, „In anderen Verzeichnissen suchen“ →
+ *   {@link ExternalDirectoriesDialog}, S84; R-EXT-02, R-EXT-03) for Editor and Owner of a project that is not archived. A product taken over from the
  *   directory opens S34 of the new candidate, whose route change focuses its H1 (owner decision
  *   S8-21 2 (a), S8-21b); a project archived meanwhile is read again and `projects.archived.note`
  *   announced; `projects.detail.orderNote`; a `<ul>`
@@ -136,6 +139,9 @@ export class ProjectDetailPage {
     { label: this.translate.instant('shell.nav.projects') as string, link: `/${PROJECTS_PATH}` },
     { label: this.project()?.name ?? '' },
   ]);
+
+  /** 🔧 The external product directories; the menu item of S84 needs at least one (R-EXT-03). */
+  protected readonly externalDirectories = inject(AppSettings).externalDirectories;
 
   /** The rows of „Abgleich“ in the fixed order of the scale (SIG-08); never sorted by value. */
   protected readonly countValues = ASSESSMENT_VALUES;
@@ -215,6 +221,11 @@ export class ProjectDetailPage {
         if (result?.kind === 'added') void this.router.navigateByUrl(candidatePath(project.id, result.candidate.id));
         else if (result?.kind === 'reload') void this.reload(project.id).then(() => this.announcer.announce(result.announce));
       });
+  }
+
+  /** S84 „In anderen Verzeichnissen suchen“ (R-EXT-02). */
+  protected openExternalDirectories(): void {
+    ExternalDirectoriesDialog.open(this.dialog, '.pa-project__add');
   }
 
   /** True while „Kriterienliste zuordnen“ or „ersetzen“ reads the lists: a second click opens no second dialog. */

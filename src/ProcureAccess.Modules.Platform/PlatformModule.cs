@@ -58,6 +58,10 @@ public static class PlatformModule
         // or unknown zone, or a replaced setting still set, stops the start.
         services.AddSingleton(AppTimeZoneSetting.From(configuration));
 
+        // The advice address and the external product directories the client links to (🔧, SPEC §8.39):
+        // read here, so a wrong address stops the start.
+        services.AddSingleton(ExternalLinkSettings.From(configuration));
+
         // Console + PostgreSQL sink in the logging schema (ARCHITECTURE §9.5)
         services.AddPlatformLogging(configuration);
 

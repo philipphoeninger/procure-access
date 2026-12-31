@@ -1,6 +1,6 @@
 # ProcureAccess — Feature Specification
 
-> **Status:** v3.5 (2026-12-30; v3.4 and v3.3 of 2026-12-22, v3.2 of 2026-12-21, v3.1 and v3.0 of 2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
+> **Status:** v3.6 (2026-12-30; v3.5 of 2026-12-30, v3.4 and v3.3 of 2026-12-22, v3.2 of 2026-12-21, v3.1 and v3.0 of 2026-12-17) — the P1 version: migration step 7 (moderation, counter-statements, conformance report, advice note, external directories) in detail. `SPEC_v2.md` (v2.110 of 2026-12-16) is the previous version and holds the change tables v2.1 – v2.110.
 > **Combines** (the inputs of v1; the current versions are in the line „Current versions“ below):
 > - `prd_procureaccess_werteit_v5.md` — product scope, personas, P0/P1/P2 (authoritative for *what* and *why*)
 > - `ARCHITECTURE_v10.md` — modules, flows A–E, domain model, API (authoritative for *how it is built*)
@@ -10,7 +10,7 @@
 >
 > **Aligned follow-up documents (v2):** `ARCHITECTURE_v12.md`, `TESTING_v10.md`, `ux_copy_procureaccess_v14.md`, `design_handoff_procureaccess_v1.md` (1.14), `CLAUDE_v3.md`.
 >
-> **Current versions of the related documents (v3.5):** `ARCHITECTURE_v153.md`, `TESTING_v175.md`, `ux_copy_procureaccess_v70.md`, `design_handoff_procureaccess_v1.md` (1.72), `figma_code_mapping_procureaccess_v1.md` (1.51), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
+> **Current versions of the related documents (v3.6):** `ARCHITECTURE_v154.md`, `TESTING_v176.md`, `ux_copy_procureaccess_v70.md`, `design_handoff_procureaccess_v1.md` (1.72), `figma_code_mapping_procureaccess_v1.md` (1.51), `CLAUDE.md`, `docs/codebase/`. What these documents took over from v3.0, and what TESTING and ARCHITECTURE still have to, is listed in §14.3.
 >
 > **Language:** English (project convention for technical documents). UI terms are quoted in German exactly as defined in the UX copy §2; the UX copy remains the only source for UI wording.
 >
@@ -40,6 +40,16 @@ The spec is versioned like the other documents: a new file per version, the two 
 The change tables of v2.1 – v2.110 are **not** carried over (owner decision O-S9-8 I1 (a), SD36): they are in `SPEC_v2.md`, which stays as the second-newest version, and afterwards in the git history (`git log --oneline -- docs/SPEC_v2.md`).
 
 A new version is due when the bundled legal review returns results (O-4), when a migration step forces a deviation from an acceptance criterion, or when the owner changes a decision. Clarifications that do not change behaviour are recorded as „v3.x“ in a change table of this file, as v2.x was.
+
+#### Changes in v3.6 (2026-12-30)
+
+Source: sprint 09 task S9-20 (`docs/sprints/sprint_09/S9-20_advice_note_external_directories.md`), owner decisions of 2026-12-30: O-S9-10 „not yet“, S9-20 D1 and D2. FA-21 as built; no requirement is withdrawn.
+
+| # | Change | Driver |
+|---|---|---|
+| v3.6-1 | R-EXT-01, §8.39: the **description** of an external directory is optional (`null` in the answer); name and `https://` address stay required | owner, 2026-12-30 (D2) |
+| v3.6-2 | §8.39: both settings live in `appsettings.json`, one value for every deployment, so the release check reads what ships; `mailto:` names one address, without a subject or other parameters | owner, 2026-12-30 (D1); S9-20 |
+| v3.6-3 | §13: O-43 and O-44 stay open („not yet“); both features are built and hidden | owner, 2026-12-30 (O-S9-10) |
 
 #### Changes in v3.5 (2026-12-30)
 
@@ -713,7 +723,7 @@ PRD §9 P1 „Verweis auf WERTE.IT-Beratung“, „Verlinkung externer Produktve
 | ID | Prio | Requirement | Acceptance criteria |
 |---|---|---|---|
 | R-ADV-01 | P1 | **Advice note** (G1, G2): `directory.empty.werteit` below the empty state of S40, and `projects.detail.noResults.werteit` below the empty result of S32's dialog „Produkt aus dem Verzeichnis übernehmen“, each with one link (`.link`) to 🔧 `Contact:Advice` | ☐ the address is an `https://` address or `mailto:`, served by `GET /api/v1/settings` (§8.39) — one client image for every environment ☐ while the setting is empty the note is not shown at all ☐ the release check fails for the placeholder value, as R-SUG-01; an empty value passes ☐ an `https://` link opens in a new tab with `common.newTab` ☐ the note is not shown with results, and not on S32 without products |
-| R-EXT-01 | P1 | **List of external product directories** (G3): 🔧 `ExternalDirectories` — up to 20 entries of name (≤ 120), `https://` address (≤ 2 048) and one-line description (≤ 300), checked at start-up, served by §8.39 | ☐ an invalid entry stops the start ☐ the API and the client never request these addresses themselves (no third-party request, `CLAUDE.md` §8) |
+| R-EXT-01 | P1 | **List of external product directories** (G3): 🔧 `ExternalDirectories` — up to 20 entries of name (≤ 120), `https://` address (≤ 2 048) and optional one-line description (≤ 300; v3.6), checked at start-up, served by §8.39 | ☐ an invalid entry stops the start ☐ the API and the client never request these addresses themselves (no third-party request, `CLAUDE.md` §8) |
 | R-EXT-02 | P1 | **Dialog S84 „In anderen Verzeichnissen suchen“**: a third item of S32's menu „Produkt hinzufügen“ (`projects.detail.addProduct.external`) opens a dialog (S13 rules) with `projects.detail.external.note` — these directories are not part of ProcureAccess and their statements are not checked — and the list: name as a link, description | ☐ links open in a new tab with `common.newTab` and `rel="noopener noreferrer"`; nothing of the project is passed on ☐ only for Editors and Owners, like the menu ☐ one button „Schließen“ |
 | R-EXT-03 | P1 | **Hidden while empty** | ☐ with an empty list the menu item does not exist ☐ which directories the list names is the project team's decision (O-43) |
 
@@ -1702,10 +1712,10 @@ R-ADV-01, R-EXT-01 – R-EXT-03. `GET /api/v1/settings` (§8.17) gains two membe
 { "timeZone": "Europe/Berlin",
   "adviceUrl": null,                                   // 🔧 Contact:Advice: "https://…" or "mailto:…"; null while empty
   "externalDirectories": [                             // 🔧 ExternalDirectories; empty array while none is configured
-    { "name": "…", "url": "https://…", "description": "…" } ] }
+    { "name": "…", "url": "https://…", "description": "…" } ] }   // description: null without one (v3.6)
 ```
 
-- Both are checked at start-up: an address that is neither `https://` nor — for the advice — `mailto:`, a missing name, a text over its limit (§7.2) or more than 20 directories stop the start. The release check refuses a placeholder value of `Contact:Advice`; empty is allowed (O-S9-10).
+- Both are checked at start-up: an address that is neither `https://` nor — for the advice — `mailto:`, a missing name, a text over its limit (§7.2) or more than 20 directories stop the start. The release check refuses a placeholder value of `Contact:Advice`; empty is allowed (O-S9-10). *(v3.6)* Both are set in `appsettings.json`, the same for every deployment; `mailto:` is followed by one address and nothing else.
 - The client shows the advice note and the menu item of S84 only with a value. Neither the API nor the client requests one of the addresses.
 
 ---
@@ -1825,8 +1835,8 @@ Legal pages (R-SHL-07), the dark theme release check (R-SET-03, O-S5) and the ac
 | O-40 | A restriction can be left behind: the author withdraws the restricted entry and publishes the same statement as a new entry, which is public until it is reported again (R-MOD-10, §8.21). Accept it, or keep a new entry of the same profile for the same product out of the public reads while an earlier one was restricted | before the pilot opens reporting | Owner | v3.0 (S9-11) |
 | O-41 | Does a moderator see the consent record of a test result of the vendor side on S83 (R-MOD-08; PRV-08 says no today, `ARCH §4.6` keeps the record „for disputes and moderation“)? | Legal review (O-4) | Owner | v3.0 (S9-11, N6) |
 | O-42 | More than one moderator: a deputy, and whether a moderator may then still decide a case about an item of their own (R-MOD-06) | — (only with a second moderator) | Owner | v3.0 (S9-11, C19) |
-| O-43 | Which external product directories the list names (R-EXT-01); the menu item stays hidden until then | — | Project team | v3.0 (O-S9-10) |
-| O-44 | The address of the WERTE.IT advice (`Contact:Advice`, R-ADV-01); the note stays hidden until then | — | WERTE.IT | v3.0 (O-S9-10) |
+| O-43 | Which external product directories the list names (R-EXT-01); the menu item stays hidden until then *(v3.6: built, „not yet“)* | — | Project team | v3.0 (O-S9-10) |
+| O-44 | The address of the WERTE.IT advice (`Contact:Advice`, R-ADV-01); the note stays hidden until then *(v3.6: built, „not yet“)* | — | WERTE.IT | v3.0 (O-S9-10) |
 | O-45 | The mailbox that gets „new case“ (`Moderation:NotificationAddress`) and the contact address a decision names (`Moderation:ContactAddress`), and who reads them | production release with step 7 | Owner / WERTE.IT | v3.0 (S9-11) |
 
 Closed by this spec: O-8 (§8.1), O-15 (SD7), H3 (SD11), H6 (SD9), UX-O8 (SD7).

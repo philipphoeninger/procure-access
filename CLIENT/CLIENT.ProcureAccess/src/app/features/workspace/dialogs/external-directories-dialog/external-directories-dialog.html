@@ -1,0 +1,30 @@
+<!--
+SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+
+SPDX-License-Identifier: MIT
+-->
+
+<h2 mat-dialog-title>{{ 'projects.detail.external.title' | translate }}</h2>
+
+<mat-dialog-content class="pa-external-directories">
+  <pa-notice kind="info">
+    <p>{{ 'projects.detail.external.note' | translate }}</p>
+  </pa-notice>
+
+  <ul class="pa-external-directories__list">
+    @for (directory of directories(); track $index) {
+      <li>
+        <a class="pa-external-directories__link" [href]="directory.url" target="_blank" rel="noopener noreferrer"
+          ><span>{{ directory.name }}&ngsp;<span class="cdk-visually-hidden">{{ 'common.newTab' | translate }}</span></span></a
+        >
+        @if (directory.description; as description) {
+          <p class="pa-external-directories__description">{{ description }}</p>
+        }
+      </li>
+    }
+  </ul>
+</mat-dialog-content>
+
+<mat-dialog-actions class="pa-external-directories__actions">
+  <button matButton type="button" mat-dialog-close>{{ 'common.actions.close' | translate }}</button>
+</mat-dialog-actions>

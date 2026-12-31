@@ -5,9 +5,10 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { signInThroughApi } from '../support/session';
-import { OFFICE_PRODUCT } from '../support/directory';
+import { EMPTY_SEARCH_TERM, OFFICE_PRODUCT } from '../support/directory';
 import { E2E_ORGANIZATION, ORG_OWNER, ORG_READER, TEST_USER_PASSWORD } from '../support/users';
 import { ZOOM_400, expectNoCutLabels, expectReflow, routeCandidate } from '../support/reflow';
+import { routeExternalLinks } from '../support/settings';
 
 /**
  * Reflow of the workspace (A11Y-09, A11Y-01, A11Y-08; the rule and the helpers in
@@ -17,7 +18,8 @@ import { ZOOM_400, expectNoCutLabels, expectReflow, routeCandidate } from '../su
  * S6-19; the conflict dialog S37 over „Projekt bearbeiten“ since S6-21a; S34a and S34b read only for a
  * Reader since S6-22. S32's dialog „Kriterienliste ersetzen“ with its warning since S7-07; S32's dialog
  * „Produkt aus dem Verzeichnis übernehmen“ and S41's chooser „Zu welchem Projekt hinzufügen?“, each
- * with its error notice, since S8-21b; S11 of a project's copy with its path (#429).
+ * with its error notice, since S8-21b; S11 of a project's copy with its path (#429). S32's dialog
+ * without a result, with the advice note, and S84 „In anderen Verzeichnissen suchen“ since S9-20.
  */
 test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom', () => {
   test.beforeEach(async ({ page }) => {
@@ -352,6 +354,71 @@ test.describe('INV:A11Y-09 INV:A11Y-01 INV:A11Y-08 Reflow at 320 px / 400 % zoom
     await expectNoAxeViolations(page, testInfo, 'S41 chooser „Zu welchem Projekt hinzufügen?“ with its error notice at 320 px');
     await chooser.getByRole('button', { name: 'Abbrechen' }).click();
     await expect(chooser).toBeHidden();
+  });
+
+  test('S32\'s dialog „Produkt aus dem Verzeichnis übernehmen“ without a result, with the advice note, and S84 need no horizontal scrolling (R-ADV-01, R-EXT-02)', async ({ page }, testInfo) => {
+    // Both settings and the project are answered here; nothing is stored
+    const projectId = '0e2e0000-0000-4000-8000-0000000000f4';
+    await routeExternalLinks(page, {
+      adviceUrl: 'https://beratung.example/kontakt',
+      externalDirectories: [
+        {
+          name: 'Verzeichnis barrierefreier Fachanwendungen für die öffentliche Verwaltung',
+          url: 'https://verzeichnis.example/',
+          description: 'Ein Beispiel mit einer Beschreibung, die bei 320 Pixeln Breite über mehrere Zeilen läuft.',
+        },
+        { name: 'Softwareverzeichnis', url: 'https://software.example/', description: null },
+      ],
+    });
+    await page.route(`**/api/v1/projects/${projectId}`, (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { ETag: '"1-1"' },
+        json: {
+          id: projectId,
+          organizationId: E2E_ORGANIZATION.id,
+          name: 'Zeiterfassung',
+          status: 'open',
+          productCount: 0,
+          createdAt: '2026-12-30T09:00:00Z',
+          modifiedAt: '2026-12-30T09:00:00Z',
+          criteriaList: null,
+          criteriaListLocked: false,
+          candidates: [],
+        },
+      }),
+    );
+    await signInThroughApi(page, ORG_OWNER, TEST_USER_PASSWORD);
+    await page.goto(`/projekte/${projectId}`);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1, name: 'Zeiterfassung' })).toBeVisible();
+    const addProduct = main.getByRole('button', { name: 'Produkt hinzufügen' });
+
+    // The empty result of the directory search with the advice note
+    await addProduct.click();
+    await page.getByRole('menuitem', { name: 'Aus dem Produktverzeichnis übernehmen' }).click();
+    const fromDirectory = page.getByRole('dialog', { name: 'Produkt aus dem Verzeichnis übernehmen' });
+    const search = fromDirectory.getByRole('textbox', { name: 'Produkt oder Anbieter suchen' });
+    await expect(search).toBeFocused();
+    await search.fill(EMPTY_SEARCH_TERM);
+    await search.press('Enter');
+    await expect(fromDirectory.getByRole('link', { name: 'Zur Beratung des Projekts WERTE.IT (öffnet in neuem Tab)' })).toBeVisible();
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S32 dialog without a result, with the advice note at 320 px');
+    await page.keyboard.press('Escape');
+    await expect(fromDirectory).toBeHidden();
+
+    // S84: the title first, the links, and the focus back on the menu button
+    await addProduct.click();
+    await page.getByRole('menuitem', { name: 'In anderen Verzeichnissen suchen' }).click();
+    const external = page.getByRole('dialog', { name: 'In anderen Verzeichnissen suchen' });
+    await expect(external.getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(external.getByRole('link')).toHaveCount(2);
+    await expectReflow(page);
+    await expectNoAxeViolations(page, testInfo, 'S84 „In anderen Verzeichnissen suchen“ at 320 px');
+    await external.getByRole('button', { name: 'Schließen' }).click();
+    await expect(external).toBeHidden();
+    await expect(addProduct).toBeFocused();
   });
 
   test('S33 with its error summary, and S34 Überblick with K1, the open legend and its tabs, need no horizontal scrolling', async ({ page }, testInfo) => {

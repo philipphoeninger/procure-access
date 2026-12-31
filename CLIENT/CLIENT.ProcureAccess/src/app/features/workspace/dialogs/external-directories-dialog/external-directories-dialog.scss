@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 Blinden- und Sehbehindertenverein Hamburg e.V.
+//
+// SPDX-License-Identifier: MIT
+
+// S84 (Handoff §5.3: S13 dialog rules): the size of the dialog is set by the panel class `pa-dialog`
+// in styles/main.scss; here only its content.
+
+.pa-external-directories {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-md);
+}
+
+.pa-external-directories pa-notice p {
+  margin: 0;
+}
+
+.pa-external-directories__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pa-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+// The name on its own line, a target of 48 px
+.pa-external-directories__link {
+  display: flex;
+  align-items: center;
+  inline-size: fit-content;
+  min-block-size: 3rem;
+  font: var(--mat-sys-body-large);
+}
+
+.pa-external-directories__description {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+// Below 600 px the action has the full width (Handoff §2.3, S13-M).
+.pa-external-directories__actions {
+  flex-direction: column;
+  align-items: stretch;
+
+  @media (min-width: 37.5em) {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}

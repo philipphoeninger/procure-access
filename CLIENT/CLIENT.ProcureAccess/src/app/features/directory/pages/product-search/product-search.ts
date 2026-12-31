@@ -24,6 +24,7 @@ import { FilterOption, FilterOptionsLayers, UseCaseOption } from '@app/features/
 import { exclusionReasonLines, ReasonLine } from '@app/features/configurator/state/selection-rules';
 import { injectWideLayout } from '@app/layout/shell/wide-layout';
 import { ErrorPage } from '@app/pages/error/error-page';
+import { AdviceNote } from '@app/shared/components/advice-note/advice-note';
 import { Notice } from '@app/shared/components/notice/notice';
 import { TranslatedPaginatorIntl } from '@app/shared/paginator/translated-paginator-intl';
 import { pluralKey, TranslatePluralPipe } from '@app/shared/pipes/translate-plural.pipe';
@@ -95,7 +96,8 @@ const MATCHES_THROTTLE_MS = 1000;
  *   `directory.results.orderNote`, after `directory.results.useCaseNote` while a use case is
  *   filtered (S40-V). Results are `pa-product-result` cards; `mat-paginator` only above 20.
  * - No result: `directory.empty` and the link „Produkt vorschlagen“ to S52 (R-CTR-04; owner decisions
- *   S7-26 2 (a), S8-16 7 (a)), which asks a signed-out user to sign in first.
+ *   S7-26 2 (a), S8-16 7 (a)), which asks a signed-out user to sign in first; below it
+ *   `pa-advice-note` while the advice address is configured (R-ADV-01, S9-20).
  *   A failed search shows the S80 server text in place.
  *
  * @figma https://www.figma.com/design/rPeSyK8NNe3d8AnUEXW9mt/ProcureAccess?node-id=2134-2905
@@ -107,6 +109,7 @@ const MATCHES_THROTTLE_MS = 1000;
 @Component({
   selector: 'pa-product-search',
   imports: [
+    AdviceNote,
     ErrorPage,
     MatAutocompleteModule,
     MatButtonModule,

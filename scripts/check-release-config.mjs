@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Release check (SPEC R-SUG-01, R-SHL-07; ARCHITECTURE C85, C110, C169, C206). Node, no dependencies:
+// Release check (SPEC R-SUG-01, R-SHL-07, R-ADV-01; ARCHITECTURE C85, C110, C169, C206, C242). Node, no dependencies:
 //   node scripts/check-release-config.mjs https://<public address>
 // Run it before a production release, not on every pull request: while a 🔧 placeholder is
 // configured it fails, and placeholders stay until their owner decision (owner, S3-21 1a) or
@@ -20,6 +20,9 @@
 //   4. it is given, is not the default `App:BaseUrl` of appsettings.json (which the API refuses at
 //      its start outside Development and E2E, C196), has no reserved example host (as the
 //      `https://procureaccess.example` of .env.example) and is an absolute https address.
+// And the advice address of WERTE.IT, `Contact:Advice` of appsettings.json (S9-20):
+//   5. it is empty (the note is hidden, O-S9-10), or `mailto:<address>` or an https URL whose domain
+//      is not reserved for examples. The API refuses another form at its start already.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -94,6 +97,20 @@ export function withoutComments(source) {
  */
 const RESERVED_HOST = /(^|\.)(example|invalid|test|localhost)$|(^|\.)example\.(com|net|org)$/i;
 
+/** Returns the problem of `Contact:Advice` (empty when it may go live: unset, or a real address). */
+export function checkAdvice(value) {
+  if (value === undefined || value === null) return [];
+  if (typeof value !== 'string') return ['Contact:Advice: expected a string'];
+  const address = value.trim();
+  if (address === '') return [];
+  const domain = channelDomain(address);
+  if (domain === null) return [`Contact:Advice: "${address}" is neither "mailto:<address>" nor an https URL`];
+  if (RESERVED_HOST.test(domain.replace(/\.$/, ''))) {
+    return [`Contact:Advice: "${address}" is a placeholder (reserved domain); set the address from WERTE.IT (O-44) or leave it empty`];
+  }
+  return [];
+}
+
 /** Scheme, host, port and path without a closing slash, case ignored — the comparison of ClientLinks.Root in the API. */
 function addressRoot(url) {
   return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`.toLowerCase();
@@ -124,9 +141,14 @@ export function checkPublicAddress(value, defaultAddress) {
   return [];
 }
 
+/** The settings of appsettings.json below `root`; throws when the file is missing. */
+function appSettings(root) {
+  return JSON.parse(readFileSync(join(root, APP_SETTINGS), 'utf8'));
+}
+
 /** The `App:BaseUrl` of appsettings.json below `root`; throws when the file or the setting is missing. */
 export function defaultBaseUrl(root = ROOT) {
-  const value = JSON.parse(readFileSync(join(root, APP_SETTINGS), 'utf8'))?.App?.BaseUrl;
+  const value = appSettings(root)?.App?.BaseUrl;
   if (typeof value !== 'string') throw new Error(`${APP_SETTINGS} has no App:BaseUrl`);
   return value;
 }
@@ -141,6 +163,7 @@ export function checkRelease(root = ROOT, publicAddress = undefined) {
   return [
     [ENVIRONMENT_PROD, environment === null ? ['the release environment is missing'] : checkReleaseConfig(environment)],
     ...LEGAL_PAGES.map((file) => [file, checkLegalPage(read(file))]),
+    [APP_SETTINGS, checkAdvice(appSettings(root)?.Contact?.Advice)],
     [PUBLIC_ADDRESS, checkPublicAddress(publicAddress, defaultBaseUrl(root))],
   ].flatMap(([file, errors]) => errors.map((error) => [file, error]));
 }
@@ -157,7 +180,7 @@ function main() {
     console.error(`::error ${where}::${commandData(error)}`);
   }
   console.log(
-    `Release check (${ENVIRONMENT_PROD}, ${LEGAL_PAGES.length} legal pages, the public address): ${errors.length} error(s).`,
+    `Release check (${ENVIRONMENT_PROD}, ${LEGAL_PAGES.length} legal pages, the advice address, the public address): ${errors.length} error(s).`,
   );
   process.exit(errors.length ? 1 : 0);
 }
