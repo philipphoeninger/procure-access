@@ -203,6 +203,120 @@ public sealed class ModerationNewCaseEmail : EmailMessage
     public Uri Link { get; }
 }
 
+/// <summary>
+/// To the author of an entry a moderator decided about (SPEC R-MOD-13, SD31; S9-13a): the base of
+/// <see cref="ModerationEntryRestrictedEmail"/>, <see cref="ModerationEntryWithdrawnEmail"/> and
+/// <see cref="ModerationEntryReinstatedEmail"/>. Each names the product and the moderator's
+/// reason — never a reporter, an account or another profile. ⚖️ The texts are markers until the
+/// legal review (SPEC R-MOD-17).
+/// </summary>
+public abstract class ModerationDecisionEmail : EmailMessage
+{
+    private protected ModerationDecisionEmail(string recipient, string productName, string reason)
+        : base(recipient)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ProductName = productName;
+        Reason = reason;
+    }
+
+    /// <summary>The product the entry is about (<c>{{product}}</c>).</summary>
+    public string ProductName { get; }
+
+    /// <summary>The moderator's reason, one paragraph without a line break (<c>{{reason}}</c>).</summary>
+    public string Reason { get; }
+}
+
+/// <summary><c>email.moderation.restricted.*</c>: the entry is no longer public; the link leads to the author's view of it (S54).</summary>
+public sealed class ModerationEntryRestrictedEmail : ModerationDecisionEmail
+{
+    public ModerationEntryRestrictedEmail(string recipient, string productName, string reason, string contact, Uri link)
+        : base(recipient, productName, reason)
+    {
+        ArgumentNullException.ThrowIfNull(contact);
+        ArgumentNullException.ThrowIfNull(link);
+        Contact = contact;
+        Link = link;
+    }
+
+    /// <summary>Whom to write to (<c>{{contact}}</c>, 🔧 <c>Moderation:ContactAddress</c>); empty while the setting is.</summary>
+    public string Contact { get; }
+
+    /// <summary>The link to the author's own view of the entry (S54), written out in full.</summary>
+    public Uri Link { get; }
+}
+
+/// <summary><c>email.moderation.withdrawn.*</c>: a moderator withdrew the entry; final, so no link.</summary>
+public sealed class ModerationEntryWithdrawnEmail : ModerationDecisionEmail
+{
+    public ModerationEntryWithdrawnEmail(string recipient, string productName, string reason, string contact)
+        : base(recipient, productName, reason)
+    {
+        ArgumentNullException.ThrowIfNull(contact);
+        Contact = contact;
+    }
+
+    /// <summary>Whom to write to (<c>{{contact}}</c>, 🔧 <c>Moderation:ContactAddress</c>); empty while the setting is.</summary>
+    public string Contact { get; }
+}
+
+/// <summary><c>email.moderation.reinstated.*</c>: the entry is public again; the link leads to its product page.</summary>
+public sealed class ModerationEntryReinstatedEmail : ModerationDecisionEmail
+{
+    public ModerationEntryReinstatedEmail(string recipient, string productName, string reason, Uri link)
+        : base(recipient, productName, reason)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        Link = link;
+    }
+
+    /// <summary>The link to the product page that shows the entry again, written out in full.</summary>
+    public Uri Link { get; }
+}
+
+/// <summary>
+/// To a reporter whose report was closed (SPEC R-MOD-13; S9-13a):
+/// <c>email.moderation.reportClosed.subject</c> and the body of its outcome,
+/// <c>email.moderation.reportClosed.body.kept</c>, <c>.hidden</c> or <c>.withdrawnByAuthor</c>. It
+/// names the product and the outcome — never the moderator's reason, the author or another
+/// reporter. ⚖️ The texts are markers until the legal review (SPEC R-MOD-17).
+/// </summary>
+public sealed class ModerationReportClosedEmail : EmailMessage
+{
+    public ModerationReportClosedEmail(string recipient, ReportClosedOutcome outcome, string productName)
+        : base(recipient)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productName);
+        if (!Enum.IsDefined(outcome))
+        {
+            throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown outcome.");
+        }
+
+        Outcome = outcome;
+        ProductName = productName;
+    }
+
+    /// <summary>How the report was closed: which body the e-mail has.</summary>
+    public ReportClosedOutcome Outcome { get; }
+
+    /// <summary>The product the reported item is about (<c>{{product}}</c>).</summary>
+    public string ProductName { get; }
+}
+
+/// <summary>The outcomes a closed report can have (SPEC FA-18 „States of a report“).</summary>
+public enum ReportClosedOutcome
+{
+    /// <summary>The item stays as it is.</summary>
+    Kept,
+
+    /// <summary>The item is no longer public: restricted or withdrawn by a moderator.</summary>
+    Hidden,
+
+    /// <summary>The author withdrew the item first (sent from S9-13b on).</summary>
+    WithdrawnByAuthor,
+}
+
 /// <summary>The kinds of item a report can name, as „Meine Beiträge“ names them; a counter-statement joins with S9-16.</summary>
 public enum ReportedItemKind
 {

@@ -326,7 +326,7 @@ public sealed class ContentReportEndpointTests(ApiFixture api) : ModerationTest(
         var rolledBack = await MoveAsync(
             (entries, transaction) => entries.FlagAsync(published.Entry.Id, transaction, Cancellation), commit: false);
 
-        rolledBack.ShouldBe(new EntryTransition(EntryTransitionOutcome.Done, ModeratedEntryState.Flagged));
+        rolledBack.ShouldBe(new EntryTransition(EntryTransitionOutcome.Done, ModeratedEntryState.Flagged, ModeratedEntryState.Published));
         (await EntryAsync(published.Entry.Id)).State.ShouldBe(EntryState.Published, "the caller's transaction was rolled back");
 
         var committed = await MoveAsync((entries, transaction) => entries.FlagAsync(published.Entry.Id, transaction, Cancellation));

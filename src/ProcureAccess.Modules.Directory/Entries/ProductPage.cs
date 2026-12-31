@@ -288,6 +288,43 @@ internal sealed class ProductPage(
             new Statement(entry, version, ContributorOf(entry, profiles)), names, timeZone.DayOf(clock.GetUtcNow()), list: null, compared: null);
     }
 
+    /// <summary>
+    /// The card of an entry in whatever state for the moderator's case S83 (SPEC R-MOD-08, §8.34;
+    /// S9-13a): the entry card of a test result or the report card of an experience report in its
+    /// current version, projected like the product page does it against the entry's own scope —
+    /// also for a restricted or withdrawn entry, which no public read shows. <c>null</c> for an
+    /// unknown entry. Read only through <c>IEntryModeration.ReadCaseAsync</c>, behind the
+    /// Moderator's policy; the consent record is never loaded (PRV-08).
+    /// </summary>
+    public async Task<object?> ModerationCardAsync(Guid entryId, CancellationToken cancellationToken)
+    {
+        var entry = await db.PublishedEntries.AsNoTracking().SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        if (entry?.CurrentVersionId is not { } versionId)
+        {
+            return null;
+        }
+
+        var version = (await LoadVersionsAsync([versionId], cancellationToken))[versionId];
+        var names = await valueNames.GetAsync(cancellationToken);
+        var profiles = await contributors.GetAsync([entry.ContributorProfileId], cancellationToken);
+        var statement = new Statement(entry, version, ContributorOf(entry, profiles));
+        var today = timeZone.DayOf(clock.GetUtcNow());
+        if (entry.OriginKind != OriginKind.DirectContribution)
+        {
+            return ToEntry(statement, names, today, list: null, compared: null);
+        }
+
+        var titles = new Dictionary<string, IReadOnlyList<CatalogCriterionTitle>>(StringComparer.Ordinal);
+        if (version.Assessments.Count > 0)
+        {
+            titles[version.CatalogReleaseVersion] = await criterionTitles.GetAsync(version.CatalogReleaseVersion, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"A published version is pinned to the catalog release {version.CatalogReleaseVersion}, which is not stored.");
+        }
+
+        return ToReport(statement, names, titles, today);
+    }
+
     private EntryResponse ToEntry(
         Statement statement,
         CatalogValueNames names,

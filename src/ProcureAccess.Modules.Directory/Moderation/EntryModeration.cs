@@ -6,6 +6,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using ProcureAccess.Modules.Directory.Contracts;
 using ProcureAccess.Modules.Directory.Domain;
+using ProcureAccess.Modules.Directory.Entries;
 using ProcureAccess.Modules.Directory.Persistence;
 using ProcureAccess.Modules.Directory.Publication;
 
@@ -29,7 +30,7 @@ namespace ProcureAccess.Modules.Directory.Moderation;
 /// waits for it, then reads the entry as it is under the lock: a republication or a withdrawal at
 /// work ends first, and the lock is held until the caller's transaction ends.</para>
 /// </remarks>
-internal sealed class EntryModeration(DirectoryDbContext db, TimeProvider clock) : IEntryModeration
+internal sealed class EntryModeration(DirectoryDbContext db, ProductPage productPage, TimeProvider clock) : IEntryModeration
 {
     public async Task<ModeratedEntry?> FindAsync(Guid entryId, CancellationToken cancellationToken) =>
         (await GetAsync([entryId], cancellationToken)).GetValueOrDefault(entryId);
@@ -56,13 +57,14 @@ internal sealed class EntryModeration(DirectoryDbContext db, TimeProvider clock)
         // An entry without a shown version is left out: the factory never stores one.
         var rows = await entries.AsNoTracking()
             .Where(e => e.CurrentVersionId != null)
-            .Join(db.PublishedEntryVersions, e => e.CurrentVersionId, v => v.Id, (e, v) => new { Entry = e, VersionId = v.Id, v.VersionNumber })
+            .Join(db.PublishedEntryVersions, e => e.CurrentVersionId, v => v.Id, (e, v) => new { Entry = e, VersionId = v.Id, v.VersionNumber, v.PublishedAt })
             // The product the directory shows the entry under: its own, or the target of a merged duplicate (S8-22b).
             .Join(db.SoftwareProducts, x => x.Entry.SoftwareProductId, p => p.Id, (x, p) => new
             {
                 x.Entry,
                 x.VersionId,
                 x.VersionNumber,
+                x.PublishedAt,
                 ProductId = p.MergedIntoId ?? p.Id,
             })
             .Join(db.SoftwareProducts, x => x.ProductId, p => p.Id, (x, p) => new
@@ -75,11 +77,12 @@ internal sealed class EntryModeration(DirectoryDbContext db, TimeProvider clock)
                 x.Entry.ContributorProfileId,
                 x.VersionId,
                 x.VersionNumber,
+                x.PublishedAt,
             })
             .ToListAsync(cancellationToken);
 
         return [.. rows.Select(r => new ModeratedEntry(
-            r.Id, StateOf(r.State), r.ProductId, r.ProductName, r.OriginKind, r.ContributorProfileId, r.VersionId, r.VersionNumber))];
+            r.Id, StateOf(r.State), r.ProductId, r.ProductName, r.OriginKind, r.ContributorProfileId, r.VersionId, r.VersionNumber, r.PublishedAt))];
     }
 
     public async Task<Guid?> FindVersionIdAsync(Guid entryId, int versionNumber, CancellationToken cancellationToken)
@@ -89,6 +92,21 @@ internal sealed class EntryModeration(DirectoryDbContext db, TimeProvider clock)
             .Select(v => v.Id)
             .ToListAsync(cancellationToken);
         return ids.Count == 1 ? ids[0] : null;
+    }
+
+    public async Task<ModeratedEntryCase?> ReadCaseAsync(Guid entryId, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(entryId, cancellationToken) is not { } entry
+            || await productPage.ModerationCardAsync(entryId, cancellationToken) is not { } card)
+        {
+            return null;
+        }
+
+        var versions = await db.PublishedEntryVersions.AsNoTracking()
+            .Where(v => v.PublishedEntryId == entryId)
+            .Select(v => new { v.Id, v.VersionNumber, v.PublishedAt })
+            .ToDictionaryAsync(v => v.Id, v => new ModeratedVersion(v.VersionNumber, v.PublishedAt), cancellationToken);
+        return new ModeratedEntryCase(entry, card, versions);
     }
 
     public Task<EntryTransition> FlagAsync(Guid entryId, DbTransaction transaction, CancellationToken cancellationToken) =>
@@ -134,17 +152,18 @@ internal sealed class EntryModeration(DirectoryDbContext db, TimeProvider clock)
         var entry = await shared.PublishedEntries.SingleOrDefaultAsync(e => e.Id == entryId, cancellationToken);
         if (entry is null)
         {
-            return new EntryTransition(EntryTransitionOutcome.NotFound, null);
+            return new EntryTransition(EntryTransitionOutcome.NotFound, null, null);
         }
 
+        var before = StateOf(entry.State);
         if (!PublishedEntry.Allows(entry.State, to) || from?.Invoke(entry.State) == false)
         {
-            return new EntryTransition(EntryTransitionOutcome.NotInState, StateOf(entry.State));
+            return new EntryTransition(EntryTransitionOutcome.NotInState, before, before);
         }
 
         move(entry);
         await shared.SaveChangesAsync(cancellationToken);
-        return new EntryTransition(EntryTransitionOutcome.Done, StateOf(entry.State));
+        return new EntryTransition(EntryTransitionOutcome.Done, StateOf(entry.State), before);
     }
 
     internal static ModeratedEntryState StateOf(EntryState state) => state switch

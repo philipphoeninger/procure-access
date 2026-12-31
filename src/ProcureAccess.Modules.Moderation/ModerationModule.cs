@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProcureAccess.Modules.IdentityAccess.Contracts.Accounts;
 using ProcureAccess.Modules.Moderation.Cases;
+using ProcureAccess.Modules.Moderation.Decisions;
 using ProcureAccess.Modules.Moderation.Persistence;
 using ProcureAccess.Modules.Moderation.Reports;
 using ProcureAccess.Modules.Platform.Contracts.Persistence;
@@ -21,7 +22,10 @@ namespace ProcureAccess.Modules.Moderation;
 /// and the moderation audit log. Since S9-12 it owns its tables (<see cref="ModerationDbContext"/>,
 /// schema <c>moderation</c>) and has the report of an entry
 /// (<c>POST /api/v1/directory/entries/{id}/reports</c>), the e-mail for a new case and the
-/// moderator's queue (<c>GET /api/v1/moderation/cases</c>). It reaches an entry only through
+/// moderator's queue (<c>GET /api/v1/moderation/cases</c>); since S9-13a the case of an entry
+/// (<c>GET /api/v1/moderation/entries/{id}</c>), the moderator's actions
+/// (<c>POST /api/v1/moderation/entries/{id}/actions</c>) with the append-only log and the e-mails
+/// of a decision. It reaches an entry only through
 /// <c>IEntryModeration</c> of the Directory's contracts (ARC-04).
 /// </summary>
 public static class ModerationModule
@@ -52,6 +56,10 @@ public static class ModerationModule
         services.AddScoped<ContentReports>();
         // The moderator's queue S82 (R-MOD-07).
         services.AddScoped<ModerationCases>();
+        // The case S83 (R-MOD-08) and the moderator's actions with the log and the e-mails (R-MOD-09, R-MOD-13, R-MOD-14).
+        services.AddScoped<ModerationCase>();
+        services.AddScoped<DecisionNotifier>();
+        services.AddScoped<ModerationDecisions>();
         return services;
     }
 
@@ -69,6 +77,8 @@ public static class ModerationModule
         // Moderator only (TEN-06; SPEC R-MOD-06): a policy of its own, which PlatformAdmin does not meet.
         var moderation = routes.MapGroup("/moderation").WithTags("Moderation").RequireAuthorization(IdentityAccessPolicies.ModerationReview);
         CasesEndpoint.Map(moderation);
+        CaseEndpoint.Map(moderation);
+        DecisionEndpoint.Map(moderation);
         return routes;
     }
 }

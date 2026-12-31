@@ -20,9 +20,10 @@ namespace ProcureAccess.Tests.Architecture.Moderation;
 /// ARC-04 (ARCHITECTURE §4.3, §5.5; SPEC R-MOD-03; S9-12): the Moderation module reads and
 /// state-transitions Directory entries only through the designated API — the one interface
 /// <see cref="IEntryModeration"/> in <c>Directory.Contracts</c>, implemented by the Directory and
-/// called by Moderation alone. The interface has no member that takes or returns content, the
-/// entry's state has no setter anybody else could reach, and the Moderation context maps nothing
-/// of the directory's schema.
+/// called by Moderation alone. The interface has no member that takes content and one that
+/// returns it — the card of the moderator's case, opaque (S9-13a) —, the entry's state has no
+/// setter anybody else could reach, and the Moderation context maps nothing of the directory's
+/// schema.
 /// </summary>
 /// <remarks>
 /// That the Moderation project references the Directory only through its contracts is the module
@@ -41,6 +42,8 @@ public sealed partial class EntryModerationApiTests
     {
         typeof(IEntryModeration),
         typeof(ModeratedEntry),
+        typeof(ModeratedEntryCase),
+        typeof(ModeratedVersion),
         typeof(ModeratedEntryState),
         typeof(EntryTransition),
         typeof(EntryTransitionOutcome),
@@ -63,9 +66,9 @@ public sealed partial class EntryModerationApiTests
             .GetTypes().ShouldNotBeEmpty();
     }
 
-    [Fact(DisplayName = "INV:ARC-04 " + nameof(EntryModeration_Members_AreReadsAndStateTransitionsWithoutContent))]
+    [Fact(DisplayName = "INV:ARC-04 " + nameof(EntryModeration_Members_AreReadsAndStateTransitionsThatTakeNoContent))]
     [Trait("Invariant", "ARC-04")]
-    public void EntryModeration_Members_AreReadsAndStateTransitionsWithoutContent()
+    public void EntryModeration_Members_AreReadsAndStateTransitionsThatTakeNoContent()
     {
         var methods = typeof(IEntryModeration).GetMethods();
         typeof(IEntryModeration).GetProperties().ShouldBeEmpty();
@@ -73,7 +76,7 @@ public sealed partial class EntryModerationApiTests
         // A new member is a decision: it widens what Moderation can do to an entry.
         methods.Select(m => m.Name).ShouldBe(
             [
-                "FindAsync", "GetAsync", "ListOpenCasesAsync", "FindVersionIdAsync",
+                "FindAsync", "GetAsync", "ListOpenCasesAsync", "FindVersionIdAsync", "ReadCaseAsync",
                 "FlagAsync", "BeginReviewAsync", "RestoreAsync", "RestrictAsync", "WithdrawAsync",
             ],
             ignoreOrder: true);
@@ -92,9 +95,26 @@ public sealed partial class EntryModerationApiTests
         typeof(ModeratedEntry).GetProperties().Select(p => p.Name).ShouldBe(
             [
                 "Id", "State", "SoftwareProductId", "ProductName", "OriginKind", "ContributorProfileId",
-                "CurrentVersionId", "CurrentVersionNumber", "IsVisible",
+                "CurrentVersionId", "CurrentVersionNumber", "CurrentVersionPublishedAt", "IsVisible",
             ],
             ignoreOrder: true);
+
+        // The one member that hands over content (S9-13a, owner decision D1 (a)): the card of the
+        // case S83, as an opaque object — Moderation can put it into its answer and nothing else.
+        // No type of the contracts describes what a card holds, so Moderation cannot read it.
+        typeof(ModeratedEntryCase).GetProperties().ToDictionary(p => p.Name, p => p.PropertyType).ShouldBe(
+            new Dictionary<string, Type>
+            {
+                ["Entry"] = typeof(ModeratedEntry),
+                ["Card"] = typeof(object),
+                ["Versions"] = typeof(IReadOnlyDictionary<Guid, ModeratedVersion>),
+            },
+            ignoreOrder: true);
+        typeof(ModeratedVersion).GetProperties().ToDictionary(p => p.Name, p => p.PropertyType).ShouldBe(
+            new Dictionary<string, Type> { ["Number"] = typeof(int), ["PublishedAt"] = typeof(DateTimeOffset) },
+            ignoreOrder: true);
+        methods.Where(m => m.ReturnType == typeof(Task<ModeratedEntryCase?>) || m.ReturnType == typeof(Task<ModeratedEntryCase>))
+            .Select(m => m.Name).ShouldBe(["ReadCaseAsync"]);
     }
 
     [Fact(DisplayName = "INV:ARC-04 " + nameof(EntryModeration_AcrossTheModules_IsImplementedByTheDirectoryAndUsedByModerationOnly))]

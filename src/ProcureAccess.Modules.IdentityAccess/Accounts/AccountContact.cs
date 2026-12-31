@@ -22,6 +22,12 @@ internal sealed class AccountContact(IdentityAccessDbContext db, IConfiguration 
                        .SingleOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<string?> FindEmailAddressOfProfileAsync(Guid profileId, CancellationToken cancellationToken) =>
+        await db.UserContributorLinks.AsNoTracking()
+            .Where(link => link.ContributorProfileId == profileId)
+            .Join(db.Users, link => link.UserId, user => user.Id, (_, user) => user.Email)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public Uri ClientPage(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

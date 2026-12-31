@@ -121,6 +121,56 @@ public sealed class ModerationMigrationTests(ApiFixture api) : IAsyncDisposable
         (await ScalarAsync(connectionString, """SELECT count(*) FROM moderation."ContentReports" """)).ShouldBe(6);
     }
 
+    /// <summary>
+    /// The database's own word on the moderation log, on a database built by the migrations alone
+    /// (MOD-03; SPEC R-MOD-14): a row can be inserted, never changed and never deleted — the
+    /// trigger of the migration <c>AddModerationActions</c> refuses both —, and every action but
+    /// the beginning of a review has its reason.
+    /// </summary>
+    [Fact(DisplayName = "INV:MOD-03 " + nameof(ModerationActions_Schema_RefusesUpdateDeleteAndAReasonThatDoesNotFitTheAction))]
+    [Trait("Invariant", "MOD-03")]
+    public async Task ModerationActions_Schema_RefusesUpdateDeleteAndAReasonThatDoesNotFitTheAction()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var connectionString = NewDatabase();
+        await using (var moderation = Moderation(connectionString))
+        {
+            await moderation.Database.MigrateAsync(cancellationToken);
+        }
+
+        static string Insert(string action, string reason) => $"""
+            INSERT INTO moderation."ModerationActions"
+                ("Id", "PublishedEntryId", "PublishedEntryVersionId", "ModeratorUserId", "Action", "ReasonDe", "CreatedAt")
+            VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'moderator-1', '{action}', {reason}, now())
+            """;
+
+        await ExecuteAsync(connectionString, Insert("BeginReview", "NULL"));
+        await ExecuteAsync(connectionString, Insert("Restrict", "'Nicht belegt.'"));
+        (await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(connectionString, Insert("Restrict", "NULL"))))
+            .ConstraintName.ShouldBe(ModerationActionConfiguration.ReasonCheck);
+        (await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(connectionString, Insert("BeginReview", "'Grund'"))))
+            .ConstraintName.ShouldBe(ModerationActionConfiguration.ReasonCheck);
+
+        foreach (var statement in new[]
+                 {
+                     """UPDATE moderation."ModerationActions" SET "ReasonDe" = 'Ein anderer Grund.' WHERE "Action" = 'Restrict' """,
+                     """UPDATE moderation."ModerationActions" SET "CreatedAt" = now() """,
+                     """DELETE FROM moderation."ModerationActions" WHERE "Action" = 'BeginReview' """,
+                     """DELETE FROM moderation."ModerationActions" """,
+                 })
+        {
+            var refused = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(connectionString, statement));
+            refused.SqlState.ShouldBe(PostgresErrorCodes.RestrictViolation, statement);
+            refused.MessageText.ShouldContain("append-only");
+        }
+
+        (await ScalarAsync(connectionString, """SELECT count(*) FROM moderation."ModerationActions" """)).ShouldBe(2);
+        (await ScalarAsync(connectionString, """SELECT count(*) FROM moderation."ModerationActions" WHERE "ReasonDe" = 'Nicht belegt.' """)).ShouldBe(1);
+        (await ScalarAsync(
+            connectionString,
+            $"SELECT count(*) FROM pg_trigger WHERE tgname = '{ModerationActionConfiguration.AppendOnlyTrigger}' AND NOT tgisinternal")).ShouldBe(1);
+    }
+
     public async ValueTask DisposeAsync()
     {
         NpgsqlConnection.ClearAllPools();

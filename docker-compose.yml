@@ -70,6 +70,9 @@ services:
       # The mailbox that learns of a new moderation case (SPEC R-MOD-05, O-45; S9-12). Empty: no
       # e-mail is sent and the queue „Meldungen“ is the only signal.
       Moderation__NotificationAddress: ${MODERATION_NOTIFICATION_ADDRESS:-}
+      # The address a moderator's decision names to the author as the one to write to (SPEC
+      # R-MOD-10, R-MOD-13, O-45; S9-13a). Empty: the e-mail names none.
+      Moderation__ContactAddress: ${MODERATION_CONTACT_ADDRESS:-}
       Export__ToolUrl: ${EXPORT_TOOL_URL:-https://procureaccess.de}
       ProblemTypes__BaseUri: ${PROBLEM_TYPES_BASE_URI:-https://procureaccess.de}
     ports:

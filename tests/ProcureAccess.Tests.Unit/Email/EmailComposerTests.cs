@@ -79,9 +79,17 @@ public class EmailComposerTests
 
         email.Html.ShouldStartWith("<!DOCTYPE html>\n<html lang=\"de\">");
         email.Html.ShouldContain($"<title>{System.Net.WebUtility.HtmlEncode(email.Subject)}</title>");
-        if (message is ProductRequestRejectedEmail)
+        if (message is ProductRequestRejectedEmail or ModerationEntryWithdrawnEmail or ModerationReportClosedEmail)
         {
-            // The one message that leads nowhere.
+            // The messages that lead nowhere.
+            email.Html.ShouldNotContain("<a ");
+        }
+        else if (message is ModerationDecisionEmail)
+        {
+            // ⚖️ The marker text of the UX copy has the link inside its one line, so it stays plain
+            // text until the legal review words the e-mail (SPEC R-MOD-17); with a line of its own
+            // it is the link (Compose_ModerationEntryRestricted_LinkOnItsOwnLine_IsTheOnlyLink).
+            email.Text.ShouldContain(Link.AbsoluteUri);
             email.Html.ShouldNotContain("<a ");
         }
         else
@@ -201,6 +209,78 @@ public class EmailComposerTests
         email.Html.ShouldContain($"<a href=\"{System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri)}\">");
     }
 
+    // ---- R-MOD-13: the e-mails of a decision. ⚖️ Their texts are the marker texts of the UX copy --
+
+    private const string Marker = "Text folgt nach der rechtlichen Prüfung.";
+
+    [Fact]
+    public void Compose_ModerationEntryRestricted_FillsProductReasonContactAndLinkOfTheMarkerText()
+    {
+        var email = Composer.Compose(new ModerationEntryRestrictedEmail(
+            "ada@example.test", " Beispiel Office ", "Die Angabe ist <nicht> belegt.", "moderation@example.test", Link));
+
+        email.Subject.ShouldBe(Marker);
+        email.Text.ShouldStartWith($"{Marker} Beispiel Office Die Angabe ist <nicht> belegt. moderation@example.test {Link.AbsoluteUri}\n\n");
+        email.Html.ShouldContain("Die Angabe ist &lt;nicht&gt; belegt.");
+    }
+
+    [Fact]
+    public void Compose_ModerationEntryRestricted_LinkOnItsOwnLine_IsTheOnlyLink()
+    {
+        var composer = new EmailComposer(Texts(
+            ("email.moderation.restricted.body", "{{product}}: {{reason}} Kontakt: {{contact}}\\n{{link}}")));
+
+        var email = composer.Compose(new ModerationEntryRestrictedEmail(
+            "ada@example.test", "Beispiel Office", "Nicht belegt.", "moderation@example.test", Link));
+
+        var link = System.Net.WebUtility.HtmlEncode(Link.AbsoluteUri);
+        email.Html.ShouldContain($"<a href=\"{link}\">{link}</a>");
+        email.Html.Split("<a ").Length.ShouldBe(2, "exactly one link: the contact address is text");
+    }
+
+    [Fact]
+    public void Compose_ModerationEntryWithdrawn_HasNoLink_AndAnEmptyContactLeavesNothing()
+    {
+        var email = Composer.Compose(new ModerationEntryWithdrawnEmail("ada@example.test", "Beispiel Office", "Rechtsverletzung.", string.Empty));
+
+        email.Subject.ShouldBe(Marker);
+        email.Text.ShouldStartWith($"{Marker} Beispiel Office Rechtsverletzung. \n\n");
+        email.Html.ShouldNotContain("<a ");
+    }
+
+    [Fact]
+    public void Compose_ModerationEntryReinstated_FillsProductReasonAndLink()
+    {
+        var email = Composer.Compose(new ModerationEntryReinstatedEmail("ada@example.test", "Beispiel Office", "Der Beleg liegt vor.", Link));
+
+        email.Subject.ShouldBe(Marker);
+        email.Text.ShouldStartWith($"{Marker} Beispiel Office Der Beleg liegt vor. {Link.AbsoluteUri}\n\n");
+    }
+
+    [Theory]
+    [InlineData(ReportClosedOutcome.Kept, "kept")]
+    [InlineData(ReportClosedOutcome.Hidden, "hidden")]
+    [InlineData(ReportClosedOutcome.WithdrawnByAuthor, "withdrawnByAuthor")]
+    public void Compose_ModerationReportClosed_ReadsTheBodyOfItsOutcome_AndHasNoPlaceholderForAReason(ReportClosedOutcome outcome, string bodyKey)
+    {
+        var key = $"email.moderation.reportClosed.body.{bodyKey}";
+        var composer = new EmailComposer(Texts((key, $"Ergebnis {bodyKey}: {{{{product}}}}")));
+
+        var email = composer.Compose(new ModerationReportClosedEmail("grace@example.test", outcome, "Beispiel Office"));
+
+        email.Subject.ShouldBe(Marker);
+        email.Text.ShouldStartWith($"Ergebnis {bodyKey}: Beispiel Office\n\n");
+        email.Html.ShouldNotContain("<a ");
+        // The reporter is never told the reason (SPEC R-MOD-13): the UX copy text has no such placeholder.
+        EmailTexts.LoadGerman()[key].ShouldNotContain("{{reason}}");
+        EmailTexts.LoadGerman()[key].ShouldBe($"{Marker} {{{{product}}}}");
+    }
+
+    [Fact]
+    public void Compose_ModerationDecision_ReasonWithALineBreak_Throws() =>
+        Should.Throw<ArgumentException>(() => Composer.Compose(
+            new ModerationEntryWithdrawnEmail("ada@example.test", "Beispiel Office", "Nein.\nBcc: x@example.test", string.Empty)));
+
     [Fact]
     public void Compose_ProductRequestRejected_GivesTheReasonAndHasNoLink()
     {
@@ -233,6 +313,10 @@ public class EmailComposerTests
         new ProductRequestAcceptedEmail("ada@example.test", "Beispiel Office", Link),
         new ProductRequestRejectedEmail("ada@example.test", "Beispiel Office", "Kein Softwareprodukt."),
         new ModerationNewCaseEmail("moderation@example.test", ReportedItemKind.TestResult, "Beispiel Office", Link),
+        new ModerationEntryRestrictedEmail("ada@example.test", "Beispiel Office", "Nicht belegt.", "moderation@example.test", Link),
+        new ModerationEntryWithdrawnEmail("ada@example.test", "Beispiel Office", "Nicht belegt.", "moderation@example.test"),
+        new ModerationEntryReinstatedEmail("ada@example.test", "Beispiel Office", "Belegt.", Link),
+        new ModerationReportClosedEmail("ada@example.test", ReportClosedOutcome.Hidden, "Beispiel Office"),
     ];
 
     /// <summary>The German texts with some values replaced.</summary>
